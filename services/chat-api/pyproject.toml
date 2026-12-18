@@ -7,6 +7,8 @@ dependencies = [
   "alembic>=1.13.0,<2.0.0",
   "fastapi>=0.115.0,<1.0.0",
   "httpx>=0.27.0,<1.0.0",
+  # Confere e recodifica a imagem da previa de link (SPEC-032, pesquisa R8); mesma faixa do files-api.
+  "pillow>=12.0.0,<13.0.0",
   "psycopg[binary]>=3.2.0,<4.0.0",
   "SQLAlchemy>=2.0.0,<3.0.0",
   "sura-common",

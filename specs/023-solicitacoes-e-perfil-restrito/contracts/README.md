@@ -29,7 +29,7 @@ Passam de `IMPLEMENTADO` a `AJUSTE_APROVADO`.
 | `listConversations` | Deixa de trazer a conversa 1 pra 1 em estado `pending`, `archived` ou `deleted` para quem consulta |
 | `getConversation` e `listConversations` | `viewer` ganha `requestStatus`, `publishRestriction` e `canAuthorizeContinuation`, opcionais |
 | `openDirectConversation` | Cria a conversa em Solicitações para o colega; HTTP 403 `FORBIDDEN` para colega restrito sem a permissão e sem conversa existente |
-| `createGroup` e `addConversationParticipants` | HTTP 403 `FORBIDDEN` ao incluir pessoa restrita sem a permissão (só grupo) |
+| `createGroup`, `createChannel` e `addConversationParticipants` | HTTP 403 `FORBIDDEN` ao incluir pessoa restrita sem a permissão, em grupo e em canal manual (DEC-015 q4; DEC-121) |
 | `searchChatDirectory` | Parâmetro `excludeRestricted` e campo `contactRestricted` em `ChatProfile` |
 
 Esquemas novos: `PropertyType`, `RequestStatus` e `ConversationRequest`. A tag `Solicitações` é nova. O código `FORBIDDEN` com `details.requiredPermission` já existia (ADR-019); nenhum código de erro novo.

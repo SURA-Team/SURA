@@ -1,4 +1,5 @@
-"""Rotas das mensagens: `sendMessage`, `listConversationMessages` e `markConversationRead`."""
+"""Rotas das mensagens: `sendMessage`, `listConversationMessages`, `markConversationRead`
+e, da SPEC-031, `editMessage` e `deleteMessage`, e, da SPEC-025, `getMessageInfo`."""
 
 from __future__ import annotations
 
@@ -10,17 +11,29 @@ from sura_common.responses import SuccessResponse, build_success_response
 from chat_api.api.dependencies import (
     get_access_token,
     get_correlation_id,
+    get_message_change_service,
     get_message_service,
     get_principal,
+    get_profile_resolver,
+    get_receipt_service,
 )
 from chat_api.api.schemas.messages import (
+    EditMessageInput,
     MarkReadInput,
     MessagesQuery,
     SendMessageInput,
     present_message,
+    present_message_info,
 )
+from chat_api.api.schemas.saved_messages import present_listed_message
 from chat_api.api.validation import NoQuery, validate_query
+from chat_api.application.message_change_service import (
+    KEEP_LINK_PREVIEW,
+    MessageChangeService,
+)
 from chat_api.application.message_service import MessageService
+from chat_api.application.profile_resolver import ProfileResolver
+from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Mensagens"])
@@ -53,6 +66,8 @@ def send_message(
         body.body,
         access_token=access_token,
         correlation_id=correlation_id,
+        link_preview_id=str(body.linkPreviewId) if body.linkPreviewId is not None else None,
+        kind=body.kind,
     )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
     return build_success_response(present_message(result.view))
@@ -67,19 +82,23 @@ def list_conversation_messages(
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Mensagens do periodo vigente, em ordem crescente de `seq`."""
+    """Janela de mensagens dos periodos da pessoa, em ordem crescente de `seq` (SPEC-026)."""
 
     query = validate_query(MessagesQuery, request)
     page = service.list_conversation_messages(
         principal,
         conversation_id,
-        after_seq=query.afterSeq,
-        limit=query.limit,
+        window=query.window(),
         access_token=access_token,
         correlation_id=correlation_id,
     )
     return build_success_response(
-        {"items": [present_message(item) for item in page.items], "hasMore": page.has_more}
+        {
+            "items": [present_listed_message(item) for item in page.items],
+            "hasMore": page.has_more,
+            "hasMoreBefore": page.has_more_before,
+            "hasMoreAfter": page.has_more_after,
+        }
     )
 
 
@@ -94,9 +113,120 @@ def mark_conversation_read(
     body: Annotated[MarkReadInput, Body()],
     principal: PrincipalDep,
     service: ServiceDep,
+    correlation_id: CorrelationIdDep,
 ) -> Response:
     """Avanca o ultimo `seq` visto; valor menor que o gravado nao muda nada (204)."""
 
     validate_query(NoQuery, request)
-    service.mark_conversation_read(principal, conversation_id, body.lastReadSeq)
+    service.mark_conversation_read(
+        principal, conversation_id, body.lastReadSeq, correlation_id=correlation_id
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- SPEC-031 (T038): edicao -----------------------------------------------------------
+
+ChangeServiceDep = Annotated[MessageChangeService, Depends(get_message_change_service)]
+# Identificador opaco (`MessageId` do contrato): o que nao for uma mensagem da conversa e
+# o 404 `MESSAGE_NOT_FOUND`, inclusive o que nao for UUID.
+MessageIdPath = Annotated[str, Path(alias="messageId", min_length=1, max_length=64)]
+
+
+@router.patch(
+    "/conversations/{conversationId}/messages/{messageId}", operation_id="editMessage"
+)
+def edit_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    body: Annotated[EditMessageInput, Body()],
+    principal: PrincipalDep,
+    service: ChangeServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Troca o texto da propria mensagem (200), ou devolve como esta com o mesmo texto."""
+
+    validate_query(NoQuery, request)
+    view = service.edit_message(
+        principal,
+        conversation_id,
+        message_id,
+        body.body,
+        access_token=access_token,
+        correlation_id=correlation_id,
+        # SPEC-032 (N12): ausente mantem a previa se o primeiro link nao mudou.
+        link_preview_id=(
+            (str(body.linkPreviewId) if body.linkPreviewId is not None else None)
+            if body.link_preview_id_sent
+            else KEEP_LINK_PREVIEW
+        ),
+    )
+    return build_success_response(present_message(view))
+
+
+# --- SPEC-031 (T058): exclusao ---------------------------------------------------------
+
+
+@router.delete(
+    "/conversations/{conversationId}/messages/{messageId}", operation_id="deleteMessage"
+)
+def delete_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    principal: PrincipalDep,
+    service: ChangeServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Exclui a propria mensagem (200 com o aviso), ou devolve o aviso da ja excluida.
+
+    Uma mensagem por pedido, sem corpo: nao ha exclusao em massa (DEC-007 q3, FR-006).
+    """
+
+    validate_query(NoQuery, request)
+    view = service.delete_message(
+        principal,
+        conversation_id,
+        message_id,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(present_message(view))
+
+
+# --- SPEC-025 (T045): informacoes da mensagem -----------------------------------------
+
+ReceiptServiceDep = Annotated[ReceiptService, Depends(get_receipt_service)]
+ProfileResolverDep = Annotated[ProfileResolver, Depends(get_profile_resolver)]
+
+
+@router.get(
+    "/conversations/{conversationId}/messages/{messageId}/info",
+    operation_id="getMessageInfo",
+)
+def get_message_info(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    principal: PrincipalDep,
+    receipts: ReceiptServiceDep,
+    profiles: ProfileResolverDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Quem recebeu e quem leu a propria mensagem, participante por participante (FR-003,
+    FR-007); so o autor, nunca no canal (FR-004)."""
+
+    validate_query(NoQuery, request)
+    assert principal.user_id is not None  # `get_principal` recusa o token sem `sub`.
+    view = receipts.get_message_info(
+        principal.user_id,
+        conversation_id,
+        message_id,
+        profiles=profiles,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(present_message_info(view))

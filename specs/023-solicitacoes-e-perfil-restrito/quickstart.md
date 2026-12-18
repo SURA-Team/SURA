@@ -64,6 +64,7 @@ Configure os perfis em Vínculos → Perfis.
 | Permissão retirada | Tire `chat.restrictedProfiles.contact` do perfil de **G**; **G** tenta abrir conversa nova com outra pessoa restrita | 403 na requisição seguinte | 2.6, FR-013 |
 | Busca para grupo | **A** chama `GET /chat/directory?excludeRestricted=true&search=<R>` | **R** não aparece | 4.1 |
 | Grupo pela API | **A** chama `POST .../participants` com **R** num grupo de que é dono | 403 `FORBIDDEN`; ninguém adicionado. Com **G** como dono: 204 | 4.1, 4.2 |
+| Canal manual | Com `chat.channels.create` nos perfis de **A** e **G**, **A** chama `POST /chat/channels` com **R** e, num canal sem ela, `POST .../participants` com **R**; depois **G** faz o mesmo | Para **A**, 403 `FORBIDDEN` nos dois, sem criar nem adicionar. Para **G**, 201 e 204 | 4.7, 4.8 |
 | Passa a ser restrita | Com conversa aceita entre **A** e **B**, dê `chat.restrictedProfile.apply` ao perfil de **B** | Para **A**: histórico visível, `canPublish` falso, `publishRestriction: restrictedCounterpart`, envio 403. Para **B**: `canAuthorizeContinuation: true` | 4.3 |
 | Autorizar | **B** chama `POST /chat/conversations/{id}/continuation` | 204; **A** volta a enviar | 4.4 |
 | Escrever autoriza | Repita o passo anterior em outra conversa, e **B** envia uma mensagem em vez de autorizar | **A** volta a enviar | 4.5 |

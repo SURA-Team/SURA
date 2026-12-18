@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-14
 tags:
   - tipo/referencia
   - status/aprovado
@@ -162,9 +162,9 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 
 Por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato e na [TASK-DOC-064 — Definir o histórico e o "Ver alterações" da Estrutura Organizacional](../../09-tasks/documentacao/task-doc-064-historico-e-ver-alteracoes.md), a consulta ao histórico de propriedade, setor e cargo exige `structures.history.read`, com escopo `property`, e no MVP só o Administrador a recebe. A decisão de mão única está no [ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta](../../02-arquitetura/adrs/ADR-035-historico-da-estrutura-no-detalhe-e-permissao-propria.md). Esta seção fica depois da 8 para não mudar a numeração das seções citadas por outros documentos.
 
-O histórico do setor na propriedade (`listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV) entra no MVP pela decisão DOC-068 do Suricato, perguntas q17 e q18. Como é um recurso da propriedade, o escopo `property` se aplica a ele sem a pendência abaixo.
+O histórico do setor na propriedade (`listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV) entra no MVP pela decisão DOC-068 do Suricato, perguntas q17 e q18. Como é um recurso da propriedade, o escopo `property` se aplica a ele.
 
-> **PENDENTE:** definir como o escopo `property` de `structures.history.read` se aplica ao histórico do setor, presente em várias propriedades (ADR-017), e ao do cargo, que é um catálogo sem propriedade (`RN-ORG-201`).
+O histórico do setor, presente em várias propriedades (ADR-017), e o do cargo, que é um catálogo sem propriedade (`RN-ORG-201`), exigem a permissão sem escopo. Com o escopo `property`, a pessoa consulta só o histórico da própria propriedade e o do setor nela. A decisão está na [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../specs/020-escopo-de-permissoes/spec.md) (FR-009), e a [SPEC-012 — Histórico de propriedades, setores e cargos](../../../specs/012-historico-da-estrutura/spec.md) (FR-008) a aplica.
 
 ## Referências
 

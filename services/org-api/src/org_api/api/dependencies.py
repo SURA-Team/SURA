@@ -15,11 +15,19 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
+from org_api.application.history_recorder import HistoryRecorder
+from org_api.application.history_service import HistoryService
 from org_api.application.job_title_service import JobTitleService
+from org_api.application.official_link_names import OfficialLinkNameResolver
+from org_api.application.organizational_manager_queries import (
+    OrganizationalManagerQueries,
+)
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
+from org_api.application.ports.history_repository import HistoryReader
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.permission_resolver import (
@@ -31,10 +39,16 @@ from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
 from org_api.application.ports.properties_of_type import PropertiesOfType
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_job_titles import PropertyJobTitlesReader
+from org_api.application.ports.property_manager_change_repository import (
+    PropertyManagerChangeRepository,
+)
 from org_api.application.ports.property_manager_directory import (
     PropertyManagerDirectory,
 )
 from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.property_sector_manager_repository import (
+    PropertySectorManagerRepository,
+)
 from org_api.application.ports.property_type_sector_inspector import (
     PropertyTypeSectorInspector,
 )
@@ -49,14 +63,18 @@ from org_api.application.ports.sector_collaborator_counter import (
 from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
 )
+from org_api.application.ports.sector_link_counter import SectorLinkCounter
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.ports.user_lookup import UserLookup
 from org_api.application.property_form_service import PropertyFormService
+from org_api.application.property_sector_service import PropertySectorService
 from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.application.sector_service import SectorService
 from org_api.application.structure_lookup_queries import StructureLookupQueries
+from org_api.application.user_manager_change_service import UserManagerChangeService
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
@@ -70,6 +88,8 @@ from org_api.infrastructure.clients import (
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
+    UsersApiUserLookupClient,
+    ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
@@ -81,14 +101,20 @@ from org_api.infrastructure.database import (
 )
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryHistoryRepository,
     InMemoryJobTitleRepository,
+    InMemoryPropertyManagerChangeRepository,
     InMemoryPropertyRepository,
+    InMemoryPropertySectorManagerRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
     PostgresCodeSequence,
+    PostgresHistoryRepository,
     PostgresJobTitleRepository,
+    PostgresPropertyManagerChangeRepository,
     PostgresPropertyRepository,
+    PostgresPropertySectorManagerRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorJobTitleRepository,
     PostgresSectorRepository,
@@ -107,6 +133,24 @@ def get_org_settings() -> OrgSettings:
 @lru_cache
 def get_session_factory() -> sessionmaker[Session]:
     return create_session_factory(create_database_engine(get_org_settings().database_url))
+
+
+@lru_cache
+def get_in_memory_history_repository() -> InMemoryHistoryRepository:
+    """Historico unico do processo, dividido pelos repositorios em memoria (SPEC-012). No
+    PostgreSQL, cada repositorio grava os itens na propria transacao."""
+
+    return InMemoryHistoryRepository()
+
+
+@lru_cache
+def get_history_reader() -> HistoryReader:
+    """Leitura do historico gravado pelos repositorios (SPEC-012, D8 e D9)."""
+
+    if get_org_settings().repository_backend == "postgres":
+        return PostgresHistoryRepository(get_session_factory())
+
+    return get_in_memory_history_repository()
 
 
 @lru_cache
@@ -152,7 +196,37 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
     if settings.repository_backend == "postgres":
         return PostgresPropertyRepository(get_session_factory())
 
-    return InMemoryPropertyRepository()
+    # A inativacao encerra os responsaveis dos setores no mesmo armazenamento (SPEC-009, D7).
+    sector_managers = get_property_sector_manager_repository()
+
+    return InMemoryPropertyRepository(
+        sector_managers=sector_managers
+        if isinstance(sector_managers, InMemoryPropertySectorManagerRepository)
+        else None,
+        history=get_in_memory_history_repository(),
+    )
+
+
+@lru_cache
+def get_property_manager_change_repository() -> PropertyManagerChangeRepository:
+    return build_property_manager_change_repository(get_org_settings())
+
+
+def build_property_manager_change_repository(
+    settings: OrgSettings,
+) -> PropertyManagerChangeRepository:
+    """Operacoes internas aplicadas sobre os responsaveis (SPEC-013, research D5).
+
+    Em memoria, grava nas mesmas propriedades do repositorio de propriedades.
+    """
+
+    if settings.repository_backend == "postgres":
+        return PostgresPropertyManagerChangeRepository(get_session_factory())
+
+    properties = get_property_repository()
+    assert isinstance(properties, InMemoryPropertyRepository)
+
+    return InMemoryPropertyManagerChangeRepository(properties)
 
 
 def build_property_code_sequence(settings: OrgSettings) -> CodeSequence:
@@ -179,7 +253,7 @@ def build_job_title_repository(settings: OrgSettings) -> JobTitleRepository:
     if settings.repository_backend == "postgres":
         return PostgresJobTitleRepository(get_session_factory())
 
-    return InMemoryJobTitleRepository()
+    return InMemoryJobTitleRepository(history=get_in_memory_history_repository())
 
 
 def build_job_title_code_sequence(settings: OrgSettings) -> CodeSequence:
@@ -199,15 +273,41 @@ def build_property_type_sector_repository(
 
     Em memoria, o repositorio dos setores por tipo divide a trava com o de setores
     (`sectors`), para que vinculo e inativacao simultaneos nao deixem setor inativo
-    vinculado (TASK-ORG-015).
+    vinculado (TASK-ORG-015), e encerra os responsaveis do setor retirado nas
+    propriedades do tipo, no mesmo armazenamento da lista do setor (SPEC-009, D7).
     """
 
     if settings.repository_backend == "postgres":
         return PostgresPropertyTypeSectorRepository(get_session_factory())
 
+    properties = get_property_repository()
+    sector_managers = get_property_sector_manager_repository()
+
     return InMemoryPropertyTypeSectorRepository(
-        sectors if isinstance(sectors, InMemorySectorRepository) else None
+        sectors if isinstance(sectors, InMemorySectorRepository) else None,
+        properties=properties if isinstance(properties, InMemoryPropertyRepository) else None,
+        sector_managers=sector_managers
+        if isinstance(sector_managers, InMemoryPropertySectorManagerRepository)
+        else None,
+        history=get_in_memory_history_repository(),
     )
+
+
+@lru_cache
+def get_property_sector_manager_repository() -> PropertySectorManagerRepository:
+    return build_property_sector_manager_repository(get_org_settings())
+
+
+def build_property_sector_manager_repository(
+    settings: OrgSettings,
+) -> PropertySectorManagerRepository:
+    """Responsaveis do setor na propriedade (SPEC-009, research D1), pelo
+    ORG_REPOSITORY_BACKEND."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresPropertySectorManagerRepository(get_session_factory())
+
+    return InMemoryPropertySectorManagerRepository(get_in_memory_history_repository())
 
 
 @lru_cache
@@ -221,7 +321,7 @@ def build_sector_repository(settings: OrgSettings) -> SectorRepository:
     if settings.repository_backend == "postgres":
         return PostgresSectorRepository(get_session_factory())
 
-    return InMemorySectorRepository()
+    return InMemorySectorRepository(history=get_in_memory_history_repository())
 
 
 @lru_cache
@@ -249,6 +349,7 @@ def build_sector_job_title_repository(
     return InMemorySectorJobTitleRepository(
         sectors if isinstance(sectors, InMemorySectorRepository) else None,
         job_titles if isinstance(job_titles, InMemoryJobTitleRepository) else None,
+        history=get_in_memory_history_repository(),
     )
 
 
@@ -427,41 +528,57 @@ def get_property_user_links(
     return client.user_links_for_request(access_token, correlation_id)
 
 
+def get_sector_link_counter(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> SectorLinkCounter:
+    """`countSectorUserLinks`, com o token de quem faz a requisicao (TASK-USER-012)."""
+
+    return client.sector_counter_for_request(access_token, correlation_id)
+
+
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_property_code_sequence)],
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     photo_url_resolver: Annotated[PhotoUrlResolver, Depends(get_photo_url_resolver)],
     photo_file_links: Annotated[PhotoFileLinks, Depends(get_photo_file_links)],
     job_titles_reader: Annotated[
         PropertyJobTitlesReader, Depends(get_property_job_titles_reader)
     ],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
-    manager_candidates: Annotated[
-        PropertyManagerDirectory, Depends(get_property_manager_candidates)
-    ],
+    user_lookup: Annotated[UserLookup, Depends(get_user_lookup)],
     type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     user_links: Annotated[PropertyUserLinks, Depends(get_property_user_links)],
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    sector_link_counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
         code_sequence=code_sequence,
         collaborator_counter=collaborator_counter,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         photo_url_resolver=photo_url_resolver,
         photo_file_links=photo_file_links,
         job_titles_reader=job_titles_reader,
         job_titles=job_titles,
-        manager_directory=manager_candidates,
+        user_lookup=user_lookup,
         type_sectors=type_sectors,
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
         official_links=official_links,
+        sector_link_counter=sector_link_counter,
+        sector_managers=sector_managers,
     )
 
 
@@ -492,6 +609,31 @@ def get_official_link_reader(
     return client.for_request(correlation_id)
 
 
+def get_history_service(
+    history: Annotated[HistoryReader, Depends(get_history_reader)],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> HistoryService:
+    """Consulta e exportacao do historico (SPEC-012)."""
+
+    return HistoryService(
+        history=history,
+        properties=properties,
+        sectors=sectors,
+        type_sectors=type_sectors,
+        job_titles=job_titles,
+        official_links=official_links,
+        audit_trail=audit_trail,
+        export_max_items=get_org_settings().history_export_max_items,
+    )
+
+
 def get_property_manager_directory(
     client: Annotated[UsersApiPropertyManagerClient, Depends(get_property_manager_client)],
     correlation_id: Annotated[str, Depends(get_correlation_id)],
@@ -501,16 +643,64 @@ def get_property_manager_directory(
     return client.for_request(correlation_id)
 
 
-def get_property_manager_candidates(
-    directory: Annotated[PropertyManagerDirectory, Depends(get_property_manager_directory)],
-) -> PropertyManagerDirectory:
-    """Conferencia do `managerId` no cadastro, na edicao e na reativacao (TASK-ORG-023).
+@lru_cache
+def get_user_lookup_client() -> UsersApiUserLookupClient:
+    settings = get_org_settings()
 
-    Usa o mesmo cliente de `listPropertyManagers` (timeout, retentativa e circuit breaker,
-    sem cache), separado em dependencia propria para os testes o substituirem.
+    return UsersApiUserLookupClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.users_api_timeout_seconds,
+        ),
+        circuit_breaker=get_users_api_circuit_breaker(),
+        max_retries=settings.users_api_max_retries,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+    )
+
+
+def get_user_lookup(
+    client: Annotated[UsersApiUserLookupClient, Depends(get_user_lookup_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> UserLookup:
+    """`lookupUsersByIds`: conferencia dos responsaveis no cadastro, na edicao e na
+    reativacao e nomes na leitura (SPEC-013, research D3 e D4), sem o token de quem chama.
     """
 
-    return directory
+    return client.for_request(correlation_id)
+
+
+@lru_cache
+def get_history_names_client() -> UsersApiUserLookupClient:
+    """`lookupUsersByIds` para os nomes gravados no historico (SPEC-012, D3).
+
+    Uma tentativa, com limite proprio e circuit breaker proprio: com o do Servico de
+    Usuarios, as demoras do historico abririam o circuito, e a troca de responsaveis, que
+    depende daquela resposta, passaria a responder 503.
+    """
+
+    settings = get_org_settings()
+
+    return UsersApiUserLookupClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.history_names_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        max_retries=0,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+    )
+
+
+def get_history_recorder(
+    client: Annotated[UsersApiUserLookupClient, Depends(get_history_names_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> HistoryRecorder:
+    """Registrador do historico, com a consulta de nomes ligada a correlacao (SPEC-012)."""
+
+    return HistoryRecorder(client.for_request(correlation_id))
 
 
 @lru_cache
@@ -544,19 +734,80 @@ def get_company_lookup_service(
     return CompanyLookupService(provider=provider)
 
 
+@lru_cache
+def get_address_provider() -> ViaCepAddressProvider:
+    """ViaCEP real, sem cache nem limite proprio (ADR-027; SPEC-005, D4).
+
+    Como a BrasilAPI, nao ha implementacao simulada selecionavel por configuracao: os testes
+    trocam esta dependencia por um duble do transporte HTTP (limite 1 do ADR-021). O circuito
+    e do processo, compartilhado por todas as requisicoes.
+    """
+
+    settings = get_org_settings()
+
+    return ViaCepAddressProvider(
+        client=httpx.Client(
+            base_url=settings.viacep_base_url,
+            timeout=settings.viacep_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.viacep_circuit_failure_threshold,
+            reset_timeout_seconds=settings.viacep_circuit_reset_seconds,
+        ),
+        max_retries=settings.viacep_max_retries,
+        failure_log=DependencyFailureLog("viacep", env=settings.sura_env),
+    )
+
+
+def get_address_lookup_service(
+    provider: Annotated[ViaCepAddressProvider, Depends(get_address_provider)],
+) -> AddressLookupService:
+    return AddressLookupService(provider=provider)
+
+
 def get_property_form_service(
     manager_directory: Annotated[
         PropertyManagerDirectory, Depends(get_property_manager_directory)
     ],
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
 ) -> PropertyFormService:
-    return PropertyFormService(manager_directory=manager_directory, official_links=official_links)
+    return PropertyFormService(
+        manager_directory=manager_directory,
+        official_links=official_links,
+        link_names=OfficialLinkNameResolver(properties, job_titles),
+    )
+
+
+def get_user_manager_change_service(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    changes: Annotated[
+        PropertyManagerChangeRepository, Depends(get_property_manager_change_repository)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
+) -> UserManagerChangeService:
+    """`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` (SPEC-013), com a
+    saida do usuario das listas de responsaveis do setor (SPEC-009, research D3)."""
+
+    return UserManagerChangeService(
+        properties=properties,
+        changes=changes,
+        audit_trail=audit_trail,
+        history_recorder=history_recorder,
+        sector_managers=sector_managers,
+    )
 
 
 def get_job_title_service(
     repository: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_job_title_code_sequence)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     sector_job_titles: Annotated[
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
@@ -567,6 +818,7 @@ def get_job_title_service(
         repository=repository,
         code_sequence=code_sequence,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
         sector_job_titles=sector_job_titles,
     )
@@ -579,6 +831,14 @@ def get_structure_lookup_queries(
     """Consultas internas por identificador, para o Servico de Chat (SPEC-022)."""
 
     return StructureLookupQueries(properties=properties, job_titles=job_titles)
+
+
+def get_organizational_manager_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+) -> OrganizationalManagerQueries:
+    """Gestor organizacional, para o Servico de Gerenciamento de Tarefas (SPEC-035)."""
+
+    return OrganizationalManagerQueries(properties=properties)
 
 
 def get_sector_collaborator_counter(
@@ -599,6 +859,7 @@ def get_sector_collaborator_counter(
 def get_sector_service(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     link_inspector: Annotated[SectorLinkInspector, Depends(get_sector_link_inspector)],
     property_type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
@@ -613,6 +874,7 @@ def get_sector_service(
     return SectorService(
         repository=repository,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
         property_counter=property_counter,
@@ -633,16 +895,12 @@ def get_property_type_sector_inspector(
     # Os repositorios de propriedades tambem respondem `list_by_type` (`PropertiesOfType`).
     properties: Annotated[PropertiesOfType, Depends(get_property_repository)],
     sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
-    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
-    access_token: Annotated[str, Depends(get_access_token)],
-    correlation_id: Annotated[str, Depends(get_correlation_id)],
+    counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
 ) -> PropertyTypeSectorInspector:
     """Retirada de setor do tipo conferida no Servico de Usuarios (TASK-USER-012)."""
 
     return UsersApiPropertyTypeSectorInspector(
-        properties=properties,
-        sector_catalog=sector_catalog,
-        counter=client.sector_counter_for_request(access_token, correlation_id),
+        properties=properties, sector_catalog=sector_catalog, counter=counter
     )
 
 
@@ -652,6 +910,7 @@ def get_property_type_sector_service(
     ],
     sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     inspector: Annotated[
         PropertyTypeSectorInspector, Depends(get_property_type_sector_inspector)
     ],
@@ -660,7 +919,44 @@ def get_property_type_sector_service(
         repository=repository,
         sector_catalog=sector_catalog,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         inspector=inspector,
+    )
+
+
+def get_property_sector_service(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
+    sector_job_titles: Annotated[
+        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
+    ],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
+    link_counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
+    user_lookup: Annotated[UserLookup, Depends(get_user_lookup)],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+) -> PropertySectorService:
+    """Setor dentro da propriedade e troca dos responsaveis dele (SPEC-009)."""
+
+    return PropertySectorService(
+        properties=properties,
+        sectors=sectors,
+        type_sectors=type_sectors,
+        sector_managers=sector_managers,
+        sector_job_titles=sector_job_titles,
+        job_titles=job_titles,
+        audit_trail=audit_trail,
+        history_recorder=history_recorder,
+        link_counter=link_counter,
+        user_lookup=user_lookup,
+        official_links=official_links,
     )
 
 
@@ -669,12 +965,14 @@ def get_sector_job_title_service(
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
 ) -> SectorJobTitleService:
     return SectorJobTitleService(
         repository=repository,
         sectors=sectors,
         job_titles=job_titles,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
     )
 
 

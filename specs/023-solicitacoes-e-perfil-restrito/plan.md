@@ -11,7 +11,7 @@
 A conversa 1 pra 1 nova passa a chegar a quem recebe em Solicitações, e algumas pessoas, como as do RH, passam a ter perfil restrito, que só recebe conversa nova de quem tem permissão (DEC-015). Tudo cresce sobre o `chat-api` da [SPEC-022](../022-conversas/spec.md) e o envio de mensagens da [SPEC-024](../024-mensagens-em-tempo-real/spec.md), as duas ainda em PR.
 
 - **Solicitações.** Cada participação de conversa 1 pra 1 ganha o estado da conversa para aquele participante: `accepted`, `pending`, `archived` ou `deleted`. Quem abre fica com `accepted`, e o colega, com `pending`. As ações aceitar, arquivar e excluir mudam o estado de quem recebe; responder também aceita. A mensagem do colega reabre a solicitação excluída.
-- **Perfil restrito.** Duas permissões do Chat, sem escopo: `chat.restrictedProfile.apply`, que marca o perfil como restrito, e `chat.restrictedProfiles.contact`, que libera conversar com ele. A regra entra na função `can_publish` da SPEC-022, que o envio da SPEC-024 já usa, e nas operações de abrir conversa e de incluir em grupo. A recusa é HTTP 403 com `requiredPermission`.
+- **Perfil restrito.** Duas permissões do Chat, sem escopo: `chat.restrictedProfile.apply`, que marca o perfil como restrito, e `chat.restrictedProfiles.contact`, que libera conversar com ele. A regra entra na função `can_publish` da SPEC-022, que o envio da SPEC-024 já usa, e nas operações de abrir conversa e de incluir em grupo ou canal manual (DEC-121). A recusa é HTTP 403 com `requiredPermission`.
 - **Permissões do colega.** O diretório interno do `users-api`, que já serve só ao Chat, passa a devolver as permissões `chat.*` de cada colaborador, calculadas na hora. As ações que recusam consultam sem cache.
 - **Conversas que já existiam.** Ficam só leitura para quem não tem a permissão, até a pessoa restrita autorizar a continuação, aceitar ou escrever. É uma regra calculada, sem aviso de mudança de perfil.
 - **Push e "entregue".** O Chat calcula o estado e o efeito de cada mensagem para quem recebe; a SPEC-028 e a SPEC-025 os aplicam.
@@ -125,7 +125,7 @@ services/chat-api/
 │   │   ├── conversation_request_queries.py # novo: lista com busca e filtro, resumo
 │   │   ├── conversation_queries.py         # lista sem solicitações; viewer com os campos novos
 │   │   ├── direct_conversation_service.py  # estado inicial e 403 do perfil restrito
-│   │   ├── group_and_channel_service.py    # 403 ao incluir pessoa restrita em grupo
+│   │   ├── group_and_channel_service.py    # 403 ao incluir pessoa restrita em grupo ou canal manual
 │   │   ├── directory_queries.py            # contactRestricted e excludeRestricted
 │   │   ├── message_service.py              # (SPEC-024) 403, transições, autorização e request_effect
 │   │   └── profile_resolver.py             # chatPermissions no perfil em cache; consulta sem cache
@@ -168,7 +168,7 @@ apps/mobile/src/
 
 ## Pendências
 
-- **Canal manual e perfil restrito (escopo, PO):** a DEC-015 q4 e o FR-009 falam só de grupo, e este plano segue a spec. Quem tem `chat.channels.create` pode pôr uma pessoa restrita num canal manual sem `chat.restrictedProfiles.contact`. Proposta para a aba Decisões do Suricato: "Aplicar ao canal manual a regra da DEC-015 q4", com a resposta recomendada **sim**, porque é a mesma brecha que a q4 fecha nos grupos, e a mudança no servidor é a mesma checagem de `addConversationParticipants`. Nada nesta spec depende dessa resposta.
+Nenhuma. A do canal manual foi respondida em 2026-12-15 pela DEC-121 q1 ([ADR-064](../../docs/02-arquitetura/adrs/ADR-064-perfil-restrito-no-canal-manual.md)): ele segue a regra do grupo, com a mesma checagem em `createChannel` e `addConversationParticipants` ([pesquisa, R9](research.md#r9-diretório-aviso-e-busca-para-grupos)).
 
 ## Acompanhamento de complexidade
 

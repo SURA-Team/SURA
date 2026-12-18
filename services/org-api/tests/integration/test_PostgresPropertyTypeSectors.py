@@ -14,6 +14,7 @@ from threading import Barrier
 import pytest
 from alembic import command
 from alembic.config import Config
+from history_support import history_recorder
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -22,6 +23,7 @@ from org_api.application.errors import (
     SectorHasLinkedUsersError,
     UnknownSectorsError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import SECTORS_UPDATE, GrantedPermission, Principal
 from org_api.domain.property import PropertyType
@@ -60,8 +62,8 @@ class _ContadorDeLeituras:
     def get(self, property_type):
         return self._repository.get(property_type)
 
-    def replace(self, property_type, sector_ids, expected_version):
-        return self._repository.replace(property_type, sector_ids, expected_version)
+    def replace(self, property_type, sector_ids, expected_version, history):
+        return self._repository.replace(property_type, sector_ids, expected_version, history)
 
     def types_of_sector(self, sector_id):
         self.leituras += 1
@@ -116,7 +118,7 @@ def test_SubstituirGravaESobeAVersaoNoBanco(banco) -> None:
     _cadastrar_setores(banco, "a", "b")
     repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
 
-    replaced = repository.replace(PropertyType.HOTEL, ("b", "a"), expected_version=1)
+    replaced = repository.replace(PropertyType.HOTEL, ("b", "a"), expected_version=1, history=NO_HISTORY)
 
     assert (replaced.sector_ids, replaced.version) == (("b", "a"), 2)
     assert repository.get(PropertyType.HOTEL) == replaced
@@ -134,7 +136,7 @@ def test_OitoSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassaENadaFicaMisturado(b
             repository.replace(
                 PropertyType.HOTEL,
                 (f"s{number}a", f"s{number}b", f"s{number}c"),
-                expected_version=1,
+                expected_version=1, history=NO_HISTORY,
             )
         except PreconditionFailedError:
             return "412"
@@ -179,7 +181,7 @@ def test_VinculoTemIndicePorSetor(banco) -> None:
 def test_SetorVinculadoNaoPodeSerApagadoDoBanco(banco) -> None:
     _cadastrar_setores(banco, "recepcao")
     repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
-    repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1, history=NO_HISTORY)
 
     with pytest.raises(IntegrityError), banco.begin() as connection:
         connection.execute(text("delete from sectors where id = 'recepcao'"))
@@ -202,7 +204,7 @@ def test_VerificacaoDaGravacaoRodaComOSetorBloqueadoENadaGravaQuandoRecusa(banco
         raise SectorHasLinkedUsersError({"propertyTypes": ["hotel"]})
 
     with pytest.raises(SectorHasLinkedUsersError):
-        sectors.save(lido.inactivated(lido.updated_at), check=tentar_bloquear_para_vincular)
+        sectors.save(lido.inactivated(lido.updated_at), NO_HISTORY, check=tentar_bloquear_para_vincular)
 
     assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]
 
@@ -214,10 +216,11 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
     session_factory = create_session_factory(banco)
     sectors = PostgresSectorRepository(session_factory)
     type_sectors = _ContadorDeLeituras(PostgresPropertyTypeSectorRepository(session_factory))
-    type_sectors.replace(PropertyType.HEADQUARTERS, ("recepcao",), expected_version=1)
+    type_sectors.replace(PropertyType.HEADQUARTERS, ("recepcao",), expected_version=1, history=NO_HISTORY)
     service = SectorService(
         repository=sectors,
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
@@ -242,7 +245,7 @@ def test_VincularSetorInativoERecusadoNaGravacao(banco) -> None:
     repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
 
     with pytest.raises(UnknownSectorsError):
-        repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+        repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1, history=NO_HISTORY)
 
     assert repository.get(PropertyType.HOTEL).sector_ids == ()
 

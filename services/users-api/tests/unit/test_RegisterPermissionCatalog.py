@@ -140,6 +140,20 @@ def test_EscoposAceitosSeguemAsDecisoes() -> None:
         assert scopes == SCOPED.get(permission.code, set()), permission.code
 
 
+def test_DescricaoDosDadosPessoaisSegueAMatrizDePermissoes() -> None:
+    # ADR-055; Matriz de Permissoes de Usuarios, secao 2.
+    [description] = [
+        permission.description
+        for permission in PERMISSION_CATALOG
+        if permission.code == "users.personalData.read"
+    ]
+
+    assert description == (
+        "Ver CPF, e-mail, telefone, endereço e documentos de outros usuários, e buscar "
+        "usuários pelo e-mail."
+    )
+
+
 def test_TodaPermissaoTemDescricao() -> None:
     assert all(permission.description.strip() for permission in PERMISSION_CATALOG)
     assert all(

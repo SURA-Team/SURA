@@ -48,6 +48,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Text, TextInput } = require("react-native");
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
+const FormattedText = require("@/features/chat/components/FormattedText").default;
 const {
   dayLabelOf,
   formatMessageTime,
@@ -243,7 +244,12 @@ describe("mensagens da conversa", () => {
     await settle();
 
     expect(bodies()[bodies().length - 1]).toBe(body);
-    expect(texts()).toContain(body);
+    // SPEC-032: o balão desenha o texto em `Text` aninhados (`FormattedText`);
+    // o que aparece, juntando os trechos, é o texto como foi escrito.
+    const shown = (node) =>
+      node.children.map((child) => (typeof child === "string" ? child : shown(child))).join("");
+    const lastBubble = bubbles()[bubbles().length - 1];
+    expect(shown(lastBubble.findByType(FormattedText).findAllByType(Text)[0])).toBe(body);
   });
 });
 
@@ -293,5 +299,105 @@ describe("conversa vazia", () => {
     expect(texts()).toContain("Comece a conversa com Fernanda");
     expect(texts()).toContain("Escreva a primeira mensagem abaixo.");
     expect(field().props.editable).not.toBe(false);
+    // Resposta da UX/UI à SPEC-026 (026-1): o campo abre sem foco.
+    expect(field().props.autoFocus).not.toBe(true);
+  });
+});
+
+describe("carregando ao abrir (CHAT 24.02; resposta da UX/UI à SPEC-026, 026-2)", () => {
+  it("enquanto a conversa carrega, os balões em esqueleto: 220, 180, 250, 140 e 200, a partir da esquerda", async () => {
+    const { LoadingBubbles } = require("@/features/chat/components/MessageArea");
+    const { View } = require("react-native");
+    jest.spyOn(chatService, "getConversation").mockReturnValue(new Promise(() => {}));
+    await render(ADMIN, IDS.direct);
+
+    const loading = renderer.root.findByType(LoadingBubbles);
+    const bones = loading.findAllByType(View).filter((node) => {
+      const style = Object.assign({}, ...[node.props.style].flat(2).filter(Boolean));
+      return typeof style.width === "number";
+    });
+    const shapes = bones.map((node) => {
+      const style = Object.assign({}, ...[node.props.style].flat(2).filter(Boolean));
+      return [style.width, style.alignSelf];
+    });
+
+    expect(shapes).toEqual([
+      [220, "flex-start"],
+      [180, "flex-end"],
+      [250, "flex-start"],
+      [140, "flex-end"],
+      [200, "flex-start"],
+    ]);
+    expect(texts()).toContain("Carregando mensagens…");
+    jest.restoreAllMocks();
+  });
+});
+
+describe("mensagem editada ou excluída em tempo real (SPEC-031, T021)", () => {
+  const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
+  const sendAs = (user, body) =>
+    chatService.sendMessage(
+      IDS.group,
+      { clientMessageId: `44444444-4444-4444-8444-${String((mockUuid += 1)).padStart(12, "0")}`, body },
+      contextOf(user),
+    );
+  const bubbleOf = (id) => bubbles().find((bubble) => bubble.props.message.id === id);
+
+  it("(cenário 1.1) message.updated troca o texto pelo id, sem recarregar a conversa", async () => {
+    const list = jest.spyOn(chatService, "listConversationMessages");
+    await render(ADMIN, IDS.group);
+    const sent = await sendAs(CARLOS, "Quarto 206 liberado");
+    await settle();
+
+    await act(async () => {
+      await chatService.editMessage(IDS.group, sent.id, { body: "Quarto 208 liberado" }, contextOf(CARLOS));
+    });
+    await settle();
+
+    expect(bubbleOf(sent.id).props.message).toMatchObject({
+      body: "Quarto 208 liberado",
+      editedAt: expect.any(String),
+    });
+    expect(bodies().filter((body) => body?.startsWith("Quarto"))).toEqual(["Quarto 208 liberado"]);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it("(cenários 2.1 e 3.1) a exclusão e a remoção chegam como aviso, sem o texto", async () => {
+    await render(CARLOS, IDS.group);
+    const own = await sendAs(ADMIN, "Mensagem errada");
+    await settle();
+
+    await act(async () => {
+      await chatService.deleteMessage(IDS.group, own.id, contextOf(ADMIN));
+      await chatService.deleteMessage(IDS.group, "msg-group-3", contextOf(ADMIN));
+    });
+    await settle();
+
+    expect(bubbleOf(own.id).props.message).toMatchObject({ deletion: { by: "author" } });
+    expect(bubbleOf(own.id).props.message).not.toHaveProperty("body");
+    expect(bubbleOf("msg-group-3").props.message.deletion.by).toBe("moderation");
+  });
+
+  it("(pesquisa, R6) ao reconectar, a página mais recente troca o que mudou sem conexão", async () => {
+    await render(ADMIN, IDS.group);
+    const sent = await sendAs(CARLOS, "Antes da queda");
+    await settle();
+
+    await act(async () => {
+      realtimeMock.simulateMockRealtimeDrop();
+    });
+    await settle();
+    // Sem conexão aberta, o evento não chega a este aparelho.
+    await chatService.editMessage(IDS.group, sent.id, { body: "Editada na queda" }, contextOf(CARLOS));
+    await settle();
+    expect(bubbleOf(sent.id).props.message.body).toBe("Antes da queda");
+
+    // A reconexão espera de 0,5 a 1 segundo (pesquisa, R15).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+    await settle();
+
+    expect(bubbleOf(sent.id).props.message).toMatchObject({ body: "Editada na queda" });
   });
 });

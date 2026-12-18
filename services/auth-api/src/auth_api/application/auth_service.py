@@ -31,6 +31,13 @@ from auth_api.application.ports.authorization import (
     UserNotAuthorizableError,
 )
 from auth_api.application.ports.device_repository import DeviceRepository
+from auth_api.application.ports.login_lockout import (
+    LoginLockout,
+    LoginLockoutUnavailableError,
+)
+from auth_api.application.ports.login_lockout_email_sender import (
+    LoginLockoutEmailSender,
+)
 from auth_api.application.ports.password_code_failure_counter import (
     PasswordCodeFailureCounter,
 )
@@ -52,6 +59,11 @@ from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
 )
 from auth_api.domain.audit import (
+    LOGIN_BLOCKED_REASON_INVALID_ATTEMPTS,
+    LOGIN_FAILED_REASON_BLOCKED,
+    LOGIN_LOCKOUT_BLOCKED_UNTIL_METADATA_KEY,
+    LOGIN_UNBLOCKED_REASON_EXPIRED,
+    LOGIN_UNBLOCKED_REASON_PASSWORD_RESET,
     SENSITIVE_AUDIT_METADATA_KEYS,
     AuditEvent,
     AuditEventType,
@@ -59,6 +71,7 @@ from auth_api.domain.audit import (
     audit_resource_type,
 )
 from auth_api.domain.device import Device
+from auth_api.domain.email_fingerprint import email_fingerprint
 from auth_api.domain.password_reset_request import (
     CODE_LENGTH,
     CODE_MAX_ATTEMPTS,
@@ -122,6 +135,8 @@ _PASSWORD_RESET_TOKEN_ERRORS: dict[ResetTokenOutcome, tuple[str, str]] = {
         "Este token de redefinicao ja foi utilizado.",
     ),
 }
+AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
+AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
 AUTH_TEMPORARY_PASSWORD_EXPIRED_CODE = "AUTH_TEMPORARY_PASSWORD_EXPIRED"
 AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE = (
     "Sua senha temporaria venceu. Peca um novo convite ao seu gestor ou a quem cuidou "
@@ -228,6 +243,34 @@ class RevocationResult:
     refresh_tokens_revoked: int = 0
 
 
+@dataclass(frozen=True, slots=True)
+class LoginLockoutNotice:
+    """Pedido de e-mail de aviso do bloqueio, enviado pela rota depois da resposta (R7)."""
+
+    email: str
+    blocked_until: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class LoginOutcome:
+    """Resposta do login e o que a rota faz alem dela (SPEC-003).
+
+    Com `retry_after_seconds`, a tentativa foi recusada pelo bloqueio: a rota responde 429
+    com `Retry-After` (R4). Com `lockout_notice`, a rota agenda o e-mail de aviso.
+    """
+
+    response: SuccessResponse | ErrorResponse
+    retry_after_seconds: int | None = None
+    lockout_notice: LoginLockoutNotice | None = None
+
+
+@dataclass(slots=True)
+class _LoginTrace:
+    """O usuario encontrado pelo e-mail, para o bloqueio saber se a identidade existe."""
+
+    user: User | None = None
+
+
 class AuthService:
     """Orquestra os fluxos de login e refresh do modulo de autenticacao."""
 
@@ -249,6 +292,8 @@ class AuthService:
         roles_resolver: RolesResolver | None = None,
         temporary_password_repository: TemporaryPasswordRepository | None = None,
         password_code_failure_counter: PasswordCodeFailureCounter | None = None,
+        login_lockout: LoginLockout | None = None,
+        login_lockout_email_sender: LoginLockoutEmailSender | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
@@ -285,6 +330,9 @@ class AuthService:
         self._temporary_password_repository = temporary_password_repository
         # Sem contador, codigo errado so responde INVALID; o servico HTTP sempre o recebe.
         self._password_code_failure_counter = password_code_failure_counter
+        # Sem bloqueio, o login nao conta tentativas (SPEC-003); o servico HTTP sempre o recebe.
+        self._login_lockout = login_lockout
+        self._login_lockout_email_sender = login_lockout_email_sender
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def request_password_reset(
@@ -589,7 +637,36 @@ class AuthService:
             },
         )
 
+        self._clear_login_lockout(user, correlation_id=correlation_id)
+
         return build_success_response({"message": AUTH_PASSWORD_RESET_MESSAGE})
+
+    def _clear_login_lockout(self, user: User, *, correlation_id: str | None) -> None:
+        """A redefinicao concluida encerra o bloqueio na hora (FR-015, R5).
+
+        A senha ja foi trocada: uma falha do armazenamento vira log, e a resposta de
+        sucesso se mantem.
+        """
+
+        if self._login_lockout is None or not user.email:
+            return
+
+        try:
+            had_block = self._login_lockout.clear(email_fingerprint(user.email))
+        except LoginLockoutUnavailableError as exc:
+            logger.warning(
+                "Falha ao encerrar o bloqueio do login na redefinicao de senha.",
+                extra={"user_id": user.user_id, "error_type": type(exc).__name__},
+            )
+            return
+
+        if had_block:
+            self._record_login_unblocked(
+                user.user_id,
+                reason=LOGIN_UNBLOCKED_REASON_PASSWORD_RESET,
+                blocked_until=None,
+                correlation_id=correlation_id,
+            )
 
     def revoke_session(
         self,
@@ -795,10 +872,224 @@ class AuthService:
 
         O identificador de dispositivo e obrigatorio no contrato HTTP (TASK-AUTH-016);
         quando ha repositorio de dispositivos, a sessao e o refresh token emitidos
-        ficam vinculados ao dispositivo informado.
+        ficam vinculados ao dispositivo informado. A rota usa `login_with_lockout`, que
+        devolve tambem o `Retry-After` e o pedido de aviso do bloqueio.
+        """
+
+        return self.login_with_lockout(
+            email,
+            password,
+            device_identifier,
+            correlation_id=correlation_id,
+        ).response
+
+    def login_with_lockout(
+        self,
+        email: str,
+        password: str,
+        device_identifier: str | None = None,
+        *,
+        correlation_id: str | None = None,
+    ) -> LoginOutcome:
+        """Login com o bloqueio por identidade, na ordem do plan.md da SPEC-003.
+
+        A tentativa e reservada antes da credencial (R2): com bloqueio, ou com a contagem
+        no limite, a senha nem e conferida (FR-003). `LoginLockoutUnavailableError` da
+        reserva sobe ate a rota, que responde 503 (FR-006).
         """
 
         normalized_email = email.strip().lower()
+        trace = _LoginTrace()
+
+        if self._login_lockout is None or not normalized_email:
+            return LoginOutcome(
+                self._attempt_login(
+                    normalized_email,
+                    password,
+                    device_identifier,
+                    trace,
+                    correlation_id=correlation_id,
+                )
+            )
+
+        fp = email_fingerprint(normalized_email)
+        reservation = self._login_lockout.reserve(fp)
+
+        if reservation.pending_unlock is not None:
+            self._record_login_unblocked(
+                reservation.pending_unlock.user_id,
+                reason=LOGIN_UNBLOCKED_REASON_EXPIRED,
+                blocked_until=reservation.pending_unlock.blocked_until,
+                correlation_id=correlation_id,
+            )
+
+        if not reservation.allowed:
+            # A tentativa recusada pelo bloqueio tambem e `loginFailed` (RN-AUTH-16, R4).
+            self._record_audit_event(
+                AuditEventType.LOGIN_FAILED,
+                correlation_id=correlation_id,
+                reason=LOGIN_FAILED_REASON_BLOCKED,
+                success=False,
+            )
+            return LoginOutcome(
+                build_error_response(
+                    code=AUTH_RATE_LIMIT_EXCEEDED_CODE,
+                    message=AUTH_RATE_LIMIT_EXCEEDED_MESSAGE,
+                ),
+                retry_after_seconds=reservation.retry_after_seconds,
+            )
+
+        try:
+            response = self._attempt_login(
+                normalized_email,
+                password,
+                device_identifier,
+                trace,
+                correlation_id=correlation_id,
+            )
+        except Exception:
+            # Servico de Usuarios ou perfis indisponiveis: a credencial nao foi recusada (R2).
+            self._run_lockout_step(self._login_lockout.release, fp)
+            raise
+
+        if response["success"]:
+            self._run_lockout_step(self._login_lockout.register_success, fp)
+            return LoginOutcome(response)
+
+        # So a recusa da credencial conta (R3); a senha temporaria vencida devolve a vaga.
+        if response["error"]["code"] != AUTH_LOGIN_FAILED_CODE:
+            self._run_lockout_step(self._login_lockout.release, fp)
+            return LoginOutcome(response)
+
+        return self._register_login_failure(
+            fp, trace.user, response, correlation_id=correlation_id
+        )
+
+    def deliver_login_lockout_notice(self, notice: LoginLockoutNotice) -> None:
+        """Envia o aviso do bloqueio; roda depois da resposta, e a falha so vira log (R7)."""
+
+        if self._login_lockout_email_sender is None:
+            return
+
+        try:
+            self._login_lockout_email_sender.send_login_lockout_notice(
+                email=notice.email,
+                blocked_until=notice.blocked_until,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "Falha ao enviar o e-mail de aviso do bloqueio do login.",
+                extra={"error_type": type(exc).__name__},
+            )
+
+    def _register_login_failure(
+        self,
+        fp: str,
+        user: User | None,
+        response: ErrorResponse,
+        *,
+        correlation_id: str | None,
+    ) -> LoginOutcome:
+        """Conta a falha; na que bloqueia, audita, toma a trava e pede o aviso (R7)."""
+
+        if self._login_lockout is None:
+            return LoginOutcome(response)
+
+        user_id = user.user_id if user is not None else None
+
+        try:
+            failure = self._login_lockout.register_failure(fp, user_id)
+        except LoginLockoutUnavailableError as exc:
+            # A vaga ja foi contada na reserva: sem o bloqueio gravado, a contagem no
+            # limite recusa as proximas tentativas ate expirar (R2).
+            self._log_lockout_step_failure(exc)
+            return LoginOutcome(response)
+
+        if not failure.blocked or failure.blocked_until is None:
+            return LoginOutcome(response)
+
+        self._record_audit_event(
+            AuditEventType.LOGIN_BLOCKED,
+            correlation_id=correlation_id,
+            user_id=user_id,
+            reason=LOGIN_BLOCKED_REASON_INVALID_ATTEMPTS,
+            # A acao auditada e o bloqueio, que foi aplicado; a tentativa ja e `loginFailed`.
+            success=True,
+            metadata={
+                LOGIN_LOCKOUT_BLOCKED_UNTIL_METADATA_KEY: failure.blocked_until.isoformat(),
+            },
+        )
+
+        try:
+            claimed = self._login_lockout.claim_notice(fp)
+        except LoginLockoutUnavailableError as exc:
+            self._log_lockout_step_failure(exc)
+            return LoginOutcome(response)
+
+        # A trava e tomada para conta existente ou nao; o aviso so vai a quem pode entrar
+        # (RN-AUTH-01: ativo, convidado ou cadastro pendente, mapeados para ACTIVE).
+        if (
+            not claimed
+            or user is None
+            or user.status != UserStatus.ACTIVE
+            or self._login_lockout_email_sender is None
+        ):
+            return LoginOutcome(response)
+
+        return LoginOutcome(
+            response,
+            lockout_notice=LoginLockoutNotice(
+                email=user.email, blocked_until=failure.blocked_until
+            ),
+        )
+
+    def _record_login_unblocked(
+        self,
+        user_id: str | None,
+        *,
+        reason: str,
+        blocked_until: datetime | None,
+        correlation_id: str | None,
+    ) -> None:
+        metadata = (
+            {LOGIN_LOCKOUT_BLOCKED_UNTIL_METADATA_KEY: blocked_until.isoformat()}
+            if blocked_until is not None
+            else None
+        )
+        self._record_audit_event(
+            AuditEventType.LOGIN_UNBLOCKED,
+            correlation_id=correlation_id,
+            user_id=user_id,
+            reason=reason,
+            success=True,
+            metadata=metadata,
+        )
+
+    def _run_lockout_step(self, step: Callable[[str], None], fp: str) -> None:
+        """Passos depois da credencial: a falha vira log e a resposta se mantem."""
+
+        try:
+            step(fp)
+        except LoginLockoutUnavailableError as exc:
+            self._log_lockout_step_failure(exc)
+
+    @staticmethod
+    def _log_lockout_step_failure(exc: Exception) -> None:
+        logger.warning(
+            "Falha no armazenamento do bloqueio do login depois da credencial.",
+            extra={"error_type": type(exc).__name__},
+        )
+
+    def _attempt_login(
+        self,
+        normalized_email: str,
+        password: str,
+        device_identifier: str | None,
+        trace: _LoginTrace,
+        *,
+        correlation_id: str | None,
+    ) -> SuccessResponse | ErrorResponse:
+        """Fluxo do login anterior a SPEC-003, sem o bloqueio."""
 
         if not normalized_email:
             return self._deny_login(correlation_id=correlation_id)
@@ -806,7 +1097,10 @@ class AuthService:
         if not password or password.isspace():
             return self._deny_login(correlation_id=correlation_id)
 
-        user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
+        user = self._user_repository.get_by_email(
+            normalized_email, correlation_id=correlation_id
+        )
+        trace.user = user
 
         if user is None:
             return self._deny_login(correlation_id=correlation_id)

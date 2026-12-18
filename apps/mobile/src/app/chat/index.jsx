@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import StateCard from "@/components/ui/StateCard";
@@ -15,6 +16,7 @@ import {
   SkeletonRows,
 } from "@/features/chat/components/ChatParts";
 import ConversationRow from "@/features/chat/components/ConversationRow";
+import { PillTabs, RequestSummaryCard } from "@/features/chat/components/RequestParts";
 import {
   CONVERSATION_KIND,
   conversationKindOf,
@@ -22,7 +24,10 @@ import {
   LOAD_FAILURE,
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
+import { openingParamsOf } from "@/features/chat/history-presentation";
+import { CHAT_TAB } from "@/features/chat/request-model";
 import useConversationPages from "@/features/chat/useConversationPages";
+import useConversationRequestsSummary from "@/features/chat/useConversationRequestsSummary";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -60,12 +65,18 @@ function hasOnlyAutomaticChannels(items) {
  * Com a SPEC-024, a linha mostra a prévia da última mensagem e a não lida, e a
  * conversa que recebe mensagem sobe para o topo pela conexão em tempo real, sem
  * recarregar a lista (CHAT 24.11; `useConversationPages`).
+ *
+ * À direita do título, o ícone de "Mensagens salvas" abre as favoritas e as
+ * categorias da pessoa, na aba Favoritas (SPEC-034, T053; CHAT 22.01, DEC-102
+ * q1).
  */
 export default function ConversationListScreen() {
   const context = useServiceContext();
   const { items, error, isLoading, reload, hasMore, isLoadingMore, loadMoreError, loadMore } =
     useConversationPages(context);
   const { isOffline: isRealtimeOffline } = useRealtimeStatus();
+  // Solicitações ficam fora desta lista (SPEC-023, CHAT 23.01).
+  const requestsSummary = useConversationRequestsSummary(context);
 
   useBackTo("/home");
   // Voltar à lista conta como interação para a conexão em tempo real
@@ -76,12 +87,25 @@ export default function ConversationListScreen() {
     }, []),
   );
 
+  // A conversa abre pelo item da lista: na primeira não lida ou nas mais
+  // recentes (SPEC-026, T030), sem esperar `getConversation`.
   function openConversation(conversation) {
-    router.push(`/chat/${encodeURIComponent(conversation.id)}`);
+    const query = Object.entries(openingParamsOf(conversation))
+      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+      .join("&");
+    router.push(`/chat/${encodeURIComponent(conversation.id)}?${query}`);
   }
 
   function startConversation() {
     router.push("/chat/new");
+  }
+
+  function openSavedMessages() {
+    router.push("/chat/saved");
+  }
+
+  function openRequests() {
+    router.replace("/chat/requests");
   }
 
   const failure = isLoading ? null : loadFailureOf(error);
@@ -191,7 +215,34 @@ export default function ConversationListScreen() {
         {showsOfflineBanner ? (
           <OfflineBanner message="Sem conexão. Mostrando as conversas já carregadas." />
         ) : null}
-        <ScreenHeader subtitle="Converse com a equipe da rede." title="Chat" />
+        <ScreenHeader
+          action={
+            <Pressable
+              accessibilityLabel="Mensagens salvas"
+              accessibilityRole="button"
+              onPress={openSavedMessages}
+              style={({ pressed }) => [styles.savedButton, pressed && styles.pressed]}
+            >
+              <Icon color={colors.palette.grey[900]} name="bookmark" size={24} />
+            </Pressable>
+          }
+          subtitle="Converse com a equipe da rede."
+          title="Chat"
+        />
+        <PillTabs
+          accessibilityLabel="Chat"
+          onChange={(tab) => (tab === CHAT_TAB.REQUESTS ? openRequests() : undefined)}
+          tabs={[
+            { value: CHAT_TAB.CONVERSATIONS, label: "Conversas" },
+            { value: CHAT_TAB.REQUESTS, label: "Solicitações", count: requestsSummary.pendingCount },
+          ]}
+          value={CHAT_TAB.CONVERSATIONS}
+        />
+        <RequestSummaryCard
+          count={requestsSummary.pendingCount}
+          onPress={openRequests}
+          preview={requestsSummary.preview}
+        />
         {renderContent()}
       </ScrollView>
       <ActionBar
@@ -225,4 +276,7 @@ const styles = StyleSheet.create({
     color: colors.text.muted,
   },
   loadMore: { alignSelf: "center", borderRadius: 10 },
+  // Botão de ícone de 44 do CHAT 22.01 (SPEC-034, T053).
+  savedButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  pressed: { opacity: 0.72 },
 });

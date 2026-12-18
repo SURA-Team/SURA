@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-028
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/usuarios
 ---
 
 # TASK-USER-028 — Atualizar a inativação do usuário conforme a revisão de telas
+
+Substituída pela spec specs/015-usuarios-lista-convite-e-detalhe/ (ADR-039).
 
 ## Objetivo
 

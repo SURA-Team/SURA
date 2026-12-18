@@ -1,0 +1,97 @@
+import { apiRequest } from "../http/client";
+import { toQueryString } from "../http/query-string";
+import { ASSIGNEE_OPTIONS_PAGE_SIZE, MY_TASKS_PAGE_SIZE, TASK_SECTIONS } from "./tasks-types";
+
+// Implementação real do contrato `gerenciamento-de-tarefas.openapi.yaml`
+// (SPEC-035 e SPEC-036). Quem pergunta não vai para o servidor, que obtém o colaborador e
+// as permissões do access token: `context` só existe na assinatura para o mock.
+// O cliente HTTP abre o envelope `{ success, data }` e transforma
+// `{ success: false, error }` em `ApiRequestError`, com o `code` do contrato.
+
+const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+
+/**
+ * `If-Match` com a `version` do corpo da resposta anterior, no formato do `ETag`
+ * (ADR-017). Sem versão, o cabeçalho não vai, e o servidor responde 428.
+ */
+function ifMatch(version) {
+  return version === undefined ? undefined : { "If-Match": `"v${version}"` };
+}
+
+/** `createTask`: cria a tarefa (201) ou devolve a já criada pela mesma chave (200). */
+export async function createTask(input, idempotencyKey) {
+  return apiRequest("/tasks", {
+    method: "POST",
+    authenticated: true,
+    headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+    body: input,
+  });
+}
+
+/** `getTask`: a tarefa no formato `Task`. */
+export async function getTask(taskId) {
+  return apiRequest(`/tasks/${encodeURIComponent(taskId)}`, { authenticated: true });
+}
+
+/** `listMyTasks`: página de um bloco, com `items`, `counts` e `pagination`. */
+export async function listMyTasks({
+  box,
+  section = TASK_SECTIONS.OPEN,
+  page = 1,
+  pageSize = MY_TASKS_PAGE_SIZE,
+} = {}) {
+  return apiRequest(`/tasks${toQueryString({ box, section, page, pageSize })}`, {
+    authenticated: true,
+  });
+}
+
+/** `updateTask`: só os campos enviados mudam; `null` limpa descrição, prazo ou hora. */
+export async function updateTask(taskId, changes, version) {
+  return apiRequest(`/tasks/${encodeURIComponent(taskId)}`, {
+    method: "PATCH",
+    authenticated: true,
+    headers: ifMatch(version),
+    body: changes,
+  });
+}
+
+/** `changeTaskStatus`: muda o andamento, conclui ou reabre. */
+export async function changeTaskStatus(taskId, status, version) {
+  return apiRequest(`/tasks/${encodeURIComponent(taskId)}/status`, {
+    method: "PUT",
+    authenticated: true,
+    headers: ifMatch(version),
+    body: { status },
+  });
+}
+
+/** `returnTask`: 204, sem corpo, porque quem devolve deixa de ver a tarefa. */
+export async function returnTask(taskId, reason, version) {
+  await apiRequest(`/tasks/${encodeURIComponent(taskId)}/return`, {
+    method: "POST",
+    authenticated: true,
+    headers: ifMatch(version),
+    body: { reason },
+  });
+}
+
+/** `deleteTask`: exclui o lembrete; 204, sem corpo. */
+export async function deleteTask(taskId, version) {
+  await apiRequest(`/tasks/${encodeURIComponent(taskId)}`, {
+    method: "DELETE",
+    authenticated: true,
+    headers: ifMatch(version),
+  });
+}
+
+/** `listAssigneeOptions`: página de `AssigneeOption`; sem `search`, todos os colegas. */
+export async function listAssigneeOptions({
+  search = "",
+  page = 1,
+  pageSize = ASSIGNEE_OPTIONS_PAGE_SIZE,
+} = {}) {
+  return apiRequest(
+    `/tasks/assignee-options${toQueryString({ search: search.trim(), page, pageSize })}`,
+    { authenticated: true },
+  );
+}

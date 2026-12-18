@@ -82,17 +82,8 @@ de IA estão em [`AGENTS.md`](AGENTS.md) e o uso das skills dos agentes está em
 ## Convencao de Comandos
 
 Os comandos de desenvolvimento devem ser executados de acordo com a estrutura
-real de cada projeto. O frontend fica em `apps/web/` e, no estado atual do
-repositorio, deve ser acionado com `npm --prefix apps/web`.
-
-### Frontend
-
-```bash
-npm --prefix apps/web run dev
-npm --prefix apps/web run test
-npm --prefix apps/web run build
-npm --prefix apps/web run lint
-```
+real de cada projeto. O aplicativo fica em `apps/mobile/`, com os comandos no
+[README do aplicativo](apps/mobile/README.md).
 
 ### Backend
 
@@ -266,7 +257,6 @@ Portas locais:
 
 | Servico | Porta | Health check |
 | --- | --- | --- |
-| Web | `5173` | `http://localhost:5173` |
 | Ponto de entrada (gateway) | `8080` (`GATEWAY_PORT`) | Veja [Ponto de entrada único](#ponto-de-entrada-único) |
 | Auth API | `8000` | `http://localhost:8000/health` |
 | Org API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8010` |
@@ -275,6 +265,8 @@ Portas locais:
 | Rotina da quarentena (`files-quarantine`) | sem porta | Log da passagem (`quarantine_pass_finished`) |
 | Chat API (`chat-api`) | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8040` |
 | Reconciliação do Chat (`chat-member-reconciliation`) | sem porta | Log do resumo da passagem |
+| Tasks API (`tasks-api`) | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8050` |
+| Reconciliação do responsável das tarefas (`tasks-assignee-reconciliation`) | sem porta | Log do resumo da passagem |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` (interface em `S3_BIND`) | `http://localhost:9000/healthz` |
@@ -284,6 +276,7 @@ Portas locais:
 | Mock de Arquivos (via Toxiproxy) | `8668` | Prism na porta interna `4010` |
 | Mock de Autenticação e Acessos (via Toxiproxy) | `8669` | Prism na porta interna `4010` |
 | Mock de Chat (via Toxiproxy) | `8670` | Prism na porta interna `4010` |
+| Mock de Gerenciamento de Tarefas (via Toxiproxy) | `8671` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
 
 Os e-mails da `auth-api` (código de redefinição de senha e e-mail único do convite, com a
@@ -328,6 +321,15 @@ O script `infra/compose/postgres/init/01-bancos-por-servico.sh` cria os bancos
 `sura_auth`, `sura_usuarios`, `sura_org`, `sura_arquivos`, `sura_chat` e
 `sura_tarefas`, cada um acessível somente pelo usuário de mesmo nome. As senhas
 vêm das variáveis `<SERVICO>_DB_PASSWORD` do `infra/compose/.env`.
+
+O `sura_tarefas` tem ainda dois papéis, criados por
+`infra/compose/postgres/init/02-papeis-de-tarefas.sh` (SPEC-035): `sura_tarefas_app`, usado
+pelo `tasks-api` e pela reconciliação, e `sura_tarefas_expurgo`, usado só pela rotina de
+guarda. As senhas são `TAREFAS_APP_DB_PASSWORD` e `TAREFAS_EXPURGO_DB_PASSWORD`, e as
+permissões nas tabelas vêm da migração do `tasks-api`. **Quem já tinha o volume do banco
+antes da SPEC-035 precisa copiar as duas senhas do `infra/compose/.env.example` e recriar o
+volume com `down -v`, o que apaga os dados locais.** Veja o
+[README do `tasks-api`](services/tasks-api/README.md).
 
 O script roda apenas quando o volume do banco está vazio. Depois de mudar as
 senhas ou a lista de serviços, recrie o volume (isso apaga os dados locais):
@@ -416,6 +418,7 @@ checkout: os mocks acompanham o contrato da mesma branch do código.
 | Arquivos | `arquivos.openapi.yaml` | `http://toxiproxy:8668` | `http://localhost:8668` |
 | Autenticação e Acessos | `autenticacao-e-acessos.openapi.yaml` | `http://toxiproxy:8669` | `http://localhost:8669` |
 | Chat | `chat.openapi.yaml` | `http://toxiproxy:8670` | `http://localhost:8670` |
+| Gerenciamento de Tarefas | `gerenciamento-de-tarefas.openapi.yaml` | `http://toxiproxy:8671` | `http://localhost:8671` |
 
 Desde a
 [TASK-INFRA-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-019-servicos-reais-no-ambiente-local.md),
@@ -436,6 +439,10 @@ exemplo, `up -d org-api`). Sem nenhuma dessas variáveis, vale o serviço real.
 | `chat-api` e `chat-member-reconciliation` | Usuários | `http://users-api:8020/api/v1` | `CHAT_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
 | `chat-api` | Estrutura Organizacional | `http://org-api:8010/api/v1` | `CHAT_ORG_API_BASE_URL` | `http://toxiproxy:8666` |
 | `chat-api` | Arquivos | `http://files-api:8030/api/v1` | `CHAT_FILES_API_BASE_URL` | `http://toxiproxy:8668` |
+| `tasks-api` e `tasks-assignee-reconciliation` | Autenticação e Acessos | `http://auth-api:8000/api/v1` | `TASKS_AUTH_API_BASE_URL` | `http://toxiproxy:8669` |
+| `tasks-api` e `tasks-assignee-reconciliation` | Usuários | `http://users-api:8020/api/v1` | `TASKS_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
+| `tasks-api` e `tasks-assignee-reconciliation` | Estrutura Organizacional | `http://org-api:8010/api/v1` | `TASKS_ORG_API_BASE_URL` | `http://toxiproxy:8666` |
+| `tasks-api` | Arquivos | `http://files-api:8030/api/v1` | `TASKS_FILES_API_BASE_URL` | `http://toxiproxy:8668` |
 
 O `org-api` chama sempre o `files-api` real, e o `users-api`, a Auth API real. O
 mock de Arquivos continua disponível para serviços fora do Docker. O registro do
@@ -484,7 +491,6 @@ URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
 
 | Cliente | Variável | Valor |
 | --- | --- | --- |
-| Frontend web | `VITE_API_BASE_URL` | `http://localhost:8080` |
 | Aplicativo no navegador (`npm run web`) | `EXPO_PUBLIC_API_BASE_URL` | `http://localhost:8080` |
 | Aplicativo no emulador Android | `EXPO_PUBLIC_API_BASE_URL` | `http://10.0.2.2:8080` |
 | Aplicativo em aparelho físico | `EXPO_PUBLIC_API_BASE_URL` | `http://<IP do computador na rede local>:8080` |
@@ -501,6 +507,7 @@ em rede confiável e volte ao padrão depois.
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
 | `/api/v1/files` | `files-api` |
 | `/api/v1/chat/` e as subrotas, menos `/api/v1/chat/members/` | `chat-api` |
+| `/api/v1/tasks` e as subrotas | `tasks-api` |
 | `/api/v1/users` e as subrotas de cliente (`invitations`, `me`, `me/registration`, `address-lookup`, `{id}`, `{id}/invitation/resend`, `{id}/invitation/cancel`, `{id}/transfer`, `{id}/inactivate` e `{id}/roles`), `/api/v1/roles`, `/api/v1/roles/{code}`, `/api/v1/roles/{code}/permissions`, `/api/v1/permissions` e `/api/v1/job-title-roles/{jobTitleId}` | `users-api` |
 | Qualquer outro | HTTP 404, com os cabeçalhos CORS |
 
@@ -511,10 +518,11 @@ composição. São as do `auth-api`, como
 `POST /api/v1/auth/authorization-cache/invalidations`, e as do `users-api`
 (TASK-INFRA-019): `/users/links`, `/users/link-counts`,
 `/users/sector-link-counts`, `/users/property-job-titles`,
-`/users/property-manager-candidates`, `/users/identity`, `/users/{id}/identity`,
-`/users/{id}/authorization`, `/users/directory`, `/users/directory/lookup` e
-`/permission-catalogs/{service}`; as do `org-api`, `/properties/lookup` e
-`/job-titles/lookup`; e a do `chat-api`, `/chat/members/{userId}` (SPEC-022). As rotas do
+`/users/property-manager-candidates`, `/users/identity`, `/users/lookup` (SPEC-013),
+`/users/{id}/identity`, `/users/{id}/authorization`, `/users/directory`,
+`/users/directory/lookup` e `/permission-catalogs/{service}`; as do `org-api`,
+`/properties/lookup`, `/job-titles/lookup` e `/organizational-managers/resolve` (SPEC-035);
+e a do `chat-api`, `/chat/members/{userId}` (SPEC-022). As rotas do
 `users-api` são uma lista fechada: uma operação de cliente nova no contrato precisa
 ser acrescentada em `infra/compose/gateway/nginx.conf`.
 
@@ -523,8 +531,8 @@ O CORS dos clientes de navegador é respondido só pelo gateway
 em `infra/compose/gateway/cors.conf`. O preflight (`OPTIONS`) é respondido sem
 chegar ao serviço, e os cabeçalhos CORS dos serviços são descartados. As origens
 aceitas ficam em `GATEWAY_CORS_ALLOWED_ORIGINS`, separadas por vírgula e sem
-curinga; o padrão é `http://localhost:8081` (aplicativo no navegador) e
-`http://localhost:5173`. Origem fora da lista não recebe
+curinga; o padrão é `http://localhost:8081` (aplicativo no navegador). Origem
+fora da lista não recebe
 `Access-Control-Allow-Origin`, e o navegador bloqueia a resposta. Para abrir o
 aplicativo pelo IP, acrescente a origem e recrie o gateway:
 
@@ -688,8 +696,6 @@ imagem Docker.
 
 Jobs principais:
 
-- `Frontend lint/test/build`: roda quando `apps/web/` ou configuracao raiz do
-  workspace JavaScript muda.
 - `Python lint/test`: um job só, com um passo para cada pacote afetado
   (`sura-common`, `auth-api`, `org-api`, `users-api` e `files-api`). O passo de
   um serviço roda quando o serviço ou `packages/python/sura-common/` muda. Os
@@ -716,13 +722,7 @@ comandos reais quando a infraestrutura de entrega estiver definida.
 ```text
 SURA/
 |-- apps/
-|   `-- web/
-|       |-- public/
-|       |-- src/
-|       |-- package-lock.json
-|       |-- package.json
-|       |-- tsconfig.json
-|       `-- vite.config.ts
+|   `-- mobile/
 |-- docs/
 |-- infra/
 |   |-- compose/
@@ -732,8 +732,7 @@ SURA/
 |   |   |-- .env.example
 |   |   `-- docker-compose.yml
 |   `-- docker/
-|       |-- auth-api.Dockerfile
-|       `-- web.Dockerfile
+|       `-- auth-api.Dockerfile
 |-- packages/
 |   `-- python/
 |       `-- sura-common/

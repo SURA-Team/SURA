@@ -51,7 +51,7 @@ Para aplicar a regra, o Chat precisa saber as permissões de **outro** colaborad
 - Todo administrador tem perfil restrito. Para tirar o `admin` da regra, basta excluir `chat.restrictedProfile.apply` do conjunto que ele recebe, com revisão do ADR-030, sem migração de dados.
 - O `users-api` passa a calcular as permissões `chat.*` no diretório do Chat. O Chat não guarda quem é restrito, e uma mudança de perfil vale na requisição seguinte, sem aviso entre serviços.
 - O contrato de Chat ganha as operações de Solicitações e de autorização de continuação, e o de Usuários, um campo e um parâmetro opcionais no diretório do Chat. Só acréscimos.
-- Canal manual não entra na regra do item 4; a decisão sobre ele é da PO, e uma extensão futura usa a mesma permissão.
+- O canal manual segue a regra do item 4, com a mesma permissão, pelo [ADR-064 — Perfil restrito no canal manual](ADR-064-perfil-restrito-no-canal-manual.md) (DEC-121).
 - Para desfazer depois da implementação, seria preciso migrar o estado das solicitações e as autorizações gravadas e reconfigurar os perfis de acesso, além de avisar as pessoas que passaram a receber conversas por Solicitações.
 
 ## Alternativas consideradas

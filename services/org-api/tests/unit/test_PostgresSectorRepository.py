@@ -10,6 +10,7 @@ from sector_query_support import sector_query
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PreconditionFailedError, SectorAlreadyExistsError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.sector import Sector, SectorPresence, SectorStatus, SectorType
 from org_api.infrastructure.database import (
     Base,
@@ -63,7 +64,7 @@ def test_PresencaNaoEGravadaNoSetor() -> None:
 def test_PresencaNaoSobreviveAoRoundTripPeloRepositorio() -> None:
     repository = _repository()
     repository.save(
-        replace(_sector("s-1", "Recepção"), presence=(SectorPresence.HOTELS,)),
+        replace(_sector("s-1", "Recepção"), presence=(SectorPresence.HOTELS,)), NO_HISTORY,
     )
 
     assert repository.get_by_id("s-1").presence == ()
@@ -73,7 +74,7 @@ def test_PresencaNaoSobreviveAoRoundTripPeloRepositorio() -> None:
 def test_GetByNormalizedNameEncontraSemCaixaESemAcento() -> None:
     repository = _repository()
     sector = _sector("s-1", "Recepção")
-    repository.save(sector)
+    repository.save(sector, NO_HISTORY)
 
     assert repository.get_by_normalized_name("recepcao") == sector
     assert repository.get_by_normalized_name("reservas") is None
@@ -81,20 +82,20 @@ def test_GetByNormalizedNameEncontraSemCaixaESemAcento() -> None:
 
 def test_SaveComNomeNormalizadoRepetidoLancaSectorAlreadyExists() -> None:
     repository = _repository()
-    repository.save(_sector("s-1", "Recepção"))
+    repository.save(_sector("s-1", "Recepção"), NO_HISTORY)
 
     with pytest.raises(SectorAlreadyExistsError):
-        repository.save(_sector("s-2", "RECEPCAO"))
+        repository.save(_sector("s-2", "RECEPCAO"), NO_HISTORY)
 
     assert repository.get_by_id("s-2") is None
 
 
 def test_ListPageOmiteInativosEOrdenaPeloNomeNormalizado() -> None:
     repository = _repository()
-    repository.save(_sector("s-1", "Reservas"))
-    repository.save(_sector("s-2", "Alimentos", SectorStatus.INACTIVE))
-    repository.save(_sector("s-3", "Ânimo"))
-    repository.save(_sector("s-4", "governança"))
+    repository.save(_sector("s-1", "Reservas"), NO_HISTORY)
+    repository.save(_sector("s-2", "Alimentos", SectorStatus.INACTIVE), NO_HISTORY)
+    repository.save(_sector("s-3", "Ânimo"), NO_HISTORY)
+    repository.save(_sector("s-4", "governança"), NO_HISTORY)
 
     page = repository.list_page(sector_query(limit=2))
 
@@ -110,9 +111,9 @@ def test_ListPageOmiteInativosEOrdenaPeloNomeNormalizado() -> None:
 def test_SaveDeVersaoSeguinteGravaAVersao() -> None:
     repository = _repository()
     sector = _sector("s-1", "Recepção")
-    repository.save(sector)
+    repository.save(sector, NO_HISTORY)
 
-    repository.save(sector.edited("Recepção e Concierge", SectorType.SUPPORT, NOW))
+    repository.save(sector.edited("Recepção e Concierge", SectorType.SUPPORT, NOW), NO_HISTORY)
 
     stored = repository.get_by_id("s-1")
     assert stored is not None
@@ -126,11 +127,11 @@ def test_SaveDeVersaoSeguinteGravaAVersao() -> None:
 def test_SaveDeVersaoDesatualizadaLancaPreconditionFailedSemGravar() -> None:
     repository = _repository()
     sector = _sector("s-1", "Recepção")
-    repository.save(sector)
-    repository.save(sector.edited("Reservas", SectorType.OPERATIONAL, NOW))
+    repository.save(sector, NO_HISTORY)
+    repository.save(sector.edited("Reservas", SectorType.OPERATIONAL, NOW), NO_HISTORY)
 
     with pytest.raises(PreconditionFailedError):
-        repository.save(sector.inactivated(NOW))
+        repository.save(sector.inactivated(NOW), NO_HISTORY)
 
     stored = repository.get_by_id("s-1")
     assert stored is not None
@@ -141,8 +142,8 @@ def test_GetByIdsDevolveSoOsSetoresEncontradosAtivosOuInativos() -> None:
     """TASK-ORG-015: base do catalogo de setores do vinculo por tipo."""
 
     repository = _repository()
-    repository.save(_sector("a", "Recepção"))
-    repository.save(_sector("b", "Financeiro", SectorStatus.INACTIVE))
+    repository.save(_sector("a", "Recepção"), NO_HISTORY)
+    repository.save(_sector("b", "Financeiro", SectorStatus.INACTIVE), NO_HISTORY)
 
     found = repository.get_by_ids(("a", "b", "nao-existe"))
 

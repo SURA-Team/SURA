@@ -18,6 +18,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.infrastructure.database import (
     create_database_engine,
@@ -76,7 +77,7 @@ def _property(name: str) -> Property:
 def test_GravarPropriedadeGuardaONomeSemCaixaENemAcento(banco) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
 
-    repository.save(_property("Hotel São João"))
+    repository.save(_property("Hotel São João"), NO_HISTORY)
 
     with banco.connect() as connection:
         stored = connection.execute(text("SELECT normalized_name FROM properties")).scalar_one()

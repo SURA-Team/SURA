@@ -12,6 +12,9 @@ export const MESSAGE_STATUS = Object.freeze({
   SENT: "sent",
   SENDING: "sending",
   FAILED: "failed",
+  // Escrita sem conexão: espera a conexão voltar para ser enviada sozinha
+  // (FR-010; DEC-111; CHAT 24.09).
+  WAITING: "waiting",
 });
 
 /** Recusas que mudam o rodapé da conversa (T055). */
@@ -40,10 +43,11 @@ export function isSendableText(text) {
  * O que fazer quando o envio falha: `{ canRetry, refusal }`.
  *
  * - Sem rede, tempo esgotado (`status` 0), falha do servidor (5xx) e sessão
- *   encerrada: "Tentar de novo" com o mesmo `clientMessageId` (cenários 3.2,
- *   3.3 e 3.5). O aplicativo não reenvia sozinho (pesquisa, R15).
+ *   encerrada: "Tentar novamente" com o mesmo `clientMessageId` (cenário 3.5;
+ *   CHAT 24.07). A mensagem escrita sem conexão não chega aqui: espera a
+ *   conexão e é enviada sozinha (`isConnectionFailure`; pesquisa, R15).
  * - 404: a pessoa não participa mais; 403 e 409 `CONVERSATION_ACTION_NOT_ALLOWED`:
- *   não pode escrever. Tentar de novo daria a mesma recusa.
+ *   não pode escrever. Tentar novamente daria a mesma recusa.
  * - 400 e 409 `MESSAGE_CLIENT_ID_CONFLICT`: a mesma mensagem nunca seria aceita.
  */
 export function sendFailureOf(error) {
@@ -59,6 +63,23 @@ export function sendFailureOf(error) {
   if (status === 400 || status === 409) return { canRetry: false, refusal: null };
 
   return { canRetry: true, refusal: null };
+}
+
+/** Falha de rede ou tempo esgotado: a requisição não chegou ao servidor. */
+export function isConnectionFailure(error) {
+  return !error?.status;
+}
+
+/**
+ * Recusa do servidor a uma mensagem só (4xx que não é sessão encerrada): no
+ * envio automático, marca só aquela mensagem, e as seguintes continuam
+ * (pesquisa, R15). Falha de rede, do servidor (5xx) ou da renovação da sessão
+ * marca aquela e as seguintes.
+ */
+export function isMessageRefusal(error) {
+  const status = error?.status;
+
+  return Boolean(status) && status >= 400 && status < 500 && status !== 401;
 }
 
 /** Insere a mensagem na posição do `seq`, sem repetir o `id`. */
@@ -127,4 +148,65 @@ export function buildTimeline({ notices = [], messages = [], pending = [] }, now
   }
 
   return groups;
+}
+
+// --- Histórico e rolagem (SPEC-026, T028; pesquisa, R6) ----------------------
+
+/**
+ * Por onde abrir a conversa (D4 do plano): com `hasUnread` e
+ * `viewer.lastReadSeq`, a janela em volta da primeira não lida
+ * (`{ aroundSeq: lastReadSeq + 1 }`); senão, as mais recentes (`{}`).
+ */
+export function openingPointOf(conversation) {
+  const lastReadSeq = conversation?.viewer?.lastReadSeq;
+
+  if (!conversation?.hasUnread || !Number.isInteger(lastReadSeq) || lastReadSeq < 0) return {};
+
+  return { aroundSeq: lastReadSeq + 1 };
+}
+
+/**
+ * A divisão de não lidas (CHAT 26.01): `{ seq, count }`, com `seq` da primeira
+ * mensagem carregada depois de `lastReadSeq` e `count = lastSeq - lastReadSeq`,
+ * a mesma conta do contador da SPEC-028. Sem mensagem não lida carregada ou
+ * sem contagem positiva, `null`.
+ */
+export function unreadDividerOf(messages, { lastReadSeq, lastSeq } = {}) {
+  if (!Number.isInteger(lastReadSeq) || !Number.isInteger(lastSeq)) return null;
+
+  const count = lastSeq - lastReadSeq;
+  if (count <= 0) return null;
+
+  const first = messages.find((item) => item.seq > lastReadSeq);
+
+  return first ? { seq: first.seq, count } : null;
+}
+
+/**
+ * Põe a divisão de não lidas na linha do tempo de `buildTimeline`, como a
+ * entrada `{ kind: "unread", count }` logo antes da mensagem de `divider.seq`,
+ * no grupo da data dela. Sem divisão ou sem a mensagem, devolve a mesma linha.
+ */
+export function withUnreadDivider(groups, divider) {
+  if (!divider) return groups;
+
+  let placed = false;
+  const result = groups.map((group) => {
+    if (placed) return group;
+
+    const index = group.entries.findIndex(
+      (entry) => entry.kind === "message" && !entry.pending && entry.message.seq === divider.seq,
+    );
+    if (index === -1) return group;
+
+    placed = true;
+    const unread = { kind: "unread", at: group.entries[index].at, count: divider.count };
+
+    return {
+      ...group,
+      entries: [...group.entries.slice(0, index), unread, ...group.entries.slice(index)],
+    };
+  });
+
+  return placed ? result : groups;
 }

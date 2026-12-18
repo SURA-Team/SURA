@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -55,6 +55,22 @@ class FilePage:
     total_items: int
 
 
+@dataclass(frozen=True, slots=True)
+class UploaderPage:
+    """Fatia de quem enviou arquivos e o total de pessoas."""
+
+    user_ids: tuple[str, ...]
+    total_items: int
+
+
+@dataclass(frozen=True, slots=True)
+class BatchFile:
+    """Arquivo lido em lote e se ele tem vinculo vigente do tipo pedido."""
+
+    record: FileRecord
+    linked: bool
+
+
 class FileRepository(Protocol):
     """Persistencia dos registros de arquivo no banco do servico (ADR-001)."""
 
@@ -67,6 +83,24 @@ class FileRepository(Protocol):
 
         `search_text` procura no nome sem diferenciar maiusculas de minusculas, e os
         caracteres curinga do texto sao tratados como literais.
+        """
+        ...
+
+    def get_batch(self, file_ids: Sequence[str], link_type: str) -> dict[str, BatchFile]:
+        """Arquivos encontrados, por identificador, numa unica consulta ao banco.
+
+        `linked` indica se o arquivo tem algum vinculo com `resource_type` igual a
+        `link_type`.
+        """
+        ...
+
+    def list_uploaders(
+        self, status: FileStatus, purpose: FilePurpose, offset: int, limit: int
+    ) -> UploaderPage:
+        """Quem enviou arquivos com a situacao e a finalidade dadas, uma vez cada pessoa.
+
+        Do envio mais recente de cada pessoa para o mais antigo; o empate e desfeito pelo
+        identificador.
         """
         ...
 

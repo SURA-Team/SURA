@@ -10,8 +10,15 @@ import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
 
+/**
+ * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como no
+ *   complemento do USR 17.08.
+ * @param {string} [iconRightColor] cor de `iconRight`; o padrão é a da marca.
+ */
 export default function FormField({
   label,
+  optional = false,
+  iconRightColor = colors.brand.primary,
   placeholder,
   value,
   onChangeText,
@@ -34,7 +41,14 @@ export default function FormField({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      {optional ? (
+        <View style={styles.labelRow}>
+          <Text style={[styles.label, styles.labelText]}>{label}</Text>
+          <Text style={styles.optional}>Opcional</Text>
+        </View>
+      ) : (
+        <Text style={styles.label}>{label}</Text>
+      )}
       <View
         style={[
           styles.inputContainer,
@@ -82,7 +96,7 @@ export default function FormField({
           <Icon
             name={iconRight}
             size={20}
-            color={colors.brand.primary}
+            color={iconRightColor}
             style={styles.trailingIcon}
           />
         ) : null}
@@ -104,6 +118,13 @@ const styles = StyleSheet.create({
     ...typography.p,
     ...fontVariants.montserrat.medium,
     color: colors.text.input,
+  },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  labelText: { flex: 1 },
+  optional: {
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
   },
   inputContainer: {
     flexDirection: "row",
