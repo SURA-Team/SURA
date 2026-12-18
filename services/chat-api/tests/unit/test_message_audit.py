@@ -115,7 +115,9 @@ class _Store:
         # Saiu sem erro: o commit. A auditoria precisa vir depois dele.
         self.committed += 1
 
-    def _save_edit(self, _id: str, body: str, edited_at: datetime) -> None:
+    def _save_edit(
+        self, _id: str, body: str, edited_at: datetime, *, search_text: str | None = None
+    ) -> None:
         self.message = replace(self.message, body=body, edited_at=edited_at)
 
     def _save_deletion(

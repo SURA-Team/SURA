@@ -24,6 +24,7 @@ from chat_api.domain.conversation_request import RequestState, RequestStatus
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
 from chat_api.domain.message import DeletionReason, Message, MessageKind
+from chat_api.domain.message_search import SearchText
 from chat_api.domain.message_window import MessageWindow, WindowMode
 from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
@@ -287,8 +288,13 @@ class MessageRepository(Protocol):
         body: str | None,
         *,
         kind: MessageKind = MessageKind.TEXT,
+        search_text: str | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
+
+        `search_text` (SPEC-033) e o texto buscavel, calculado por `search_document` na
+        camada de aplicacao e gravado na mesma instrucao; nulo, a mensagem so e achada
+        depois da rotina `backfill_search_text`.
 
         Trava a conversa, atualiza `last_seq`, `last_message_at` e `last_activity_at` na
         mesma transacao. Se o mesmo autor ja gravou o mesmo `clientMessageId`, inclusive
@@ -374,9 +380,19 @@ class MessageRepository(Protocol):
         e de outra conversa ou e anterior a entrada (HTTP 404 `MESSAGE_NOT_FOUND`)."""
         ...
 
-    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
+    def save_edit(
+        self,
+        message_id: str,
+        body: str,
+        edited_at: datetime,
+        *,
+        search_text: str | None = None,
+    ) -> None:
         """Grava o texto novo e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
-        nao mudam (pesquisa R5)."""
+        nao mudam (pesquisa R5).
+
+        `search_text` (SPEC-033) e sempre regravado: o texto da versao anterior nunca fica
+        no indice (ADR-059, item 6). Sem ele, a coluna fica nula ate o preenchimento."""
         ...
 
     # SPEC-031 (T055): exclusao logica, na transacao do caso de uso.
@@ -582,6 +598,8 @@ class Repositories:
     message_versions: MessageVersionRepository
     # SPEC-025 (T009): recibos de entrega e leitura.
     receipts: ReceiptRepository
+    # SPEC-033 (T011): busca no historico, so leitura.
+    message_search: MessageSearchRepository
 
 
 class UnitOfWork(Protocol):
@@ -753,4 +771,76 @@ class MessageReader(Protocol):
         Ate o merge da SPEC-026, so o periodo vigente, com o filtro da SPEC-024; a SPEC-026
         troca pela leitura dos periodos dela.
         """
+        ...
+
+
+# SPEC-033: busca no historico (pesquisa R3, R4 e R5). So leitura: nada aqui grava.
+
+
+@dataclass(frozen=True, slots=True)
+class MessageSearchFilters:
+    """Filtros de `searchMessages`; `None` e o filtro ausente (R4)."""
+
+    sender_id: str | None = None
+    created_from: datetime | None = None
+    created_to: datetime | None = None
+    conversation_id: str | None = None
+    category_id: str | None = None
+
+    def any(self) -> bool:
+        return any(
+            value is not None
+            for value in (
+                self.sender_id,
+                self.created_from,
+                self.created_to,
+                self.conversation_id,
+                self.category_id,
+            )
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MessageSearchHit:
+    """Mensagem encontrada e o estado da solicitacao de quem busca, so quando ainda nao
+    aceita (`pending` ou `archived`)."""
+
+    message: Message
+    request_status: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MessageSearchPageRecord:
+    """Resultados da mais recente para a mais antiga, e se ha mais alem deles."""
+
+    items: tuple[MessageSearchHit, ...]
+    has_more: bool
+
+
+class MessageSearchRepository(Protocol):
+    """Consultas da busca, sempre recortadas pelos periodos de quem busca (R3)."""
+
+    def search(
+        self,
+        user_id: str,
+        search: SearchText | None,
+        filters: MessageSearchFilters,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> MessageSearchPageRecord:
+        """Mensagens que a pessoa le e que atendem ao texto e aos filtros.
+
+        So dentro dos periodos dela (`seq > joined_seq` e ate `left_seq`), sem a excluida,
+        sem a mensagem sem texto e sem a conversa que ela excluiu de Solicitacoes.
+        `search` e o texto de `text_query` (frase por comeco de palavra); `None`, so os
+        filtros. `after` e o cursor
+        `(created_at, id)` do ultimo item visto. A categoria ja foi conferida como da
+        pessoa por quem chama. A conversa que a pessoa nao le devolve pagina vazia.
+        """
+        ...
+
+    def people_ids(self, user_id: str) -> list[str]:
+        """Quem esteve nas conversas da pessoa enquanto ela as podia ler (sobreposicao dos
+        periodos, em `seq`), sem as conversas que ela excluiu de Solicitacoes (R5). A
+        propria pessoa entra, se tem conversa."""
         ...

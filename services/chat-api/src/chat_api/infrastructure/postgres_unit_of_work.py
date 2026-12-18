@@ -22,6 +22,9 @@ from chat_api.infrastructure.postgres_message_reader import PostgresMessageReade
 from chat_api.infrastructure.postgres_message_repository import (
     PostgresMessageRepository,
 )
+from chat_api.infrastructure.postgres_message_search_repository import (
+    PostgresMessageSearchRepository,
+)
 from chat_api.infrastructure.postgres_message_version_repository import (
     PostgresMessageVersionRepository,
 )
@@ -64,4 +67,6 @@ class PostgresUnitOfWork:
                 link_previews=PostgresLinkPreviewRepository(session),
                 message_versions=PostgresMessageVersionRepository(session),
                 receipts=PostgresReceiptRepository(session),
+                # SPEC-033: busca no historico.
+                message_search=PostgresMessageSearchRepository(session),
             )
