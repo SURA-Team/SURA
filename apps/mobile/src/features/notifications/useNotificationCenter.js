@@ -3,6 +3,7 @@ import { appendPage, markItemsAsRead } from "@/features/notifications/notificati
 import useNotifications from "@/features/notifications/useNotifications";
 import { isNetworkFailure } from "@/services/http/network-failure";
 import { openNotification } from "@/services/notifications/notification-response";
+import { NOTIFICATION_ROUTES } from "@/services/notifications/notification-routes";
 import {
   listNotifications,
   NOTIFICATIONS_PAGE_SIZE,
@@ -115,7 +116,12 @@ export default function useNotificationCenter({ navigate }) {
     }
   }, [isLoadingMore, nextCursor, serviceContext]);
 
-  /** Toque num aviso: fica lido, o sino diminui, e o destino abre (cenário 2.3). */
+  /**
+   * Toque num aviso: fica lido, o sino diminui, e o destino abre (cenário 2.3).
+   * O aviso cujo destino é a própria central (o convite cancelado e a tela que
+   * o aplicativo não conhece) só fica lido: a pessoa continua na central
+   * (DEC-115 q1).
+   */
   const open = useCallback(
     async (notification) => {
       if (!notification || isOpeningRef.current) return;
@@ -127,7 +133,9 @@ export default function useNotificationCenter({ navigate }) {
         await openNotification(notification, {
           context: serviceContext,
           markAsRead: markNotificationsRead,
-          navigate,
+          navigate: (route) => {
+            if (route?.pathname !== NOTIFICATION_ROUTES.CENTER) navigate?.(route);
+          },
         });
       } finally {
         isOpeningRef.current = false;

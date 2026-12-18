@@ -122,13 +122,13 @@ Todas, menos a D1, são **Decisão (Tech Lead, aceita de antemão no modo direto
 
 Estão na DEC-115, para a Bianca, nesta ordem (A é a q1 e E é a q5). Não travam o resto. Cada um tem tarefa própria no `tasks.md`, marcada com o item:
 
-- **A:** [NEEDS CLARIFICATION: o que o toque no aviso de convite cancelado abre];
-- **B:** [NEEDS CLARIFICATION: o que o toque no push agrupado abre];
-- **C:** [NEEDS CLARIFICATION: onde o NOTIF 40.11 aparece além do Chat];
-- **D:** [NEEDS CLARIFICATION: se o acesso de emergência às pastas, do ADR-054, gera aviso nesta spec];
-- **E:** [NEEDS CLARIFICATION: o resumo dos outros quatro motivos de cancelamento].
+- **A:** o que o toque no aviso de convite cancelado abre. Resposta (q1): a pessoa fica na central, e o aviso fica lido;
+- **B:** o que o toque no push agrupado abre. Resposta (q2): a central, com os avisos do grupo no topo;
+- **C:** onde o NOTIF 40.11 aparece além do Chat. Resposta (q3): também na Tela Inicial, com o mesmo componente;
+- **D:** se o acesso de emergência às pastas, do ADR-054, gera aviso nesta spec. Resposta (q4): não, entra pela spec de pastas;
+- **E:** o resumo dos outros quatro motivos de cancelamento. Resposta (q5): a frase do frame 40.03, trocando só o fim.
 
-As recomendações estão na pesquisa, D19.
+Todos foram respondidos em 2026-12-14 na DEC-115, com a recomendação. As recomendações e o registro estão na pesquisa, D19.
 
 ## O que começa já e o que espera
 

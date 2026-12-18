@@ -28,6 +28,7 @@ from notifications_api.domain.catalog import (
     GroupContext,
     InvalidParamsError,
     PushText,
+    grouped_target,
     modules_for_consumer,
 )
 
@@ -170,15 +171,68 @@ def test_resumo_do_convite_sem_propriedade_omite_o_destino() -> None:
     )
 
 
-@pytest.mark.parametrize("reason", sorted(INVITATION_REASONS - {"sector_inactivated"}))
-def test_outros_motivos_terminam_sem_a_causa_ate_a_resposta_de_d19_e(reason: str) -> None:
+# DEC-115, q5: os outros quatro motivos repetem a frase do frame 40.03, trocando so o fim.
+@pytest.mark.parametrize(
+    ("reason", "resource_name", "cause"),
+    [
+        ("property_inactivated", None, "inativou a propriedade"),
+        ("job_title_inactivated", "Recepcionista", "inativou o cargo Recepcionista"),
+        (
+            "sector_removed_from_property_type",
+            "Governança",
+            "retirou o setor Governança do tipo de propriedade",
+        ),
+        (
+            "job_title_removed_from_sector",
+            "Recepcionista",
+            "retirou o cargo Recepcionista do setor",
+        ),
+    ],
+)
+def test_resumo_dos_outros_quatro_motivos(
+    reason: str, resource_name: str | None, cause: str
+) -> None:
     entry = CATALOG.get(INVITATION_CANCELLED)
     params = {"invitedEmail": "a@b.com", "propertyName": "Hotel Batel", "reason": reason}
+    if resource_name:
+        params["resourceName"] = resource_name
 
     entry.validate_params(params)
     assert entry.render_summary(params, ACTOR) == (
+        f"O convite de a@b.com para Hotel Batel foi cancelado porque {ACTOR} {cause}."
+    )
+
+
+@pytest.mark.parametrize("reason", sorted(INVITATION_REASONS - {"property_inactivated"}))
+def test_motivo_sem_o_nome_do_recurso_termina_sem_a_causa(reason: str) -> None:
+    entry = CATALOG.get(INVITATION_CANCELLED)
+    params = {"invitedEmail": "a@b.com", "propertyName": "Hotel Batel", "reason": reason}
+
+    assert entry.render_summary(params, ACTOR) == (
         "O convite de a@b.com para Hotel Batel foi cancelado."
     )
+
+
+@pytest.mark.parametrize("reason", sorted(INVITATION_REASONS))
+def test_motivo_sem_o_autor_termina_sem_a_causa(reason: str) -> None:
+    entry = CATALOG.get(INVITATION_CANCELLED)
+    params = {
+        "invitedEmail": "a@b.com",
+        "propertyName": "Hotel Batel",
+        "reason": reason,
+        "resourceName": "Governança",
+    }
+
+    assert entry.render_summary(params, None) == (
+        "O convite de a@b.com para Hotel Batel foi cancelado."
+    )
+
+
+def test_toque_no_convite_cancelado_fica_na_central() -> None:
+    # DEC-115, q1: a pessoa fica na central; o app marca o aviso como lido.
+    target = CATALOG.get(INVITATION_CANCELLED).target(ITEM_ID, {})
+    assert target.screen == "notificationCenter"
+    assert dict(target.params) == {}
 
 
 def test_motivo_fora_da_lista_do_contrato_e_recusado() -> None:
@@ -256,9 +310,13 @@ def test_textos_da_foto_de_perfil() -> None:
     assert dict(entry.target("file-9", {}).params) == {}
 
 
-def test_destino_do_push_agrupado_e_a_central_ate_a_resposta_de_d19_b() -> None:
+def test_destino_do_push_agrupado_e_a_central_com_o_grupo() -> None:
+    # DEC-115, q2: a central, com os avisos do grupo no topo.
+    group_id = "a" * 64
+    target = grouped_target(group_id)
+    assert target.screen == "notificationCenter"
+    assert dict(target.params) == {"groupId": group_id}
     assert GROUPED_TARGET.screen == "notificationCenter"
-    assert dict(GROUPED_TARGET.params) == {}
 
 
 # Consumidores e estrutura

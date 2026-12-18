@@ -279,7 +279,9 @@ O toque abre o envio de nova foto que a SPEC-017 criou em `RejectedPhotoNotice`.
 
 ## D19. O que não está decidido
 
-Nenhuma resposta foi encontrada na aba Decisões do Suricato em 2026-12-14 (buscas por "notifica" e "SPEC-040"). Os cinco foram para a Bianca, que responde por PO e UX/UI, na DEC-115: A é a q1, B a q2, C a q3, D a q4 e E a q5. O resto da spec não espera.
+Nenhuma resposta foi encontrada na aba Decisões do Suricato em 2026-12-14 (buscas por "notifica" e "SPEC-040"). Os cinco foram para a Bianca, que responde por PO e UX/UI, na DEC-115: A é a q1, B a q2, C a q3, D a q4 e E a q5.
+
+**Respondidos em 2026-12-14 na DEC-115, todos com a recomendação abaixo:** A, a pessoa fica na central e o aviso fica lido; B, a central com os avisos do grupo no topo, pelo `groupId`; C, o 40.11 também na Tela Inicial, com o mesmo componente; D, fora desta spec; E, os textos da recomendação. As perguntas ficam abaixo como registro.
 
 | Item | Pergunta | Recomendação |
 | --- | --- | --- |
@@ -289,7 +291,7 @@ Nenhuma resposta foi encontrada na aba Decisões do Suricato em 2026-12-14 (busc
 | D | [NEEDS CLARIFICATION: o uso do acesso de emergência às pastas (ADR-054) gera aviso nesta spec?] | Não nesta spec: entra como tipo novo do catálogo pela spec de pastas |
 | E | [NEEDS CLARIFICATION: o resumo do convite cancelado por propriedade inativada, cargo inativado, setor retirado do tipo de propriedade e cargo retirado do setor] | Repetir a frase do frame: "…porque {autor} inativou a propriedade", "…inativou o cargo {nome}", "…retirou o setor {nome} do tipo de propriedade" e "…retirou o cargo {nome} do setor". O NOTIF 10.01, proposta na página da SPEC-010 anterior ao 40.03, dizia "porque a Sede Curitiba foi inativada", sem o autor |
 
-Enquanto A e B não são respondidas, o contrato traz `notificationCenter` como destino, que é o valor para todo aviso sem tela própria. A resposta muda uma linha do catálogo.
+Com as respostas de A e B, o destino do convite cancelado continua `notificationCenter`, e o push agrupado de itens diferentes leva `groupId` em `params`.
 
 **Divergências entre frame e regra, resolvidas pela regra** (`AGENTS.md`, Spec-Driven Development, regra 8) e levadas à UX/UI:
 

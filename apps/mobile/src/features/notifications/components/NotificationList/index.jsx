@@ -7,7 +7,7 @@ import Loading from "@/components/ui/Loading";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { OfflineBanner } from "@/features/chat/components/ChatParts";
 import {
-  groupNotificationsByDay,
+  groupNotificationsForCenter,
   notificationAccessibilityLabel,
   notificationIcon,
   notificationMeta,
@@ -91,6 +91,7 @@ function LoadingSkeleton() {
 export default function NotificationList({
   status,
   items,
+  groupId,
   hasUnread,
   hasMore,
   isLoadingMore,
@@ -102,7 +103,10 @@ export default function NotificationList({
   onRetry,
 }) {
   const now = useMemo(() => new Date(), []);
-  const groups = useMemo(() => groupNotificationsByDay(items, now), [items, now]);
+  const groups = useMemo(
+    () => groupNotificationsForCenter(items, { groupId, now }),
+    [groupId, items, now],
+  );
   const isEmpty = status === CENTER_STATUS.READY && items.length === 0;
   const showsList = status === CENTER_STATUS.READY || status === CENTER_STATUS.OFFLINE;
   // Ativo só com a lista atualizada e algum não lido; some na central vazia (40.04).
@@ -190,7 +194,7 @@ export default function NotificationList({
       onEndReached={hasMore && !loadMoreFailed ? onLoadMore : undefined}
       onEndReachedThreshold={0.4}
       renderItem={({ item: group }) => (
-        <View style={styles.group}>
+        <View style={styles.group} testID={group.isPushGroup ? "notification-push-group" : undefined}>
           <Text style={styles.groupLabel}>{group.label}</Text>
           <View style={styles.card}>
             {group.items.map((notification, index) => (

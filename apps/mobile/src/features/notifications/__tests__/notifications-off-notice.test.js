@@ -1,5 +1,10 @@
-// Notificações desligadas no celular (SPEC-040, T035; cenário 1.5; NOTIF 40.11).
-// O registro sem permissão está em `push-registration.test.js`.
+// Notificações desligadas no celular (SPEC-040, T035 e T057; cenário 1.5;
+// NOTIF 40.11). O registro sem permissão está em `push-registration.test.js`.
+jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+jest.mock("@/components/layout/AppHeader", () => "AppHeader");
+jest.mock("@/hooks/useAuth", () => () => ({ signOut: jest.fn(), user: null }));
+
 const React = require("react");
 const { Linking, Platform, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
@@ -9,18 +14,26 @@ const {
   NotificationsContext,
 } = require("@/providers/notifications-context");
 
+const HomeScreen = require("@/app/home").default;
+
 let renderer;
 
-function render(permission) {
+function render(permission, Screen = NotificationsOffNotice) {
   act(() => {
     renderer = create(
       React.createElement(
         NotificationsContext.Provider,
         { value: { ...DEFAULT_NOTIFICATIONS_VALUE, permission } },
-        React.createElement(NotificationsOffNotice),
+        React.createElement(Screen),
       ),
     );
   });
+}
+
+function notices() {
+  return renderer.root.findAll(
+    (node) => node.props.testID === "notifications-off-notice" && typeof node.type !== "string",
+  );
 }
 
 function texts() {
@@ -61,4 +74,23 @@ it("nada na web", () => {
   Platform.OS = "web";
   render("denied");
   expect(renderer.toJSON()).toBeNull();
+});
+
+// DEC-115 q3: a Tela Inicial mostra o mesmo aviso, com a mesma regra do Chat.
+describe("na Tela Inicial", () => {
+  it("aparece sem permissão e some quando ela volta", () => {
+    render("denied", HomeScreen);
+    expect(notices().length).toBeGreaterThan(0);
+    expect(texts()).toContain("As notificações do S.U.R.A. estão desligadas");
+    render("granted", HomeScreen);
+    expect(notices()).toHaveLength(0);
+  });
+
+  it("não aparece com a permissão ainda não pedida nem na web", () => {
+    render("undetermined", HomeScreen);
+    expect(notices()).toHaveLength(0);
+    Platform.OS = "web";
+    render("denied", HomeScreen);
+    expect(notices()).toHaveLength(0);
+  });
 });

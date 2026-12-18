@@ -10,9 +10,12 @@ const mockAuth = {
   user: { id: "user-ana", email: "ana@rede.com", roles: ["admin"] },
 };
 
+let mockRouteParams = {};
+
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() },
   useFocusEffect: (effect) => require("react").useEffect(effect, [effect]),
+  useLocalSearchParams: () => mockRouteParams,
 }));
 jest.mock("@/hooks/useAuth", () => () => mockAuth);
 jest.mock("@/services/notifications/notifications-native", () => ({
@@ -76,6 +79,7 @@ function row(id) {
 }
 
 beforeEach(() => {
+  mockRouteParams = {};
   jest.clearAllMocks();
   notificationsMock.resetNotificationsMock();
 });
@@ -104,6 +108,46 @@ it("o toque abre o arquivo, marca o aviso como lido e diminui o sino", async () 
   expect(page.items.find((item) => item.id === MOCK_NOTIFICATION_IDS.FILE_RELEASED).isRead).toBe(
     true,
   );
+});
+
+// DEC-115 q1: o convite cancelado tem a central como destino. O toque marca
+// como lido, aqui e no servidor, e a pessoa continua na central.
+it("o convite cancelado fica lido e a pessoa continua na central", async () => {
+  await mount();
+  expect(value.unreadCount).toBe(2);
+
+  await act(async () => row(MOCK_NOTIFICATION_IDS.INVITATION_CANCELLED).props.onPress());
+  await flush();
+
+  expect(router.push).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(value.unreadCount).toBe(1);
+  expect(row(MOCK_NOTIFICATION_IDS.INVITATION_CANCELLED).props.accessibilityLabel).not.toMatch(
+    /^Não lida/,
+  );
+  const page = await notificationsMock.listNotifications({}, { userId: "user-ana" });
+  expect(
+    page.items.find((item) => item.id === MOCK_NOTIFICATION_IDS.INVITATION_CANCELLED).isRead,
+  ).toBe(true);
+});
+
+it("o aviso de tela desconhecida, que cai na central, também não navega", async () => {
+  notificationsMock.addMockNotification("user-ana", {
+    id: "novo-1",
+    type: "chat.tipoQueAindaNaoExiste",
+    module: "chat",
+    title: "Aviso novo",
+    summary: "Resumo do servidor.",
+    occurredAt: new Date().toISOString(),
+    itemId: "c1",
+    target: { screen: "telaNova", params: {} },
+  });
+  await mount();
+  await act(async () => row("novo-1").props.onPress());
+  await flush();
+  expect(router.push).not.toHaveBeenCalled();
+  const page = await notificationsMock.listNotifications({}, { userId: "user-ana" });
+  expect(page.items.find((item) => item.id === "novo-1").isRead).toBe(true);
 });
 
 it("\"Marcar todos como lidos\" zera o sino e a central", async () => {

@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Notificações
 # Status: aprovado
-# atualizado_em: 2026-12-17
-# Origem: SPEC-040 — implementação (`specs/040-notificacoes-do-sura/`, T113): `listNotifications`, `getNotificationUnreadSummary`, `listUnreadNotificationItems`, `markNotificationsAsRead`, `markAllNotificationsAsRead`, `registerPushDevice`, `removePushDevice` e `publishNotifications` passam a `IMPLEMENTADO`, atendidas pelo `notifications-api`. Origem anterior — SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`, branch `feat/SPEC-040-notificacoes-do-sura`): contrato novo, do Serviço de Notificações (`notifications-api`), pelo ADR-060 revisto em 2026-12-14 e pela DEC-110 do Suricato: a central de avisos, o registro do aparelho para push e a operação interna por onde todos os módulos publicam avisos.
+# atualizado_em: 2026-12-18
+# Origem: SPEC-040 — DEC-115 (q1, q2 e q5): `Notification` ganha o campo opcional `groupId`, o `notificationCenter` aceita `groupId` em `params` (push agrupado de itens diferentes abre a central com o grupo no topo), o toque no convite cancelado fica na central, e os resumos dos cinco motivos do convite cancelado. Origem anterior — SPEC-040 — implementação (`specs/040-notificacoes-do-sura/`, T113): `listNotifications`, `getNotificationUnreadSummary`, `listUnreadNotificationItems`, `markNotificationsAsRead`, `markAllNotificationsAsRead`, `registerPushDevice`, `removePushDevice` e `publishNotifications` passam a `IMPLEMENTADO`, atendidas pelo `notifications-api`. Origem anterior — SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`, branch `feat/SPEC-040-notificacoes-do-sura`): contrato novo, do Serviço de Notificações (`notifications-api`), pelo ADR-060 revisto em 2026-12-14 e pela DEC-110 do Suricato: a central de avisos, o registro do aparelho para push e a operação interna por onde todos os módulos publicam avisos.
 
 openapi: 3.0.3
 
@@ -587,6 +587,13 @@ components:
         `property_inactivated`, `sector_inactivated`, `job_title_inactivated`,
         `sector_removed_from_property_type` ou `job_title_removed_from_sector`.
 
+        O resumo do convite cancelado repete a frase do frame 40.03, trocando só o fim
+        (DEC-115, q5): "…porque {autor} inativou a propriedade", "…inativou o setor
+        {nome}", "…inativou o cargo {nome}", "…retirou o setor {nome} do tipo de
+        propriedade" e "…retirou o cargo {nome} do setor", com o nome em `resourceName`.
+        Sem o autor ou sem o nome que o motivo usa, o resumo termina em "foi cancelado.". O
+        toque no aviso deixa a pessoa na central e o marca como lido (DEC-115, q1).
+
         **Tipo novo.** A spec dona do aviso acrescenta o valor a esta lista, a linha à
         tabela e a entrada ao catálogo do `notifications-api`; nada mais muda neste
         contrato (SC-005). Os tipos do Chat entram pelas SPEC-028, SPEC-023 e SPEC-030, e os
@@ -620,7 +627,9 @@ components:
           type: object
           description: |
             Só identificadores, nunca nome, texto ou título: `fileId` em `file` e
-            `rejectedFile`; vazio nas demais telas.
+            `rejectedFile`; `groupId` em `notificationCenter` quando o toque vem do push
+            agrupado de itens diferentes, para a central mostrar os avisos do grupo no topo
+            (DEC-115, q2); vazio nas demais telas.
           maxProperties: 5
           additionalProperties:
             type: string
@@ -677,6 +686,15 @@ components:
             ou o convidado.
         target:
           $ref: '#/components/schemas/NotificationTarget'
+        groupId:
+          type: string
+          minLength: 64
+          maxLength: 64
+          pattern: '^[0-9a-f]{64}$'
+          description: |
+            Grupo do aviso no push (cartão agrupado), o mesmo `groupId` que o push agrupado
+            traz no destino. Só um identificador opaco, sem dado do item. A central põe no
+            topo os avisos com o `groupId` do toque (DEC-115, q2).
 
     NotificationPageEnvelope:
       type: object

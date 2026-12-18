@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import NotificationList from "@/features/notifications/components/NotificationList";
 import useNotificationCenter from "@/features/notifications/useNotificationCenter";
@@ -15,6 +15,8 @@ export default function NotificationCenterScreen() {
     router.push(route);
   }, []);
   const center = useNotificationCenter({ navigate });
+  // Aberta pelo push agrupado (NOTIF 40.09): os avisos do grupo vêm no topo.
+  const { groupId } = useLocalSearchParams();
 
   useHardwareBack(
     useCallback(() => {
@@ -25,6 +27,7 @@ export default function NotificationCenterScreen() {
 
   return (
     <NotificationList
+      groupId={typeof groupId === "string" && groupId ? groupId : undefined}
       hasMore={center.hasMore}
       hasUnread={center.hasUnread}
       isLoadingMore={center.isLoadingMore}

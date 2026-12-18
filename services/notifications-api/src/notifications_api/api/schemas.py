@@ -27,6 +27,7 @@ from notifications_api.application.publish_notifications import (
     PublishResult,
     RecipientCommand,
 )
+from notifications_api.domain.notification import card_key_for
 
 IdentifierStr = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 EventKeyStr = Annotated[str, StringConstraints(min_length=1, max_length=128)]
@@ -143,6 +144,9 @@ def present_notification(notification: StoredNotification) -> dict[str, object]:
         if notification.actor_name:
             actor["name"] = notification.actor_name
         data["actor"] = actor
+    if notification.group_key:
+        # O mesmo `groupId` do push agrupado (DEC-115, q2): a chave do cartao, sem dado do item.
+        data["groupId"] = card_key_for(notification.module, notification.group_key)
     return data
 
 

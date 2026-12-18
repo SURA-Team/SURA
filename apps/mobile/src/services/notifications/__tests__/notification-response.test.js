@@ -70,6 +70,12 @@ describe("dados do push", () => {
     expect(notification.id).toBeUndefined();
     expect(notification.target.screen).toBe("notificationCenter");
   });
+
+  it("o push agrupado traz o groupId solto nos dados (NOTIF 40.09; DEC-115 q2)", () => {
+    const groupId = "ab".repeat(32);
+    const notification = notificationFromPushData({ screen: "notificationCenter", groupId });
+    expect(notification.target).toEqual({ screen: "notificationCenter", params: { groupId } });
+  });
 });
 
 describe("destinos", () => {
@@ -116,6 +122,19 @@ describe("destinos", () => {
     expect((await resolveNotificationTarget(notification, CONTEXT)).pathname).toBe(
       "/notifications/unavailable",
     );
+  });
+
+  it("a central do push agrupado leva o groupId; sem ele, abre a central sem parâmetro", async () => {
+    const groupId = "ab".repeat(32);
+    await expect(
+      resolveNotificationTarget(
+        { target: { screen: "notificationCenter", params: { groupId } } },
+        CONTEXT,
+      ),
+    ).resolves.toEqual({ pathname: "/notifications", params: { groupId } });
+    await expect(
+      resolveNotificationTarget({ target: { screen: "notificationCenter", params: {} } }, CONTEXT),
+    ).resolves.toEqual({ pathname: "/notifications" });
   });
 
   it("tela desconhecida abre a central", async () => {

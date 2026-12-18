@@ -135,4 +135,7 @@ def test_publicar_despachar_e_ler_na_central(dispatch_app: NotificationsTestApp)
     )
     assert item["actor"] == {"id": "user-7", "name": "Ana Souza"}
     assert item["target"] == {"screen": "notificationCenter", "params": {}}
+    # O grupo do push agrupado, para a central pôr os avisos dele no topo (DEC-115, q2).
+    assert len(item["groupId"]) == 64
+    assert int(item["groupId"], 16) >= 0
     assert item["isRead"] is False

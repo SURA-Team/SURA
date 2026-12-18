@@ -256,19 +256,37 @@ INVITATION_CANCELLED = "users.invitationCancelled"
 
 
 def _invitation_summary(params: Mapping[str, str], actor_name: str | None) -> str:
-    """Resumo do convite cancelado (data-model.md; cenario 3.3).
+    """Resumo do convite cancelado (data-model.md; cenario 3.3; DEC-115, q5).
 
-    So o motivo `sector_inactivated` tem texto decidido. Os outros quatro esperam a
-    resposta de D19-E (T088): ate la, o resumo termina em "foi cancelado.", sem a causa.
-    O mesmo vale quando falta o nome de quem inativou ou do setor.
+    Os cinco motivos repetem a frase do frame 40.03, trocando so o fim. Sem o nome de
+    quem fez a acao, ou sem o nome do setor ou do cargo quando o motivo o usa, o resumo
+    termina em "foi cancelado.", sem a causa.
     """
 
     destination = f" para {params['propertyName']}" if params.get("propertyName") else ""
     base = f"O convite de {params['invitedEmail']}{destination} foi cancelado"
-    resource_name = params.get("resourceName")
-    if params.get("reason") == "sector_inactivated" and actor_name and resource_name:
-        return f"{base} porque {actor_name} inativou o setor {resource_name}."
+    cause = _invitation_cause(params.get("reason"), params.get("resourceName"))
+    if actor_name and cause:
+        return f"{base} porque {actor_name} {cause}."
     return f"{base}."
+
+
+def _invitation_cause(reason: str | None, resource_name: str | None) -> str | None:
+    """O fim da frase de cada motivo; `None` quando falta o nome que ele usa."""
+
+    if reason == "property_inactivated":
+        return "inativou a propriedade"
+    if not resource_name:
+        return None
+    causes = {
+        "sector_inactivated": f"inativou o setor {resource_name}",
+        "job_title_inactivated": f"inativou o cargo {resource_name}",
+        "sector_removed_from_property_type": (
+            f"retirou o setor {resource_name} do tipo de propriedade"
+        ),
+        "job_title_removed_from_sector": f"retirou o cargo {resource_name} do setor",
+    }
+    return causes.get(reason or "")
 
 
 def _invitation_grouped(context: GroupContext) -> PushText:
@@ -326,7 +344,7 @@ ENTRIES: tuple[CatalogEntry, ...] = (
         summary=_invitation_summary,
         push=_fixed_push("Convite cancelado", "Um convite que você enviou foi cancelado."),
         push_grouped=_invitation_grouped,
-        # D19-A: o que o toque abre espera a resposta (T087); ate la, a central.
+        # DEC-115, q1: o toque deixa a pessoa na central e marca o aviso como lido.
         target=_center_target,
         required_params=frozenset({"invitedEmail", "reason"}),
         optional_params=frozenset({"propertyName", "resourceName"}),
@@ -367,7 +385,16 @@ ENTRIES: tuple[CatalogEntry, ...] = (
     ),
 )
 
-# Destino do push agrupado de itens diferentes: espera D19-B (T058); ate la, a central.
+# Destino do push agrupado de itens diferentes (DEC-115, q2): a central, com os avisos do
+# grupo no topo. `groupId` e a chave do cartao, o SHA-256 do modulo com a chave do grupo,
+# o mesmo valor que a central recebe em cada aviso; nao revela o item nem o grupo.
 GROUPED_TARGET = Target(SCREEN_NOTIFICATION_CENTER, MappingProxyType({}))
+
+
+def grouped_target(group_id: str) -> Target:
+    """Destino do push agrupado: a central, com o grupo do cartao em `groupId`."""
+
+    return Target(SCREEN_NOTIFICATION_CENTER, MappingProxyType({"groupId": group_id}))
+
 
 CATALOG = Catalog(ENTRIES)

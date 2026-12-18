@@ -43,10 +43,10 @@ from notifications_api.application.ports.user_directory import (
     UserDirectory,
 )
 from notifications_api.domain.catalog import (
-    GROUPED_TARGET,
     Catalog,
     CatalogEntry,
     UnknownTypeError,
+    grouped_target,
 )
 from notifications_api.domain.notification import card_key_for, group_key_for
 from notifications_api.domain.push import (
@@ -397,15 +397,16 @@ class DispatchNotifications:
                 continue
             state = states[id(group)]
             entry = group.entry
+            card_key = card_key_for(entry.module, group.group_key)
             message = build_push_message(
                 entry=entry,
                 params=group.params,
                 actor_name=group.actor_name,
                 item_id=group.item_id,
                 target=entry.target(group.item_id, group.params),
-                grouped_target=GROUPED_TARGET,
+                grouped_target=grouped_target(card_key),
                 group=state,
-                card_key=card_key_for(entry.module, group.group_key),
+                card_key=card_key,
                 notification_id=(
                     str(group.notification_ids[-1]) if group.notification_ids else None
                 ),

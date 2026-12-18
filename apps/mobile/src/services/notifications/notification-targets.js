@@ -36,7 +36,10 @@ async function checked(route, check) {
 }
 
 const TARGETS = {
-  [NOTIFICATION_SCREENS.CENTER]: async () => CENTER,
+  // O push agrupado traz `groupId`: a central abre com os avisos do grupo no
+  // topo (NOTIF 40.09; DEC-115 q2).
+  [NOTIFICATION_SCREENS.CENTER]: async ({ params }) =>
+    params?.groupId ? { pathname: NOTIFICATION_ROUTES.CENTER, params: { groupId: params.groupId } } : CENTER,
 
   [NOTIFICATION_SCREENS.FILE]: async ({ params }, context) => {
     const fileId = params?.fileId;

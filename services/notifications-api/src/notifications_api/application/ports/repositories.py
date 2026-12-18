@@ -77,6 +77,8 @@ class StoredNotification:
     target_params: Mapping[str, str]
     occurred_at: datetime
     read_at: datetime | None
+    # Chave do grupo do push (D7); a central a recebe como `groupId` (DEC-115, q2).
+    group_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

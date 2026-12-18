@@ -127,6 +127,7 @@ class PostgresNotificationRepository:
                 target_params=dict(row.target_params or {}),
                 occurred_at=row.occurred_at,
                 read_at=row.read_at,
+                group_key=row.group_key,
             )
             for row in rows
         ]

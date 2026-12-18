@@ -92,13 +92,14 @@ Os campos estão na pesquisa, D6. Entradas desta spec:
 
 | Tipo | Título | Resumo na central | Push | Push agrupado | Destino |
 | --- | --- | --- | --- | --- | --- |
-| `users.invitationCancelled` | Convite cancelado | O convite de {e-mail} para {propriedade} foi cancelado porque {autor} inativou o setor {nome}. Demais motivos: [NEEDS CLARIFICATION: D19, item E] | Convite cancelado / Um convite que você enviou foi cancelado. | {n} convites cancelados / Convites que você enviou foram cancelados. | `notificationCenter` [NEEDS CLARIFICATION: D19, item A] |
+| `users.invitationCancelled` | Convite cancelado | O convite de {e-mail} para {propriedade} foi cancelado porque {autor} inativou o setor {nome}. Demais motivos, pela DEC-115 q5: "…porque {autor} inativou a propriedade", "…inativou o cargo {nome}", "…retirou o setor {nome} do tipo de propriedade" e "…retirou o cargo {nome} do setor" | Convite cancelado / Um convite que você enviou foi cancelado. | {n} convites cancelados / Convites que você enviou foram cancelados. | `notificationCenter`: a pessoa fica na central, e o aviso fica lido (DEC-115 q1) |
 | `files.fileReleased` | Arquivo liberado | "{arquivo}" já aparece em Ver arquivos. | Arquivo liberado / Um arquivo que você enviou foi liberado. | {n} arquivos verificados / {x} liberados e {y} recusado(s). | `file`, com `fileId` |
 | `files.fileRejected` | Arquivo recusado | "{arquivo}" não foi liberado. | Arquivo recusado / Um arquivo que você enviou foi recusado. | O mesmo do liberado | `rejectedFile`, com `fileId` |
 | `profile.photoRejected` | Foto de perfil recusada | Sua foto não foi aprovada. Envie outra no seu perfil. | Foto de perfil recusada / Envie outra foto no seu perfil. | Não agrupa | `profilePhoto` |
 
 - Sem `propertyName`, o resumo do convite omite "para {propriedade}".
-- O destino do push agrupado é [NEEDS CLARIFICATION: D19, item B]; até a resposta, `notificationCenter`.
+- Sem o autor ou sem o nome que o motivo usa, o resumo do convite termina em "foi cancelado.".
+- O destino do push agrupado de itens diferentes é `notificationCenter`, com `groupId` (a chave do cartão), e a central mostra os avisos do grupo no topo (DEC-115 q2). Cada aviso da lista traz o mesmo `groupId`.
 
 ### Conteúdo do push
 

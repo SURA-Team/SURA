@@ -10,9 +10,12 @@ const mockAuth = {
 };
 let mockNetworkListener;
 
+let mockRouteParams = {};
+
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() },
   useFocusEffect: (effect) => require("react").useEffect(effect, [effect]),
+  useLocalSearchParams: () => mockRouteParams,
 }));
 jest.mock("@/hooks/useAuth", () => () => mockAuth);
 jest.mock("@/services/notifications/notifications-native", () => ({
@@ -32,6 +35,7 @@ const NotificationCenterScreen = require("@/app/notifications/index").default;
 const NotificationsProvider = require("@/providers/NotificationsProvider").default;
 const NotificationList = require("@/features/notifications/components/NotificationList").default;
 const { CENTER_STATUS } = require("@/features/notifications/useNotificationCenter");
+const { dayGroupLabel } = require("@/features/notifications/notification-list-model");
 const notificationsMock = require("@/services/notifications/notifications-service.mock");
 const { MOCK_NOTIFICATION_IDS } = require("@/services/mocks/fixtures/notifications-fixtures");
 
@@ -75,6 +79,7 @@ function findTestId(testID) {
 }
 
 beforeEach(() => {
+  mockRouteParams = {};
   notificationsMock.resetNotificationsMock();
 });
 
@@ -196,4 +201,41 @@ it("carrega a página seguinte no fim da lista", async () => {
   await act(async () => list.props.onEndReached());
   await flush();
   expect(hasText("Arquivo liberado")).toBe(true);
+});
+
+// DEC-115 q2: aberta pelo push agrupado (NOTIF 40.09), a central mostra
+// primeiro os avisos do grupo, na ordem recebida; o resto segue por dia.
+it("aberta pelo push agrupado, mostra os avisos do grupo no topo", async () => {
+  const groupId = "a".repeat(64);
+  const yesterday = Date.now() - 24 * 60 * 60 * 1000;
+  for (const [id, offset] of [
+    ["grupo-2", 60 * 1000],
+    ["grupo-1", 0],
+  ]) {
+    notificationsMock.addMockNotification("user-ana", {
+      id,
+      groupId,
+      type: "users.invitationCancelled",
+      module: "users",
+      title: `Convite cancelado ${id}`,
+      summary: "Resumo.",
+      occurredAt: new Date(yesterday - offset).toISOString(),
+      itemId: id,
+      target: { screen: "notificationCenter", params: {} },
+    });
+  }
+  mockRouteParams = { groupId };
+  await mount();
+
+  const rowIds = renderer.root
+    .findAll((node) => typeof node.type !== "string" && /^notification-row-/.test(node.props.testID ?? ""))
+    .map((node) => node.props.testID.replace("notification-row-", ""));
+  const unique = [...new Set(rowIds)];
+  expect(unique.slice(0, 2)).toEqual(["grupo-1", "grupo-2"]);
+  expect(unique).toContain(MOCK_NOTIFICATION_IDS.FILE_RELEASED);
+  expect(findTestId("notification-push-group").length).toBeGreaterThan(0);
+  // O grupo leva o título do dia dele, antes dos grupos por dia.
+  const labels = texts().filter((text) => /^(HOJE|ONTEM|\d+ DE )/.test(text));
+  expect(labels[0]).toBe(dayGroupLabel(new Date(yesterday).toISOString()));
+  expect(labels.length).toBeGreaterThan(1);
 });

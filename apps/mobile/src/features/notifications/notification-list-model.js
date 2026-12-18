@@ -125,6 +125,29 @@ export function groupNotificationsByDay(items, now = new Date()) {
   return groups;
 }
 
+/**
+ * Grupos da central. Aberta pelo push agrupado (NOTIF 40.09; DEC-115 q2), a
+ * central mostra primeiro, num só grupo, os avisos carregados com o `groupId`
+ * do push, na ordem recebida e com o título do dia do mais novo deles; o resto
+ * segue em grupos por dia. Sem `groupId`, ou sem aviso dele carregado, é o
+ * mesmo que `groupNotificationsByDay`.
+ */
+export function groupNotificationsForCenter(items, { groupId, now = new Date() } = {}) {
+  const list = items ?? [];
+  const inGroup = groupId ? list.filter((item) => item.groupId === groupId) : [];
+  if (inGroup.length === 0) return groupNotificationsByDay(list, now);
+  const rest = list.filter((item) => item.groupId !== groupId);
+  return [
+    {
+      key: `push-group-${groupId}`,
+      label: dayGroupLabel(inGroup[0].occurredAt, now),
+      items: inGroup,
+      isPushGroup: true,
+    },
+    ...groupNotificationsByDay(rest, now),
+  ];
+}
+
 /** Texto do contador do sino: "" sem não lidos, "99+" acima do limite. */
 export function formatBellCount(count) {
   if (!Number.isFinite(count) || count <= 0) return "";

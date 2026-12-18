@@ -16,6 +16,8 @@ from notifications_app import NotificationsTestApp
 from notifications_database import requires_postgres
 from stubs import user_token
 
+from notifications_api.domain.notification import card_key_for
+
 pytestmark = requires_postgres
 
 PATH = "/api/v1/notifications"
@@ -65,6 +67,8 @@ def test_campos_do_aviso(notifications_app: NotificationsTestApp) -> None:
         "isRead": False,
         "itemId": "file-123",
         "target": {"screen": "file", "params": {"fileId": "file-123"}},
+        # Grupo do push (DEC-115, q2): a chave do cartao do modulo com a chave do grupo.
+        "groupId": card_key_for("files", "files.fileReleased:file-123"),
     }
     # Autor sem nome cadastrado: so o id. Aviso lido: `isRead`.
     assert items[1]["actor"] == {"id": "user-8"}

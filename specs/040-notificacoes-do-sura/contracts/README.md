@@ -49,7 +49,7 @@ A spec dona do aviso acrescenta o valor a `NotificationType` e, se precisar, a `
 | 1.2 | Toque com sessão abre o destino; sem sessão, abre depois do login; com outra pessoa, é descartado; item 404 ou 403 mostra o 40.10 | A | — |
 | 1.3 | Destinatário `inactive` não gera aviso nem push e perde os aparelhos; registro vencido ou removido não recebe | I | — |
 | 1.4 | O autor entre os destinatários é descartado, e os outros recebem | I | — |
-| 1.5 | Sem permissão: não registra, apaga o registro, o aviso aparece na central, e o 40.11 aparece com o botão dos ajustes | A, I | Telas além do Chat: D19, item C |
+| 1.5 | Sem permissão: não registra, apaga o registro, o aviso aparece na central, e o 40.11 aparece com o botão dos ajustes | A, I | Também na Tela Inicial (DEC-115 q3) |
 | 1.6 | Segundo aviso do grupo usa a mesma chave de cartão, sem som e com a quantidade; grupos diferentes não se juntam | U, I | — |
 | 2.1 | Resumo com a contagem; sino com número, com "99+" e sem contador | C, A | — |
 | 2.2 | Ordem do mais novo para o mais antigo, cursor estável com avisos na mesma hora, campos da linha, grupos HOJE e ONTEM | I, C, A | — |
@@ -61,7 +61,7 @@ A spec dona do aviso acrescenta o valor a `NotificationType` e, se precisar, a `
 | 2.8 | Aviso de item indisponível abre o 40.10 e volta à central | A | — |
 | 3.1 | Cada um dos cinco motivos grava um pedido na transação do cancelamento; a transação desfeita não grava; o cancelamento individual não grava | I | #189 |
 | 3.2 | O push do convite não traz e-mail, propriedade nem setor | U | — |
-| 3.3 | O resumo traz o e-mail, a propriedade e o motivo | U, A | #189; outros quatro motivos: D19, item E; toque: D19, item A |
+| 3.3 | O resumo traz o e-mail, a propriedade e o motivo | U, A | #189; outros quatro motivos e toque: DEC-115 q5 e q1 |
 | 3.4 | Três convites com a mesma chave: um push com a quantidade 3 e três avisos | I | — |
 | 3.5 | Quem convidou está `inactive`: nada é guardado nem enviado | I | — |
 | 3.6 | As cinco confirmações voltam a dizer que quem convidou será avisado | A | #189 |

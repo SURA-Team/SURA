@@ -6,6 +6,7 @@ const {
   formatBellCount,
   formatNotificationTime,
   groupNotificationsByDay,
+  groupNotificationsForCenter,
   markItemsAsRead,
   moduleLabel,
   notificationIcon,
@@ -31,6 +32,36 @@ it("agrupa em HOJE, ONTEM e o dia, na ordem recebida", () => {
     ["12 DE DEZEMBRO", ["d"]],
   ]);
   expect(dayGroupLabel(at(1, 8), NOW)).toBe("1 DE DEZEMBRO");
+});
+
+describe("central aberta pelo push agrupado (DEC-115 q2)", () => {
+  const GROUP = "f".repeat(64);
+  const items = [
+    { id: "a", occurredAt: at(17, 10, 31) },
+    { id: "g1", occurredAt: at(16, 19), groupId: GROUP },
+    { id: "c", occurredAt: at(16, 18) },
+    { id: "g2", occurredAt: at(16, 17), groupId: GROUP },
+    { id: "x", occurredAt: at(12, 8), groupId: "e".repeat(64) },
+  ];
+
+  it("põe os avisos do grupo no topo, na ordem recebida, e o resto por dia", () => {
+    const groups = groupNotificationsForCenter(items, { groupId: GROUP, now: NOW });
+    expect(groups.map((group) => [group.label, group.items.map((item) => item.id)])).toEqual([
+      ["ONTEM", ["g1", "g2"]],
+      ["HOJE", ["a"]],
+      ["ONTEM", ["c"]],
+      ["12 DE DEZEMBRO", ["x"]],
+    ]);
+    expect(groups[0].isPushGroup).toBe(true);
+    expect(new Set(groups.map((group) => group.key)).size).toBe(groups.length);
+  });
+
+  it("sem groupId, ou sem aviso dele carregado, agrupa só por dia", () => {
+    const byDay = groupNotificationsByDay(items, NOW);
+    expect(groupNotificationsForCenter(items, { now: NOW })).toEqual(byDay);
+    expect(groupNotificationsForCenter(items, { groupId: "0".repeat(64), now: NOW })).toEqual(byDay);
+    expect(groupNotificationsForCenter(undefined, { groupId: GROUP, now: NOW })).toEqual([]);
+  });
 });
 
 it("formata a hora como no 40.03", () => {

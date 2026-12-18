@@ -209,8 +209,9 @@ def test_segundo_aviso_do_grupo_substitui_o_cartao_sem_som_e_com_a_quantidade(
     )
     assert second.with_sound is False
     assert (second.title, second.body) == ("2 arquivos verificados", "1 liberado e 1 recusado.")
-    # Itens diferentes: o toque vai ao destino do push agrupado, sem `itemId` (D19-B).
+    # Itens diferentes: o toque abre a central com o grupo no topo, sem `itemId` (DEC-115, q2).
     assert second.data["screen"] == GROUPED_TARGET.screen
+    assert second.data["groupId"] == second.card_key
     assert "itemId" not in second.data
     assert "notificationId" not in second.data
 
