@@ -68,6 +68,8 @@ def _deps(current: list[Participation]) -> tuple[Any, Any]:
         ),
         messages=SimpleNamespace(facts_for=lambda user_id, rows: {}),
         pinned_messages=SimpleNamespace(list_current=lambda cid: []),
+        # SPEC-028: sem silencio.
+        mutes=SimpleNamespace(current_for=lambda uid, cids: {}),
     )
 
     @contextmanager
