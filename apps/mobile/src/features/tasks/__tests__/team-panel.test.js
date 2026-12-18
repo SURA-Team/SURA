@@ -6,6 +6,7 @@ const {
   act,
   apiError,
   button,
+  changeNetwork,
   contextOf,
   createTask,
   goOffline,
@@ -281,6 +282,24 @@ describe("carga, erro e falta de conexão", () => {
       ),
     ).toBe(true);
     expect(pressable("Filtrar por propriedade").props.disabled).toBe(true);
+  });
+
+  it("a rede que cai com o painel aberto mostra a hora dos dados, e a volta tira o aviso (TAR 38.05)", async () => {
+    await render(MANAGER, [PANEL]);
+    const count = rows().length;
+    const hasOfflineNotice = () => texts().some((text) => text.startsWith("Sem internet."));
+    expect(hasOfflineNotice()).toBe(false);
+
+    await changeNetwork(false);
+
+    expect(rows()).toHaveLength(count);
+    expect(hasOfflineNotice()).toBe(true);
+    expect(pressable("Filtrar por propriedade").props.disabled).toBe(true);
+
+    await changeNetwork(true);
+
+    expect(hasOfflineNotice()).toBe(false);
+    expect(pressable("Filtrar por propriedade").props.disabled).toBe(false);
   });
 
   it("a equipe sem nenhuma pessoa diz isso", async () => {

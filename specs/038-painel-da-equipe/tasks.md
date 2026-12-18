@@ -111,7 +111,7 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 
 - [ ] T037 Entrada do gestor por `getTeamAccess`, abaixo de Minhas tarefas (TAR 38.07, D11): **espera o merge da SPEC-037**; teste em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js` (1.6)
 - [X] T038 [P] Atualizar os `README.md` de `tasks-api` e `org-api` e `apps/mobile/docs/architecture.md`
-- [ ] T039 Rodar `ruff` e `pytest` dos três serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR
+- [X] T039 Rodar `ruff` e `pytest` dos três serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR
 
 ---
 

@@ -88,6 +88,14 @@ jest.mock("@/components/ui/SegmentedControl", () => {
 jest.mock("@/services/network/network-service", () => ({
   isOnline: jest.fn(async () => true),
 }));
+const mockNetworkListeners = new Set();
+jest.mock("expo-network", () => ({
+  addNetworkStateListener: (listener) => {
+    mockNetworkListeners.add(listener);
+
+    return { remove: () => mockNetworkListeners.delete(listener) };
+  },
+}));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
@@ -226,6 +234,14 @@ function goOffline() {
   isOnline.mockImplementation(async () => false);
 }
 
+/** A rede do aparelho cai ou volta com a tela aberta. */
+async function changeNetwork(isConnected) {
+  isOnline.mockImplementation(async () => isConnected);
+  await act(async () => {
+    mockNetworkListeners.forEach((listener) => listener({ isConnected }));
+  });
+}
+
 const apiError = (status, code, details) =>
   new ApiRequestError("Falha.", { status, code, details });
 
@@ -274,6 +290,7 @@ module.exports = {
   BRUNO,
   button,
   buttons,
+  changeNetwork,
   CHANGED_MESSAGE,
   contextOf,
   createTask,
