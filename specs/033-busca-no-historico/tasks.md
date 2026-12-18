@@ -45,7 +45,7 @@ description: "Lista de tarefas da SPEC-033 — Busca no histórico"
 - [ ] T007 [P] Criar o domínio puro da busca (`search_document`: markdown fora, sem acento, sem caixa, símbolo vira espaço; consulta de texto por começo de palavra; `build_excerpt`; validação do `q`) em `services/chat-api/src/chat_api/domain/message_search.py`
 - [ ] T008 [P] Teste unitário do domínio (markdown, acento, caixa, símbolos, URL, número, frase, mínimo de 2 caracteres, texto só de símbolos, corte e reticências do trecho) em `services/chat-api/tests/unit/test_message_search_domain.py`
 - [ ] T009 Gravar `search_text` no envio e na edição, sem gravar nele o texto de mensagem excluída, em `services/chat-api/src/chat_api/application/message_service.py`, `application/message_change_service.py` e `infrastructure/postgres_message_repository.py` (`append` e `save_edit`)
-- [ ] T010 Criar a rotina de preenchimento das mensagens antigas em `services/chat-api/src/chat_api/jobs/backfill_search_text.py`, a ser rodada à mão na implantação (pendência do Tech Lead), e o teste em `services/chat-api/tests/integration/test_backfill_search_text.py`
+- [ ] T010 Criar a rotina de preenchimento das mensagens antigas em `services/chat-api/src/chat_api/jobs/backfill_search_text.py`, a ser rodada à mão na implantação (pendência do Tech Lead), com o serviço no Compose local em `infra/compose/`, e o teste em `services/chat-api/tests/integration/test_backfill_search_text.py`
 - [ ] T011 [P] Criar a porta e o log técnico sem o texto buscado, o trecho nem o nome da categoria em `services/chat-api/src/chat_api/application/ports/repositories.py` (`MessageSearchRepository`) e `infrastructure/search_log.py`
 
 **Ponto de verificação**: coluna, índice e domínio prontos
@@ -89,6 +89,7 @@ description: "Lista de tarefas da SPEC-033 — Busca no histórico"
 ### Testes da história 2
 
 - [ ] T024 [US2] **Teste de segurança por período (T7)**, antes de qualquer filtro: conversa de que nunca participou (2.1), grupo de que saiu, só até a data de saída (2.2), quem entrou depois, com `conversationId` alheio, sem filtro e com cada filtro (2.7, SC-002), em `services/chat-api/tests/integration/test_search_security.py`
+- [ ] T047 [US2] Teste do log técnico: a linha de log da busca não contém o texto buscado, o trecho nem o nome da categoria (princípio V), em `services/chat-api/tests/integration/test_search_log.py`
 - [ ] T025 [US2] Testes de integração dos cenários 2.3 (mensagem apagada ou removida não aparece), 2.4 (palavra só da versão anterior de mensagem editada não aparece) e da mensagem expurgada em `services/chat-api/tests/integration/test_search_deleted_edited.py`
 - [ ] T026 [US2] Testes de integração dos cenários 2.5 (solicitação pendente ou arquivada aparece com `requestStatus`, e abrir não a aceita) e 2.6 (solicitação excluída não aparece) em `services/chat-api/tests/integration/test_search_requests.py`
 - [ ] T027 [P] [US2] Teste de contrato do resultado de solicitação (`requestStatus` `pending` e `archived`) em `services/chat-api/tests/contract/test_search_request_status_contract.py`
