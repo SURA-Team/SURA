@@ -7,6 +7,7 @@ historico so recebe inclusao e leitura (D12).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time
@@ -15,6 +16,7 @@ from typing import Protocol
 from tasks_api.domain.history import HistoryEntry
 from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
 from tasks_api.domain.task import Task
+from tasks_api.domain.task_search import LocalNow, SearchFilters
 
 
 class DuplicateIdempotencyKeyError(Exception):
@@ -89,6 +91,67 @@ class TaskRepository(Protocol):
         completed_since: datetime,
     ) -> BoxCounts:
         """As contagens do bloco inteiro, com os mesmos filtros e grupos de `list_by_box`."""
+        ...
+
+    def team_open_counts(
+        self, member_ids: Sequence[str], *, today: date, now_time: time
+    ) -> dict[str, tuple[int, int]]:
+        """`{ pessoa: (abertas, atrasadas) }` das tarefas atribuidas a equipe por outras
+        pessoas, sem lembretes, devolvidas nem excluidas (SPEC-038, D4). Quem nao tem
+        tarefa aberta fica de fora."""
+        ...
+
+    def team_completed_since(
+        self, member_ids: Sequence[str], since: datetime
+    ) -> list[tuple[date | None, time | None, datetime]]:
+        """`(prazo, hora, conclusao)` das concluidas da equipe desde `since` (SPEC-038, D4)."""
+        ...
+
+    def search_visible(
+        self,
+        actor_id: str,
+        filters: SearchFilters,
+        *,
+        local_now: LocalNow,
+        page: int,
+        page_size: int,
+        team: Sequence[str] | None = None,
+    ) -> list[Task]:
+        """Uma pagina da busca no que `actor_id` ve, sem as excluidas (SPEC-039, D3 a D6).
+
+        Com `team`, o alcance e outro: as tarefas atribuidas a essas pessoas por outra, sem
+        os lembretes delas (`scope = team`).
+
+        As abertas pelo prazo, com as sem prazo no fim, e depois as concluidas, da mais
+        recente para a mais antiga, inclusive as de mais de 30 dias.
+        """
+        ...
+
+    def count_visible(
+        self,
+        actor_id: str,
+        filters: SearchFilters,
+        *,
+        local_now: LocalNow,
+        team: Sequence[str] | None = None,
+    ) -> int:
+        """Quantos resultados `search_visible` tem com os mesmos filtros."""
+        ...
+
+    def visible_assignee_ids(
+        self, actor_id: str, *, team: Sequence[str] | None = None
+    ) -> list[str]:
+        """Os responsaveis distintos do que `actor_id` ve, ou das tarefas de `team`, ate 500
+        (SPEC-039, D7)."""
+        ...
+
+    def list_without_search_text(self, *, after_id: str | None, limit: int) -> list[Task]:
+        """Tarefas sem texto buscavel, pelo `id`, depois de `after_id` (SPEC-039, D2)."""
+        ...
+
+    def fill_search_text(self, task: Task) -> bool:
+        """Grava o texto da tarefa se ela ainda nao o tem, sem tocar em `version` nem em
+        `updated_at`; devolve se gravou."""
         ...
 
 

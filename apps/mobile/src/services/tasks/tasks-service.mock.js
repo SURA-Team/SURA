@@ -1,7 +1,9 @@
 import { ApiRequestError } from "../http/errors";
 import { mockLatency } from "../mocks/mock-latency";
-import { buildInitialChatMembers } from "../mocks/fixtures/chat-fixtures";
+import { buildInitialChatMembers, MOCK_CHAT_ACCOUNT_IDS } from "../mocks/fixtures/chat-fixtures";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
+import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
+import { buildInitialUsers } from "../mocks/fixtures/users-fixtures";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import {
   ASSIGNEE_OPTIONS_PAGE_SIZE,
@@ -13,10 +15,18 @@ import {
   TASK_DUE_GROUPS,
   TASK_ERROR_CODES,
   TASK_RETURN_REASON_MAX_LENGTH,
+  TASK_SEARCH_BOXES,
+  TASK_SEARCH_DUE,
+  TASK_SEARCH_MAX_LENGTH,
+  TASK_SEARCH_MIN_LENGTH,
+  TASK_SEARCH_PAGE_SIZE,
+  TASK_SEARCH_SCOPES,
+  TASK_SEARCH_STATUS,
   TASK_SECTIONS,
   TASK_STATUS,
   TASK_TITLE_MAX_LENGTH,
   TASK_VALIDATION_REASONS as REASONS,
+  TEAM_MEMBER_TASKS_PAGE_SIZE,
 } from "./tasks-types";
 
 // Mock de cliente do Serviço de Gerenciamento de Tarefas (SPEC-035 e SPEC-036,
@@ -36,6 +46,18 @@ import {
 // `listMyTasks`, a `version` de cada tarefa e as alterações, com 404 para quem
 // não vê a tarefa, 409 para a ação que não cabe, 428 sem versão e 412 com a
 // versão antiga. "Hoje" e o atraso são os do aparelho, só no mock.
+//
+// Painel da equipe (SPEC-038): `gestor@sura.test` responde pelos setores do
+// Hotel de Manaus com gente nas fixtures e pela Recepção de outra propriedade,
+// que mostra o filtro e a pessoa a quem ele não atribui (TAR 38.16);
+// `gestor-setor@sura.test` responde só pelo Financeiro da Sede. A equipe são os
+// usuários ativos das fixtures nessas unidades, e o gestor lê as tarefas
+// atribuídas a eles, sem nenhuma ação que não seja de quem criou (409).
+//
+// Busca (SPEC-039): o texto sem acento e sem caixa, pelo começo das palavras, só
+// no que quem pede vê, com os filtros e a ordem do servidor. Com `scope = team`,
+// as tarefas atribuídas à equipe do gestor por outra pessoa, sem os lembretes
+// dela; quem não é gestor recebe 403 `TASK_TEAM_NOT_MANAGER`.
 //
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
@@ -57,12 +79,16 @@ let sequence;
 let members;
 let scenario;
 
-/** Variações da escolha do responsável: `"empty"` (nenhum colega) e `"error"`. */
+/**
+ * Variações da escolha do responsável, do Painel da equipe e da busca: `"empty"`
+ * (nenhum colega, equipe sem ninguém) e `"error"`.
+ */
 export const TASKS_MOCK_SCENARIOS = Object.freeze({ EMPTY: "empty", ERROR: "error" });
 
 /**
- * Liga uma variação de `listAssigneeOptions` até o próximo `resetTasksMock`:
- * `"empty"` devolve a lista vazia, e `"error"`, HTTP 503. `null` desliga.
+ * Liga uma variação de `listAssigneeOptions`, de `getTeamPanel` e de `searchTasks`
+ * até o próximo `resetTasksMock`: `"empty"` devolve a lista de colegas ou a equipe
+ * vazia, e `"error"`, HTTP 503 (TAR 39.11). `null` desliga.
  */
 export function setTasksMockScenario(value) {
   scenario = value;
@@ -374,14 +400,27 @@ function presentItem(task, box, now) {
 
 // --- Quem vê, blocos e ordem ----------------------------------------------------
 
-/** A tarefa que quem pede vê; as demais e a excluída não existem para ele. */
+/** Quem criou ou o responsável: quem tem papel na tarefa e ações nela. */
+const hasRole = (task, userId) => [task.createdById, task.assigneeId].includes(userId);
+
+/**
+ * A tarefa que quem pede vê; as demais e a excluída não existem para ele. A
+ * terceira via é a do gestor do responsável (SPEC-038, D5): ele lê a tarefa
+ * atribuída a alguém da equipe, nunca o lembrete, e não ganha ação nenhuma.
+ */
 function visibleTask(taskId, userId) {
   const task = tasks.get(taskId);
-  if (!task || task.deletedAt || ![task.createdById, task.assigneeId].includes(userId)) {
-    throw notFound();
-  }
+  if (!task || task.deletedAt) throw notFound();
+  if (hasRole(task, userId)) return task;
+  const isReminder = task.createdById === task.assigneeId;
+  if (task.assigneeId && !isReminder && isInTeamOf(userId, task.assigneeId)) return task;
 
-  return task;
+  throw notFound();
+}
+
+/** A alteração de quem só lê, como o gestor, devolve 409 (SPEC-038, D5). */
+function requireRole(task, userId) {
+  if (!hasRole(task, userId)) throw actionNotAllowed();
 }
 
 function boxOf(task, userId) {
@@ -473,6 +512,12 @@ export async function listMyTasks({ box, section, page, pageSize } = {}, context
   if (!Object.values(TASK_BOXES).includes(box)) {
     throw validationError("box", box === undefined ? REASONS.REQUIRED : REASONS.INVALID_FORMAT);
   }
+
+  return pageOfBox(context.userId, box, { section, page, pageSize });
+}
+
+/** A página de um bloco de `userId`, com as contagens, para `listMyTasks` e a equipe. */
+function pageOfBox(userId, box, { section, page, pageSize }) {
   if (section !== undefined && !Object.values(TASK_SECTIONS).includes(section)) {
     throw validationError("section", REASONS.INVALID_FORMAT);
   }
@@ -483,7 +528,7 @@ export async function listMyTasks({ box, section, page, pageSize } = {}, context
 
   const now = new Date();
   const inBox = [...tasks.values()].filter(
-    (task) => !task.deletedAt && boxOf(task, context.userId) === box,
+    (task) => !task.deletedAt && boxOf(task, userId) === box,
   );
   const open = inBox
     .filter((task) => task.status !== TASK_STATUS.DONE)
@@ -562,6 +607,7 @@ export async function updateTask(taskId, changes, version, context = {}) {
 
   const fields = validateChanges(changes);
   const task = visibleTask(taskId, context.userId);
+  requireRole(task, context.userId);
   if (task.createdById !== context.userId) throw actionNotAllowed();
   requireVersion(version);
 
@@ -601,6 +647,7 @@ export async function changeTaskStatus(taskId, status, version, context = {}) {
     throw validationError("status", REASONS.INVALID_FORMAT);
   }
   const task = visibleTask(taskId, context.userId);
+  requireRole(task, context.userId);
   // Toque duplo: o status que a tarefa já tem não muda nada, antes da versão (D4).
   if (task.status === status) return present(task);
   requireVersion(version);
@@ -629,6 +676,7 @@ export async function returnTask(taskId, reason, version, context = {}) {
     throw validationError("reason", REASONS.INVALID_FORMAT);
   }
   const task = visibleTask(taskId, context.userId);
+  requireRole(task, context.userId);
   if (boxOf(task, context.userId) !== TASK_BOXES.RECEIVED || task.status === TASK_STATUS.DONE) {
     throw actionNotAllowed();
   }
@@ -652,6 +700,7 @@ export async function deleteTask(taskId, version, context = {}) {
   requireAccess(context, PERMISSIONS.TASKS_UPDATE);
 
   const task = visibleTask(taskId, context.userId);
+  requireRole(task, context.userId);
   if (boxOf(task, context.userId) !== TASK_BOXES.REMINDERS) throw actionNotAllowed();
   requireVersion(version);
   requireCurrentVersion(task, version);
@@ -688,4 +737,411 @@ export async function listAssigneeOptions({ search, page, pageSize } = {}, conte
   const result = paginate(colleagues, requestedPage, size);
 
   return { items: result.items.map(presentOption), pagination: result.pagination };
+}
+
+// --- Painel da equipe (SPEC-038) -------------------------------------------------
+
+// Unidades de cada gestor de teste: [índice da propriedade, setor].
+const MANAGED_UNITS = Object.freeze({
+  [MOCK_CHAT_ACCOUNT_IDS.manager]: [
+    [3, "Recepção"],
+    [3, "Governança"],
+    [3, "Copa"],
+    [3, "Manutenção"],
+    [7, "Recepção"],
+  ],
+  [MOCK_CHAT_ACCOUNT_IDS.sectorManager]: [[0, "Financeiro"]],
+});
+
+// Pessoas com vínculo oficial nas fixtures de usuários, com propriedade e setor.
+const TEAM_PEOPLE = buildInitialUsers()
+  .filter((user) => user.officialLink)
+  .map((user) => ({
+    id: user.id,
+    name: user.name,
+    active: user.status === "active",
+    propertyId: user.officialLink.property.id,
+    propertyName: user.officialLink.property.name,
+    sectorId: user.officialLink.sector.id,
+    sectorName: user.officialLink.sector.name,
+    jobTitleName: user.officialLink.jobTitle?.name,
+  }));
+
+function teamNotManager() {
+  return error(403, TASK_ERROR_CODES.TASK_TEAM_NOT_MANAGER, "Você não é gestor de uma equipe.", {});
+}
+
+/** `TeamUnit`s do gestor, pelo nome da propriedade e do setor, como Estrutura. */
+function managedUnitsOf(userId) {
+  const units = (MANAGED_UNITS[userId] ?? []).flatMap(([propertyIndex, sectorName]) => {
+    const property = MOCK_PROPERTIES[propertyIndex];
+    const sector = TEAM_PEOPLE.find(
+      (person) => person.propertyId === property.id && person.sectorName === sectorName,
+    );
+    if (!sector) return [];
+
+    return [
+      {
+        propertyId: property.id,
+        propertyName: property.name,
+        sectorId: sector.sectorId,
+        sectorName,
+      },
+    ];
+  });
+
+  return units.sort(
+    (a, b) =>
+      collator.compare(a.propertyName, b.propertyName) || collator.compare(a.sectorName, b.sectorName),
+  );
+}
+
+const inUnit = (person, unit) =>
+  person.propertyId === unit.propertyId && person.sectorId === unit.sectorId;
+
+/** Se `userId` é da equipe do gestor agora: ativo, numa das unidades dele e outra pessoa. */
+function isInTeamOf(managerId, userId) {
+  if (managerId === userId) return false;
+  const person = TEAM_PEOPLE.find((candidate) => candidate.id === userId);
+
+  return Boolean(person?.active && managedUnitsOf(managerId).some((unit) => inUnit(person, unit)));
+}
+
+/** A unidade do filtro, conferida contra as do gestor (FR-008). */
+function chosenUnits(units, propertyId, sectorId) {
+  for (const [field, value] of [
+    ["propertyId", propertyId],
+    ["sectorId", sectorId],
+  ]) {
+    if (value !== undefined && (typeof value !== "string" || !isIdentifier(value))) {
+      throw validationError(field, REASONS.INVALID_FORMAT);
+    }
+  }
+  if (propertyId === undefined && sectorId === undefined) return units;
+  if (propertyId === undefined) throw validationError("propertyId", REASONS.REQUIRED);
+  const chosen = units.filter(
+    (unit) => unit.propertyId === propertyId && (sectorId === undefined || unit.sectorId === sectorId),
+  );
+  if (chosen.length === 0) {
+    throw validationError(sectorId === undefined ? "propertyId" : "sectorId", REASONS.INVALID_FORMAT);
+  }
+
+  return chosen;
+}
+
+/** Concluída até o prazo: com hora, até o minuto; sem hora, até o fim do dia (D4). */
+function concludedOnTime(task) {
+  const completed = new Date(task.completedAt);
+  const day = isoDate(completed);
+  if (!task.dueTime) return day <= task.dueDate;
+
+  return `${day}T${pad(completed.getHours())}:${pad(completed.getMinutes())}` <= `${task.dueDate}T${task.dueTime}`;
+}
+
+/** Atribuída a alguém da equipe por outra pessoa, e não excluída (data-model.md). */
+const assignedToTeam = (task, ids) =>
+  !task.deletedAt && ids.has(task.assigneeId) && task.createdById !== task.assigneeId;
+
+/** `getTeamAccess`: se quem pede é gestor de alguma unidade. */
+export async function getTeamAccess(context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  return { isManager: managedUnitsOf(context.userId).length > 0 };
+}
+
+/** `getTeamPanel`: indicadores, unidades e pessoas, pelo nome e sem ranking (FR-005). */
+export async function getTeamPanel({ propertyId, sectorId } = {}, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  const units = managedUnitsOf(context.userId);
+  if (units.length === 0) throw teamNotManager();
+  const chosen = chosenUnits(units, propertyId, sectorId);
+  if (scenario === TASKS_MOCK_SCENARIOS.ERROR) {
+    throw error(503, "SERVICE_UNAVAILABLE", "Serviço temporariamente indisponível.");
+  }
+
+  const people =
+    scenario === TASKS_MOCK_SCENARIOS.EMPTY
+      ? []
+      : TEAM_PEOPLE.filter(
+          (person) =>
+            person.active &&
+            person.id !== context.userId &&
+            chosen.some((unit) => inUnit(person, unit)),
+        ).sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
+  const ids = new Set(people.map((person) => person.id));
+  const now = new Date();
+  const ofTeam = [...tasks.values()].filter((task) => assignedToTeam(task, ids));
+  const open = ofTeam.filter((task) => task.status !== TASK_STATUS.DONE);
+  const completed = ofTeam.filter(
+    (task) =>
+      task.status === TASK_STATUS.DONE &&
+      Date.parse(task.completedAt) >= now.getTime() - COMPLETED_WINDOW_MS,
+  );
+  const withDue = completed.filter((task) => task.dueDate);
+  const onTime = withDue.filter(concludedOnTime).length;
+  const managerProperty = activePropertyOf(context.userId);
+
+  return {
+    indicators: {
+      open: open.length,
+      overdue: open.filter((task) => isOverdue(task, now)).length,
+      completedLast30Days: completed.length,
+      // Metade para cima, nulo sem nenhuma concluída com prazo (D4).
+      onTimePercent:
+        withDue.length === 0 ? null : Math.floor((onTime * 200 + withDue.length) / (withDue.length * 2)),
+    },
+    units,
+    members: people.map((person) => {
+      const mine = open.filter((task) => task.assigneeId === person.id);
+
+      return assignPresent(
+        {
+          id: person.id,
+          name: person.name,
+          propertyName: person.propertyName,
+          openCount: mine.length,
+          overdueCount: mine.filter((task) => isOverdue(task, now)).length,
+          canAssign: managerProperty !== null && person.propertyId === managerProperty,
+        },
+        { jobTitleName: person.jobTitleName },
+      );
+    }),
+    generatedAt: now.toISOString(),
+  };
+}
+
+/** `listTeamMemberTasks`: o bloco "Recebidas" da pessoa, só para leitura (D5). */
+export async function listTeamMemberTasks(userId, { section, page, pageSize } = {}, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  if (managedUnitsOf(context.userId).length === 0) throw teamNotManager();
+  if (!isInTeamOf(context.userId, userId)) throw notFound();
+
+  return pageOfBox(userId, TASK_BOXES.RECEIVED, {
+    section,
+    page,
+    pageSize: pageSize ?? TEAM_MEMBER_TASKS_PAGE_SIZE,
+  });
+}
+
+
+// --- Busca (SPEC-039) ----------------------------------------------------------
+
+const SEARCH_STATUS_MAX_ITEMS = 4;
+
+/** Palavras do texto sem acento e sem caixa, com os símbolos como espaço (D2). */
+function searchWordsOf(value = "") {
+  return normalizeSearchValue(value)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(" ")
+    .filter(Boolean);
+}
+
+function readScope(scope) {
+  if (scope === undefined || scope === TASK_SEARCH_SCOPES.MINE) return TASK_SEARCH_SCOPES.MINE;
+  if (scope === TASK_SEARCH_SCOPES.TEAM) return TASK_SEARCH_SCOPES.TEAM;
+  throw validationError("scope", REASONS.INVALID_FORMAT);
+}
+
+/** O alcance da busca (D3): o que a pessoa vê ou, em `team`, as tarefas da equipe dela. */
+function tasksInReach(scope, userId) {
+  if (scope !== TASK_SEARCH_SCOPES.TEAM) return visibleTasks(userId);
+  if (managedUnitsOf(userId).length === 0) throw teamNotManager();
+  const team = new Set(
+    TEAM_PEOPLE.filter((person) => isInTeamOf(userId, person.id)).map((person) => person.id),
+  );
+
+  return [...tasks.values()].filter((task) => assignedToTeam(task, team));
+}
+
+function readPage(page, pageSize) {
+  const requestedPage = readPositiveInteger(page, 1);
+  if (requestedPage === null) throw validationError("page", REASONS.INVALID_FORMAT);
+  const size = readPositiveInteger(pageSize, TASK_SEARCH_PAGE_SIZE, PAGE_SIZE_MAX);
+  if (size === null) throw validationError("pageSize", REASONS.INVALID_FORMAT);
+
+  return { requestedPage, size };
+}
+
+/** Confere os parâmetros de `searchTasks` na ordem do servidor. */
+function validateSearch({ q, status = [], assigneeId, due, dueFrom, dueTo }) {
+  if (q !== undefined && (typeof q !== "string" || q.length < TASK_SEARCH_MIN_LENGTH || q.length > TASK_SEARCH_MAX_LENGTH)) {
+    throw validationError("q", REASONS.INVALID_FORMAT);
+  }
+  const statuses = Array.isArray(status) ? status : [status];
+  if (
+    statuses.length > SEARCH_STATUS_MAX_ITEMS ||
+    statuses.some((value) => !Object.values(TASK_SEARCH_STATUS).includes(value)) ||
+    new Set(statuses).size !== statuses.length
+  ) {
+    throw validationError("status", REASONS.INVALID_FORMAT);
+  }
+  if (assigneeId !== undefined && !isIdentifier(assigneeId)) {
+    throw validationError("assigneeId", REASONS.INVALID_FORMAT);
+  }
+  if (due !== undefined && !Object.values(TASK_SEARCH_DUE).includes(due)) {
+    throw validationError("due", REASONS.INVALID_FORMAT);
+  }
+  if (dueFrom !== undefined && !isRealDate(dueFrom)) {
+    throw validationError("dueFrom", REASONS.INVALID_FORMAT);
+  }
+  if (dueTo !== undefined && !isRealDate(dueTo)) {
+    throw validationError("dueTo", REASONS.INVALID_FORMAT);
+  }
+  if (due !== undefined && (dueFrom !== undefined || dueTo !== undefined)) {
+    throw validationError("due", REASONS.INVALID_FORMAT);
+  }
+  if (dueFrom !== undefined && dueTo !== undefined && dueTo < dueFrom) {
+    throw validationError("dueTo", REASONS.INVALID_FORMAT);
+  }
+  const hasFilter =
+    statuses.length > 0 ||
+    [assigneeId, due, dueFrom, dueTo].some((value) => value !== undefined);
+  if (q === undefined && !hasFilter) throw validationError("q", REASONS.REQUIRED);
+
+  return { terms: q === undefined ? null : [...new Set(searchWordsOf(q))], statuses };
+}
+
+/** O que quem pede vê pela regra de `getTask`: sem a excluída. */
+function visibleTasks(userId) {
+  return [...tasks.values()].filter(
+    (task) => !task.deletedAt && [task.createdById, task.assigneeId].includes(userId),
+  );
+}
+
+function addDays(isoDay, days) {
+  const [year, month, day] = isoDay.split("-").map(Number);
+
+  return isoDate(new Date(year, month - 1, day + days));
+}
+
+function matchesDue(task, due, now) {
+  const today = isoDate(now);
+  if (due === TASK_SEARCH_DUE.OVERDUE) return isOverdue(task, now);
+  if (due === TASK_SEARCH_DUE.TODAY) return task.dueDate === today;
+  if (due === TASK_SEARCH_DUE.NEXT_7_DAYS) {
+    return Boolean(task.dueDate) && task.dueDate >= today && task.dueDate <= addDays(today, 7);
+  }
+
+  return !task.dueDate;
+}
+
+function compareSearch(a, b) {
+  const aDone = a.status === TASK_STATUS.DONE;
+  const bDone = b.status === TASK_STATUS.DONE;
+  if (aDone !== bDone) return aDone ? 1 : -1;
+  if (aDone) return b.completedAt.localeCompare(a.completedAt);
+  // Sem prazo, no fim; sem hora, o fim do dia.
+  const key = (task) => (task.dueDate ? `${task.dueDate}T${task.dueTime ?? "24:00"}` : "\uffff");
+
+  return key(a).localeCompare(key(b));
+}
+
+/** `TaskSearchItem`: o bloco e as duas pessoas, com o nome (D8). */
+function presentSearchItem(task, scope, userId, now) {
+  const view = {
+    id: task.id,
+    title: task.title,
+    status: task.status,
+    reminder: task.createdById === task.assigneeId,
+    returned: isReturned(task),
+    overdue: isOverdue(task, now),
+    version: task.version,
+    box: scope === TASK_SEARCH_SCOPES.TEAM ? TASK_SEARCH_BOXES.TEAM : boxOf(task, userId),
+  };
+
+  return assignPresent(view, {
+    dueDate: task.dueDate,
+    dueTime: task.dueTime,
+    completedAt: task.completedAt,
+    createdBy: personOf(task.createdById),
+    assignee: personOf(task.assigneeId),
+  });
+}
+
+/** `searchTasks`: busca por texto e filtros no que quem pede vê, ou na equipe dele. */
+export async function searchTasks(params = {}, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  const scope = readScope(params.scope);
+  const { terms, statuses } = validateSearch(params);
+  const { requestedPage, size } = readPage(params.page, params.pageSize);
+  if (scenario === TASKS_MOCK_SCENARIOS.ERROR) {
+    throw error(503, "SERVICE_UNAVAILABLE", "Serviço temporariamente indisponível.");
+  }
+
+  const now = new Date();
+  const found = tasksInReach(scope, context.userId)
+    .filter((task) => {
+      if (terms !== null) {
+        const words = searchWordsOf(`${task.title} ${task.description ?? ""}`);
+        if (!terms.length || !terms.every((term) => words.some((word) => word.startsWith(term)))) {
+          return false;
+        }
+      }
+      if (
+        statuses.length &&
+        !statuses.some((value) =>
+          value === TASK_SEARCH_STATUS.RETURNED ? isReturned(task) : task.status === value,
+        )
+      ) {
+        return false;
+      }
+      if (params.assigneeId !== undefined && task.assigneeId !== params.assigneeId) return false;
+      if (params.due !== undefined && !matchesDue(task, params.due, now)) return false;
+      if (params.dueFrom !== undefined && !(task.dueDate && task.dueDate >= params.dueFrom)) {
+        return false;
+      }
+
+      return params.dueTo === undefined || Boolean(task.dueDate && task.dueDate <= params.dueTo);
+    })
+    .sort(compareSearch);
+
+  const result = paginate(found, requestedPage, size);
+
+  return {
+    items: result.items.map((task) => presentSearchItem(task, scope, context.userId, now)),
+    pagination: result.pagination,
+  };
+}
+
+/** `listSearchAssignees`: quem é responsável do que a busca alcança, pelo nome (D7). */
+export async function listSearchAssignees({ scope: requestedScope, search, page, pageSize } = {}, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  const scope = readScope(requestedScope);
+  if (
+    search !== undefined &&
+    search !== "" &&
+    (typeof search !== "string" ||
+      search.length < TASK_SEARCH_MIN_LENGTH ||
+      search.length > TASK_SEARCH_MAX_LENGTH)
+  ) {
+    throw validationError("search", REASONS.INVALID_FORMAT);
+  }
+  const { requestedPage, size } = readPage(page, pageSize);
+
+  const term = normalizeSearchValue(search ?? "");
+  const ids = new Set(
+    tasksInReach(scope, context.userId)
+      .map((task) => task.assigneeId)
+      .filter(Boolean),
+  );
+  const people = [...ids]
+    .map((id) => members.get(id))
+    .filter((member) => member?.name && (!term || normalizeSearchValue(member.name).includes(term)))
+    .sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
+
+  const result = paginate(people, requestedPage, size);
+
+  return {
+    items: result.items.map(presentOption),
+    pagination: result.pagination,
+  };
 }

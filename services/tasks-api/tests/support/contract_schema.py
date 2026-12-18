@@ -1,7 +1,7 @@
 """Confere uma resposta com o esquema do contrato oficial de Gerenciamento de Tarefas.
 
 Cobre so o que o contrato usa: `$ref`, `type`, `required`, `additionalProperties: false`,
-`enum`, `minLength`, `maxLength`, `pattern`, `maxItems` e os formatos `date`,
+`nullable`, `enum`, `minLength`, `maxLength`, `pattern`, `maxItems` e os formatos `date`,
 `date-time` e `uri`. O esquema e lido do YAML do contrato, sem copia nos testes: uma
 mudanca no contrato que o servico nao acompanhe quebra o teste.
 """
@@ -63,6 +63,9 @@ def _resolve(schema: dict[str, Any]) -> dict[str, Any]:
 
 def _check(value: Any, schema: dict[str, Any], path: str) -> Iterator[str]:
     schema = _resolve(schema)
+    # `nullable: true` do OpenAPI 3.0, como `onTimePercent` (SPEC-038).
+    if value is None and schema.get("nullable"):
+        return
     if "enum" in schema and value not in schema["enum"]:
         yield f"{path}: fora do enum"
     kind = schema.get("type")
@@ -122,3 +125,18 @@ def _check_string(value: Any, schema: dict[str, Any], path: str) -> Iterator[str
             yield f"{path}: nao e URI"
     except ValueError:
         yield f"{path}: formato {fmt} invalido"
+
+
+def assert_validation_error(response: Response) -> dict[str, Any]:
+    """HTTP 400 `VALIDATION_ERROR`, com a mensagem dos exemplos do contrato; devolve o
+    `details` (SPEC-039)."""
+
+    assert response.status_code == 400, response.text
+    assert_matches(response.json(), "Error")
+    examples = _contract()["components"]["responses"]["ValidationError"]["content"][
+        "application/json"
+    ]["examples"]
+    expected = next(iter(examples.values()))["value"]["error"]
+    error = response.json()["error"]
+    assert (error["code"], error["message"]) == (expected["code"], expected["message"])
+    return error["details"]

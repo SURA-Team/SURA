@@ -25,10 +25,15 @@ from tasks_api.application.create_task import CreateTask, utc_now
 from tasks_api.application.delete_task import DeleteTask
 from tasks_api.application.errors import PermissionDeniedError
 from tasks_api.application.get_task import GetTask
+from tasks_api.application.get_team_access import GetTeamAccess
+from tasks_api.application.get_team_panel import GetTeamPanel
 from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.application.list_my_tasks import ListMyTasks
+from tasks_api.application.list_search_assignees import ListSearchAssignees
+from tasks_api.application.list_team_member_tasks import ListTeamMemberTasks
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.job_titles import JobTitles
+from tasks_api.application.ports.managed_units import ManagedUnits
 from tasks_api.application.ports.organizational_manager import OrganizationalManagers
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -36,9 +41,13 @@ from tasks_api.application.ports.permission_resolver import (
 )
 from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
+from tasks_api.application.ports.search_log import SearchLog
+from tasks_api.application.ports.team_log import TeamLog
 from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.application.return_task import ReturnTask
+from tasks_api.application.search_tasks import SearchTasks
 from tasks_api.application.task_people import TaskPeople
+from tasks_api.application.team_scope import TeamScope
 from tasks_api.application.update_task import UpdateTask
 from tasks_api.domain.permissions import Principal
 from tasks_api.infrastructure.audit import StructuredLogAuditTrail
@@ -50,6 +59,9 @@ from tasks_api.infrastructure.clients.dependency_failure_log import DependencyFa
 from tasks_api.infrastructure.clients.files_api_read_url import FilesApiReadUrlClient
 from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
 from tasks_api.infrastructure.clients.org_api_job_titles import OrgApiJobTitlesClient
+from tasks_api.infrastructure.clients.org_api_managed_units import (
+    OrgApiManagedUnitsClient,
+)
 from tasks_api.infrastructure.clients.org_api_manager import OrgApiManagerClient
 from tasks_api.infrastructure.clients.service_token import (
     FILES_AUDIENCE,
@@ -63,6 +75,8 @@ from tasks_api.infrastructure.database import (
     create_session_factory,
 )
 from tasks_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+from tasks_api.infrastructure.search_log import StructuredSearchLog
+from tasks_api.infrastructure.team_log import StructuredTeamLog
 from tasks_api.settings import DependencySettings, TasksSettings, load_tasks_settings
 
 CORRELATION_ID_STATE = "correlation_id"
@@ -162,6 +176,28 @@ def get_organizational_managers() -> OrganizationalManagers:
 
 
 @lru_cache
+def get_managed_units() -> ManagedUnits:
+    """Unidades do gestor, para o Painel da equipe (SPEC-038, D2); o mesmo `org-api`."""
+
+    settings = get_tasks_settings()
+    return OrgApiManagedUnitsClient(
+        build_internal_caller("org-api", settings.org_api, settings.sura_env, ORG_AUDIENCE)
+    )
+
+
+def get_team_scope(
+    managed_units: Annotated[ManagedUnits, Depends(get_managed_units)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+) -> TeamScope:
+    return TeamScope(managed_units, users)
+
+
+@lru_cache
+def get_team_log() -> TeamLog:
+    return StructuredTeamLog(env=get_tasks_settings().sura_env)
+
+
+@lru_cache
 def get_photo_urls() -> PhotoUrls:
     settings = get_tasks_settings()
     return FilesApiReadUrlClient(
@@ -204,8 +240,9 @@ def get_get_task(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     people: Annotated[TaskPeople, Depends(get_task_people)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
 ) -> GetTask:
-    return GetTask(unit_of_work, audit_trail, people)
+    return GetTask(unit_of_work, audit_trail, people, team=team)
 
 
 def get_list_my_tasks(
@@ -217,12 +254,42 @@ def get_list_my_tasks(
     return ListMyTasks(unit_of_work, people, time_zone=settings.time_zone, now=clock)
 
 
+@lru_cache
+def get_search_log() -> SearchLog:
+    return StructuredSearchLog(env=get_tasks_settings().sura_env)
+
+
+def get_search_tasks(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    people: Annotated[TaskPeople, Depends(get_task_people)],
+    search_log: Annotated[SearchLog, Depends(get_search_log)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
+    settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> SearchTasks:
+    return SearchTasks(
+        unit_of_work, people, search_log, team=team, time_zone=settings.time_zone, now=clock
+    )
+
+
+def get_list_search_assignees(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+    job_titles: Annotated[JobTitles, Depends(get_job_titles)],
+    search_log: Annotated[SearchLog, Depends(get_search_log)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
+) -> ListSearchAssignees:
+    return ListSearchAssignees(unit_of_work, users, photos, job_titles, search_log, team=team)
+
+
 def get_change_task_status(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
 ) -> ChangeTaskStatus:
-    return ChangeTaskStatus(unit_of_work, audit_trail, now=clock)
+    return ChangeTaskStatus(unit_of_work, audit_trail, now=clock, team=team)
 
 
 def get_update_task(
@@ -230,24 +297,27 @@ def get_update_task(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
 ) -> UpdateTask:
-    return UpdateTask(unit_of_work, audit_trail, users, now=clock)
+    return UpdateTask(unit_of_work, audit_trail, users, now=clock, team=team)
 
 
 def get_return_task(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
 ) -> ReturnTask:
-    return ReturnTask(unit_of_work, audit_trail, now=clock)
+    return ReturnTask(unit_of_work, audit_trail, now=clock, team=team)
 
 
 def get_delete_task(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
 ) -> DeleteTask:
-    return DeleteTask(unit_of_work, audit_trail, now=clock)
+    return DeleteTask(unit_of_work, audit_trail, now=clock, team=team)
 
 
 @lru_cache
@@ -353,3 +423,30 @@ def extract_bearer_token(authorization: str | None) -> str | None:
         return None
 
     return token
+
+
+def get_get_team_access(
+    team: Annotated[TeamScope, Depends(get_team_scope)],
+) -> GetTeamAccess:
+    return GetTeamAccess(team)
+
+
+def get_get_team_panel(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
+    job_titles: Annotated[JobTitles, Depends(get_job_titles)],
+    photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+    team_log: Annotated[TeamLog, Depends(get_team_log)],
+    settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> GetTeamPanel:
+    return GetTeamPanel(
+        unit_of_work, team, job_titles, photos, team_log, time_zone=settings.time_zone, now=clock
+    )
+
+
+def get_list_team_member_tasks(
+    team: Annotated[TeamScope, Depends(get_team_scope)],
+    list_my_tasks: Annotated[ListMyTasks, Depends(get_list_my_tasks)],
+) -> ListTeamMemberTasks:
+    return ListTeamMemberTasks(team, list_my_tasks)

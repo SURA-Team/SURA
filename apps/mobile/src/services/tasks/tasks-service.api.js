@@ -1,9 +1,16 @@
 import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
-import { ASSIGNEE_OPTIONS_PAGE_SIZE, MY_TASKS_PAGE_SIZE, TASK_SECTIONS } from "./tasks-types";
+import {
+  ASSIGNEE_OPTIONS_PAGE_SIZE,
+  MY_TASKS_PAGE_SIZE,
+  TASK_SEARCH_PAGE_SIZE,
+  TASK_SEARCH_SCOPES,
+  TASK_SECTIONS,
+  TEAM_MEMBER_TASKS_PAGE_SIZE,
+} from "./tasks-types";
 
 // Implementação real do contrato `gerenciamento-de-tarefas.openapi.yaml`
-// (SPEC-035 e SPEC-036). Quem pergunta não vai para o servidor, que obtém o colaborador e
+// (SPEC-035, SPEC-036 e SPEC-039). Quem pergunta não vai para o servidor, que obtém o colaborador e
 // as permissões do access token: `context` só existe na assinatura para o mock.
 // O cliente HTTP abre o envelope `{ success, data }` e transforma
 // `{ success: false, error }` em `ApiRequestError`, com o `code` do contrato.
@@ -92,6 +99,72 @@ export async function listAssigneeOptions({
 } = {}) {
   return apiRequest(
     `/tasks/assignee-options${toQueryString({ search: search.trim(), page, pageSize })}`,
+    { authenticated: true },
+  );
+}
+
+// --- Painel da equipe (SPEC-038) ---------------------------------------------
+
+/** `getTeamAccess`: `{ isManager }`, para a entrada do painel (TAR 38.07). */
+export async function getTeamAccess() {
+  return apiRequest("/tasks/team/access", { authenticated: true });
+}
+
+/**
+ * `getTeamPanel`: `{ indicators, units, members, generatedAt }`. `propertyId` e
+ * `sectorId` filtram por uma unidade do gestor; `sectorId` exige `propertyId`.
+ */
+export async function getTeamPanel({ propertyId, sectorId } = {}) {
+  return apiRequest(`/tasks/team${toQueryString({ propertyId, sectorId })}`, {
+    authenticated: true,
+  });
+}
+
+/** `listTeamMemberTasks`: página das tarefas de uma pessoa da equipe, como `listMyTasks`. */
+export async function listTeamMemberTasks(
+  userId,
+  { section = TASK_SECTIONS.OPEN, page = 1, pageSize = TEAM_MEMBER_TASKS_PAGE_SIZE } = {},
+) {
+  return apiRequest(
+    `/tasks/team/members/${encodeURIComponent(userId)}/tasks${toQueryString({
+      section,
+      page,
+      pageSize,
+    })}`,
+    { authenticated: true },
+  );
+}
+
+
+/**
+ * `searchTasks`: página de `TaskSearchItem`. `status` é uma lista e vai
+ * repetido; os filtros ausentes não vão.
+ */
+export async function searchTasks({
+  q,
+  scope = TASK_SEARCH_SCOPES.MINE,
+  status = [],
+  assigneeId,
+  due,
+  dueFrom,
+  dueTo,
+  page = 1,
+  pageSize = TASK_SEARCH_PAGE_SIZE,
+} = {}) {
+  const query = toQueryString({ q, scope, status, assigneeId, due, dueFrom, dueTo, page, pageSize });
+
+  return apiRequest(`/tasks/search${query}`, { authenticated: true });
+}
+
+/** `listSearchAssignees`: as pessoas do filtro de responsável, pelo nome. */
+export async function listSearchAssignees({
+  scope = TASK_SEARCH_SCOPES.MINE,
+  search = "",
+  page = 1,
+  pageSize = TASK_SEARCH_PAGE_SIZE,
+} = {}) {
+  return apiRequest(
+    `/tasks/search/assignees${toQueryString({ scope, search: search.trim(), page, pageSize })}`,
     { authenticated: true },
   );
 }

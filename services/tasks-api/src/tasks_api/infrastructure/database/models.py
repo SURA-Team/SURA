@@ -2,8 +2,8 @@
 
 Usuario, propriedade, setor, conversa e mensagem sao de outros servicos: ficam como texto
 opaco de ate 64 caracteres, sem chave estrangeira entre bancos. As restricoes e os indices
-ficam nas migracoes `tar001a` e `tar002a` e sao repetidos aqui para que os modelos descrevam
-o banco por inteiro.
+ficam nas migracoes `tar001a`, `tar002a` e `tar004a` e sao repetidos aqui para que os
+modelos descrevam o banco por inteiro.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     Time,
     UniqueConstraint,
     Uuid,
@@ -98,6 +99,18 @@ class TaskModel(Base):
         ),
         # Expurgo (SPEC-035, D14): a guarda da excluida conta da exclusao (SPEC-036, D24).
         Index("ix_tasks_retention", func.coalesce(text("deleted_at"), text("completed_at"))),
+        # Busca (SPEC-039, D1 e D4): o texto, so no PostgreSQL, e o responsavel.
+        Index(
+            "ix_tasks_search_text",
+            text("to_tsvector('simple', search_text)"),
+            postgresql_using="gin",
+            postgresql_where=text("deleted_at IS NULL AND search_text IS NOT NULL"),
+        ).ddl_if(dialect="postgresql"),
+        Index(
+            "ix_tasks_assignee_visible",
+            "assignee_id",
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -149,6 +162,9 @@ class TaskModel(Base):
     return_reason: Mapped[str | None] = mapped_column(
         String(RETURN_REASON_MAX_LENGTH), nullable=True
     )
+    # Titulo e descricao normalizados para a busca (SPEC-039, D2): gravado junto com eles,
+    # sem somar `version`; nulo ate a gravacao ou o preenchimento das tarefas antigas.
+    search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class TaskHistoryModel(Base):

@@ -1,5 +1,5 @@
 """As migracoes criam as tabelas dos modelos e o downgrade as desfaz (SPEC-035, T011;
-SPEC-036, T006).
+SPEC-036, T006; SPEC-039, T003).
 
 No modelo de `org-api/tests/unit/test_AlembicMigrations.py`, em SQLite: os `GRANT` e o
 `jsonb` so entram no PostgreSQL, e o SQLite nao le o indice por expressao: os indices
@@ -14,7 +14,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import Engine, create_engine, inspect, text
 
 from tasks_api.infrastructure.database import Base
 
@@ -27,6 +27,8 @@ MY_TASKS_CHECKS = {
     "ck_tasks_version",
 }
 MY_TASKS_INDEXES = {"ix_tasks_done_assignee", "ix_tasks_done_created_by"}
+# O indice de texto (`ix_tasks_search_text`) so existe no PostgreSQL: a integracao o confere.
+SEARCH_INDEXES = {"ix_tasks_assignee_visible"}
 
 
 def _config(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Config:
@@ -40,7 +42,7 @@ def _config(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Config:
 def test_ha_uma_unica_cabeca(monkeypatch: pytest.MonkeyPatch) -> None:
     config = _config("sqlite+pysqlite://", monkeypatch)
 
-    assert ScriptDirectory.from_config(config).get_heads() == ["20261208_tar002a"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["20261218_tar004a"]
 
 
 def test_upgrade_cria_as_tabelas_dos_modelos_e_downgrade_as_remove(
@@ -62,6 +64,20 @@ def test_upgrade_cria_as_tabelas_dos_modelos_e_downgrade_as_remove(
     assert set(inspect(create_engine(database_url)).get_table_names()) == {"alembic_version"}
 
 
+def _state(engine: Engine) -> tuple[dict[str, bool], set[str | None], set[str]]:
+    inspector = inspect(engine)
+    columns = {c["name"]: c["nullable"] for c in inspector.get_columns("tasks")}
+    checks = {c["name"] for c in inspector.get_check_constraints("tasks")}
+    with engine.connect() as connection:
+        # Pelo catalogo, porque o SQLAlchemy nao le o indice por expressao do SQLite.
+        indexes = set(
+            connection.execute(
+                text("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")
+            ).scalars()
+        )
+    return columns, checks, indexes
+
+
 def test_downgrade_da_tar002a_remove_so_o_que_ela_criou(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -71,17 +87,7 @@ def test_downgrade_da_tar002a_remove_so_o_que_ela_criou(
     engine = create_engine(database_url)
 
     def state() -> tuple[dict[str, bool], set[str | None], set[str]]:
-        inspector = inspect(engine)
-        columns = {c["name"]: c["nullable"] for c in inspector.get_columns("tasks")}
-        checks = {c["name"] for c in inspector.get_check_constraints("tasks")}
-        with engine.connect() as connection:
-            # Pelo catalogo, porque o SQLAlchemy nao le o indice por expressao do SQLite.
-            indexes = set(
-                connection.execute(
-                    text("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")
-                ).scalars()
-            )
-        return columns, checks, indexes
+        return _state(engine)
 
     command.upgrade(config, "20261204_tar001a")
     before = state()
@@ -128,4 +134,37 @@ def test_tarefa_gravada_recebe_version_1_e_a_devolvida_volta_a_quem_criou_no_dow
     command.downgrade(config, "20261204_tar001a")
     with engine.connect() as connection:
         assert connection.execute(text("SELECT assignee_id FROM tasks")).scalar_one() == "u-1"
+    engine.dispose()
+
+
+def test_tar004a_cria_a_coluna_nula_e_o_indice_e_o_downgrade_remove_so_eles(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'tasks.db'}"
+    config = _config(database_url, monkeypatch)
+    engine = create_engine(database_url)
+    command.upgrade(config, "20261208_tar002a")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO tasks (id, title, status, created_by, assignee_id, idempotency_key,"
+                " created_at, updated_at) VALUES ('t-1', 'Conferir', 'todo', 'u-1', 'u-2', 'k-1',"
+                " '2026-12-08 12:00:00', '2026-12-08 12:00:00')"
+            )
+        )
+    before = _state(engine)
+
+    command.upgrade(config, "20261218_tar004a")
+    columns, checks, indexes = _state(engine)
+    assert set(columns) == set(before[0]) | {"search_text"}
+    assert columns["search_text"] is True
+    assert checks == before[1]
+    assert indexes == before[2] | SEARCH_INDEXES
+    with engine.connect() as connection:
+        # A tarefa antiga fica sem texto ate a rotina de preenchimento (D2).
+        assert connection.execute(text("SELECT search_text FROM tasks")).scalar_one() is None
+
+    command.downgrade(config, "20261208_tar002a")
+    assert _state(engine) == before
     engine.dispose()

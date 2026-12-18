@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
@@ -40,6 +40,10 @@ export function Caption({ children, style }) {
  * `note`, opcional, fica acima do botão, como o aviso do limite de categorias
  * (SPEC-034, CHAT 34.20). Com `children`, a barra mostra os botões de quem usa
  * (TAR 36.11 a 36.14).
+ *
+ * O branco segue abaixo da barra, pela área do gesto do sistema, até o fim da tela
+ * (TAR 38.11 a 38.15). Só aparece onde o espaço de baixo fica dentro da tela, no
+ * `contentStyle` da rota, como no layout de Tarefas.
  */
 export function ActionBar({ action, secondaryAction, caption, note, children }) {
   return (
@@ -59,6 +63,10 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
         ) : null}
         {caption ? <Caption>{caption}</Caption> : null}
       </View>
+      {/* Na web não há área do gesto, e o branco aumentaria a altura da página. */}
+      {Platform.OS === "web" ? null : (
+        <View pointerEvents="none" style={styles.actionBarFill} testID="action-bar-fill" />
+      )}
     </View>
   );
 }
@@ -398,6 +406,17 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+  },
+  // Maior que a área do gesto ou dos botões do sistema; o que sobra fica fora da tela.
+  // Pelo `bottom`, e não por `top: "100%"`, que o React Native calcula sem o recuo da
+  // barra: o branco cobriria a ponta do botão.
+  actionBarFill: {
+    position: "absolute",
+    right: 0,
+    bottom: -64,
+    left: 0,
+    height: 64,
     backgroundColor: colors.surface.default,
   },
   actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center", gap: 8 },

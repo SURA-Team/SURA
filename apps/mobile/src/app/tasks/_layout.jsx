@@ -6,8 +6,10 @@ import AppHeader from "@/components/layout/AppHeader";
 import useAuth from "@/hooks/useAuth";
 import { colors } from "@/theme";
 
-// Tarefas: Minhas tarefas, em `/tasks`, o detalhe e a edição (SPEC-036) e a
-// criação, em `/tasks/new` (SPEC-035). Onde o módulo entra no app ainda é decisão
+// Tarefas: Minhas tarefas, em `/tasks`, o detalhe e a edição (SPEC-036), a criação, em
+// `/tasks/new` (SPEC-035), o Painel da equipe com a pessoa, em `/tasks/team`
+// (SPEC-038), e a busca, em `/tasks/search` (SPEC-039). Onde o módulo entra no app
+// ainda é decisão
 // da UX/UI (plan.md da SPEC-035, "Pendências").
 export default function TasksLayout() {
   const { signOut, user } = useAuth();
@@ -22,10 +24,20 @@ export default function TasksLayout() {
     <View style={styles.layout}>
       <StatusBar style="light" />
       <AppHeader onLogout={handleLogout} user={user} />
-      <View style={[styles.content, { paddingBottom: insets.bottom }]}>
-        <Stack screenOptions={{ contentStyle: styles.screen, headerShown: false }}>
+      <View style={styles.content}>
+        {/* O espaço de baixo fica dentro de cada tela, e não aqui: assim o branco da
+            barra de botão chega ao fim da tela (TAR 38.11 a 38.15). */}
+        <Stack
+          screenOptions={{
+            contentStyle: [styles.screen, { paddingBottom: insets.bottom }],
+            headerShown: false,
+          }}
+        >
           <Stack.Screen name="index" />
           <Stack.Screen name="new" />
+          <Stack.Screen name="team/index" />
+          <Stack.Screen name="team/[userId]" />
+          <Stack.Screen name="search" />
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="[id]/edit" />
         </Stack>

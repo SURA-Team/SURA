@@ -31,7 +31,7 @@ contrato OpenAPI por serviço.
 | [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 | [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
 | [Contrato OpenAPI de Chat](chat.openapi.yaml) | Chat | Sem Overview; [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../../../specs/022-conversas/spec.md) e [SPEC-023 — Solicitações de conversa e perfil restrito](../../../specs/023-solicitacoes-e-perfil-restrito/spec.md) |
-| [Contrato OpenAPI de Gerenciamento de Tarefas](gerenciamento-de-tarefas.openapi.yaml) | Gerenciamento de Tarefas | [SPEC-035 — Criar e atribuir tarefa](../../../specs/035-criar-e-atribuir-tarefa/spec.md) e [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md) (sem Overview) |
+| [Contrato OpenAPI de Gerenciamento de Tarefas](gerenciamento-de-tarefas.openapi.yaml) | Gerenciamento de Tarefas | [SPEC-035 — Criar e atribuir tarefa](../../../specs/035-criar-e-atribuir-tarefa/spec.md), [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md), [SPEC-038 — Painel da equipe](../../../specs/038-painel-da-equipe/spec.md) e [SPEC-039 — Busca e filtros de tarefas](../../../specs/039-busca-de-tarefas/spec.md) (sem Overview) |
 | [Contrato OpenAPI de Notificações](notificacoes.openapi.yaml) | Notificações | Transversal; [SPEC-040 — Notificações do SURA](../../../specs/040-notificacoes-do-sura/spec.md) |
 
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
@@ -155,7 +155,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
 | Chat | `CONVERSATION_NOT_FOUND` (404), `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE`, `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` (409) | Contrato de Chat e revisão de 2026-12-01 do ADR-019 (SPEC-022) |
 | Chat — mensagens fixadas e salvas | `MESSAGE_NOT_FOUND`, `MESSAGE_CATEGORY_NOT_FOUND` (404), `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`, `MESSAGE_CATEGORY_LIMIT_REACHED` (409). `MESSAGE_NOT_FOUND` é da SPEC-031 | Contrato de Chat (SPEC-034) |
-| Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404), `TASK_ACTION_NOT_ALLOWED` (409) | ADR-019 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md); `TASK_ACTION_NOT_ALLOWED` pela revisão de 2026-12-08 do ADR-019 (SPEC-036) |
+| Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404), `TASK_ACTION_NOT_ALLOWED` (409), `TASK_TEAM_NOT_MANAGER` (403) | ADR-019 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md); `TASK_ACTION_NOT_ALLOWED` pela revisão de 2026-12-08 do ADR-019 (SPEC-036); `TASK_TEAM_NOT_MANAGER` pela revisão de 2026-12-18 do ADR-019 e pelo [ADR-061](../../02-arquitetura/adrs/ADR-061-avisos-de-tarefa-e-painel-da-equipe.md) (SPEC-038) |
 | Notificações | Nenhum código próprio: o aviso inexistente, vencido ou de outra pessoa é ignorado por `markNotificationsAsRead` | Contrato de Notificações (SPEC-040) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas

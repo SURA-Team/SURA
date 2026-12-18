@@ -22,18 +22,27 @@ class NoQuery(StrictModel):
     """Operacao sem parametros de consulta: qualquer parametro e desconhecido."""
 
 
-def validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
-    """Valida os parametros de consulta; o repetido e recusado, em vez de valer o ultimo."""
+def validate_query[ModelT: BaseModel](
+    model: type[ModelT], request: Request, *, repeatable: frozenset[str] = frozenset()
+) -> ModelT:
+    """Valida os parametros de consulta; o repetido e recusado, em vez de valer o ultimo.
+
+    Os nomes de `repeatable` sao os que o contrato declara como lista (`explode: true`, como
+    `status` em `searchTasks`): chegam sempre como lista, mesmo com um valor so.
+    """
 
     names = [name for name, _ in request.query_params.multi_items()]
     for name in names:
-        if names.count(name) > 1:
+        if name not in repeatable and names.count(name) > 1:
             raise RequestValidationError(
                 [{"loc": ("query", name), "msg": "Parametro repetido.", "type": "value_error"}]
             )
 
+    params: dict[str, object] = dict(request.query_params)
+    for name in repeatable & set(names):
+        params[name] = request.query_params.getlist(name)
     try:
-        return model.model_validate(dict(request.query_params))
+        return model.model_validate(params)
     except ValidationError as exc:
         raise RequestValidationError(_query_errors(exc)) from exc
 
