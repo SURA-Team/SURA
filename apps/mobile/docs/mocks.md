@@ -674,6 +674,11 @@ contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a
 mostra só a data.
 Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
 tamanho informado no `createFile`.
+O `createFile` aceita o `uploadBatchId` opcional (SPEC-040): valor que não é
+texto, ou texto vazio, recebe 400 `VALIDATION_ERROR` com `details.field =
+uploadBatchId`. O mock o guarda à parte, sem devolvê-lo nas respostas;
+`getMockUploadBatchId(fileId)` o mostra aos testes. O mock de Arquivos não cria
+avisos na central.
 
 ### Chat (SPEC-022, SPEC-024 e SPEC-032)
 
@@ -852,6 +857,9 @@ colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
   mais, cujo toque abre o NOTIF 40.10). As datas contam do momento da leitura, e
   os textos são os do catálogo do
   [modelo de dados da SPEC-040](../../../specs/040-notificacoes-do-sura/data-model.md).
+  O convite cancelado existe só no mock: o `users-api` ainda não o publica
+  (história 3 da SPEC-040, que espera a SPEC-010). O toque nele só o marca como
+  lido, e a central continua aberta. Os avisos do mock não trazem `groupId`.
 - **Lido:** idempotente; o aviso de outra conta é ignorado sem erro. A resposta
   traz o `unreadCount` atualizado.
 - **Aparelho:** um registro por `deviceIdentifier`; o mesmo token em outro
@@ -868,6 +876,7 @@ colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
 | As duas formas juntas | Enviar `notificationIds` e `items` | HTTP 400 `VALIDATION_ERROR` |
 | Módulo desconhecido | `items.module` fora da lista | HTTP 400 `VALIDATION_ERROR`, `details.field = items.module` |
 | Plataforma inválida | `registerPushDevice` com `platform` diferente de `android` e `ios` | HTTP 400 `VALIDATION_ERROR`, `details.field = platform` |
+| Sem conexão | `setNotificationsMockScenario("offline")` | Falha de rede (`status: 0`); com a central já carregada, NOTIF 40.06; sem nada carregado, 40.07 |
 | Central vazia | `setNotificationsMockScenario("empty")` | Lista vazia e contador zero |
 | Serviço fora do ar | `setNotificationsMockScenario("error")` | HTTP 503 `SERVICE_UNAVAILABLE` |
 

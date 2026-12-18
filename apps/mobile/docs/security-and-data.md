@@ -194,7 +194,9 @@ Comportamento do app com o Serviço de Notificações
 e no [Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
 
 - A permissão do sistema é pedida uma vez, depois do primeiro login com o acesso
-  liberado. Sem ela, o app não registra o aparelho e apaga o registro anterior.
+  liberado. Com ela negada, o app não registra o aparelho e apaga o registro
+  anterior. O `google-services.json` do Firebase fica fora do repositório, e as
+  credenciais do FCM e do APNs são do `notifications-api`, nunca do app.
 - O token de push vai só ao `registerPushDevice`, junto com o identificador de
   dispositivo; nunca vai a log nem é gravado pelo app. No logout, o registro é
   removido antes de os tokens da sessão saírem.

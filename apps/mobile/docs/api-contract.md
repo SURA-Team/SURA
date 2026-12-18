@@ -890,15 +890,22 @@ existe no app.
 Comportamento do app:
 
 - **Sino e central.** O `NotificationsProvider` pede o resumo ao entrar, ao
-  voltar ao primeiro plano, ao reconectar, quando chega um push com o app aberto
-  e quando a tela principal de um módulo abre, no máximo uma vez a cada 30 s,
-  nunca por temporizador (toda chamada autenticada renova a inatividade da
-  sessão, ADR-005). Depois de marcar como lido, o contador vem da resposta. Os
-  textos, o lido e o destino vêm do servidor.
+  voltar ao primeiro plano, ao reconectar e quando chega um push com o app
+  aberto. O `NotificationBell` também o pede a cada troca de tela que mostra o
+  cabeçalho, no máximo uma vez a cada 30 s. Nunca por temporizador (toda chamada
+  autenticada renova a inatividade da sessão, ADR-005). Depois de marcar como
+  lido, o contador vem da resposta. Os textos, o lido e o destino vêm do
+  servidor.
 - **Toque.** `notification-targets.js` confere o item no serviço do módulo
-  (`getFile` ou `getMyProfile`) antes de navegar: 404 ou 403 abre o NOTIF 40.10;
-  sem conexão ou outro erro, abre a tela do item, que trata o estado. O arquivo
-  recusado abre a tela de recusado sem consultar o arquivo.
+  antes de navegar: no arquivo liberado, `getFile`, em que 404 ou 403 abre o
+  NOTIF 40.10 e sem conexão ou outro erro abre a tela do arquivo, que trata o
+  estado; na foto de perfil, `getMyProfile`, em que 404 ou 403 abre o 40.10,
+  outro erro abre a central, e a foto que não é mais a recusada do perfil abre
+  o 40.10. O arquivo recusado abre a tela de recusado sem consultar o arquivo.
+  `notificationCenter` com `groupId` (push agrupado) abre a central com o grupo
+  no topo; tocado na central, o aviso com esse destino, como o convite
+  cancelado, só fica lido (DEC-115 q1 e q2). A tela que o app não conhece abre
+  a central.
 - **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
   (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
   login, a cada volta ao primeiro plano e quando o sistema troca o token; com a
@@ -907,7 +914,14 @@ Comportamento do app:
   logout numa falha.
 - **Push com o app aberto.** `notification-handler.js` esconde o push do item
   que está na tela, informado por `useOpenNotificationItem`, e o aviso é marcado
-  como lido por `markNotificationsAsRead` com `items`.
+  como lido por `markNotificationsAsRead`, com `notificationIds` quando o push
+  traz `notificationId` e com `items` quando não traz.
+- **Tela de item aberta.** `useOpenNotificationItem` marca como lidos, com
+  `items`, os avisos dos itens mostrados ao abrir a tela, quando chega um push
+  deles e quando a tela sai. Usam o gancho o detalhe do arquivo, o resultado do
+  envio, a tela de arquivo recusado e a de foto recusada.
+- **Itens não lidos por módulo.** `listUnreadNotificationItems` existe na
+  fachada e no mock, mas nenhuma tela o chama ainda.
 - **Envio de arquivos.** `FileUploadFlow` gera um `uploadBatchId` por envio
   confirmado e o manda em `createFile`, igual em todos os arquivos do envio,
   para o Serviço de Notificações agrupar os avisos de verificação.
@@ -1011,3 +1025,4 @@ código ainda precisa mudar.
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
 | 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |
+| 2026-12-18 | Notificações: `groupId` opcional em `Notification` e em `params` de `notificationCenter`, e o toque no convite cancelado na própria central (SPEC-040, DEC-115 q1 e q2) | Compatível: campo opcional |
