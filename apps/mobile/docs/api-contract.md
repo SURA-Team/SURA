@@ -354,7 +354,7 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
   A tela `/links/properties/[type]` usa as duas operações. Com HTTP
   409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
   propriedades de `details`, com as contagens não zeradas, e resume as demais
-  ("e mais N propriedades").
+  ("E mais N propriedades.").
 
 ### Vínculos
 
@@ -369,19 +369,29 @@ lista completa:
 | Perfis → permissões | `getRole` e `listPermissions` | `replaceRolePermissions` |
 
 - HTTP 412 ou 428 nos setores do tipo e nos cargos do setor: nada foi salvo, a
-  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar" vira
-  "Recarregar", que lê a lista e o `ETag` atuais; o app não repete o envio.
-- `JOB_TITLE_HAS_LINKED_USERS` lista os cargos de `details.jobTitles`, com as
-  contagens; `SECTOR_ALREADY_INACTIVE` e o HTTP 400 aparecem acima da seleção.
+  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar
+  alterações" vira "Atualizar e revisar", que lê a lista e o `ETag` atuais; o
+  app não repete o envio.
+- `SECTOR_HAS_LINKED_USERS` e `JOB_TITLE_HAS_LINKED_USERS` listam as
+  propriedades ou os cargos de `details`, com as contagens de usuários ativos,
+  e só "Entendi" (DEC-033 q5). Os convites pendentes não impedem: o pop-up diz
+  que eles serão cancelados, sem usar a quantidade de `details.effects`.
+  Esse formato de `details` é o do contrato; no modo API, depende do `org-api`
+  da SPEC-010. `SECTOR_ALREADY_INACTIVE` abre o pop-up "Este setor está
+  inativo", e o HTTP 400 aparece acima da seleção.
+- `replaceSectorJobTitles` com `jobTitleIds: []` só é enviado depois da
+  confirmação "O setor vai ficar sem cargos" (DEC-064 q2).
 - O campo "Cargo superior" não oferece o próprio cargo nem os cargos abaixo
   dele, lidos de `listJobTitles` com `descendantOf` (TASK-ORG-067).
 - `JOB_TITLE_HIERARCHY_CYCLE` e o `VALIDATION_ERROR` em `parentJobTitleId`
   aparecem no campo "Cargo superior". O ciclo só ocorre se a árvore mudar depois
-  que a tela carregou: o cargo recusado sai das opções, e o campo volta ao cargo
-  superior gravado.
+  que a tela carregou: a escolha fica no campo, com a mensagem, e o salvar fica
+  desabilitado até outra escolha (SPEC-008, FR-011).
 - `FORBIDDEN` na gravação abre "Sem permissão para esta ação", sem o nome da
-  permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
-  da seleção, e nada é dado como salvo.
+  permissão (ADR-019). Nos setores do tipo, nos cargos do setor e no cargo
+  superior, o HTTP 503 e a falta de resposta mostram um aviso com "Tentar
+  novamente", que repete a gravação; as demais falhas, o erro de gravação da
+  seleção. Nada é dado como salvo.
 - O aviso de administrador único usa `listUsers` com `role=admin` e
   `status=active` (`pagination.totalItems` igual a 1). Se a consulta falha, o
   topo da tela mostra "Não foi possível verificar os administradores.", com

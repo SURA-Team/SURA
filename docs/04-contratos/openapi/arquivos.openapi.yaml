@@ -3,7 +3,8 @@
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
 # atualizado_em: 2026-12-15
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-035 e SPEC-001
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-035, SPEC-001 e TASK-USER-034
+# Origem da alteração: TASK-USER-034 (ADR-031): `issueFileReadUrl`, `linkFile` e `unlinkFile` declaram o token de serviço (`security: serviceToken`), com a resposta 403 `ServiceNotAllowed` e o access token opcional do usuário no novo parâmetro `ForwardedUserToken` (`X-Forwarded-Authorization`), porque Estrutura Organizacional e o Serviço de Usuários passam a enviá-lo; o esquema `serviceToken` e a resposta entram no contrato, como nos contratos de Autenticação e Acessos e de Chat. O `files-api` já exigia o token fora de `local` e `test` (SURA#126).
 # Origem da alteração: SPEC-001 — conferência com os frames: `File` ganha o campo opcional `sizeBytes`, mostrado como "Tamanho" na pré-visualização (ARQ 01.23 a 01.27), proposta de ajuste do `plan.md` registrada no PR da spec. Só acréscimo de campo opcional. Alteração anterior — SPEC-001 — implementação: `searchFiles`, `createFile`, `getFile`, `getFilePreviewUrl`, `getFileUploadPolicy`, `getFileUploaderOptions`, `getFileReadUrls`, `renewFileUploadUrl` e `completeFileUpload` passam a `IMPLEMENTADO`, e saem as notas `AJUSTE_APROVADO` já atendidas pelo `files-api`. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas na escolha do responsável (ADR-047 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
@@ -845,6 +846,8 @@ paths:
       tags: [Interno]
       summary: Emitir URL assinada de leitura para outro serviço
       operationId: issueFileReadUrl
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [estrutura-organizacional, chat, gerenciamento-de-tarefas, usuarios]
       x-sura-permissao: >-
@@ -854,8 +857,9 @@ paths:
         colegas (DEC-003 q3), `tasks.tasks.create` para a foto dos colegas na escolha do
         responsável da tarefa (ADR-047), ou o próprio usuário autenticado, no Serviço de
         Usuários, para a situação da própria foto de perfil (SPEC-017). A autenticação do serviço chamador segue o ADR-031: token de serviço em
-        `Authorization`, aceito só para os serviços de `x-sura-consumidor`. Até a
-        implementação pela TASK-USER-034, a operação não declara essa credencial.
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`. O access
+        token do usuário, quando enviado, vai em `X-Forwarded-Authorization`
+        (TASK-USER-034).
       description: |
         Operação de consumo interno. Emite uma URL assinada de leitura do conteúdo do
         arquivo, com validade de **15 minutos** (ADR-015). Estrutura Organizacional a usa
@@ -880,6 +884,8 @@ paths:
         dele, é `getFilePreviewUrl`. As duas operações devolvem o mesmo `ReadUrl`, com a
         mesma validade e as mesmas recusas; diferem apenas em quem é autorizado. A
         separação em duas operações é decisão de Eduardo Kipper em 2026-10-06.
+      parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
       responses:
         '200':
           description: URL de leitura emitida, válida por 15 minutos.
@@ -896,6 +902,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/FileNotFound'
         '409':
@@ -910,14 +918,16 @@ paths:
       tags: [Interno]
       summary: Vincular o arquivo a um recurso de outro serviço
       operationId: linkFile
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [estrutura-organizacional, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não declara
-        essa credencial.
+        `x-sura-consumidor`. O access token do usuário, quando
+        enviado, vai em `X-Forwarded-Authorization` (TASK-USER-034).
       description: |
         Operação de consumo interno. Registra que o recurso informado passou a usar o
         arquivo, como a propriedade que guarda `photoFileId` ou o usuário que guarda a
@@ -932,6 +942,8 @@ paths:
         A operação é idempotente: repetir o mesmo vínculo não cria outro, e a
         retentativa é segura (HLD geral, seção 5.4). O mesmo arquivo pode ter vínculos
         com recursos diferentes.
+      parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
       responses:
         '204':
           description: Vínculo registrado. Sem corpo.
@@ -939,20 +951,24 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/FileNotFound'
     delete:
       tags: [Interno]
       summary: Desfazer o vínculo do arquivo com um recurso de outro serviço
       operationId: unlinkFile
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [estrutura-organizacional, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não declara
-        essa credencial.
+        `x-sura-consumidor`. O access token do usuário, quando
+        enviado, vai em `X-Forwarded-Authorization` (TASK-USER-034).
       description: |
         Operação de consumo interno. Registra que o recurso deixou de usar o arquivo,
         como quando a foto da propriedade é trocada ou retirada. Sem nenhum vínculo
@@ -961,6 +977,8 @@ paths:
 
         A operação é idempotente: desfazer um vínculo inexistente também responde HTTP
         204. Arquivo inexistente recebe HTTP 404 com `FILE_NOT_FOUND`.
+      parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
       responses:
         '204':
           description: Vínculo desfeito, ou já inexistente. Sem corpo.
@@ -968,6 +986,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/FileNotFound'
 
@@ -1053,8 +1073,35 @@ components:
       description: |
         Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém os
         papéis a partir do token; o cliente não envia papéis no corpo ou na query.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de serviço do ADR-031, emitido por `issueServiceToken` do contrato de
+        Autenticação e Acessos e enviado pelo serviço chamador no header
+        `Authorization: Bearer <serviceToken>` das operações internas que o declaram.
+        Fora de `local` e `test`, é obrigatório; nesses dois ambientes não é exigido, por
+        configuração. O `aud` do token é o identificador deste serviço, `arquivos`.
+
+        O serviço recusa com HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` o token ausente,
+        inválido, expirado, com `aud` de outro serviço ou sem `tokenUse: service`, como
+        um access token de usuário, e com HTTP 403 `FORBIDDEN` o token válido de um
+        serviço que não está em `x-sura-consumidor` da operação.
 
   parameters:
+
+    ForwardedUserToken:
+      name: X-Forwarded-Authorization
+      in: header
+      required: false
+      description: |
+        Access token do usuário em nome de quem o serviço chamador faz a requisição,
+        como `Bearer <accessToken>`, quando `Authorization` leva o token de serviço do
+        ADR-031. Em `local` e `test`, sem o token de serviço, o access token do usuário
+        pode seguir em `Authorization`.
+      schema:
+        type: string
 
     FileId:
       name: fileId
@@ -1527,6 +1574,22 @@ components:
             error:
               code: AUTH_ACCESS_TOKEN_FAILED
               message: Sessão inválida ou expirada.
+
+    ServiceNotAllowed:
+      description: |
+        `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
+        `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`,
+        porque não há permissão de usuário a informar, conforme a exceção da seção
+        "Detalhe do 403" do ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
 
     Forbidden:
       description: |
