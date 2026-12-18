@@ -32,7 +32,7 @@ from auth_api.application.service_client_registry import (
 )
 from auth_api.application.signing_keys import SigningKeySet
 from auth_api.domain.audit import AuditEvent, AuditEventType, audit_resource_type
-from auth_api.domain.service_client import is_registered_service
+from auth_api.domain.service_client import AUTH_SERVICE_ID, is_registered_service
 
 logger = logging.getLogger(__name__)
 
@@ -128,20 +128,7 @@ class ServiceTokenService:
         return IssuedServiceToken(token=token, expires_in=SERVICE_TOKEN_TTL_SECONDS)
 
     def _sign(self, service_id: str, audience: str, now: datetime) -> str:
-        expires_at = now + timedelta(seconds=SERVICE_TOKEN_TTL_SECONDS)
-        header = {"alg": SERVICE_TOKEN_ALGORITHM, "typ": "JWT", "kid": self._signing_keys.kid}
-        payload = {
-            "iss": self._issuer,
-            "sub": service_id,
-            "aud": audience,
-            SERVICE_TOKEN_USE_CLAIM: SERVICE_TOKEN_USE,
-            "iat": int(now.timestamp()),
-            "exp": int(expires_at.timestamp()),
-        }
-        signing_input = f"{_encode_segment(header)}.{_encode_segment(payload)}"
-        signature = self._signing_keys.sign(signing_input.encode("ascii"))
-
-        return f"{signing_input}.{_b64url(signature)}"
+        return _sign_service_token(self._signing_keys, self._issuer, service_id, audience, now)
 
     def _record_denial(
         self,
@@ -172,6 +159,75 @@ class ServiceTokenService:
                 "Falha ao gravar a auditoria da recusa do token de servico.",
                 extra={"correlation_id": correlation_id},
             )
+
+
+class OwnServiceTokenSigner:
+    """Assina o token de servico da propria Auth API (DEC-118 q1, TASK-USER-034).
+
+    Quando a Auth API chama as rotas internas de outro servico, ela nao pede o token a si
+    mesma por client credentials: assina o proprio token direto, com a chave dos tokens de
+    servico e as mesmas claims dos que emite aos outros servicos (ADR-031). Nao depende do
+    cadastro dos segredos, para que uma falha nele nao derrube o login.
+    """
+
+    def __init__(
+        self,
+        *,
+        signing_keys: SigningKeySet,
+        issuer: str,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self._signing_keys = signing_keys
+        self._issuer = issuer
+        self._clock = clock
+
+    def __repr__(self) -> str:
+        return f"OwnServiceTokenSigner(issuer={self._issuer!r})"
+
+    def issue_own(self, audience: str, *, correlation_id: str | None = None) -> IssuedServiceToken:
+        """Token de `autenticacao-e-acessos` para `audience`, ou `ServiceAudienceNotRegisteredError`."""
+
+        if not is_registered_service(audience):
+            raise ServiceAudienceNotRegisteredError
+
+        token = _sign_service_token(
+            self._signing_keys, self._issuer, AUTH_SERVICE_ID, audience, self._clock()
+        )
+        logger.info(
+            "Token de servico da propria Auth API assinado.",
+            extra={
+                "audience": audience,
+                "kid": self._signing_keys.kid,
+                "correlation_id": correlation_id,
+            },
+        )
+
+        return IssuedServiceToken(token=token, expires_in=SERVICE_TOKEN_TTL_SECONDS)
+
+
+def _sign_service_token(
+    signing_keys: SigningKeySet,
+    issuer: str,
+    service_id: str,
+    audience: str,
+    now: datetime,
+) -> str:
+    """JWT do token de servico, com as claims do data-model da SPEC-004 (ADR-031)."""
+
+    expires_at = now + timedelta(seconds=SERVICE_TOKEN_TTL_SECONDS)
+    header = {"alg": SERVICE_TOKEN_ALGORITHM, "typ": "JWT", "kid": signing_keys.kid}
+    payload = {
+        "iss": issuer,
+        "sub": service_id,
+        "aud": audience,
+        SERVICE_TOKEN_USE_CLAIM: SERVICE_TOKEN_USE,
+        "iat": int(now.timestamp()),
+        "exp": int(expires_at.timestamp()),
+    }
+    signing_input = f"{_encode_segment(header)}.{_encode_segment(payload)}"
+    signature = signing_keys.sign(signing_input.encode("ascii"))
+
+    return f"{signing_input}.{_b64url(signature)}"
 
 
 def _encode_segment(value: dict[str, object]) -> str:

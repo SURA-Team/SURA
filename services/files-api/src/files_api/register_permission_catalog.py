@@ -9,6 +9,10 @@ registro falha, com o motivo em uma linha JSON no logger `files_api.permission_c
 As permissoes vao com os escopos de `PERMISSION_ALLOWED_SCOPES`, hoje todos vazios
 (`allowedScopes: []`), por decisao de Eduardo Kipper em 2026-10-22. A SPEC-001 acrescenta
 `files.chatAttachments.create`, tambem sem escopo (ADR-054, item 4).
+
+Com `SERVICE_CLIENT_SECRET`, o pedido leva o token de servico do Servico de Arquivos para
+`usuarios` em `Authorization` (ADR-031, TASK-USER-034); sem ele, so `local` e `test`
+aceitam o registro.
 """
 
 from __future__ import annotations
@@ -20,12 +24,17 @@ from typing import Any
 
 import httpx
 from sura_common.logging import build_log_record
+from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 from sura_common.tracing import CORRELATION_ID_HEADER, generate_correlation_id
 
 from files_api.domain.permissions import (
     PERMISSION_ALLOWED_SCOPES,
     PERMISSION_CATALOG,
     PERMISSION_DESCRIPTIONS,
+)
+from files_api.infrastructure.clients.service_token import (
+    USERS_AUDIENCE,
+    build_service_token_provider,
 )
 from files_api.infrastructure.json_logging import json_stdout_logger
 from files_api.settings import FilesSettings, load_files_settings
@@ -72,10 +81,19 @@ def register_catalog(
     client: httpx.Client,
     correlation_id: str,
     max_retries: int = 1,
+    service_tokens: ServiceTokenProvider | None = None,
 ) -> CatalogRegistration:
     """Envia o catalogo; o `PUT` e idempotente, entao a falha de rede ou 5xx e repetida."""
 
     headers = {CORRELATION_ID_HEADER: correlation_id}
+    if service_tokens is not None:
+        try:
+            token = service_tokens.token_for(USERS_AUDIENCE, correlation_id)
+        except ServiceTokenUnavailableError as exc:
+            raise CatalogRegistrationError(
+                "service_token_unavailable", status_code=exc.status_code
+            ) from exc
+        headers["Authorization"] = f"Bearer {token}"
     response: httpx.Response | None = None
 
     for attempt in range(max_retries + 1):
@@ -110,8 +128,13 @@ def register_catalog(
     return CatalogRegistration(registered=registered, discontinued=tuple(discontinued))
 
 
-def main(settings: FilesSettings | None = None, client: httpx.Client | None = None) -> int:
+def main(
+    settings: FilesSettings | None = None,
+    client: httpx.Client | None = None,
+    service_tokens: ServiceTokenProvider | None = None,
+) -> int:
     settings = settings or load_files_settings()
+    service_tokens = service_tokens or build_service_token_provider(settings)
     logger = json_stdout_logger(LOGGER_NAME)
     correlation_id = generate_correlation_id()
     http_client = client or httpx.Client(
@@ -121,7 +144,10 @@ def main(settings: FilesSettings | None = None, client: httpx.Client | None = No
 
     try:
         registration = register_catalog(
-            http_client, correlation_id, max_retries=settings.users_api_max_retries
+            http_client,
+            correlation_id,
+            max_retries=settings.users_api_max_retries,
+            service_tokens=service_tokens,
         )
     except CatalogRegistrationError as exc:
         logger.error(
