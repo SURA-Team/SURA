@@ -8,6 +8,7 @@ const {
   ANA,
   apiError,
   BRUNO,
+  changeNetwork,
   contextOf,
   createTask,
   goOffline,
@@ -23,7 +24,7 @@ const {
   texts,
   type,
 } = require("../test-support/task-screens");
-const { FlatList, Text } = require("react-native");
+const { FlatList, StyleSheet, Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
 const TaskSearchItem = require("@/features/tasks/components/TaskSearchItem").default;
 const { TASK_SEARCH_DEBOUNCE_MS } = require("@/features/tasks/search/task-search-model");
@@ -272,6 +273,29 @@ describe("filtros", () => {
     await press(pressable("Retirar A fazer"));
     await waitSearch();
     expect(texts()).toContain("Busque pelo título ou pela descrição");
+  });
+
+  it("sem conexão, o filtro já escolhido também esmaece e não responde (TAR 39.12)", async () => {
+    await createTask({ title: "Vistoria" });
+    await render(ANA, [SEARCH]);
+    await openFilters();
+    await press(pressable("A fazer"));
+    await press(buttonLabeled("Aplicar filtros"));
+    await waitSearch();
+    const opacityOfChip = () => {
+      let node = pressable("Filtro Status: A fazer").parent;
+      while (StyleSheet.flatten(node.props.style)?.borderRadius !== 999) node = node.parent;
+      return StyleSheet.flatten(node.props.style).opacity;
+    };
+    expect(opacityOfChip()).toBeUndefined();
+
+    await changeNetwork(false);
+
+    expect(opacityOfChip()).toBe(0.5);
+    for (const label of ["Filtro Status: A fazer", "Retirar A fazer"]) {
+      expect(pressable(label).props.disabled).toBe(true);
+      expect(pressable(label).props.accessibilityState).toEqual({ disabled: true });
+    }
   });
 
   it("cenário 3.2: a pessoa escolhida em tela própria filtra a busca (TAR 39.08)", async () => {

@@ -102,6 +102,7 @@ function DateInput({ placeholder, accessibilityLabel, value, invalid, onChangeTe
       accessibilityState={{ invalid }}
       appearance={FIELD_APPEARANCES.FRAME}
       hideLabel
+      highlightOnFocus
       icon="calendar"
       keyboardType="number-pad"
       label={accessibilityLabel}

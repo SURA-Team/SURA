@@ -82,23 +82,20 @@ function FilterChip({ filterKey, value, disabled, onOpen, onRemove }) {
           pressed && styles.pressed,
         ]}
       >
-        <Icon color={disabled ? colors.palette.grey[400] : colors.palette.grey[600]} name={icon} size={16} />
-        <Text style={[styles.chipText, disabled && styles.chipTextDisabled]}>{name}</Text>
-        <Icon
-          color={disabled ? colors.palette.grey[400] : colors.palette.grey[600]}
-          name="chevron-down"
-          size={16}
-        />
+        <Icon color={colors.palette.grey[600]} name={icon} size={16} />
+        <Text style={styles.chipText}>{name}</Text>
+        <Icon color={colors.palette.grey[600]} name="chevron-down" size={16} />
       </Pressable>
     );
   }
 
   return (
-    <View style={styles.chipActive}>
+    <View style={[styles.chipActive, disabled && styles.chipDisabled]}>
       <Pressable
         accessibilityHint="Abre os filtros"
         accessibilityLabel={`Filtro ${name}: ${value}`}
         accessibilityRole="button"
+        accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onOpen}
         style={({ pressed }) => [styles.chipActiveLabel, pressed && styles.pressed]}
@@ -111,6 +108,7 @@ function FilterChip({ filterKey, value, disabled, onOpen, onRemove }) {
       <Pressable
         accessibilityLabel={`Retirar ${value}`}
         accessibilityRole="button"
+        accessibilityState={{ disabled }}
         disabled={disabled}
         hitSlop={6}
         onPress={onRemove}
@@ -519,14 +517,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.surface.default,
   },
-  chipDisabled: { backgroundColor: colors.background.default },
+  // Sem conexão, o filtro esmaece, escolhido ou não (TAR 39.12).
+  chipDisabled: { opacity: 0.5 },
   chipText: {
     ...fontVariants.inter.medium,
     fontSize: 13,
     lineHeight: 19,
     color: colors.palette.grey[600],
   },
-  chipTextDisabled: { color: colors.palette.grey[400] },
   chipActive: {
     maxWidth: "100%",
     paddingLeft: 12,
