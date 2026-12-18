@@ -177,3 +177,21 @@ export const SAVED_MESSAGES_ERROR_CODES = Object.freeze({
 export const SAVED_MESSAGES_REALTIME_EVENT = Object.freeze({
   PINNED_MESSAGES_UPDATED: "conversation.pinnedMessagesUpdated",
 });
+
+// --- SPEC-033: busca no histórico ---------------------------------------------
+
+/** Tamanho do parâmetro `q` de `searchMessages` (FR-001; decisão da PO de 2026-11-26). */
+export const SEARCH_QUERY_MIN_LENGTH = 2;
+export const SEARCH_QUERY_MAX_LENGTH = 100;
+
+/** Tamanho máximo de `MessageSearchResult.excerpt`, cortado pelo servidor. */
+export const SEARCH_EXCERPT_MAX_LENGTH = 160;
+
+/**
+ * `MessageSearchResult.requestStatus`: presente só na mensagem de uma
+ * solicitação ainda não aceita (FR-001a). A excluída não aparece na busca.
+ */
+export const SEARCH_REQUEST_STATUS = Object.freeze({
+  PENDING: "pending",
+  ARCHIVED: "archived",
+});

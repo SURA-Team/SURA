@@ -79,6 +79,7 @@ class PostgresMessageRepository:
         body: str | None,
         *,
         kind: MessageKind = MessageKind.TEXT,
+        search_text: str | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -105,6 +106,8 @@ class PostgresMessageRepository:
                         client_message_id=uuid.UUID(client_message_id),
                         body=body,
                         kind=kind.value,
+                        # SPEC-033: o texto buscavel entra na mesma instrucao.
+                        search_text=search_text,
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -398,12 +401,20 @@ class PostgresMessageRepository:
         ).scalar_one_or_none()
         return _to_message(model) if model is not None else None
 
-    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
+    def save_edit(
+        self,
+        message_id: str,
+        body: str,
+        edited_at: datetime,
+        *,
+        search_text: str | None = None,
+    ) -> None:
         # So o texto e `edited_at` (T033): `seq` e as datas da conversa nao mudam (R5).
+        # SPEC-033: `search_text` sempre regravado, para o texto anterior sair do indice.
         self._session.execute(
             update(MessageModel)
             .where(MessageModel.id == uuid.UUID(message_id))
-            .values(body=body, edited_at=edited_at)
+            .values(body=body, edited_at=edited_at, search_text=search_text)
             .execution_options(synchronize_session=False)
         )
 
