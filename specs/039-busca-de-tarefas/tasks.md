@@ -69,15 +69,15 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 ### Testes
 
 - [X] T016 [US2] Integração de 2.1, 2.2, 2.4 (parte `mine`), 2.6, 2.7, da devolvida visível só a quem criou e de SC-002 (o que a busca devolve é o que `getTask` abre) em `services/tasks-api/tests/integration/test_search_scope.py`
-- [ ] T017 [US2] **Depois do merge da SPEC-038**: integração de 2.3, 2.4 (parte `team`) e da dependência fora (503) em `services/tasks-api/tests/integration/test_search_team_scope.py`
+- [X] T017 [US2] **Depois do merge da SPEC-038**: integração de 2.3, 2.4 (parte `team`) e da dependência fora (503) em `services/tasks-api/tests/integration/test_search_team_scope.py`
 - [X] T018 [P] [US2] Contrato de 2.5 (403 `TASK_TEAM_NOT_MANAGER`) e 2.8 (nenhum parâmetro amplia o alcance) em `services/tasks-api/tests/contract/test_search_scope_contract.py`
-- [ ] T019 [P] [US2] App: filtro "Minhas / Equipe" ausente para não gestor (2.5) e presente para gestor em `apps/mobile/src/features/tasks/__tests__/task-search-scope.test.js`
+- [X] T019 [P] [US2] App: filtro "Minhas / Equipe" ausente para não gestor (2.5) e presente para gestor em `apps/mobile/src/features/tasks/__tests__/task-search-scope.test.js`
 
 ### Implementação
 
-- [ ] T020 [US2] **Depois do merge da SPEC-038**: `scope=team` em `search_tasks.py` e no repositório, com `team_scope` da SPEC-038, *fail closed*; juntar as definições repetidas do contrato e renumerar a versão
-- [ ] T021 [US2] **Depois do merge da SPEC-038**: filtro "Minhas / Equipe" em `features/tasks/components/TaskSearchFilters`, padrão "Minhas", por `getTeamAccess`
-- [ ] T022 [US2] **Conferência com o Figma**: TAR 39.02 e 39.10, com o resultado no PR
+- [X] T020 [US2] **Depois do merge da SPEC-038**: `scope=team` em `search_tasks.py` e no repositório, com `team_scope` da SPEC-038, *fail closed*; juntar as definições repetidas do contrato e renumerar a versão
+- [X] T021 [US2] **Depois do merge da SPEC-038**: filtro "Minhas / Equipe" em `features/tasks/components/TaskSearchFilters`, padrão "Minhas", por `getTeamAccess`
+- [X] T022 [US2] **Conferência com o Figma**: TAR 39.02 e 39.10, com o resultado no PR
 
 ---
 
@@ -101,7 +101,7 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 ## Fase 6: Acabamento
 
 - [X] T030 [P] Atualizar `services/tasks-api/README.md` (com a rotina de preenchimento) e `apps/mobile/docs/architecture.md`
-- [ ] T031 Rodar `ruff`, `pytest` com PostgreSQL, as verificações do app, o lint do contrato e o `quickstart.md`, com o resultado no PR
+- [X] T031 Rodar `ruff`, `pytest` com PostgreSQL, as verificações do app, o lint do contrato e o `quickstart.md`, com o resultado no PR
 
 ---
 
