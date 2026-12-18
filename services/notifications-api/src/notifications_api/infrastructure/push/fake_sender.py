@@ -1,8 +1,8 @@
 """Emissor simulado de push (SPEC-040, T047; D8).
 
 Usado em `local` e `test`: guarda os pushes em memoria, para os testes e o roteiro do
-quickstart conferirem o conteudo, e registra no log so o tipo e o resumo do token. Nunca
-chama o FCM nem o APNs.
+quickstart conferirem o conteudo, e registra no log o tipo, o resumo do token, a chave do
+cartao e o som, sem os textos, que trazem nomes. Nunca chama o FCM nem o APNs.
 """
 
 from __future__ import annotations
@@ -56,6 +56,8 @@ class FakePushSender:
             type=message.type,
             platform=device.platform,
             tokenRef=device.token_ref,
+            cardKey=message.card_key,
+            withSound=message.with_sound,
             outcome=str(outcome),
         )
         self._logger.info(json.dumps(record, ensure_ascii=False))

@@ -22,8 +22,12 @@ from notifications_api.domain.push import (
     PushMessage,
     PushOutcome,
 )
+from notifications_api.infrastructure.json_logging import json_stdout_logger
 from notifications_api.infrastructure.push.apns_sender import ApnsPushSender
 from notifications_api.infrastructure.push.delivery_log import DeliveryLog
+from notifications_api.infrastructure.push.fake_sender import (
+    LOGGER_NAME as FAKE_LOGGER_NAME,
+)
 from notifications_api.infrastructure.push.fake_sender import FakePushSender
 from notifications_api.infrastructure.push.fcm_sender import FcmPushSender
 from notifications_api.settings import NotificationsSettings
@@ -63,7 +67,9 @@ def build_push_sender(
 
     logger = logger or logging.getLogger(LOGGER_NAME)
     if settings.uses_fake_push:
-        fake = FakePushSender(env=settings.sura_env)
+        # Na saida padrao, como os demais logs do servico: sem handler proprio, o INFO
+        # do push simulado se perdia no logger raiz, e o roteiro do quickstart nao o via.
+        fake = FakePushSender(env=settings.sura_env, logger=json_stdout_logger(FAKE_LOGGER_NAME))
         return RoutingPushSender({PLATFORM_ANDROID: fake, PLATFORM_IOS: fake})
 
     # O log de cada pedido do httpx traz a URL, e a do APNs tem o token do aparelho.

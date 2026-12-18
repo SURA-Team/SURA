@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -24,6 +25,9 @@ from notifications_api.infrastructure.push.apns_sender import (
     PRODUCTION_HOST,
     SANDBOX_HOST,
     ApnsPushSender,
+)
+from notifications_api.infrastructure.push.fake_sender import (
+    LOGGER_NAME as FAKE_LOGGER_NAME,
 )
 from notifications_api.infrastructure.push.fake_sender import FakePushSender
 from notifications_api.infrastructure.push.fcm_sender import (
@@ -303,6 +307,24 @@ def test_local_e_test_usam_o_emissor_simulado() -> None:
 
     assert isinstance(sender.sender_for("android"), FakePushSender)
     assert sender.sender_for("android") is sender.sender_for("ios")
+
+
+def test_push_simulado_aparece_na_saida_padrao_sem_os_textos(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # O handler guarda a saida de quando foi criado: comeca sem ele, na saida deste teste.
+    monkeypatch.setattr(logging.getLogger(FAKE_LOGGER_NAME), "handlers", [])
+    sender = build_push_sender(NotificationsSettings(sura_env="test"))
+
+    sender.send(ANDROID, MESSAGE)
+
+    linhas = [json.loads(linha) for linha in capsys.readouterr().out.splitlines()]
+    registro = next(item for item in linhas if item.get("eventType") == "push_simulated")
+    assert registro["cardKey"] == MESSAGE.card_key
+    assert registro["withSound"] is MESSAGE.with_sound
+    assert MESSAGE.title not in json.dumps(registro, ensure_ascii=False)
+    assert MESSAGE.body not in json.dumps(registro, ensure_ascii=False)
+    assert "token-android" not in json.dumps(registro)
 
 
 def test_plataforma_sem_credencial_fica_desligada() -> None:

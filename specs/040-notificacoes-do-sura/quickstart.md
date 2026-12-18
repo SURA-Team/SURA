@@ -39,7 +39,9 @@ Com o ambiente de pé, A e B são dois colaboradores ativos, e C é um inativado
 3. **Regras comuns:** publique um evento com A, B e C como destinatários e A como autor.
    - Esperado: só B recebe.
 4. **Agrupado:** publique três avisos para B com o mesmo `groupKey`, um de cada vez.
-   - Esperado no log do emissor simulado: a mesma chave de cartão, som só no primeiro e o texto com a quantidade a partir do segundo.
+   - Esperado no log do emissor simulado (`push_simulated`): a mesma chave de cartão (`cardKey`) e som (`withSound`) só no primeiro.
+   - Os textos não vão para o log, porque trazem nomes. O texto com a quantidade a partir do segundo é conferido pelo `tests/unit/test_push_grouping.py`.
+   - Sem um aparelho registrado, o despacho não chama o emissor. Para ver o log sem o aplicativo, registre o aparelho de B com `PUT /notifications/push-device`.
 5. **Lido:** A chama `POST /notifications/read` com `items` do módulo `files`.
    - Esperado: `unreadCount: 0`, e a segunda chamada responde igual.
 6. **Usuários fora do ar:** pare **só** o `users-api` do seu ambiente, publique um aviso e suba o `users-api` de novo.
