@@ -31,7 +31,7 @@ contrato OpenAPI por serviço.
 | [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 | [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
 | [Contrato OpenAPI de Chat](chat.openapi.yaml) | Chat | Sem Overview; [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../../../specs/022-conversas/spec.md) e [SPEC-023 — Solicitações de conversa e perfil restrito](../../../specs/023-solicitacoes-e-perfil-restrito/spec.md) |
-| [Contrato OpenAPI de Gerenciamento de Tarefas](gerenciamento-de-tarefas.openapi.yaml) | Gerenciamento de Tarefas | [SPEC-035 — Criar e atribuir tarefa](../../../specs/035-criar-e-atribuir-tarefa/spec.md) (sem Overview) |
+| [Contrato OpenAPI de Gerenciamento de Tarefas](gerenciamento-de-tarefas.openapi.yaml) | Gerenciamento de Tarefas | [SPEC-035 — Criar e atribuir tarefa](../../../specs/035-criar-e-atribuir-tarefa/spec.md) e [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md) (sem Overview) |
 
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
 API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`, do
@@ -50,7 +50,9 @@ e o perfil restrito, e as mensagens fixadas, favoritas e categorizadas entram pe
 
 O contrato de Gerenciamento de Tarefas foi elaborado na SPEC-035 (`specs/035-criar-e-atribuir-tarefa/`), a partir do
 [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e do
-[ADR-046](../../02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md).
+[ADR-046](../../02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md),
+e ampliado na SPEC-036 (`specs/036-minhas-tarefas/`), com a lista Minhas tarefas, a edição, o
+status, a devolução e a exclusão do lembrete.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
 seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,
@@ -148,7 +150,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
 | Chat | `CONVERSATION_NOT_FOUND` (404), `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE`, `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` (409) | Contrato de Chat e revisão de 2026-12-01 do ADR-019 (SPEC-022) |
 | Chat — mensagens fixadas e salvas | `MESSAGE_NOT_FOUND`, `MESSAGE_CATEGORY_NOT_FOUND` (404), `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`, `MESSAGE_CATEGORY_LIMIT_REACHED` (409). `MESSAGE_NOT_FOUND` é da SPEC-031 | Contrato de Chat (SPEC-034) |
-| Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404) | ADR-019 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) |
+| Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404), `TASK_ACTION_NOT_ALLOWED` (409) | ADR-019 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md); `TASK_ACTION_NOT_ALLOWED` pela revisão de 2026-12-08 do ADR-019 (SPEC-036) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
 da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento
@@ -252,7 +254,7 @@ reutilizado.
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
 | Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)); `chat.restrictedProfile.apply` e `chat.restrictedProfiles.contact`, sem escopo (SPEC-023 e [ADR-045](../../02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md)). `chat.channels.manage` também fixa e desafixa mensagens em qualquer canal (DEC-008 q2, SPEC-034, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)). `chat.messages.moderate` — remover mensagens de outras pessoas em grupos e canais, sem escopo ([SPEC-031](../../../specs/031-edicao-e-exclusao-de-mensagens/plan.md), DEC-004 q4, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)) |
 | Arquivos | `files.files.read`, `files.files.create` e `files.chatAttachments.create`, sem escopo. A última é do anexo do Chat (SPEC-001 e [ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)) |
-| Gerenciamento de Tarefas | `tasks.tasks.create` e `tasks.tasks.read`, sem escopo e concedidas a todos os perfis (SPEC-035 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md)) |
+| Gerenciamento de Tarefas | `tasks.tasks.create`, `tasks.tasks.read` e `tasks.tasks.update`, sem escopo e concedidas a todos os perfis (SPEC-035, SPEC-036 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md)) |
 
 As operações e os escopos aceitos de cada permissão estão na
 [Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md), na
