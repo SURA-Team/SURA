@@ -20,7 +20,7 @@
   - a regra de que as concluídas há mais de 30 dias saem de Minhas tarefas e ficam para esta busca.
 - [SPEC-038 — Painel da equipe](../038-painel-da-equipe/spec.md): o que o gestor vê das tarefas da equipe, só para leitura.
 - [SPEC-033 — Busca no histórico](../033-busca-no-historico/spec.md): a busca do Chat. Esta spec segue as mesmas regras de texto (decisão da PO de 2026-12-02).
-- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em 2026-12-04 (ADR-045). Quem vê cada tarefa segue essa decisão.
+- [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): **DEC-023**, mão única, decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em 2026-12-04 (ADR-047). Quem vê cada tarefa segue essa decisão.
 - [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md): a busca entre módulos é outro assunto. Esta spec trata só da busca dentro do Gerenciamento de Tarefas.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 56,3% relatam perda de informação e 33,3% apontam falta de histórico.
 
@@ -159,7 +159,7 @@ Os filtros combinam entre si e com o texto, e podem ser usados sem texto.
 
 ## Premissas
 
-- Quem vê cada tarefa segue a DEC-023, decidida pelo Tech Lead com as respostas sugeridas pela PO, confirmada em 2026-12-04 e registrada no ADR-045.
+- Quem vê cada tarefa segue a DEC-023, decidida pelo Tech Lead com as respostas sugeridas pela PO, confirmada em 2026-12-04 e registrada no ADR-047.
 - A inclusão das tarefas da equipe na busca do gestor não amplia o que ele vê: são as mesmas tarefas do painel, só para leitura. Por isso não abre decisão nova para o Eduardo.
 - O status "Devolvida" no filtro é a marca da SPEC-036. Ele entra no filtro como opção própria.
 - A tecnologia de busca fica no `plan.md`.

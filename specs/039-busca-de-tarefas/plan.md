@@ -89,7 +89,6 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **#180, SPEC-038:** o contrato de Tarefas dela também passa a 0.3.0, com a tag `Equipe`, a resposta `TeamForbidden` e o código `TASK_TEAM_NOT_MANAGER`, que esta spec repete igual para o `scope=team`. O merge da segunda junta as duas definições e renumera a versão; o README dos contratos muda na mesma linha. O `scope=team` e o filtro "Minhas / Equipe" só funcionam depois do merge dela.
   - **#179, SPEC-037:** a migração dela também parte da SPEC-036. O merge da segunda refaz o `down_revision` (regra T3 do Chat, repetida aqui).
   - **#170, SPEC-033:** só as regras de texto, copiadas em código (D2). Sem dependência de código.
-  - **Premissa desta spec:** cita o ADR-045 no lugar do ADR-047 (PR #181).
 
 ## Decisões técnicas
 
@@ -116,7 +115,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
   - se os frames mostram o total de resultados; a API devolve `totalItems`;
   - a escolha do período de datas (TAR 39.07), que reaproveita o seletor de data do formulário se ele servir;
   - o estado de "Buscar tarefas" em Minhas tarefas depois que a DEC-052 q2 o tirou (TAR 36.01).
-- **Specs irmãs:** corrigir o ADR-045 para ADR-047 na premissa desta spec (PR #181).
+- **Specs irmãs:** nada em aberto.
 - **Implantação:** depois da migração, rodar `python -m tasks_api.jobs.backfill_search_text`. Enquanto isso, as tarefas antigas não aparecem na busca por texto.
 
 ## Dependências
@@ -191,7 +190,7 @@ Os frames não foram abertos neste planejamento. Na implementação, cada tarefa
 
 ## Ajustes sugeridos ao `spec.md`
 
-- Trocar ADR-045 por ADR-047 na premissa (PR #181).
+- Feito na análise de 2026-12-18: ADR-045 trocado por ADR-047 no `spec.md`.
 - Dizer que "Próximos 7 dias" inclui hoje e o sétimo dia depois (cenário 3.4), e que "Devolvida" é a tarefa sem responsável por devolução.
 
 ## Acompanhamento de complexidade
