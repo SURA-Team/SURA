@@ -144,8 +144,8 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 - [X] T054 [US1] Criar `apps/mobile/src/services/notifications/notification-targets.js`, com uma entrada por tela (confere o item no serviço do módulo e devolve a rota), e `apps/mobile/src/services/notifications/notification-response.js`, com o destino pendente até o login, ligado em `apps/mobile/src/app/_layout.jsx`. Entradas desta tarefa: `file`, para `/files/[id]`, e `notificationCenter`. Sem conexão, abre a tela do item, que já trata esse estado (FR-008; depende de T051 e T055)
 - [X] T055 [P] [US1] Criar a tela do NOTIF 40.10 em `apps/mobile/src/app/notifications/unavailable.jsx` e `apps/mobile/src/features/notifications/components/UnavailableItem/index.jsx`
 - [X] T056 [US1] Criar o aviso do NOTIF 40.11 em `apps/mobile/src/features/notifications/components/NotificationsOffNotice/index.jsx` e mostrá-lo em `apps/mobile/src/app/chat/index.jsx` (D14; depende de T052)
-- [ ] T057 [US1] Mostrar o aviso do NOTIF 40.11 nas outras telas que a resposta definir, em `apps/mobile/src/app/home.jsx` ou na tela decidida, com teste em `apps/mobile/src/features/notifications/__tests__/notifications-off-notice.test.js`. **Espera D19-C**
-- [ ] T058 [US1] Ajustar o destino do push agrupado em `services/notifications-api/src/notifications_api/domain/catalog.py`, com o caso em `services/notifications-api/tests/unit/test_catalog.py`. **Espera D19-B**
+- [x] T057 [US1] Mostrar o aviso do NOTIF 40.11 nas outras telas que a resposta definir, em `apps/mobile/src/app/home.jsx` ou na tela decidida, com teste em `apps/mobile/src/features/notifications/__tests__/notifications-off-notice.test.js`. **Espera D19-C**
+- [x] T058 [US1] Ajustar o destino do push agrupado em `services/notifications-api/src/notifications_api/domain/catalog.py`, com o caso em `services/notifications-api/tests/unit/test_catalog.py`. **Espera D19-B**
 - [X] T059 [US1] Conferência com o Figma: abrir pelo MCP os NOTIF 40.08, 40.09, 40.10 e 40.11 e comparar com `apps/mobile/src/features/notifications/` e com os textos de `services/notifications-api/src/notifications_api/domain/catalog.py`. Resultado, tela por tela, na descrição do PR
 
 **Ponto de verificação**: um aviso publicado aparece no emissor simulado com as regras da história, e o toque abre o item ou o 40.10.
@@ -209,8 +209,8 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 
 ### Espera resposta
 
-- [ ] T087 [US3] Definir o toque no aviso de convite cancelado (cenário 3.3) em `services/notifications-api/src/notifications_api/domain/catalog.py` e, se abrir outra tela, em `apps/mobile/src/services/notifications/notification-targets.js` e no contrato, com teste em `apps/mobile/src/features/notifications/__tests__/notification-center-actions.test.js`. **Espera D19-A**
-- [ ] T088 [US3] Escrever os resumos dos outros quatro motivos em `services/notifications-api/src/notifications_api/domain/catalog.py`, com um caso por motivo em `services/notifications-api/tests/unit/test_catalog.py` (cenário 3.3). **Espera D19-E**
+- [x] T087 [US3] Definir o toque no aviso de convite cancelado (cenário 3.3) em `services/notifications-api/src/notifications_api/domain/catalog.py` e, se abrir outra tela, em `apps/mobile/src/services/notifications/notification-targets.js` e no contrato, com teste em `apps/mobile/src/features/notifications/__tests__/notification-center-actions.test.js`. **Espera D19-A**
+- [x] T088 [US3] Escrever os resumos dos outros quatro motivos em `services/notifications-api/src/notifications_api/domain/catalog.py`, com um caso por motivo em `services/notifications-api/tests/unit/test_catalog.py` (cenário 3.3). **Espera D19-E**
 - [ ] T089 [US3] Conferência com o Figma: abrir pelo MCP as linhas de convite do NOTIF 40.03, 40.08 e 40.09 e os PROP, SET e CARG 10.01 e VINC 10.01 e 10.04, e comparar com as telas de T086 e com o aviso. Resultado na descrição do PR (depende de T086 e T087)
 
 **Ponto de verificação**: inativar um setor com convites avisa quem convidou.
@@ -271,7 +271,7 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 - [ ] T112 [P] Atualizar a documentação do aplicativo em `apps/mobile/docs/architecture.md`, `api-contract.md`, `mocks.md`, `security-and-data.md` e `product-status.md`, e os README de `services/users-api/`, `services/files-api/` e `services/org-api/`
 - [X] T113 Passar as operações a `IMPLEMENTADO` em `docs/04-contratos/openapi/notificacoes.openapi.yaml` e nos acréscimos de Usuários e Arquivos, e rodar o lint do Redocly
 - [ ] T114 Rodar as verificações da seção 1 do [quickstart.md](quickstart.md) e os roteiros das seções 2 a 4, com o resultado na descrição do PR
-- [ ] T115 Medir o SC-002 pela seção 5 do [quickstart.md](quickstart.md), até o emissor simulado, e registrar no PR
+- [x] T115 Medir o SC-002 pela seção 5 do [quickstart.md](quickstart.md), até o emissor simulado, e registrar no PR
 - [ ] T116 Verificação manual em aparelho Android e iPhone com *development build*: push com o aplicativo fechado, cartão agrupado, som único e toque (cenários 1.1, 1.2 e 1.6), com o resultado na descrição do PR e os passos em `apps/mobile/docs/testing.md`. **Espera as contas do FCM e do APNs (`PENDENTE`)**. Se elas não chegarem antes da homologação, vira spec de continuação, com aprovação do PO
 
 ---
