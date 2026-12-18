@@ -1,6 +1,6 @@
 # tasks-api — Serviço de Gerenciamento de Tarefas
 
-Serviço de Gerenciamento de Tarefas do SURA, criado pela [SPEC-035 — Criar e atribuir tarefa](../../specs/035-criar-e-atribuir-tarefa/spec.md) e ampliado pela [SPEC-036 — Minhas tarefas](../../specs/036-minhas-tarefas/spec.md). Guarda as tarefas e o histórico de cada uma e expõe o [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml). As decisões técnicas estão no [plano da SPEC-035](../../specs/035-criar-e-atribuir-tarefa/plan.md), na [pesquisa](../../specs/035-criar-e-atribuir-tarefa/research.md) e no [modelo de dados](../../specs/035-criar-e-atribuir-tarefa/data-model.md), e no [plano](../../specs/036-minhas-tarefas/plan.md), na [pesquisa](../../specs/036-minhas-tarefas/research.md) e no [modelo de dados](../../specs/036-minhas-tarefas/data-model.md) da SPEC-036; as regras de negócio, no [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), no [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e nas decisões citadas na spec.
+Serviço de Gerenciamento de Tarefas do SURA, criado pela [SPEC-035 — Criar e atribuir tarefa](../../specs/035-criar-e-atribuir-tarefa/spec.md) e ampliado pela [SPEC-036 — Minhas tarefas](../../specs/036-minhas-tarefas/spec.md) e pela [SPEC-038 — Painel da equipe](../../specs/038-painel-da-equipe/spec.md). Guarda as tarefas e o histórico de cada uma e expõe o [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml). As decisões técnicas estão no [plano da SPEC-035](../../specs/035-criar-e-atribuir-tarefa/plan.md), na [pesquisa](../../specs/035-criar-e-atribuir-tarefa/research.md) e no [modelo de dados](../../specs/035-criar-e-atribuir-tarefa/data-model.md), e no [plano](../../specs/036-minhas-tarefas/plan.md), na [pesquisa](../../specs/036-minhas-tarefas/research.md) e no [modelo de dados](../../specs/036-minhas-tarefas/data-model.md) da SPEC-036; as regras de negócio, no [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), no [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e nas decisões citadas na spec.
 
 Este README descreve só como o código funciona e como trabalhar nele.
 
@@ -18,6 +18,16 @@ Da [SPEC-036](../../specs/036-minhas-tarefas/spec.md), as cinco operações do c
 | `returnTask` | `POST /tasks/{taskId}/return` | Devolver a tarefa a quem criou |
 | `deleteTask` | `DELETE /tasks/{taskId}` | Excluir o lembrete |
 
+Da [SPEC-038](../../specs/038-painel-da-equipe/spec.md), as três operações do Painel da equipe, com as decisões no [plano](../../specs/038-painel-da-equipe/plan.md) e no [ADR-061 — Avisos de tarefa e Painel da equipe](../../docs/02-arquitetura/adrs/ADR-061-avisos-de-tarefa-e-painel-da-equipe.md):
+
+| Operação | Rota | Para |
+| --- | --- | --- |
+| `getTeamAccess` | `GET /tasks/team/access` | Saber se quem pede é gestor de alguma unidade |
+| `getTeamPanel` | `GET /tasks/team` | Indicadores, unidades e pessoas da equipe, com o filtro por unidade |
+| `listTeamMemberTasks` | `GET /tasks/team/members/{userId}/tasks` | As tarefas atribuídas a uma pessoa da equipe, só para leitura |
+
+A equipe não é guardada: `application/team_scope.py` a deriva a cada pedido, das unidades de que a pessoa é gestor (`getUserManagedUnits`, em Estrutura) e de quem está ativo nelas (`listUserDirectory` com `sectorId`, em Usuários), sem o próprio gestor. Com qualquer um dos dois fora do ar, a resposta é 503. Os indicadores e os números de cada pessoa saem de uma consulta agregada por responsável, sobre as tarefas atribuídas à equipe por outra pessoa, sem lembretes, devolvidas nem excluídas; o percentual no prazo, de `domain/team_indicators.py`. `getTask` ganhou a terceira via de leitura, a do gestor do responsável (`application/visible_task.py`): ele lê, e qualquer alteração que não seja dele responde 409. O log `tasks_team_panel` leva só contagens e latências, sem nomes nem títulos.
+
 As quatro alterações exigem o cabeçalho `If-Match` com a versão lida: a do `ETag` de `getTask`, no formato `"v3"`, ou o `version` do item da lista. O formato está em `api/etag.py`; a gravação por versão, em `save_if_version`; e as respostas 412 e 428, no [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml).
 
 ## Camadas
@@ -34,7 +44,7 @@ src/tasks_api/
 ```
 
 - O banco é o `sura_tarefas`, com migrações em `alembic/`. A migração cria `tasks` e `task_history` e dá as permissões de cada papel: o serviço (`sura_tarefas_app`) só lê e inclui no histórico; só o expurgo (`sura_tarefas_expurgo`) apaga. O dono (`sura_tarefas`) roda as migrações.
-- O serviço não guarda nome, foto nem cargo dos colaboradores: busca-os em Usuários (`lookupUserDirectory` e `listUserDirectory`), Estrutura Organizacional (`lookupJobTitlesByIds` e `resolveOrganizationalManager`) e Arquivos (`issueFileReadUrl`).
+- O serviço não guarda nome, foto nem cargo dos colaboradores: busca-os em Usuários (`lookupUserDirectory` e `listUserDirectory`), Estrutura Organizacional (`lookupJobTitlesByIds`, `resolveOrganizationalManager` e `getUserManagedUnits`) e Arquivos (`issueFileReadUrl`).
 - Os clientes HTTP (`infrastructure/clients/`) têm timeout, retentativa só de leitura, circuit breaker por serviço e propagam `X-Correlation-ID`. Com `SERVICE_CLIENT_SECRET`, enviam o token de serviço (ADR-031), um por destino; sem ele, as chamadas saem sem o token, o que só `local` e `test` aceitam.
 - O access token é validado pela Auth API, em `getCurrentUserPermissions`, como no `org-api` e no `chat-api`.
 - A auditoria sai em log estruturado (`StructuredLogAuditTrail`, ADR-008) e nunca leva título, descrição nem motivo da devolução da tarefa.
@@ -107,4 +117,4 @@ python -m pytest services/tasks-api
 | `TASKS_TEST_ADMIN_POSTGRES_URL` | Usuário que cria papéis no mesmo banco, para os testes que rodam como `sura_tarefas_app` e `sura_tarefas_expurgo` (`SET ROLE`). Sem ele, esses testes ficam pulados, a menos que o usuário de `TASKS_TEST_POSTGRES_URL` já possa assumir os dois papéis. |
 | `TASKS_TEST_TOXIPROXY_URL` | API de controle do Toxiproxy (`http://127.0.0.1:8474`), com os mocks de Estrutura, Usuários e Arquivos nas portas 8666, 8667 e 8668, como no Compose (`up -d toxiproxy`). |
 
-Ainda não há job de CI para o tasks-api.
+No CI, o job `python-tasks-api` de `.github/workflows/ci.yml` roda o lint e os testes com PostgreSQL 16, os papéis do serviço, os mocks e o Toxiproxy, sem nenhum teste pulado.
