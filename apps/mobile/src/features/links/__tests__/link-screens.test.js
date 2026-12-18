@@ -388,10 +388,11 @@ describe("Propriedades → setores do tipo", () => {
     await pressButton("Salvar");
 
     // O aviso de alcance aparece, e nada foi gravado ainda.
-    expect(texts()).toContain("Alterar o tipo Hotéis?");
+    expect(texts()).toContain("A mudança vale para todas as propriedades deste tipo");
+    expect(texts()).toContain("Os setores marcados passam a valer em todas as propriedades do tipo Hotéis.");
     await expect(getPropertyTypeSectors("hotel")).resolves.toMatchObject({ etag: before.etag });
 
-    await pressButton("Aplicar a todas");
+    await pressButton("Salvar alterações");
 
     expect(texts()).toContain("Alterações salvas");
     const after = await getPropertyTypeSectors("hotel");
@@ -407,7 +408,7 @@ describe("Propriedades → setores do tipo", () => {
     await pressButton("Salvar");
 
     expect(texts()).toContain("Selecione ao menos um setor para o tipo.");
-    expect(texts()).not.toContain("Alterar o tipo Hotéis?");
+    expect(texts()).not.toContain("A mudança vale para todas as propriedades deste tipo");
   });
 
   it("bloqueia a retirada de setor com usuários e mostra as propriedades, sem mudar a lista", async () => {
@@ -415,11 +416,82 @@ describe("Propriedades → setores do tipo", () => {
     await render(TypeSectorsScreen, hotel);
     await toggle("Recepção");
     await pressButton("Salvar");
-    await pressButton("Aplicar a todas");
 
-    expect(texts()).toContain("Não é possível remover");
-    expect(texts().some((text) => text.includes("Propriedades que impediram a retirada:"))).toBe(true);
+    // VINC 10.03: a consulta prévia bloqueia antes do aviso de alcance.
+    expect(texts()).toContain("Não é possível retirar o setor");
+    expect(texts()).toContain(
+      "Recepção tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar. Nada foi alterado.",
+    );
+    expect(texts().some((text) => /^\d+ pessoas?$/.test(text))).toBe(true);
+    expect(texts()).not.toContain("A mudança vale para todas as propriedades deste tipo");
+    expect(hasButton("Entendi")).toBe(true);
     await expect(getPropertyTypeSectors("hotel")).resolves.toEqual(before);
+  });
+
+  it("com setor saindo e convites a cancelar, o aviso de alcance traz as duas linhas; o sucesso mostra os convites cancelados (VINC 10.01 e 10.07)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "getPropertyTypeSectorsRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { sectors: [], effects: { pendingInvitationsCount: 4 } },
+    });
+    const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors").mockResolvedValue({
+      type: "hotel",
+      sectors: [],
+      etag: "novo",
+      effects: { cancelledInvitationsCount: 4 },
+    });
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Recepção");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Recepção sai do tipo Hotéis.");
+    expect(texts()).toContain("4 convites pendentes serão cancelados.");
+    expect(texts().join(" ")).not.toMatch(/avisad/i);
+
+    await pressButton("Salvar alterações");
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(texts()).toContain("Alterações salvas. 4 convites pendentes foram cancelados.");
+    jest.restoreAllMocks();
+  });
+
+  it("sem convites, o aviso de alcance só tem a linha do setor que sai (VINC 10.02)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "getPropertyTypeSectorsRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { sectors: [], effects: { pendingInvitationsCount: 0 } },
+    });
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Recepção");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Recepção sai do tipo Hotéis.");
+    expect(texts().some((text) => /convite/i.test(text))).toBe(false);
+    jest.restoreAllMocks();
+  });
+
+  it("falha da consulta prévia: VINC 10.08, nada é gravado, e \"Tentar novamente\" repete a consulta (cenário 4.9)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    const impact = jest
+      .spyOn(sectorsService, "getPropertyTypeSectorsRemovalImpact")
+      .mockRejectedValueOnce(Object.assign(new Error("Indisponível"), { status: 503, code: "SERVICE_UNAVAILABLE" }));
+    const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors");
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Recepção");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Não foi possível salvar agora");
+    expect(texts()).toContain("O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.");
+    expect(hasButton("Fechar")).toBe(true);
+    expect(replace).not.toHaveBeenCalled();
+
+    impact.mockRestore();
+    await pressButton("Tentar novamente");
+
+    expect(texts()).toContain("Não é possível retirar o setor");
+    jest.restoreAllMocks();
   });
 
   it("com versão desatualizada, avisa, troca \"Salvar\" por \"Recarregar\" e não sobrescreve", async () => {
@@ -436,7 +508,7 @@ describe("Propriedades → setores do tipo", () => {
 
     await toggle("Tecnologia");
     await pressButton("Salvar");
-    await pressButton("Aplicar a todas");
+    await pressButton("Salvar alterações");
 
     expect(texts()).toContain("Esta lista foi alterada");
     expect(hasButton("Recarregar")).toBe(true);
@@ -479,11 +551,81 @@ describe("Setores → cargos do setor", () => {
     await toggle("Recepcionista");
     await pressButton("Salvar");
 
+    // VINC 10.06: a consulta prévia bloqueia antes de qualquer confirmação.
     expect(texts()).toContain("Não é possível retirar o cargo");
     expect(texts()).toContain(
-      "Recepcionista tem 6 ocupantes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.",
+      "Estes cargos têm pessoas ativas no setor Recepção. Transfira as pessoas antes de retirar. Nada foi alterado.",
     );
+    expect(texts()).toContain("Recepcionista");
+    expect(texts()).toContain("6 pessoas ativas");
+    expect(hasButton("Sim, retirar e salvar")).toBe(false);
     await expect(getSectorJobTitles("sector-recepcao")).resolves.toEqual(before);
+  });
+
+  it("retirada sem bloqueio pede confirmação com os convites a cancelar; o sucesso mostra os cancelados (VINC 10.04 e 10.07)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "getSectorJobTitlesRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { jobTitles: [], effects: { pendingInvitationsCount: 1 } },
+    });
+    const replace = jest.spyOn(sectorsService, "replaceSectorJobTitles").mockResolvedValue({
+      sector: { id: "sector-recepcao" },
+      jobTitles: [],
+      etag: "novo",
+      effects: { cancelledInvitationsCount: 1 },
+    });
+    await render(SectorJobTitlesScreen, reception);
+    await toggle("Recepcionista");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Retirar cargos do setor?");
+    expect(texts()).toContain(
+      "Recepcionista sai do setor Recepção. O cargo continua ativo nos outros setores.",
+    );
+    expect(texts()).toContain("1 convite pendente será cancelado.");
+    expect(replace).not.toHaveBeenCalled();
+
+    await pressButton("Sim, retirar e salvar");
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(texts()).toContain("Alterações salvas. 1 convite pendente foi cancelado.");
+    jest.restoreAllMocks();
+  });
+
+  it("sem convites, a confirmação da retirada não tem a linha dos convites (VINC 10.05)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "getSectorJobTitlesRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { jobTitles: [], effects: { pendingInvitationsCount: 0 } },
+    });
+    await render(SectorJobTitlesScreen, reception);
+    await toggle("Recepcionista");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Retirar cargos do setor?");
+    expect(texts().some((text) => /convite/i.test(text))).toBe(false);
+    jest.restoreAllMocks();
+  });
+
+  it("falha da consulta prévia ou 503 na gravação: VINC 10.08, e \"Tentar novamente\" repete (cenários 4.8 e 4.9)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest
+      .spyOn(sectorsService, "getSectorJobTitlesRemovalImpact")
+      .mockRejectedValueOnce(Object.assign(new Error("Indisponível"), { status: 503, code: "SERVICE_UNAVAILABLE" }));
+    await render(SectorJobTitlesScreen, reception);
+    await toggle("Recepcionista");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Não foi possível salvar agora");
+    expect(texts()).toContain("O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.");
+    expect(hasButton("Fechar")).toBe(true);
+
+    await pressButton("Tentar novamente");
+
+    expect(texts()).toContain("Não é possível retirar o cargo");
+    jest.restoreAllMocks();
   });
 
   it("inclui um cargo do catálogo e grava a lista completa", async () => {

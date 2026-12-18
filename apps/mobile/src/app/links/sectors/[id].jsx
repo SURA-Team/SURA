@@ -5,18 +5,28 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import ImpactRecords from "@/components/ui/ImpactRecords";
+import ImpactSections from "@/components/ui/ImpactSections";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import StateCard from "@/components/ui/StateCard";
+import { FloatingNotice } from "@/features/chat/components/ChatParts";
+import { cancelledInvitationsNotice } from "@/features/impact/impact-messages";
 import LinkChecklist from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import SelectionActions from "@/features/links/components/SelectionActions";
-import { blockedRemovalDialog, forbiddenDialog, savedDialog } from "@/features/links/link-dialogs";
+import {
+  forbiddenDialog,
+  linkSaveUnavailableDialog,
+  savedDialog,
+  sectorJobTitlesBlockedDialog,
+  sectorJobTitlesRemovalDialog,
+} from "@/features/links/link-dialogs";
 import { listAllActiveJobTitles } from "@/features/links/link-loaders";
 import {
   CONFLICT_TITLE,
   buildChoices,
   conflictDescription,
-  describeBlockedJobTitles,
   describeListChanges,
   isSameSelection,
   sectorJobTitlesErrorMessage,
@@ -27,6 +37,7 @@ import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   getSector,
   getSectorJobTitles,
+  getSectorJobTitlesRemovalImpact,
   replaceSectorJobTitles,
 } from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
@@ -76,6 +87,8 @@ export default function LinkSectorJobTitlesScreen() {
   const [isConflict, setIsConflict] = useState(false);
   const [changesNotice, setChangesNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [checkingRemoval, setCheckingRemoval] = useState(false);
+  const [floatingNotice, setFloatingNotice] = useState(null);
   const hasLoaded = useRef(false);
 
   const savedIds = saved.jobTitles.map((jobTitle) => jobTitle.id);
@@ -164,7 +177,73 @@ export default function LinkSectorJobTitlesScreen() {
     }
   }
 
+  // Consulta prévia ao salvar (SPEC-010, D16): com cargo saindo do setor, o
+  // bloqueio (VINC 10.06) ou a confirmação com os convites a cancelar (VINC
+  // 10.04 e 10.05); sem retirada, grava direto. Falha da consulta: VINC 10.08, e
+  // "Tentar novamente" a repete (DEC-083 q1).
   async function handleSave() {
+    const removed = saved.jobTitles.filter((jobTitle) => !selectedIds.includes(jobTitle.id));
+
+    if (removed.length === 0) {
+      await saveSelection();
+      return;
+    }
+
+    setSaveError(null);
+    setChangesNotice(null);
+    setCheckingRemoval(true);
+
+    try {
+      const impact = await getSectorJobTitlesRemovalImpact(
+        id,
+        { jobTitleIds: removed.map((jobTitle) => jobTitle.id) },
+        { roles },
+      );
+
+      setDialog(
+        impact.blocked
+          ? sectorJobTitlesBlockedDialog(sectorName, impact.details)
+          : sectorJobTitlesRemovalDialog(
+              sectorName,
+              removed.map((jobTitle) => jobTitle.name),
+              { pendingInvitationsCount: impact.details?.effects?.pendingInvitationsCount },
+              confirmRemoval,
+            ),
+      );
+    } catch (error) {
+      switch (error?.code) {
+        case "PRECONDITION_FAILED":
+        case "PRECONDITION_REQUIRED":
+          setIsConflict(true);
+          return;
+        case "FORBIDDEN":
+          setDialog(forbiddenDialog("os cargos do setor"));
+          return;
+        case "SESSION_ENDED":
+          return;
+        case "SECTOR_ALREADY_INACTIVE":
+          setSaveError(sectorJobTitlesErrorMessage(error));
+          return;
+        default:
+          setDialog(linkSaveUnavailableDialog(retryCheck));
+      }
+    } finally {
+      setCheckingRemoval(false);
+    }
+  }
+
+  // "Tentar novamente" da consulta prévia: fecha o aviso e consulta de novo.
+  function retryCheck() {
+    setDialog(null);
+    return handleSave();
+  }
+
+  // "Sim, retirar e salvar": o pop-up fica à vista com "Salvando…" até a resposta.
+  async function confirmRemoval() {
+    await saveSelection();
+  }
+
+  async function saveSelection() {
     setIsSaving(true);
     setSaveError(null);
     setChangesNotice(null);
@@ -181,11 +260,24 @@ export default function LinkSectorJobTitlesScreen() {
 
       setSaved({ jobTitles: result.jobTitles, etag: result.etag });
       setSelectedIds(result.jobTitles.map((jobTitle) => jobTitle.id));
-      setDialog(savedDialog());
+      // VINC 10.07: com convites cancelados, o aviso flutuante traz a
+      // quantidade; sem eles, o pop-up de sempre (VINC 09.2).
+      const notice = cancelledInvitationsNotice(
+        "Alterações salvas.",
+        result.effects?.cancelledInvitationsCount,
+      );
+
+      if (notice) {
+        setDialog(null);
+        setFloatingNotice(notice);
+      } else {
+        setDialog(savedDialog());
+      }
     } catch (error) {
       switch (error?.code) {
+        // Entrou gente entre a consulta e a gravação: o bloqueio (VINC 10.06).
         case "JOB_TITLE_HAS_LINKED_USERS":
-          setDialog(blockedRemovalDialog(describeBlockedJobTitles(error.details)));
+          setDialog(sectorJobTitlesBlockedDialog(sectorName, error.details));
           return;
         case "PRECONDITION_FAILED":
         case "PRECONDITION_REQUIRED":
@@ -197,8 +289,14 @@ export default function LinkSectorJobTitlesScreen() {
         case "SESSION_ENDED":
           return;
         default:
-          // Nada foi alterado; a seleção continua na tela (seção 5.2).
-          setSaveError(sectorJobTitlesErrorMessage(error));
+          // Nada foi alterado; a seleção continua na tela (seção 5.2). 503:
+          // VINC 10.08.
+          if (error?.status === 503 || error?.code === "SERVICE_UNAVAILABLE") {
+            setDialog(linkSaveUnavailableDialog(confirmRemoval));
+          } else {
+            setDialog(null);
+            setSaveError(sectorJobTitlesErrorMessage(error));
+          }
       }
     } finally {
       setIsSaving(false);
@@ -300,6 +398,10 @@ export default function LinkSectorJobTitlesScreen() {
     );
   }
 
+  // `sections` e `records` são o conteúdo dos VINC 10.04 a 10.06; o resto vai para o `AppModal`.
+  const { sections, records, ...dialogProps } = dialog ?? {};
+  const hideFloatingNotice = useCallback(() => setFloatingNotice(null), []);
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -316,10 +418,15 @@ export default function LinkSectorJobTitlesScreen() {
       </ScrollView>
 
       <AppModal
-        {...(dialog ?? {})}
+        {...dialogProps}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
-      />
+      >
+        {sections ? <ImpactSections sections={sections} /> : null}
+        {records ? <ImpactRecords records={records} /> : null}
+      </AppModal>
+      <LoadingOverlay accessibilityLabel="Verificando a retirada" visible={checkingRemoval} />
+      <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
     </View>
   );
 }

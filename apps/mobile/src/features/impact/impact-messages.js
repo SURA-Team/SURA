@@ -81,12 +81,12 @@ export function invitationsEffectRows(count) {
  * (PROP, SET 10.05; CARG 10.05; VINC 10.08; DEC-083 q1). `onRetry` repete a ação
  * ou a consulta e decide o pop-up seguinte; "Fechar" só fecha.
  */
-export function impactUnavailableDialog(onRetry, { hint } = {}) {
+export function impactUnavailableDialog(onRetry, { hint, title = "Não foi possível inativar agora" } = {}) {
   const message = "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.";
 
   return {
     ...IMPACT_ICON_STYLES.WARNING,
-    title: "Não foi possível inativar agora",
+    title,
     description: hint ? `${message} ${hint}` : message,
     primaryAction: {
       label: "Tentar novamente",

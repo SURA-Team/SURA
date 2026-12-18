@@ -197,30 +197,6 @@ export function changesDialog(changes) {
 }
 
 /**
- * PROP 06.1: aviso de alcance antes de salvar. Não se fecha sozinho: `onApply`
- * decide entre fechar e trocar pelo pop-up da recusa.
- */
-export function typeSectorsReachDialog(typeLabel, onApply) {
-  return {
-    iconName: "alert",
-    title: `Alterar o tipo ${typeLabel}?`,
-    description: `Os setores marcados valem para todas as propriedades do tipo ${typeLabel}. Setores desmarcados deixam de ser oferecidos nelas.`,
-    primaryAction: { label: "Aplicar a todas", onPress: onApply, closeOnPress: false },
-    secondaryAction: { label: "Cancelar" },
-  };
-}
-
-/** PROP 06.2: `SECTOR_HAS_LINKED_USERS`. */
-export function sectorRemovalBlockedDialog(description) {
-  return {
-    iconName: "alert",
-    title: "Não é possível remover",
-    description,
-    primaryAction: { label: "Entendi" },
-  };
-}
-
-/**
  * "Descartar alterações?" compartilhado com setores e cargos. Na edição da
  * propriedade vale o `propertyEditDiscardChangesDialog` (PROP 04.8).
  */

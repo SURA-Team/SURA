@@ -5,12 +5,23 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import ImpactRecords from "@/components/ui/ImpactRecords";
+import ImpactSections from "@/components/ui/ImpactSections";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import StateCard from "@/components/ui/StateCard";
+import { FloatingNotice } from "@/features/chat/components/ChatParts";
+import { cancelledInvitationsNotice } from "@/features/impact/impact-messages";
 import LinkChecklist from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import SelectionActions from "@/features/links/components/SelectionActions";
-import { forbiddenDialog, savedDialog } from "@/features/links/link-dialogs";
+import {
+  forbiddenDialog,
+  linkSaveUnavailableDialog,
+  savedDialog,
+  typeSectorsBlockedDialog,
+  typeSectorsScopeDialog,
+} from "@/features/links/link-dialogs";
 import {
   CONFLICT_TITLE,
   buildChoices,
@@ -22,18 +33,14 @@ import {
 import { listAllActiveSectors } from "@/features/links/link-loaders";
 import useLeaveGuard from "@/features/links/use-leave-guard";
 import {
-  sectorRemovalBlockedDialog,
-  typeSectorsReachDialog,
-} from "@/features/properties/property-dialogs";
-import {
   EMPTY_SELECTION_MESSAGE,
-  describeBlockedRemoval,
   typeSectorsErrorMessage,
 } from "@/features/properties/property-type-sectors-model";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   getPropertyTypeSectors,
+  getPropertyTypeSectorsRemovalImpact,
   replacePropertyTypeSectors,
 } from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
@@ -77,6 +84,8 @@ export default function LinkPropertyTypeSectorsScreen() {
   const [isConflict, setIsConflict] = useState(false);
   const [changesNotice, setChangesNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [checkingRemoval, setCheckingRemoval] = useState(false);
+  const [floatingNotice, setFloatingNotice] = useState(null);
   const hasLoaded = useRef(false);
 
   const savedIds = saved.sectors.map((sector) => sector.id);
@@ -184,11 +193,24 @@ export default function LinkPropertyTypeSectorsScreen() {
 
       setSaved({ sectors: result.sectors, etag: result.etag });
       setSelectedIds(result.sectors.map((sector) => sector.id));
-      setDialog(savedDialog());
+      // VINC 10.07: com convites cancelados, o aviso flutuante traz a
+      // quantidade; sem eles, o pop-up de sempre (VINC 09.1).
+      const notice = cancelledInvitationsNotice(
+        "Alterações salvas.",
+        result.effects?.cancelledInvitationsCount,
+      );
+
+      if (notice) {
+        setDialog(null);
+        setFloatingNotice(notice);
+      } else {
+        setDialog(savedDialog());
+      }
     } catch (error) {
       switch (error?.code) {
+        // Entrou gente entre a consulta e a gravação: o bloqueio (VINC 10.03).
         case "SECTOR_HAS_LINKED_USERS":
-          setDialog(sectorRemovalBlockedDialog(describeBlockedRemoval(error.details, typeLabel)));
+          setDialog(typeSectorsBlockedDialog(error.details));
           return;
         // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
@@ -203,7 +225,10 @@ export default function LinkPropertyTypeSectorsScreen() {
         default:
           // Nada foi alterado; a seleção continua na tela (seção 5.2).
           setDialog(null);
-          if (error?.code === "FORBIDDEN" && error?.details?.requiredPermission) {
+          if (error?.status === 503 || error?.code === "SERVICE_UNAVAILABLE") {
+            // VINC 10.08: nada foi alterado e nenhum convite foi cancelado.
+            setDialog(linkSaveUnavailableDialog(applyToAll));
+          } else if (error?.code === "FORBIDDEN" && error?.details?.requiredPermission) {
             setDialog(forbiddenDialog("os setores do tipo"));
           } else {
             setSaveError(typeSectorsErrorMessage(error));
@@ -214,7 +239,11 @@ export default function LinkPropertyTypeSectorsScreen() {
     }
   }
 
-  function handleSave() {
+  // Consulta prévia ao salvar (SPEC-010, D16): com setor saindo do tipo, o
+  // bloqueio (VINC 10.03) ou o aviso de alcance com os convites a cancelar
+  // (VINC 10.01 e 10.02); sem retirada, só o aviso de alcance. Falha da
+  // consulta: VINC 10.08, e "Tentar novamente" a repete (DEC-083 q1).
+  async function handleSave() {
     clearFeedback();
 
     if (selectedIds.length === 0) {
@@ -223,7 +252,51 @@ export default function LinkPropertyTypeSectorsScreen() {
       return;
     }
 
-    setDialog(typeSectorsReachDialog(typeLabel, applyToAll));
+    const removed = saved.sectors.filter((sector) => !selectedIds.includes(sector.id));
+
+    if (removed.length === 0) {
+      setDialog(typeSectorsScopeDialog(typeLabel, {}, applyToAll));
+      return;
+    }
+
+    setCheckingRemoval(true);
+
+    try {
+      const impact = await getPropertyTypeSectorsRemovalImpact(
+        type,
+        { sectorIds: removed.map((sector) => sector.id) },
+        { roles },
+      );
+
+      setDialog(
+        impact.blocked
+          ? typeSectorsBlockedDialog(impact.details)
+          : typeSectorsScopeDialog(
+              typeLabel,
+              {
+                removedSectorNames: removed.map((sector) => sector.name),
+                pendingInvitationsCount: impact.details?.effects?.pendingInvitationsCount,
+              },
+              applyToAll,
+            ),
+      );
+    } catch (error) {
+      if (error?.code === "FORBIDDEN" && error?.details?.requiredPermission) {
+        setDialog(forbiddenDialog("os setores do tipo"));
+      } else if (error?.code === "SESSION_ENDED") {
+        setDialog(null);
+      } else {
+        setDialog(linkSaveUnavailableDialog(retryCheck));
+      }
+    } finally {
+      setCheckingRemoval(false);
+    }
+  }
+
+  // "Tentar novamente" da consulta prévia: fecha o aviso e consulta de novo.
+  function retryCheck() {
+    setDialog(null);
+    return handleSave();
   }
 
   const addSectorButton = canCreateSector ? (
@@ -318,6 +391,10 @@ export default function LinkPropertyTypeSectorsScreen() {
     );
   }
 
+  // `sections` e `records` são o conteúdo dos VINC 10.01 a 10.03; o resto vai para o `AppModal`.
+  const { sections, records, ...dialogProps } = dialog ?? {};
+  const hideFloatingNotice = useCallback(() => setFloatingNotice(null), []);
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -334,10 +411,15 @@ export default function LinkPropertyTypeSectorsScreen() {
       </ScrollView>
 
       <AppModal
-        {...(dialog ?? {})}
+        {...dialogProps}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
-      />
+      >
+        {sections ? <ImpactSections sections={sections} /> : null}
+        {records ? <ImpactRecords records={records} /> : null}
+      </AppModal>
+      <LoadingOverlay accessibilityLabel="Verificando a retirada" visible={checkingRemoval} />
+      <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
     </View>
   );
 }

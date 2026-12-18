@@ -83,52 +83,6 @@ export const SAVE_ERROR_MESSAGES = Object.freeze({
     "Não foi possível salvar as permissões do perfil. Nada foi alterado. Tente novamente em instantes.",
 });
 
-/** "4 ocupantes e 1 convite pendente", sem a parte zerada (princípio 4). */
-function occupantsOf(jobTitle) {
-  const parts = [];
-
-  if (jobTitle.linkedUsersCount > 0) {
-    parts.push(countLabel(jobTitle.linkedUsersCount, "ocupante", "ocupantes"));
-  }
-  if (jobTitle.pendingInvitationsCount > 0) {
-    parts.push(
-      countLabel(jobTitle.pendingInvitationsCount, "convite pendente", "convites pendentes"),
-    );
-  }
-
-  return parts.join(" e ");
-}
-
-/**
- * `JOB_TITLE_HAS_LINKED_USERS` na retirada de cargo do setor (seção 5.1 das
- * Mensagens e VINC 12.2), a partir de `details.jobTitles`.
- */
-export function describeBlockedJobTitles(details) {
-  const jobTitles = Array.isArray(details?.jobTitles) ? details.jobTitles : [];
-
-  if (jobTitles.length === 1) {
-    const [jobTitle] = jobTitles;
-    const occupants = occupantsOf(jobTitle);
-
-    return {
-      title: "Não é possível retirar o cargo",
-      description: `${jobTitle.name} tem ${occupants || "ocupantes ou convites pendentes"} neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.`,
-    };
-  }
-
-  const list = jobTitles
-    .map((jobTitle) => {
-      const occupants = occupantsOf(jobTitle);
-      return occupants ? `${jobTitle.name}: ${occupants}` : jobTitle.name;
-    })
-    .join("\n");
-
-  return {
-    title: "Não é possível retirar os cargos",
-    description: `Alguns cargos têm ocupantes ou convites pendentes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.${list ? `\n\n${list}` : ""}`,
-  };
-}
-
 /** Recusas dos cargos do setor sem pop-up (seção 5.1 das Mensagens). */
 export function sectorJobTitlesErrorMessage(error) {
   if (error?.code === "SECTOR_ALREADY_INACTIVE") {

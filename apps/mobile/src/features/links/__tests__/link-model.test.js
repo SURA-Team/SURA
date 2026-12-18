@@ -2,7 +2,6 @@
 // Conteúdo e Mensagens — Vínculos e montagem das permissões do perfil.
 import {
   buildChoices,
-  describeBlockedJobTitles,
   describeListChanges,
   describeParent,
   describeRolePermissions,
@@ -108,31 +107,6 @@ describe("seleção", () => {
 });
 
 describe("cargos do setor (seção 5.1 das Mensagens)", () => {
-  it("nomeia o cargo bloqueado, sem a parte zerada", () => {
-    expect(
-      describeBlockedJobTitles({
-        jobTitles: [{ id: "c", name: "Concierge", linkedUsersCount: 4, pendingInvitationsCount: 0 }],
-      }),
-    ).toEqual({
-      title: "Não é possível retirar o cargo",
-      description:
-        "Concierge tem 4 ocupantes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.",
-    });
-  });
-
-  it("lista os cargos quando há vários", () => {
-    const { title, description } = describeBlockedJobTitles({
-      jobTitles: [
-        { id: "a", name: "Recepcionista", linkedUsersCount: 1, pendingInvitationsCount: 1 },
-        { id: "b", name: "Camareira", linkedUsersCount: 12, pendingInvitationsCount: 0 },
-      ],
-    });
-
-    expect(title).toBe("Não é possível retirar os cargos");
-    expect(description).toContain("Recepcionista: 1 ocupante e 1 convite pendente");
-    expect(description).toContain("Camareira: 12 ocupantes");
-  });
-
   it("explica o setor inativo e o cargo recusado", () => {
     expect(sectorJobTitlesErrorMessage({ code: "SECTOR_ALREADY_INACTIVE" })).toBe(
       "Este setor está inativo e não recebe cargos. Nenhuma alteração foi feita.",
