@@ -31,7 +31,7 @@ contrato OpenAPI por serviço.
 | [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 | [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
 | [Contrato OpenAPI de Chat](chat.openapi.yaml) | Chat | Sem Overview; [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../../../specs/022-conversas/spec.md) e [SPEC-023 — Solicitações de conversa e perfil restrito](../../../specs/023-solicitacoes-e-perfil-restrito/spec.md) |
-| [Contrato OpenAPI de Gerenciamento de Tarefas](gerenciamento-de-tarefas.openapi.yaml) | Gerenciamento de Tarefas | [SPEC-035 — Criar e atribuir tarefa](../../../specs/035-criar-e-atribuir-tarefa/spec.md) e [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md) (sem Overview) |
+| [Contrato OpenAPI de Gerenciamento de Tarefas](gerenciamento-de-tarefas.openapi.yaml) | Gerenciamento de Tarefas | [SPEC-035 — Criar e atribuir tarefa](../../../specs/035-criar-e-atribuir-tarefa/spec.md) e [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md) e [SPEC-039 — Busca e filtros de tarefas](../../../specs/039-busca-de-tarefas/spec.md) (sem Overview) |
 
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
 API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`, do
