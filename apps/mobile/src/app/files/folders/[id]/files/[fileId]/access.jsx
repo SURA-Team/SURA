@@ -129,6 +129,8 @@ export default function FileAccessScreen() {
             {access.mode === "own" ? (
               <InlineAlert
                 description={`Este arquivo passa a ter acesso próprio. Mudanças na pasta não valem mais para ele. Os responsáveis do ${ownerShortName(access.ownerUnit)} e a Diretoria continuam com acesso.`}
+                icon="alert-triangle"
+                style={styles.ownNotice}
                 tone={ALERT_TONES.WARNING}
               />
             ) : null}
@@ -162,4 +164,6 @@ export default function FileAccessScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  // ARQ 02.28: o aviso do acesso próprio não tem borda.
+  ownNotice: { borderWidth: 0 },
 });

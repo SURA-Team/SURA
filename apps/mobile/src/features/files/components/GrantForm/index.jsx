@@ -145,7 +145,7 @@ export default function GrantForm({
                                 color={colors.brand.primary}
                                 name={
                                   kind === GRANT_KINDS.ROLE
-                                    ? "security"
+                                    ? "shield"
                                     : choice.grant.type === "property"
                                       ? "building"
                                       : "users"

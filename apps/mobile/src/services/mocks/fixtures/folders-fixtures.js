@@ -169,7 +169,7 @@ export function buildFolderFiles() {
       status: FILE_STATUS.RELEASED,
       uploadedById: MOCK_FOLDER_USERS.FINANCE_MANAGER,
       uploadedAt: new Date(FOLDER_FILE_TIME - index * 86400000).toISOString(),
-      previewKey: "hotel-1",
+      previewKey: "manual",
     }),
   );
 }

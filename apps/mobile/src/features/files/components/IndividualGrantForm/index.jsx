@@ -4,6 +4,7 @@ import AutocompleteField from "@/components/ui/AutocompleteField";
 import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import TextField from "@/components/ui/TextField";
 import {
   GRANT_REASON_MAX_LENGTH,
@@ -25,8 +26,18 @@ const PERSON_SEARCH_SIZE = 8;
  *
  * @param {(input: object) => Promise<object>} onSubmit cria a concessão.
  * @param {(grant: object, userName: string) => void} onGranted
+ * @param {import("react").ReactNode} header cabeçalho da tela, que rola com o
+ *   formulário. Os botões ficam numa barra fixa embaixo (ARQ 02.29).
  */
-export default function IndividualGrantForm({ context, onSubmit, onGranted, onCancel, footerStyle }) {
+export default function IndividualGrantForm({
+  context,
+  header,
+  contentStyle,
+  footerStyle,
+  onSubmit,
+  onGranted,
+  onCancel,
+}) {
   const [query, setQuery] = useState("");
   const [person, setPerson] = useState(null);
   const [reason, setReason] = useState("");
@@ -34,6 +45,9 @@ export default function IndividualGrantForm({ context, onSubmit, onGranted, onCa
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Com as sugestões abertas e o teclado, a barra fixa deixaria só uma pessoa à
+  // vista; ela volta quando a pessoa é escolhida ou a busca é limpa.
+  const isSearchingPerson = !person && query.trim().length >= 2;
 
   async function searchPeople(text) {
     const response = await listUsers(
@@ -70,96 +84,105 @@ export default function IndividualGrantForm({ context, onSubmit, onGranted, onCa
 
   return (
     <>
-      {failed ? (
-        <InlineAlert
-          description="Não foi possível dar o acesso. O que você preencheu continua aqui."
-          tone={ALERT_TONES.DANGER}
-        />
-      ) : null}
-      <View style={styles.card}>
-        <Text style={styles.label}>PESSOA</Text>
-        {person ? (
-          <View style={styles.person}>
-            <Avatar name={person.name} size={36} />
-            <View style={styles.personTexts}>
-              <Text numberOfLines={1} style={styles.personName}>
-                {person.name}
-              </Text>
-              {person.subtitle ? (
-                <Text numberOfLines={1} style={styles.personSubtitle}>
-                  {person.subtitle}
-                </Text>
-              ) : null}
-            </View>
-            <Pressable
-              accessibilityLabel={`Trocar ${person.name}`}
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                setPerson(null);
-                setQuery("");
-              }}
-            >
-              <Text style={styles.change}>Trocar</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <AutocompleteField
-            emptyMessage="Nenhuma pessoa encontrada."
-            error={errors.user}
-            minQueryLength={2}
-            onQueryChange={setQuery}
-            onSearch={searchPeople}
-            onSelect={(item) => {
-              setPerson(item);
-              if (item) setErrors((current) => ({ ...current, user: undefined }));
-            }}
-            placeholder="Buscar pelo nome ou e-mail"
-            query={query}
-            selected={person}
+      <KeyboardAwareScrollView contentContainerStyle={contentStyle} extraBottomInset={24}>
+        {header}
+        {failed ? (
+          <InlineAlert
+            description="Não foi possível dar o acesso. O que você preencheu continua aqui."
+            tone={ALERT_TONES.DANGER}
           />
-        )}
+        ) : null}
+        <View style={styles.card}>
+          {person ? (
+            <View style={styles.personField}>
+              <Text style={styles.label}>PESSOA</Text>
+              <View style={styles.person}>
+                <Avatar name={person.name} size={36} />
+                <View style={styles.personTexts}>
+                  <Text numberOfLines={1} style={styles.personName}>
+                    {person.name}
+                  </Text>
+                  {person.subtitle ? (
+                    <Text numberOfLines={1} style={styles.personSubtitle}>
+                      {person.subtitle}
+                    </Text>
+                  ) : null}
+                </View>
+                <Pressable
+                  accessibilityLabel={`Trocar ${person.name}`}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => {
+                    setPerson(null);
+                    setQuery("");
+                  }}
+                >
+                  <Text style={styles.change}>Trocar</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <AutocompleteField
+              emptyMessage="Nenhuma pessoa encontrada."
+              error={errors.user}
+              label="PESSOA"
+              minQueryLength={2}
+              onQueryChange={setQuery}
+              onSearch={searchPeople}
+              onSelect={(item) => {
+                setPerson(item);
+                if (item) setErrors((current) => ({ ...current, user: undefined }));
+              }}
+              placeholder="Buscar pelo nome ou e-mail"
+              query={query}
+              selected={person}
+            />
+          )}
 
-        <TextField
-          error={errors.reason}
-          label="MOTIVO"
-          maxLength={GRANT_REASON_MAX_LENGTH}
-          multiline
-          onChangeText={(text) => {
-            setReason(text);
-            setErrors((current) => ({ ...current, reason: undefined }));
-          }}
-          placeholder="Por que esta pessoa precisa de acesso?"
-          value={reason}
-        />
-        <TextField
-          error={errors.expiresAt}
-          hint={errors.expiresAt ? undefined : "O acesso termina sozinho nesta data."}
-          keyboardType="number-pad"
-          label="VÁLIDO ATÉ"
-          maxLength={10}
-          onChangeText={(text) => {
-            setExpiresAt(maskDate(text));
-            setErrors((current) => ({ ...current, expiresAt: undefined }));
-          }}
-          placeholder="dd/mm/aaaa"
-          value={expiresAt}
-        />
-      </View>
+          <TextField
+            error={errors.reason}
+            label="MOTIVO"
+            maxLength={GRANT_REASON_MAX_LENGTH}
+            multiline
+            onChangeText={(text) => {
+              setReason(text);
+              setErrors((current) => ({ ...current, reason: undefined }));
+            }}
+            placeholder="Por que esta pessoa precisa de acesso?"
+            value={reason}
+          />
+          <TextField
+            error={errors.expiresAt}
+            hint={errors.expiresAt ? undefined : "O acesso termina sozinho nesta data."}
+            iconLeft="calendar"
+            keyboardType="number-pad"
+            label="VÁLIDO ATÉ"
+            maxLength={10}
+            onChangeText={(text) => {
+              setExpiresAt(maskDate(text));
+              setErrors((current) => ({ ...current, expiresAt: undefined }));
+            }}
+            placeholder="dd/mm/aaaa"
+            value={expiresAt}
+          />
+        </View>
+      </KeyboardAwareScrollView>
 
-      <View style={[styles.footer, footerStyle]}>
-        <Pressable accessibilityRole="button" disabled={saving} onPress={onCancel} style={styles.cancel}>
-          <Text style={[styles.cancelText, saving && styles.disabledText]}>Cancelar</Text>
-        </Pressable>
-        <Button
-          label={failed ? "Tentar novamente" : "Dar acesso"}
-          loading={saving}
-          loadingLabel="Salvando…"
-          onPress={submit}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.submit}
-        />
-      </View>
+      {isSearchingPerson ? null : (
+        <View style={footerStyle}>
+          <Pressable accessibilityRole="button" disabled={saving} onPress={onCancel} style={styles.cancel}>
+            <Text style={[styles.cancelText, saving && styles.disabledText]}>Cancelar</Text>
+          </Pressable>
+          <Button
+            label={failed ? "Tentar novamente" : "Dar acesso"}
+            loading={saving}
+            loadingLabel="Salvando…"
+            onPress={submit}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.submit}
+          />
+        </View>
+      )}
     </>
   );
 }
@@ -174,6 +197,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   label: { ...fontVariants.inter.semiBold, fontSize: 12, letterSpacing: 0.4, color: colors.palette.grey[700] },
+  personField: { gap: 6 },
   person: {
     flexDirection: "row",
     alignItems: "center",
@@ -187,7 +211,6 @@ const styles = StyleSheet.create({
   personName: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.text.primary },
   personSubtitle: { ...fontVariants.inter.regular, fontSize: 13, color: colors.text.subtle },
   change: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.brand.primary },
-  footer: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
   cancel: { paddingHorizontal: 12, paddingVertical: 12 },
   cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },
   disabledText: { opacity: 0.5 },

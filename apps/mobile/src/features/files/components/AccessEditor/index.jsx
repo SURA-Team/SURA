@@ -5,7 +5,7 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import AppModal from "@/components/ui/AppModal";
 import BackButton from "@/components/ui/BackButton";
 import Breadcrumb from "@/components/ui/Breadcrumb";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Button, { BUTTON_DISABLED_APPEARANCES, BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SkeletonList from "@/components/ui/SkeletonList";
@@ -157,28 +157,32 @@ export default function AccessEditor({
   if (individual) {
     return (
       <View style={styles.screen}>
-        <KeyboardAwareScrollView contentContainerStyle={styles.content} extraBottomInset={24}>
-          <BackButton onPress={() => setIndividual(false)} />
-          <View style={styles.heading}>
-            <Text accessibilityRole="header" style={styles.title}>
-              Acesso por pessoa
-            </Text>
-            <Text style={styles.lead}>Use só como exceção. O normal é dar acesso por perfil ou por unidade.</Text>
-          </View>
-          <Breadcrumb items={breadcrumb} />
-          <IndividualGrantForm
-            context={context}
-            onCancel={() => setIndividual(false)}
-            onGranted={(grant, userName) => {
-              setIndividual(false);
-              setToast(describeIndividualGranted(grant, userName));
-              loadAccess()
-                .then(setAccess)
-                .catch(() => {});
-            }}
-            onSubmit={createGrant}
-          />
-        </KeyboardAwareScrollView>
+        <IndividualGrantForm
+          contentStyle={styles.content}
+          context={context}
+          footerStyle={styles.footer}
+          header={
+            <>
+              <BackButton onPress={() => setIndividual(false)} />
+              <View style={styles.heading}>
+                <Text accessibilityRole="header" style={styles.title}>
+                  Acesso por pessoa
+                </Text>
+                <Text style={styles.lead}>Use só como exceção. O normal é dar acesso por perfil ou por unidade.</Text>
+              </View>
+              <Breadcrumb items={breadcrumb} />
+            </>
+          }
+          onCancel={() => setIndividual(false)}
+          onGranted={(grant, userName) => {
+            setIndividual(false);
+            setToast(describeIndividualGranted(grant, userName));
+            loadAccess()
+              .then(setAccess)
+              .catch(() => {});
+          }}
+          onSubmit={createGrant}
+        />
       </View>
     );
   }
@@ -288,6 +292,7 @@ export default function AccessEditor({
               </Pressable>
               <Button
                 disabled={!changed || state !== ACCESS_LOAD_STATES.READY}
+                disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
                 label={saveFailed ? "Tentar novamente" : "Salvar acesso"}
                 loading={saving}
                 loadingLabel="Salvando…"

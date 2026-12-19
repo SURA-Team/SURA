@@ -547,7 +547,7 @@ export default function FolderScreen() {
           {
             key: "rename",
             label: "Renomear pasta",
-            icon: "edit",
+            icon: "pencil",
             onPress: () => requireOrganize(() => setForm(FOLDER_FORM_MODES.RENAME)),
           },
           {

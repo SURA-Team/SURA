@@ -13,7 +13,7 @@ const SECTIONS = [
 ];
 
 function grantIcon(grant) {
-  if (grant.type === "role") return "security";
+  if (grant.type === "role") return "shield";
   if (grant.type === "property") return "building";
   return "users";
 }
