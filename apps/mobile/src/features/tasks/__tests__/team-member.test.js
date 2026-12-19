@@ -160,6 +160,33 @@ describe("pessoa que deixou a equipe (cenário 2.5)", () => {
     expect(panelMemberIds()).not.toContain(CARLOS.id);
   });
 
+  it("procura na unidade do filtro quem está além das 200 do painel sem filtro", async () => {
+    const { property, sector } = linkOf(CARLOS);
+    // Sem filtro, o painel parou em 200 pessoas e Carlos ficou de fora (plan.md, D9).
+    const getPanel = jest
+      .spyOn(tasksService, "getTeamPanel")
+      .mockImplementation(async (params, context) => {
+        const panel = await tasksMock.getTeamPanel(params, context);
+        if (params.propertyId) return panel;
+
+        return { ...panel, members: panel.members.filter((member) => member.id !== CARLOS.id) };
+      });
+    router.back.mockClear();
+
+    await render(MANAGER, [
+      PANEL,
+      `${CARLOS_PATH}?propertyId=${property.id}&sectorId=${sector.id}`,
+    ]);
+
+    expect(router.back).not.toHaveBeenCalled();
+    expect(currentTaskNotice()).toBeNull();
+    expect(screen().findAllByType(TeamMemberCard)).toHaveLength(1);
+    expect(getPanel).toHaveBeenCalledWith(
+      { propertyId: property.id, sectorId: sector.id },
+      expect.anything(),
+    );
+  });
+
   it("quem não é gestor não vê as tarefas de ninguém", async () => {
     await render(FERNANDA, ["/tasks", CARLOS_PATH]);
 

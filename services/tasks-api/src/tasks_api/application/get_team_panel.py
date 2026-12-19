@@ -26,7 +26,7 @@ from tasks_api.application.ports.managed_units import ManagedUnitRef
 from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.team_log import TeamLog, TeamLogEntry
-from tasks_api.application.team_scope import TeamScope
+from tasks_api.application.team_scope import MAX_TEAM_MEMBERS, TeamScope
 from tasks_api.domain.my_tasks import COMPLETED_WINDOW
 from tasks_api.domain.permissions import Principal
 from tasks_api.domain.team_indicators import (
@@ -92,8 +92,10 @@ class GetTeamPanel:
             manager_id, correlation_id, property_id=property_id, sector_id=sector_id
         )
         # Quem ainda nao tem nome (autocadastro nao concluido) fica fora: o contrato o exige.
-        members = [member for member in team.members if member.entry.name]
-        member_ids = [member.entry.id for member in members]
+        named = [member for member in team.members if member.entry.name]
+        # Os indicadores contam a equipe inteira; so a lista para em 200 pessoas (D9).
+        member_ids = [member.entry.id for member in named]
+        members = named[:MAX_TEAM_MEMBERS]
 
         now = self._now()
         local = now.astimezone(ZoneInfo(self._time_zone))

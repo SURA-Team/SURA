@@ -226,7 +226,8 @@ def test_estrutura_ou_usuarios_fora_do_ar_da_503(
 
     assert listing.status_code == 503
     assert detail.status_code == 503
-    assert _denied_events(tasks_app) == []
+    # A recusa por falha de dependencia tambem vai para a auditoria (data-model.md, ADR-008).
+    assert _denied_events(tasks_app) == [(MANAGER, task.id)]
 
 
 def test_criador_e_responsavel_continuam_lendo_sem_consultar_a_equipe(

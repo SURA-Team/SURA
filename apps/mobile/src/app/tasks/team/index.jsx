@@ -17,6 +17,7 @@ import {
 import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
 import {
   canFilter,
+  filterParamsOf,
   hasFilter,
   isTeamIdle,
   NO_FILTER,
@@ -93,7 +94,10 @@ export default function TeamPanelScreen() {
   const members = hasPanel ? panel.members : [];
 
   function openMember(member) {
-    router.push(`/tasks/team/${encodeURIComponent(member.id)}`);
+    // A unidade do filtro vai junto: fora dela, a pessoa pode estar além das 200 do painel
+    // sem filtro (plan.md, D9).
+    const query = new URLSearchParams(filterParamsOf(filter)).toString();
+    router.push(`/tasks/team/${encodeURIComponent(member.id)}${query ? `?${query}` : ""}`);
   }
 
   function renderNotice() {
