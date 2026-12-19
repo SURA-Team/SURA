@@ -633,6 +633,8 @@ services:
       USERS_API_BASE_URL: ${CHAT_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       ORG_API_BASE_URL: ${CHAT_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
       FILES_API_BASE_URL: ${CHAT_FILES_API_BASE_URL:-http://files-api:8030/api/v1}
+      # Conferência da tarefa do aviso "criou a tarefa" (SPEC-030, getTaskSummary).
+      TASKS_API_BASE_URL: ${CHAT_TASKS_API_BASE_URL:-http://tasks-api:8050/api/v1}
       # Endereço da conexão em tempo real devolvido no ticket (SPEC-024, ADR-043): o do
       # gateway local, que repassa o WebSocket ao chat-api. Para testar em aparelho físico,
       # defina no .env com o IP da máquina (veja o .env.example).

@@ -54,9 +54,11 @@ EXPECTED = {
         "/tasks/{taskId}/return",
         {"204", "400", "401", "403", "404", "409", "412", "428", "503"},
     ),
+    # SPEC-030: operacao interna, so para o Chat (contrato 0.3.0).
+    "getTaskSummary": ("get", "/tasks/{taskId}/summary", {"200", "401", "403", "404", "503"}),
 }
 
-# Vazio: as oito operacoes do contrato 0.2.0 tem rota.
+# Vazio: as nove operacoes do contrato 0.3.0 tem rota.
 NOT_IMPLEMENTED: set[str] = set()
 
 

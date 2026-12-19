@@ -47,6 +47,9 @@ from chat_api.infrastructure.postgres_receipt_repository import (
 from chat_api.infrastructure.postgres_saved_message_repository import (
     PostgresSavedMessageRepository,
 )
+from chat_api.infrastructure.postgres_task_notice_repository import (
+    PostgresTaskNoticeRepository,
+)
 from chat_api.infrastructure.realtime.postgres_notifier import PostgresRealtimeNotifier
 
 
@@ -81,4 +84,6 @@ class PostgresUnitOfWork:
                 mutes=PostgresMuteRepository(session),
                 # SPEC-028: o pedido de envio dos avisos, na transacao da mensagem.
                 notification_outbox=PostgresNotificationOutboxWriter(session),
+                # SPEC-030: o aviso de tarefa criada, na transacao da mensagem.
+                task_notices=PostgresTaskNoticeRepository(session),
             )

@@ -23,6 +23,8 @@ import useMessageChangeActions, {
 } from "@/features/chat/components/MessageActions/change-sections";
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
 import { replySectionOf } from "@/features/chat/components/MessageActions/reply-section";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import ReactionRow from "@/features/chat/components/MessageActions/reaction-row";
 import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
@@ -194,6 +196,12 @@ function flushedNoticeOf(count) {
  * bloqueadas (CHAT 23.20).
  */
 // Aviso do CHAT 30.21 nas ações da mensagem sem conexão (SPEC-030).
+// CHAT 30.19: sem permissão de criar tarefa.
+const TASK_FORBIDDEN = Object.freeze({
+  title: "Você não pode criar tarefas aqui",
+  description: "Você não tem permissão para criar tarefas nesta lista. Fale com o seu gestor.",
+  confirm: "Entendi",
+});
 const REACTIONS_OFFLINE_NOTICE = "Sem internet. Reagir, mencionar e criar tarefa voltam quando a internet voltar.";
 
 export default function ConversationScreen() {
@@ -407,6 +415,34 @@ export default function ConversationScreen() {
     },
     [conversationId],
   );
+  // SPEC-030 (T079; CHAT 30.01 e 30.16): "Criar tarefa" leva o texto e a origem
+  // para a criação; o /tarefa (T078; CHAT 30.20) leva só o texto, e a criação
+  // publica o aviso nesta conversa. Sem `tasks.tasks.create`, a ação não aparece, e
+  // o comando mostra o aviso do CHAT 30.19 (cenário 5.4).
+  const { can } = usePermissionsState();
+  const canCreateTask = can(PERMISSIONS.TASKS_CREATE);
+  const [isTaskForbiddenOpen, setTaskForbiddenOpen] = useState(false);
+  const createTaskFromMessage = useCallback(
+    (message) => {
+      router.push({
+        pathname: "/tasks/new",
+        params: { text: message.body ?? "", conversationId, messageId: message.id },
+      });
+    },
+    [conversationId],
+  );
+  const taskCommand = useMemo(
+    () => ({
+      onTask: (text) => {
+        if (!canCreateTask) {
+          setTaskForbiddenOpen(true);
+          return;
+        }
+        router.push({ pathname: "/tasks/new", params: { text, conversationId } });
+      },
+    }),
+    [canCreateTask, conversationId],
+  );
   const quoteMessage = useCallback((message) => {
     edit.cancel?.();
     setReplyTo(replyQuoteFromMessage(message));
@@ -420,6 +456,9 @@ export default function ConversationScreen() {
           canWrite: canReplyHere,
           onQuote: quoteMessage,
           onOpenThread: openThread,
+          onCreateTask: canCreateTask ? createTaskFromMessage : undefined,
+          // Sem conexão, criar tarefa volta com a internet (CHAT 30.21).
+          isOffline,
         }),
         ...savedActions.sectionsFor(actionsMessage),
         ...changeActions.sectionsFor(actionsMessage),
@@ -785,6 +824,7 @@ export default function ConversationScreen() {
       ) : null}
       {showsComposer ? (
         <Composer
+          command={taskCommand}
           context={context}
           edit={edit}
           isOffline={isOffline}
@@ -844,6 +884,19 @@ export default function ConversationScreen() {
         }
       />
       {savedActions.overlays}
+      {/* SPEC-030 (T079): sem permissão de criar tarefa (CHAT 30.19). */}
+      <AppModal
+        description={TASK_FORBIDDEN.description}
+        iconBackgroundColor={colors.palette.grey[100]}
+        iconColor={colors.palette.grey[900]}
+        iconName="lock"
+        iconSize={32}
+        onRequestClose={() => setTaskForbiddenOpen(false)}
+        primaryAction={{ label: TASK_FORBIDDEN.confirm }}
+        title={TASK_FORBIDDEN.title}
+        variant="frame"
+        visible={isTaskForbiddenOpen}
+      />
       {/* SPEC-028 (T021): menu do "⋮" e folha do período (CHAT 28.05). */}
       {menuOpen ? (
         <OptionSheet

@@ -1347,7 +1347,7 @@ paths:
       tags: [Reações, respostas e tarefas]
       summary: Conferir se o colaborador abre uma mensagem (origem de uma tarefa)
       operationId: getMessageReference
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Responde só se a mensagem existe e em que situação está, sem o conteúdo (SPEC-030,
@@ -1380,7 +1380,7 @@ paths:
       tags: [Reações, respostas e tarefas]
       summary: Publicar na conversa o aviso de tarefa criada
       operationId: publishTaskNotice
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: Participação vigente na conversa; quem criou a tarefa.
       description: |
         Depois de criar a tarefa (`createTask`, com ou sem `source`), o aplicativo pede o

@@ -59,6 +59,8 @@ import {
   MESSAGE_CHANGE_REALTIME_EVENT,
   MESSAGE_DELETION_BY,
   MESSAGE_KIND,
+  MESSAGE_REFERENCE_STATE,
+  TASK_CREATED_KIND,
 } from "./message-change-types";
 import {
   mockCanPinMessages,
@@ -783,9 +785,10 @@ function presentMessage(message, viewerId) {
     conversationId: message.conversationId,
     seq: message.seq,
     author: profileOf(message.authorId),
-    body: message.body,
     createdAt: message.createdAt,
   };
+  // `body` só existe com texto: a figurinha e o aviso de tarefa vêm sem ele (contrato).
+  if (message.body !== null && message.body !== undefined) presented.body = message.body;
 
   if (message.clientMessageId && message.authorId === viewerId) {
     presented.clientMessageId = message.clientMessageId;
@@ -801,6 +804,7 @@ function presentMessage(message, viewerId) {
   if (message.replyToMessageId) presented.replyTo = presentReplyTo(message.replyToMessageId, viewerId);
   if (message.threadRootId) presented.threadRootId = message.threadRootId;
   if (message.stickerId) presented.sticker = { id: message.stickerId };
+  if (message.task) presented.task = { ...message.task };
   const thread = threadSummaryOf(message, viewerId);
   if (thread) presented.thread = thread;
 
@@ -1652,7 +1656,7 @@ function writeMessage(
   authorFlags,
   linkPreviewId = null,
   mentions = null,
-  { replyToMessageId, threadRootId, stickerId } = {},
+  { replyToMessageId, threadRootId, stickerId, task } = {},
 ) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
@@ -1670,6 +1674,8 @@ function writeMessage(
     ...(threadRootId ? { threadRootId } : {}),
     // SPEC-030 (T061): a figurinha, sem texto.
     ...(stickerId ? { kind: MESSAGE_KIND.STICKER, stickerId } : {}),
+    // SPEC-030 (T076): o aviso de tarefa criada, com o título daquele momento.
+    ...(task ? { kind: TASK_CREATED_KIND, task: { ...task } } : {}),
   };
   messages.push(message);
   // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
@@ -2628,3 +2634,79 @@ export async function unmuteConversation(conversationId, context = {}) {
 }
 
 resetChatMock();
+
+// --- SPEC-030 (história 5): aviso de tarefa criada e mensagem de origem -----------
+
+/**
+ * Grava o aviso "Fulano criou a tarefa X" para `publishTaskNotice` (T076), já com a
+ * tarefa conferida pelo mock do aviso. Um aviso por tarefa e conversa: a repetição
+ * devolve o já gravado com `created: false`. A conversa só leitura, ou em que a
+ * pessoa não publica, recusa com HTTP 409, como no envio.
+ */
+export function appendMockTaskNotice(conversationId, task, context = {}) {
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const existing = messages.find(
+    (item) => item.conversationId === conversation.id && item.task?.taskId === task.taskId,
+  );
+  if (existing) return { message: presentMessage(existing, viewerId), created: false };
+
+  const period = currentPeriod(conversation.id, viewerId);
+  try {
+    requireCanSend(conversation, period, viewerId, context);
+  } catch (caught) {
+    if (caught?.status === 403) throw actionNotAllowed();
+    throw caught;
+  }
+  const message = writeMessage(
+    conversation,
+    viewerId,
+    null,
+    `task-notice-${conversation.id}-${task.taskId}`,
+    viewerFlagsOf(context),
+    null,
+    null,
+    { task: { taskId: task.taskId, title: task.title } },
+  );
+
+  return { message: presentMessage(message, viewerId), created: true };
+}
+
+/**
+ * O aviso já publicado da tarefa na conversa, como quem pergunta o vê, ou `null`. A
+ * conversa precisa existir para ele (`publishTaskNotice` confere antes da tarefa).
+ */
+export function mockTaskNoticeOf(conversationId, taskId, context = {}) {
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const existing = messages.find(
+    (item) => item.conversationId === conversation.id && item.task?.taskId === taskId,
+  );
+
+  return existing ? presentMessage(existing, viewerId) : null;
+}
+
+/**
+ * `getMessageReference` (T076, N10): se a mensagem existe para quem pergunta e em
+ * que situação, sem o conteúdo. Fora dos períodos dele, de outra conversa ou
+ * inexistente: HTTP 404.
+ */
+export async function getMessageReference(conversationId, messageId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findReadableConversation(conversationId, viewerId);
+  const message = visibleMessages(conversation, viewerId).find(
+    (item) => item.id === String(messageId ?? ""),
+  );
+  if (!message) throw messageNotFound();
+
+  let state = MESSAGE_REFERENCE_STATE.AVAILABLE;
+  if (message.deletion) {
+    state =
+      message.deletion.by === MESSAGE_DELETION_BY.MODERATION
+        ? MESSAGE_REFERENCE_STATE.REMOVED
+        : MESSAGE_REFERENCE_STATE.DELETED;
+  }
+
+  return { conversationId: conversation.id, messageId: message.id, seq: message.seq, state };
+}

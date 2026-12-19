@@ -874,10 +874,27 @@ aplicativo (`assets/stickers/`). A edição da figurinha responde 409
 `KIND_NOT_EDITABLE`, e o app não oferece "Editar" nela. `MESSAGE_KIND` passou a
 conhecer `sticker`; a prévia da lista e a citação dizem "Figurinha".
 
+Criar tarefa pelo Chat (SPEC-030, história 5): `task-notices-service.js` faz
+`publishTaskNotice` e `getMessageReference`, com a mesma escolha entre API e
+mock. Depois de `createTask` aberto do Chat (pela ação "Criar tarefa" ou pelo
+/tarefa), a tela de criação chama `publishTaskNotice` com o `taskId`; o servidor
+confere a tarefa no Gerenciamento de Tarefas (`getTaskSummary`, token de
+serviço) e grava a mensagem `kind: taskCreated`, sem `body`, com `task.taskId` e
+`task.title`; a repetição devolve o aviso já gravado. Uma falha no aviso não
+desfaz a tarefa nem prende a tela. Esse `kind` fica fora de `MESSAGE_KIND`
+(`TASK_CREATED_KIND`): a bolha do aviso espera a UX/UI, e até lá a conversa o
+mostra como "Mensagem não suportada nesta versão". No detalhe da tarefa, a
+origem consulta `getMessageReference`: `available` abre a conversa no `seq`
+(`open=message`), `deleted` e `removed` mostram o aviso da SPEC-031, e o 404
+mostra "Você não participa desta conversa.". `Message.body` vem ausente, e não
+`null`, nos `kind` sem texto.
+
 | Função | Operação |
 | --- | --- |
 | `setMessageReaction` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/reaction`, com `emoji`; devolve a mensagem com `reactions` |
 | `removeMessageReaction` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/reaction` |
+| `publishTaskNotice` | `POST /chat/conversations/{conversationId}/task-notices`, com `taskId`; 201 com o aviso novo ou 200 com o já gravado |
+| `getMessageReference` | `GET /chat/conversations/{conversationId}/messages/{messageId}/reference`; `{ conversationId, messageId, seq, state }` |
 | `listMessageReactions` | `GET /chat/conversations/{conversationId}/messages/{messageId}/reactions`, com `emoji`, `cursor` e `limit` (padrão 30); devolve `summary`, `items` e `nextCursor` |
 
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os códigos de
@@ -1108,3 +1125,4 @@ código ainda precisa mudar.
 | 2026-12-19 | Menções: `mentions` opcional em `sendMessage` e `editMessage` e lido de `Message.mentions` (SPEC-030, história 2) | Compatível: campo opcional |
 | 2026-12-19 | Citações e threads: `replyToMessageId` e `threadRootId` opcionais em `sendMessage`, `replyTo`, `threadRootId` e `thread` lidos de `Message` e a operação `listThreadMessages` (SPEC-030, história 3) | Compatível: operação nova e campos opcionais |
 | 2026-12-19 | Figurinhas: `kind: sticker` e `stickerId` opcionais em `sendMessage`, `sticker` lido de `Message` e o 409 `KIND_NOT_EDITABLE` na edição (SPEC-030, história 4) | Compatível: campos opcionais; a versão anterior do app mostra a figurinha como "Mensagem não suportada nesta versão" |
+| 2026-12-19 | Criar tarefa pelo Chat: as operações `publishTaskNotice` e `getMessageReference`, o `kind: taskCreated` com `Message.task` e o 404 `TASK_NOT_FOUND` (SPEC-030, história 5) | Compatível: operações novas e campo opcional; o aviso aparece como "Mensagem não suportada nesta versão" até a UX/UI desenhar a bolha |

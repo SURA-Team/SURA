@@ -299,6 +299,8 @@ class MessageRepository(Protocol):
         thread_root_id: str | None = None,
         sticker_id: str | None = None,
         search_text: str | None = None,
+        task_id: str | None = None,
+        task_title: str | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
 
@@ -678,6 +680,8 @@ class Repositories:
     mutes: MuteRepository
     # SPEC-028 (T032): o aviso da mensagem entra na transacao dela (pesquisa R4).
     notification_outbox: NotificationOutboxWriter
+    # SPEC-030 (T075): um aviso "criou a tarefa" por tarefa e conversa (N9).
+    task_notices: TaskNoticeRepository
 
 
 class UnitOfWork(Protocol):
@@ -898,6 +902,19 @@ class ReactionRepository(Protocol):
         limit: int,
     ) -> ReactionPageRecord:
         """`after` e o cursor `(created_at, user_id)` da ultima reacao vista."""
+        ...
+
+
+# SPEC-030 (T075): avisos de tarefa criada (`task_notices`; pesquisa R7).
+
+
+class TaskNoticeRepository(Protocol):
+    def find_message_id(self, conversation_id: str, task_id: str) -> str | None:
+        """A mensagem do aviso ja publicado para a tarefa nesta conversa."""
+        ...
+
+    def add(self, conversation_id: str, task_id: str, message_id: str) -> None:
+        """Registra o aviso; chamado na transacao da mensagem, sob a trava da conversa."""
         ...
 
 

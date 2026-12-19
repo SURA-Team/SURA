@@ -335,9 +335,11 @@ def _message_body(
         "conversationId": message.conversation_id,
         "seq": message.seq,
         "author": present_profile(author),
-        "body": message.body,
         "createdAt": _datetime(message.created_at),
     }
+    # `body` so existe com texto (contrato: figurinha e aviso de tarefa vem sem ele).
+    if message.body is not None:
+        body["body"] = message.body
     if with_client_message_id:
         body["clientMessageId"] = message.client_message_id
     if link_preview is not None:
@@ -355,6 +357,9 @@ def _message_body(
     # SPEC-030 (T061): a figurinha sai como `sticker.id`; a excluida ja saiu acima, sem ela.
     if message.kind is MessageKind.STICKER and message.sticker_id is not None:
         body["sticker"] = {"id": message.sticker_id}
+    # SPEC-030 (T076): o aviso "criou a tarefa" leva a tarefa e o titulo da epoca.
+    if message.kind is MessageKind.TASK_CREATED and message.task_id is not None:
+        body["task"] = {"taskId": message.task_id, "title": message.task_title or ""}
     if thread is not None and thread.reply_count > 0:
         body["thread"] = present_thread(thread)
     body.update(

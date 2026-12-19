@@ -89,6 +89,11 @@ class InvalidFieldError(Exception):
         self.field = field
 
 
+class TaskNotFoundError(Exception):
+    """A tarefa do aviso nao confere: inexistente, de outra pessoa, antiga ou de outra
+    conversa (HTTP 404 `TASK_NOT_FOUND`; SPEC-030, N9). A resposta nao diz qual."""
+
+
 class InvalidCursorError(Exception):
     """Cursor malformado ou de outro `limit` (HTTP 400 `VALIDATION_ERROR` em `cursor`)."""
 

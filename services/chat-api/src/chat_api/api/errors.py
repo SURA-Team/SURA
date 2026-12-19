@@ -36,6 +36,7 @@ from chat_api.application.errors import (
     MessageWindowExpiredError,
     PermissionDeniedError,
     PinnedMessagesLimitReachedError,
+    TaskNotFoundError,
 )
 from chat_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -66,6 +67,9 @@ MENTION_NOT_PARTICIPANT_REASON = "mention_not_participant"
 # SPEC-030 (T062): figurinha e aviso de tarefa nao se editam.
 KIND_NOT_EDITABLE_CODE = "KIND_NOT_EDITABLE"
 KIND_NOT_EDITABLE_MESSAGE = "Esta mensagem não pode ser editada."
+# SPEC-030 (T077): a tarefa do aviso nao confere, sem dizer por que (N9).
+TASK_NOT_FOUND_CODE = "TASK_NOT_FOUND"
+TASK_NOT_FOUND_MESSAGE = "Tarefa não encontrada."
 EVERYONE_NOT_ALLOWED_REASON = "everyone_not_allowed"
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
@@ -265,6 +269,11 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT, KIND_NOT_EDITABLE_CODE, KIND_NOT_EDITABLE_MESSAGE
         )
 
+    async def on_task_not_found(request: Request, exc: TaskNotFoundError) -> JSONResponse:
+        # Inexistente, de outra pessoa, antiga ou de outra conversa: a mesma resposta.
+        del request, exc
+        return error_response(status.HTTP_404_NOT_FOUND, TASK_NOT_FOUND_CODE, TASK_NOT_FOUND_MESSAGE)
+
     async def on_invalid_emoji(request: Request, exc: InvalidEmojiError) -> JSONResponse:
         # SPEC-030 (T024): emoji recusado, sem ecoar o valor (ADR-011).
         del request, exc
@@ -355,6 +364,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidMessageKindError, on_invalid_kind)
     app.add_exception_handler(InvalidEmojiError, on_invalid_emoji)
     app.add_exception_handler(InvalidStickerError, on_invalid_sticker)
+    app.add_exception_handler(TaskNotFoundError, on_task_not_found)
     app.add_exception_handler(KindNotEditableError, on_kind_not_editable)
     app.add_exception_handler(InvalidMentionError, on_invalid_mention)
     app.add_exception_handler(MentionNotParticipantError, on_mention_not_participant)

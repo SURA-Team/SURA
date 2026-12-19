@@ -85,6 +85,8 @@ class PostgresMessageRepository:
         thread_root_id: str | None = None,
         sticker_id: str | None = None,
         search_text: str | None = None,
+        task_id: str | None = None,
+        task_title: str | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -120,6 +122,9 @@ class PostgresMessageRepository:
                         sticker_id=sticker_id,
                         # SPEC-033: o texto buscavel entra na mesma instrucao.
                         search_text=search_text,
+                        # SPEC-030 (T076): a tarefa do aviso, com o titulo daquele momento.
+                        task_id=task_id,
+                        task_title=task_title,
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -154,6 +159,8 @@ class PostgresMessageRepository:
                 reply_to_message_id=reply_to_message_id,
                 thread_root_id=thread_root_id,
                 sticker_id=sticker_id,
+                task_id=task_id,
+                task_title=task_title,
             ),
             True,
         )

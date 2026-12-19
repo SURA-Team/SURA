@@ -44,7 +44,7 @@ def test_cenario_4_2_figurinha_chega_como_mensagem_aos_participantes(
 
     assert sticker["kind"] == "sticker"
     assert sticker["sticker"] == {"id": "sura-03"}
-    assert sticker["body"] is None
+    assert "body" not in sticker
     received = next(
         item for item in list_items(chat_app, group_id, "u-ana") if item["id"] == sticker["id"]
     )

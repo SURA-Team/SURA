@@ -14,6 +14,20 @@ export const MESSAGE_KIND = Object.freeze({
   STICKER: "sticker",
 });
 
+/**
+ * `kind` do aviso "Fulano criou a tarefa X" (SPEC-030, T076), gravado só por
+ * `publishTaskNotice`. Fica fora de `MESSAGE_KIND` de propósito: a bolha do aviso
+ * espera a UX/UI (T079), e até lá a conversa o mostra como `kind` desconhecido.
+ */
+export const TASK_CREATED_KIND = "taskCreated";
+
+/** `MessageReference.data.state` (SPEC-030, N10): a mensagem de origem de uma tarefa. */
+export const MESSAGE_REFERENCE_STATE = Object.freeze({
+  AVAILABLE: "available",
+  DELETED: "deleted",
+  REMOVED: "removed",
+});
+
 /** `MessageDeletion.by`: apagada pelo autor ou removida pela moderação (DEC-004 q2 e q4). */
 export const MESSAGE_DELETION_BY = Object.freeze({
   AUTHOR: "author",

@@ -229,7 +229,7 @@ EXPECTED = {
 
 # SPEC-030: operacoes do contrato que entram nas historias 3 (thread, T052) e 5 (aviso e
 # origem de tarefa, T076). Cada tarefa tira a sua desta lista ao criar a rota.
-NOT_YET_IMPLEMENTED = {"getMessageReference", "publishTaskNotice"}
+NOT_YET_IMPLEMENTED: set[str] = set()
 
 
 def _contract_operations() -> dict[str, tuple[str, str, set[str], dict]]:

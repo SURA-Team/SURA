@@ -568,7 +568,7 @@ paths:
       operationId: getTaskSummary
       security:
         - serviceToken: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Chat. A autenticação do
@@ -707,7 +707,7 @@ components:
         Autenticação e Acessos e enviado pelo serviço chamador no header
         `Authorization: Bearer <serviceToken>` das operações internas que o declaram.
         Fora de `local` e `test`, é obrigatório. O `aud` do token é o identificador deste
-        serviço, `tasks`.
+        serviço no cadastro da Auth API, `gerenciamento-de-tarefas`.
 
     bearerAuth:
       type: http

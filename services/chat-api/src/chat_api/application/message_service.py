@@ -181,6 +181,14 @@ class MessageView:
 
 
 @dataclass(frozen=True, slots=True)
+class TaskNoticeInput:
+    """A tarefa do aviso "criou a tarefa", ja conferida no Gerenciamento de Tarefas."""
+
+    task_id: str
+    title: str
+
+
+@dataclass(frozen=True, slots=True)
 class SendResult:
     view: MessageView
     created: bool
@@ -261,15 +269,21 @@ class MessageService:
         reply_to_message_id: str | None = None,
         thread_root_id: str | None = None,
         sticker_id: str | None = None,
+        task_notice: TaskNoticeInput | None = None,
     ) -> SendResult:
         user_id = _user_id(principal)
         # SPEC-030 (R4 e R5): citar e responder em thread sao excludentes.
         if reply_to_message_id is not None and thread_root_id is not None:
             raise InvalidFieldError("threadRootId")
-        # Texto vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
-        # SPEC-031: `kind` ausente vale `text`; fora da lista, HTTP 400 em `kind`.
-        # SPEC-030 (T061): figurinha so com `stickerId` da lista fechada, sem `body`.
-        message_kind, body = validate_send_input(kind, body, sticker_id)
+        if task_notice is not None:
+            # SPEC-030 (T076): o aviso "criou a tarefa", so por `publishTaskNotice`, que ja
+            # conferiu a tarefa; sem texto, sem mencao, sem citacao.
+            message_kind, body = MessageKind.TASK_CREATED, None
+        else:
+            # Texto vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
+            # SPEC-031: `kind` ausente vale `text`; fora da lista, HTTP 400 em `kind`.
+            # SPEC-030 (T061): figurinha so com `stickerId` da lista fechada, sem `body`.
+            message_kind, body = validate_send_input(kind, body, sticker_id)
         # SPEC-030 (R3): mencao so em `kind: text`.
         if mentions and message_kind is not MessageKind.TEXT:
             raise InvalidFieldError("mentions")
@@ -344,7 +358,11 @@ class MessageService:
                 sticker_id=sticker_id,
                 # SPEC-033 (T009): o texto buscavel, na mesma instrucao do envio.
                 search_text=search_document(body),
+                task_id=task_notice.task_id if task_notice is not None else None,
+                task_title=task_notice.title if task_notice is not None else None,
             )
+            if created and task_notice is not None:
+                repos.task_notices.add(conversation_id, task_notice.task_id, message.id)
             audience: tuple[str, ...] = ()
             effect = RequestEffect.NONE
             sender_accepted = False
@@ -386,6 +404,9 @@ class MessageService:
                         message=message,
                         request_effect=effect,
                         conversation_name=notification_name,
+                        # SPEC-030 (T041): quem foi mencionado e o @todos.
+                        mentioned_user_ids=mention_facts.mentioned_user_ids,
+                        mentions_everyone=mention_facts.mentions_everyone,
                     )
                 # SPEC-025 (pesquisa R3): quem responde viu o que estava acima.
                 if advance is not None and self._receipts is not None:

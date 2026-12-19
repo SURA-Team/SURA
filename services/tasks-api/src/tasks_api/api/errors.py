@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from sura_common.responses import build_error_response
 
 from tasks_api.api.access_audit import record_access_denied
+from tasks_api.api.internal_auth import ServiceNotAllowedError
 from tasks_api.application.errors import (
     DependencyUnavailableError,
     InvalidFieldError,
@@ -158,6 +159,14 @@ def register_error_handlers(app: FastAPI) -> None:
             {"requiredPermission": exc.required_permission},
         )
 
+    async def on_service_not_allowed(
+        request: Request, exc: ServiceNotAllowedError
+    ) -> JSONResponse:
+        # Sem `details.requiredPermission`: e o servico que nao consome a operacao (ADR-031;
+        # ADR-019, excecao do "Detalhe do 403").
+        del request, exc
+        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+
     async def on_task_not_found(request: Request, exc: TaskNotFoundError) -> JSONResponse:
         # A mesma resposta para a inexistente, a excluida e a que quem pede nao ve (D4).
         del request, exc
@@ -220,6 +229,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
+    app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(TaskNotFoundError, on_task_not_found)
     app.add_exception_handler(TaskActionNotAllowedError, on_action_not_allowed)
     app.add_exception_handler(PreconditionFailedError, on_precondition_failed)

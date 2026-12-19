@@ -67,3 +67,28 @@ class InteractionLog:
             conversationId=conversation_id,
         )
         self._logger.info(json.dumps(record, ensure_ascii=False))
+
+    def task_notice(
+        self,
+        *,
+        correlation_id: str | None,
+        outcome: str,
+        conversation_id: str,
+        task_id: str,
+        message_id: str | None = None,
+    ) -> None:
+        """`chat_task_notice`: `published`, `repeated` ou `refused`, sem o titulo."""
+
+        record = build_log_record(
+            level="INFO",
+            service=SERVICE_NAME,
+            env=self._env,
+            message="Aviso de tarefa criada",
+            eventType="chat_task_notice",
+            correlationId=correlation_id,
+            outcome=outcome,
+            conversationId=conversation_id,
+            taskId=task_id,
+            messageId=message_id,
+        )
+        self._logger.info(json.dumps(record, ensure_ascii=False))

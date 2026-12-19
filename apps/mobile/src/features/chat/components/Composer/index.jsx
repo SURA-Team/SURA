@@ -17,6 +17,13 @@ import {
   mentionsForSend,
   reconcileMentions,
 } from "@/features/chat/mention-model";
+import CommandSuggestion from "@/features/chat/components/CommandSuggestion";
+import {
+  COMMAND_TYPE,
+  completeTaskCommand,
+  parseCommand,
+  showsTaskCommandSuggestion,
+} from "@/features/chat/command-model";
 import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
 import useLinkPreviewDraft, { LINK_PREVIEW_DRAFT_STATUS } from "@/features/chat/useLinkPreviewDraft";
@@ -140,6 +147,15 @@ function useKeyboardHeight() {
  *
  * @param {{ replyTo: object, onCancel: () => void }} [reply]
  * @param {string} [placeholder]
+ *
+ * SPEC-030 (T078; CHAT 30.20): com `command`, o texto começando pelo /tarefa
+ * mostra a sugestão acima do campo, e o toque completa o comando. Enviar
+ * "/tarefa texto" não manda nada para a conversa: o campo é esvaziado e
+ * `command.onTask(texto)` abre a criação de tarefa (cenário 5.2). Outro comando,
+ * como /tarefas, também não é enviado e fica no campo; `command.onUnknown(nome)`
+ * avisa a tela (cenário 5.5; o aviso visual espera a UX/UI).
+ *
+ * @param {{ onTask: (text: string) => void, onUnknown?: (name: string) => void }} [command]
  */
 export default function Composer({
   onSend,
@@ -150,6 +166,7 @@ export default function Composer({
   reply,
   placeholder = DEFAULT_PLACEHOLDER,
   onSendSticker,
+  command,
 }) {
   const [text, setText] = useState("");
   // SPEC-030 (T063): o seletor de emojis e figurinhas do `smile` (CHAT 30.02 e 30.03).
@@ -337,6 +354,22 @@ export default function Composer({
     const body = textRef.current;
     if (!isSendableText(body)) return;
 
+    // SPEC-030 (T078): o comando não vai para a conversa.
+    const parsed = command ? parseCommand(body) : null;
+    if (parsed?.type === COMMAND_TYPE.UNKNOWN) {
+      command.onUnknown?.(parsed.name);
+      return;
+    }
+    if (parsed?.type === COMMAND_TYPE.TASK) {
+      updateMentions([]);
+      textRef.current = "";
+      setText("");
+      setSelection({ start: 0, end: 0 });
+      setForcedSelection(null);
+      command.onTask(parsed.text);
+      return;
+    }
+
     const sentMentions = mentionsForSend(body, mentionsRef.current);
     const withMentions = sentMentions.length > 0 ? { mentions: sentMentions } : {};
     updateMentions([]);
@@ -370,6 +403,18 @@ export default function Composer({
       });
   }
 
+  function handleSelectCommand() {
+    const value = completeTaskCommand(textRef.current);
+    const caretAt = value.length;
+    updateMentions(reconcileMentions(textRef.current, value, mentionsRef.current));
+    textRef.current = value;
+    setText(value);
+    setSelection({ start: caretAt, end: caretAt });
+    setForcedSelection({ start: caretAt, end: caretAt });
+    inputRef.current?.focus?.();
+    markUserInteraction();
+  }
+
   function handleRemovePreview() {
     markUserInteraction();
     if (!isEditing) linkPreview.remove();
@@ -388,7 +433,10 @@ export default function Composer({
   if (isEditing) shownPreview = keepsOriginal ? originalPreview : editPreviewReady || null;
   // SPEC-030: o `smile` só fora da edição e onde a tela envia figurinha.
   const showsSmile = !isEditing && typeof onSendSticker === "function";
+  // SPEC-030 (CHAT 30.20): a sugestão do /tarefa, fora da edição e sem a lista de menções.
+  const showsCommand = Boolean(command) && !isEditing && !suggestions && showsTaskCommandSuggestion(text);
   const showsHint =
+    !showsCommand &&
     !isEditing &&
     isFocused &&
     text.length > 0 &&
@@ -436,6 +484,11 @@ export default function Composer({
             suggestions={suggestions}
             totalItems={mentionSource.totalItems}
           />
+        </View>
+      ) : null}
+      {showsCommand ? (
+        <View style={styles.mentions}>
+          <CommandSuggestion onSelect={handleSelectCommand} />
         </View>
       ) : null}
       {hasSelection ? (

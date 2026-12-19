@@ -1,10 +1,9 @@
 """Mencoes de ponta a ponta no banco (SPEC-030, T031; cenarios 2.2, 2.3 e 2.5; pesquisa R3;
 plano, N3 e N4). Rodam com `CHAT_TEST_POSTGRES_URL`.
 
-O push e o silencio da conversa sao da SPEC-028, ainda sem merge (T041): aqui se testa a
-entrada que ela consome, `SendResult.mentioned_user_ids` e `mentions_everyone`, que nao
-dependem de a conversa estar silenciada. A regra de que a mencao fura o silencio e da
-SPEC-028 (DEC-006 q3).
+O push e o silencio da conversa sao da SPEC-028: aqui se testa a entrada que ela consome,
+`SendResult.mentioned_user_ids` e `mentions_everyone`, e, de ponta a ponta (T041, SC-002),
+o aviso de mencao que fura o silencio (DEC-006 q3).
 """
 
 from __future__ import annotations
@@ -21,6 +20,7 @@ from chat_mentions import (
     stored_mentions,
     user_mention,
 )
+from chat_notifications import mute
 from chat_pins import assert_error
 from chat_reactions import message_in_list
 from chat_realtime import create_group, unit_of_work
@@ -179,3 +179,45 @@ def test_todos_recusado_no_servico_sem_gravar(
     with pytest.raises(EveryoneNotAllowedError):
         _send(messages, direct_id, "@todos", MentionInput(MentionType.EVERYONE, 0, 6))
     assert message_count(clean_engine, direct_id) == 0
+
+
+# --- De ponta a ponta com o push da SPEC-028 (T041, SC-002) -----------------------------
+
+
+def _published_types(chat_app: ChatTestApp) -> dict[str, list[str]]:
+    """Tipo do aviso de cada destinatario, na ultima mensagem."""
+
+    by_user: dict[str, list[str]] = {}
+    for event in chat_app.notifications.published:
+        for recipient in event.recipients:
+            by_user.setdefault(recipient.user_id, []).append(str(event.type))
+    return by_user
+
+
+def test_sc_002_mencao_fura_o_silencio(chat_app: ChatTestApp, clean_engine: Engine) -> None:
+    group_id = _group(chat_app, clean_engine, "u-ana", "u-bruno")
+    for user_id in ("u-ana", "u-bruno"):
+        assert mute(chat_app, group_id, user_id, "always").status_code == 200
+    body = "@Ana confere o 304?"
+
+    response = send_with_mentions(
+        chat_app, group_id, "dono", body, [user_mention(body, "Ana", "u-ana")]
+    )
+
+    assert response.status_code == 201, response.text
+    # So a mencionada recebe, mesmo silenciada; o outro silenciado, nada.
+    assert _published_types(chat_app) == {"u-ana": ["chat.mention"]}
+
+
+def test_sc_002_todos_fura_o_silencio(chat_app: ChatTestApp, clean_engine: Engine) -> None:
+    group_id = _group(chat_app, clean_engine, "u-ana", "u-bruno")
+    assert mute(chat_app, group_id, "u-bruno", "always").status_code == 200
+    body = "@todos reuniao as 15h"
+
+    response = send_with_mentions(chat_app, group_id, "dono", body, [everyone_mention(body)])
+
+    assert response.status_code == 201, response.text
+    assert _published_types(chat_app) == {
+        "u-ana": ["chat.everyoneMention"],
+        "u-bruno": ["chat.everyoneMention"],
+    }

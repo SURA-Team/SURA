@@ -821,6 +821,17 @@ ao `stickerId` em texto; o mesmo `clientMessageId` com outra figurinha é 409. A
 mensagem sai com `sticker.id`, e `editMessage` recusa a figurinha com 409
 `KIND_NOT_EDITABLE`.
 
+Criar tarefa pelo Chat (SPEC-030): `task-notices-service.mock.js` confere a
+tarefa no mock de Tarefas (`mockTaskSummaryOf`, no lugar de `getTaskSummary`):
+só quem a criou, nos primeiros 10 minutos e, com origem, na conversa dela;
+qualquer falha é 404 `TASK_NOT_FOUND`. O aviso fica no mock do Chat
+(`appendMockTaskNotice`), um por tarefa e conversa, com `kind: taskCreated` e
+`task`, e sai em `message.created`; a repetição devolve o já gravado, sem
+conferir a tarefa de novo. A conversa só leitura, ou em que a pessoa não
+publica, responde 409. `getMessageReference` do mock devolve `available`,
+`deleted` ou `removed` pela exclusão da SPEC-031 e 404 fora dos períodos de
+quem pergunta. Nos `kind` sem texto, o mock não manda `body`, como o servidor.
+
 Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
 mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
 mensagens do próprio colaborador; no grupo, também `readCount` e
