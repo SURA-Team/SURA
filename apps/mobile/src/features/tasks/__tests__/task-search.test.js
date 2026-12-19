@@ -370,3 +370,19 @@ describe("filtros", () => {
     expect(resultTitles()).toEqual(["Repor toalhas"]);
   });
 });
+
+describe("filtro de status no mock", () => {
+  it("A fazer não traz a devolvida, que é opção própria (spec.md, Devolvida)", async () => {
+    const { tasksMock } = require("../test-support/task-screens");
+    const todo = await createTask({ title: "Repor sabonetes", assigneeId: BRUNO.id });
+    const returned = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await tasksMock.returnTask(returned.id, "Folga", returned.version, contextOf(BRUNO));
+
+    const idsOf = async (status) =>
+      (await tasksMock.searchTasks({ status }, contextOf(ANA))).items.map((item) => item.id).sort();
+
+    expect(await idsOf(["todo"])).toEqual([todo.id]);
+    expect(await idsOf(["returned"])).toEqual([returned.id]);
+    expect(await idsOf(["todo", "returned"])).toEqual([todo.id, returned.id].sort());
+  });
+});

@@ -50,7 +50,9 @@ def test_cenario_3_1_status_somam_e_devolvida_e_a_sem_responsavel(
     done = store_one(tasks_app, status=TaskStatus.DONE, completed_at=NOW)
     returned = store_one(tasks_app, **RETURNED_BY_BRUNO)
 
-    assert found(tasks_app, status="todo") == {todo.id, returned.id}
+    # A devolvida e opcao propria: "A fazer" nao a traz, embora ela fique com status todo.
+    assert found(tasks_app, status="todo") == {todo.id}
+    assert found(tasks_app, status=["todo", "returned"]) == {todo.id, returned.id}
     assert found(tasks_app, status=["inProgress", "done"]) == {doing.id, done.id}
     assert found(tasks_app, status="returned") == {returned.id}
 

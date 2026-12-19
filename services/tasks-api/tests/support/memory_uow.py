@@ -226,7 +226,10 @@ class MemoryTasks:
                 ):
                     return False
             if filters.statuses and not any(
-                is_returned(task) if s is SearchStatus.RETURNED else task.status.value == s.value
+                is_returned(task)
+                if s is SearchStatus.RETURNED
+                else task.status.value == s.value
+                and not (s is SearchStatus.TODO and is_returned(task))
                 for s in filters.statuses
             ):
                 return False

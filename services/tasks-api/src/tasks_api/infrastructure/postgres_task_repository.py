@@ -471,10 +471,16 @@ def _search_query[QueryT: Select[Any]](
 
 
 def _has_status(status: SearchStatus) -> ColumnElement[bool]:
-    """`returned` e a devolvida, ainda sem responsavel (SPEC-036, D5); os outros, o status."""
+    """`returned` e a devolvida, ainda sem responsavel (SPEC-036, D5); os outros, o status.
+
+    A devolvida fica com `status = todo`, mas e opcao propria do filtro (spec.md, "Devolvida"
+    entra no filtro como opcao propria): `todo` nao a inclui.
+    """
 
     if status is SearchStatus.RETURNED:
         return TaskModel.returned_at.is_not(None)
+    if status is SearchStatus.TODO:
+        return and_(TaskModel.status == status.value, TaskModel.returned_at.is_(None))
     return TaskModel.status == status.value
 
 

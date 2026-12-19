@@ -32,7 +32,7 @@ Função pura em `domain/search_text.py`, sem banco nem relógio:
 | --- | --- |
 | Alcance | `mine`: `deleted_at is null and (created_by = :eu or assignee_id = :eu)`. `team`: `deleted_at is null and assignee_id = any(:equipe) and created_by <> assignee_id` |
 | Texto | `to_tsvector('simple', search_text) @@ to_tsquery('simple', :termos)`, só com `q` |
-| Status | `status in (...)` para `todo`, `inProgress` e `done`, ou `returned_at is not null` para `returned`, somados por "ou" |
+| Status | `status = 'todo' and returned_at is null` para `todo`, `status in (...)` para `inProgress` e `done`, ou `returned_at is not null` para `returned`, somados por "ou". A devolvida fica com `status = todo`, mas é opção própria do filtro (spec.md), e por isso não entra em `todo` |
 | Responsável | `assignee_id = :responsavel` |
 | Prazo | `due_date` e `due_time` comparados com o dia e a hora locais passados como parâmetro (fuso `TASKS_TIME_ZONE`), como em `listMyTasks` (SPEC-036, D11) |
 | Ordem | `(status = 'done')`, prazo (sem hora, fim do dia; sem prazo, no fim), `completed_at desc`, `id` |

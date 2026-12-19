@@ -1087,7 +1087,10 @@ export async function searchTasks(params = {}, context = {}) {
       if (
         statuses.length &&
         !statuses.some((value) =>
-          value === TASK_SEARCH_STATUS.RETURNED ? isReturned(task) : task.status === value,
+          value === TASK_SEARCH_STATUS.RETURNED
+            ? isReturned(task)
+            : // A devolvida é opção própria: "A fazer" não a traz.
+              task.status === value && !(value === TASK_STATUS.TODO && isReturned(task)),
         )
       ) {
         return false;
