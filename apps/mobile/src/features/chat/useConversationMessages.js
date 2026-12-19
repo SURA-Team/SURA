@@ -23,6 +23,7 @@ import {
   sendFailureOf,
 } from "./message-model";
 import { markArrivedByRealtime } from "./realtime-arrivals";
+import { isThreadReply, refreshQuotesOf } from "./reply-model";
 import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
 import { applyReceiptItems, keepDeliveryStatus } from "./receipt-model";
 import { keepViewerMarks } from "./saved-messages-model";
@@ -87,6 +88,8 @@ function linkPreviewOf(entry) {
   return {
     ...(entry.linkPreviewId ? { linkPreviewId: entry.linkPreviewId } : {}),
     ...(entry.mentions?.length ? { mentions: entry.mentions } : {}),
+    // SPEC-030 (R4): a citação vai pelo `id`; o servidor monta o `replyTo`.
+    ...(entry.replyTo?.messageId ? { replyToMessageId: entry.replyTo.messageId } : {}),
   };
 }
 
@@ -464,6 +467,8 @@ export function createConversationMessagesStore(conversationId, context, options
   /** Mensagem confirmada: do evento, da resposta do envio ou de um aparelho do autor. */
   function applyIncoming(message) {
     if (!message || message.conversationId !== conversationId) return;
+    // SPEC-030 (N6): a resposta em thread fica no armazém da thread.
+    if (isThreadReply(message)) return;
     if (state.status !== LOAD_STATUS.READY) {
       buffered.push(message);
       return;
@@ -635,7 +640,7 @@ export function createConversationMessagesStore(conversationId, context, options
    * pronta e não removida; a repetição leva o mesmo. `linkPreviewUnavailable`
    * marca a mensagem para a nota "Sem prévia" (CHAT 32.08).
    */
-  function send(body, { linkPreviewId, linkPreviewUnavailable = false, mentions } = {}) {
+  function send(body, { linkPreviewId, linkPreviewUnavailable = false, mentions, replyTo } = {}) {
     if (!isSendableText(body) || state.refusal || readOnly === true) return false;
 
     deps.markInteraction();
@@ -657,6 +662,8 @@ export function createConversationMessagesStore(conversationId, context, options
           ...(linkPreviewId ? { linkPreviewId } : {}),
           // SPEC-030: as menções no formato do contrato; o balão pendente já as destaca.
           ...(mentions?.length ? { mentions } : {}),
+          // SPEC-030: a citação local (`replyQuoteFromMessage`), para o balão pendente.
+          ...(replyTo?.messageId ? { replyTo } : {}),
         },
       ],
       ...(linkPreviewUnavailable && !linkPreviewId
@@ -710,9 +717,13 @@ export function createConversationMessagesStore(conversationId, context, options
     // O evento não traz `deliveryStatus` (SPEC-025), `viewerMarks` (SPEC-034,
     // T069) nem `reactions` (SPEC-030): fica o que a tela tinha.
     const known = state.messages.find((item) => item.id === message.id);
-    const messages = replaceMessageById(
-      state.messages,
-      keepReactions(known, keepViewerMarks(known, keepDeliveryStatus(state.messages, message))),
+    // SPEC-030 (cenário 3.3): as citações desta mensagem na tela também mudam.
+    const messages = refreshQuotesOf(
+      replaceMessageById(
+        state.messages,
+        keepReactions(known, keepViewerMarks(known, keepDeliveryStatus(state.messages, message))),
+      ),
+      message,
     );
     if (messages !== state.messages) setState({ messages });
   }

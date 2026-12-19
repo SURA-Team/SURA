@@ -27,6 +27,7 @@ from chat_api.api.schemas.link_previews import present_link_preview
 from chat_api.api.schemas.message_presenter import (
     change_fields,
     present_deleted_message,
+    present_deletion,
 )
 from chat_api.api.validation import StrictModel
 from chat_api.application.message_service import (
@@ -49,6 +50,7 @@ from chat_api.domain.message import BODY_MAX_LENGTH, Message, MessageKind
 from chat_api.domain.message_window import WindowFieldError, WindowQuery, window_query
 from chat_api.domain.reaction import ReactionCount
 from chat_api.domain.receipts import DeliveryStatus
+from chat_api.domain.reply import ReplyQuote, ThreadSummary
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 MESSAGE_CREATED = "message.created"
@@ -94,8 +96,13 @@ class SendMessageInput(StrictModel):
     linkPreviewId: uuid.UUID | None = None
     # SPEC-030 (R3): ate 50 mencoes, so em `kind: text`; sem `null`.
     mentions: MentionList | None = None
+    # SPEC-030 (R4 e R5): citacao ou resposta em thread, um so dos dois; sem `null`.
+    replyToMessageId: uuid.UUID | None = None
+    threadRootId: uuid.UUID | None = None
 
-    @field_validator("linkPreviewId", "mentions", mode="before")
+    @field_validator(
+        "linkPreviewId", "mentions", "replyToMessageId", "threadRootId", mode="before"
+    )
     @classmethod
     def _not_null(cls, value: object) -> object:
         if value is None:
@@ -142,10 +149,46 @@ def present_message(view: MessageView) -> dict[str, Any]:
         delivery_status=view.delivery_status,
         read_count=view.read_count,
         recipients_count=view.recipients_count,
+        reply_to=present_reply_to(view.reply_to, view.reply_to_author),
+        thread=view.thread,
     )
     # SPEC-030 (T008): a excluida sai so com a lista fechada da SPEC-031 (ADR-059).
     if view.reactions and not view.message.is_deleted:
         body["reactions"] = [present_reaction_summary(item) for item in view.reactions]
+    return body
+
+
+def present_reply_to(
+    quote: ReplyQuote | None, author: ChatProfile | None
+) -> dict[str, Any] | None:
+    """`MessageReplyTo` (SPEC-030, R4): completa, so o aviso de exclusao ou indisponivel."""
+
+    if quote is None:
+        return None
+    if quote.unavailable:
+        return {"messageId": quote.message_id, "unavailable": True}
+    if quote.deleted is not None:
+        return {
+            "messageId": quote.message_id,
+            "seq": quote.seq,
+            "deletion": present_deletion(quote.deleted),
+        }
+    body: dict[str, Any] = {"messageId": quote.message_id, "seq": quote.seq}
+    if author is not None:
+        body["author"] = present_profile(author)
+    if quote.kind is not None:
+        body["kind"] = quote.kind.value
+    if quote.excerpt is not None:
+        body["excerpt"] = quote.excerpt
+    return body
+
+
+def present_thread(thread: ThreadSummary) -> dict[str, Any]:
+    """`MessageThread` (SPEC-030, R5)."""
+
+    body: dict[str, Any] = {"replyCount": thread.reply_count}
+    if thread.last_reply_at is not None:
+        body["lastReplyAt"] = _datetime(thread.last_reply_at)
     return body
 
 
@@ -195,9 +238,11 @@ def message_created_event(
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
     delivery_status: DeliveryStatus | None = None,
+    reply_to: ReplyQuote | None = None,
+    reply_to_author: ChatProfile | None = None,
 ) -> dict[str, Any]:
     """`message.created`; `clientMessageId` e `deliveryStatus` (SPEC-025) so nas conexoes
-    do autor."""
+    do autor. `reply_to` (SPEC-030) e a citacao como quem recebe a ve."""
 
     return _event(
         MESSAGE_CREATED,
@@ -209,6 +254,7 @@ def message_created_event(
                 link_preview,
                 edit_window_seconds=edit_window_seconds,
                 delivery_status=delivery_status,
+                reply_to=present_reply_to(reply_to, reply_to_author),
             )
         },
     )
@@ -269,6 +315,8 @@ def _message_body(
     delivery_status: DeliveryStatus | None = None,
     read_count: int | None = None,
     recipients_count: int | None = None,
+    reply_to: dict[str, Any] | None = None,
+    thread: ThreadSummary | None = None,
 ) -> dict[str, Any]:
     if message.is_deleted:
         # SPEC-031: a excluida sai so com a lista fechada de campos (R1).
@@ -291,6 +339,14 @@ def _message_body(
     # excluida ja saiu acima, sem elas (ADR-059).
     if message.mentions:
         body["mentions"] = [dict(item) for item in message.mentions]
+    # SPEC-030 (T051): a citacao como quem le a ve, a thread a que a resposta pertence e o
+    # resumo da thread na raiz.
+    if reply_to is not None:
+        body["replyTo"] = reply_to
+    if message.thread_root_id is not None:
+        body["threadRootId"] = message.thread_root_id
+    if thread is not None and thread.reply_count > 0:
+        body["thread"] = present_thread(thread)
     body.update(
         change_fields(
             message, for_author=with_client_message_id, edit_window_seconds=edit_window_seconds
@@ -347,6 +403,9 @@ def message_updated_event(
     link_preview: AttachedLinkPreview | None = None,
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
+    reply_to: ReplyQuote | None = None,
+    reply_to_author: ChatProfile | None = None,
+    thread: ThreadSummary | None = None,
 ) -> dict[str, Any]:
     """`message.updated` (SPEC-031, R6): a mensagem como ficou, na mesma montagem da
     resposta; `clientMessageId` e `editableUntil` so nas conexoes do autor. A previa de
@@ -362,6 +421,8 @@ def message_updated_event(
                 with_client_message_id,
                 link_preview,
                 edit_window_seconds=edit_window_seconds,
+                reply_to=present_reply_to(reply_to, reply_to_author),
+                thread=thread,
             )
         },
     )

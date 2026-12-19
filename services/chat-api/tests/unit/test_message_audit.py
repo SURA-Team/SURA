@@ -94,6 +94,8 @@ class _Store:
                 get=lambda _id: self.conversation,
                 get_current_participation=lambda _c, _u: self.participation,
                 list_current_participations=lambda _c: [self.participation],
+                # SPEC-030 (T051): a resposta da edicao le a citacao e a thread.
+                list_user_participations=lambda _c, _u: [self.participation],
             ),
             members=SimpleNamespace(get=lambda _u: None),
             messages=SimpleNamespace(
@@ -101,6 +103,8 @@ class _Store:
                 lock_for_change=lambda _c, _m, since: self.message,
                 save_edit=self._save_edit,
                 save_deletion=self._save_deletion,
+                # SPEC-030: a mensagem deste teste nao cita nem abre thread.
+                thread_summaries=lambda _c, _ids, _r: {},
             ),
             message_versions=SimpleNamespace(append=self._append_version),
             # SPEC-032: a mensagem deste teste nao tem previa de link.

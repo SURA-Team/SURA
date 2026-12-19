@@ -219,7 +219,10 @@ export async function authorizeConversationContinuation(conversationId) {
  * 401 (ADR-005); a repetição leva o mesmo `clientMessageId`, e o servidor não
  * grava duas vezes (ADR-043, item 1).
  */
-export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId, mentions } = {}) {
+export async function sendMessage(
+  conversationId,
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId } = {},
+) {
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
@@ -230,8 +233,22 @@ export async function sendMessage(conversationId, { clientMessageId, body, linkP
       body,
       ...(linkPreviewId ? { linkPreviewId } : {}),
       ...(mentions?.length ? { mentions } : {}),
+      // SPEC-030 (R4 e R5): citação ou resposta em thread, uma só das duas.
+      ...(replyToMessageId ? { replyToMessageId } : {}),
+      ...(threadRootId ? { threadRootId } : {}),
     },
   });
+}
+
+/**
+ * `listThreadMessages` (SPEC-030): `{ root, items, nextCursor }`, as respostas
+ * da mais antiga para a mais recente.
+ */
+export async function listThreadMessages(conversationId, messageId, { cursor, limit } = {}) {
+  return apiRequest(
+    `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}/thread${toQueryString({ cursor, limit })}`,
+    { authenticated: true },
+  );
 }
 
 /**

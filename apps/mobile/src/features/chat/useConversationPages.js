@@ -10,6 +10,7 @@ import {
 import { mergeConversationPages } from "./conversation-presentation";
 import { plainText } from "./markdown";
 import { applyUpdatedPreviews } from "./message-change-model";
+import { isThreadReply } from "./reply-model";
 import { isConversationOpen } from "./open-conversation";
 
 /**
@@ -141,6 +142,8 @@ export default function useConversationPages(context) {
 
       const message = event.data?.message;
       if (!message?.conversationId) return;
+      // SPEC-030 (N7): a resposta em thread não entra na prévia nem no `hasUnread`.
+      if (isThreadReply(message)) return;
 
       const update = {
         lastSeq: message.seq,

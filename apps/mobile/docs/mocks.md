@@ -782,6 +782,16 @@ autor (400 `mention_not_participant`); `everyone` nunca na conversa 1 pra 1
 As menções são gravadas na ordem do texto e devolvidas em `mentions`; a edição
 sem elas as tira.
 
+Citações e threads (SPEC-030): o mock lê `replyTo` na hora, como o servidor:
+a edição da original aparece na citação, a excluída sai só com `deletion`, e a
+de antes do período de quem lê sai como `unavailable`. `replyToMessageId` e
+`threadRootId` juntos dão 400 em `threadRootId`; o alvo inexistente, de outra
+conversa, excluído, fora do período de quem envia ou, na thread, já resposta
+em thread dá 404. A resposta em thread fica fora de
+`listConversationMessages`, da prévia e do `hasUnread`, sai em
+`listThreadMessages` (cursor por deslocamento) e reenvia a origem por
+`message.updated`, com `thread.replyCount` novo.
+
 Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
 mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
 mensagens do próprio colaborador; no grupo, também `readCount` e

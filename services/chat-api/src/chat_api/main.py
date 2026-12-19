@@ -38,6 +38,7 @@ from chat_api.api.routes import (
     reactions,
     realtime,
     saved_messages,
+    threads,
 )
 from chat_api.infrastructure.link_preview.link_preview_log import (
     silence_http_client_logs,
@@ -94,6 +95,7 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     application.include_router(saved_messages.router)
     # SPEC-030: reacoes.
     application.include_router(reactions.router)
+    application.include_router(threads.router)
 
     @application.middleware("http")
     async def propagate_correlation_id(

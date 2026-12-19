@@ -35,6 +35,7 @@ from chat_api.application.message_service import (
     MessageService,
     MessageView,
     profile_or_unavailable,
+    with_reply_fields,
 )
 from chat_api.application.ports.repositories import (
     ReactionChange,
@@ -186,13 +187,22 @@ class ReactionService:
             message_id=message.id,
         )
         author = self._author(message.author_user_id, access_token, correlation_id)
-        return MessageView(
+        view = MessageView(
             message=message,
             author=author,
             show_client_message_id=message.author_user_id == user_id,
             edit_window_seconds=self._edit_window_seconds,
             link_preview=link_preview,
             reactions=reactions.get(message.id, ()),
+        )
+        # SPEC-030 (T051): a citacao e a thread, como na lista.
+        return with_reply_fields(
+            self._unit_of_work,
+            self._profiles,
+            view,
+            user_id,
+            access_token=access_token,
+            correlation_id=correlation_id,
         )
 
     def remove_reaction(

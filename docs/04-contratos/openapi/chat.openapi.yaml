@@ -1294,7 +1294,7 @@ paths:
       tags: [Reações, respostas e tarefas]
       summary: Abrir a thread de uma mensagem
       operationId: listThreadMessages
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         A mensagem que abre a thread (`root`) e as respostas dela, da mais antiga para a

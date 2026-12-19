@@ -48,6 +48,7 @@ from chat_api.domain.message_window import (
     assemble,
 )
 from chat_api.domain.participation import SeqRange
+from chat_api.domain.reply import ThreadSummary
 from chat_api.infrastructure.database.models import ConversationModel, MessageModel
 
 CLIENT_ID_UNIQUE_INDEX = "uq_messages_author_client_id"
@@ -80,6 +81,8 @@ class PostgresMessageRepository:
         *,
         kind: MessageKind = MessageKind.TEXT,
         mentions: tuple[dict[str, object], ...] | None = None,
+        reply_to_message_id: str | None = None,
+        thread_root_id: str | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -108,6 +111,9 @@ class PostgresMessageRepository:
                         kind=kind.value,
                         # SPEC-030 (T036): as mencoes ja conferidas, na ordem do texto.
                         mentions=list(mentions) if mentions is not None else None,
+                        # SPEC-030 (T050): citacao e thread, ja conferidas pelo caso de uso.
+                        reply_to_message_id=_uuid_or_none(reply_to_message_id),
+                        thread_root_id=_uuid_or_none(thread_root_id),
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -139,6 +145,8 @@ class PostgresMessageRepository:
                 created_at=created_at,
                 kind=kind,
                 mentions=mentions,
+                reply_to_message_id=reply_to_message_id,
+                thread_root_id=thread_root_id,
             ),
             True,
         )
@@ -149,6 +157,82 @@ class PostgresMessageRepository:
             return None
         model = self._session.get(MessageModel, parsed)
         return _to_message(model) if model is not None else None
+
+    # --- SPEC-030 (T050 a T052): citacao e thread ---------------------------------------
+
+    def get_many(self, message_ids: Sequence[str]) -> dict[str, Message]:
+        parsed = [item for item in (_parse_uuid(value) for value in message_ids) if item]
+        if not parsed:
+            return {}
+        models = self._session.execute(
+            select(MessageModel).where(MessageModel.id.in_(parsed))
+        ).scalars()
+        return {str(model.id): _to_message(model) for model in models}
+
+    def thread_summaries(
+        self, conversation_id: str, root_ids: Sequence[str], ranges: Sequence[SeqRange]
+    ) -> dict[str, ThreadSummary]:
+        conversation_uuid = _parse_uuid(conversation_id)
+        roots = [item for item in (_parse_uuid(value) for value in root_ids) if item]
+        if conversation_uuid is None or not roots or not ranges:
+            return {}
+        rows = self._session.execute(
+            select(
+                MessageModel.thread_root_id,
+                func.count(),
+                func.max(MessageModel.created_at),
+            )
+            .where(
+                MessageModel.conversation_id == conversation_uuid,
+                MessageModel.thread_root_id.in_(roots),
+                MessageModel.deleted_at.is_(None),
+                _within(ranges),
+            )
+            .group_by(MessageModel.thread_root_id)
+        ).all()
+        return {
+            str(root): ThreadSummary(reply_count=int(count), last_reply_at=last)
+            for root, count, last in rows
+        }
+
+    def thread_reply_author_ids(self, root_id: str) -> list[str]:
+        parsed = _parse_uuid(root_id)
+        if parsed is None:
+            return []
+        rows = self._session.execute(
+            select(MessageModel.author_user_id, func.min(MessageModel.seq).label("first"))
+            .where(MessageModel.thread_root_id == parsed)
+            .group_by(MessageModel.author_user_id)
+            .order_by("first")
+        ).all()
+        return [author for author, _ in rows]
+
+    def list_thread(
+        self,
+        conversation_id: str,
+        root_id: str,
+        ranges: Sequence[SeqRange],
+        after_seq: int,
+        limit: int,
+    ) -> tuple[list[Message], bool]:
+        conversation_uuid = _parse_uuid(conversation_id)
+        root_uuid = _parse_uuid(root_id)
+        if conversation_uuid is None or root_uuid is None or not ranges:
+            return [], False
+        models = list(
+            self._session.execute(
+                select(MessageModel)
+                .where(
+                    MessageModel.conversation_id == conversation_uuid,
+                    MessageModel.thread_root_id == root_uuid,
+                    MessageModel.seq > after_seq,
+                    _within(ranges),
+                )
+                .order_by(MessageModel.seq.asc())
+                .limit(limit + 1)
+            ).scalars()
+        )
+        return [_to_message(model) for model in models[:limit]], len(models) > limit
 
     def list_window(
         self,
@@ -510,6 +594,10 @@ def message_extra_fields(model: MessageModel) -> dict[str, object]:
         "task_id": model.task_id,
         "task_title": model.task_title,
     }
+
+
+def _uuid_or_none(value: str | None) -> uuid.UUID | None:
+    return uuid.UUID(value) if value is not None else None
 
 
 def _optional_str(value: uuid.UUID | None) -> str | None:

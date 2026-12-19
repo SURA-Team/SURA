@@ -58,6 +58,9 @@ const INITIAL_ROWS = 100;
  * SPEC-030 (T026; CHAT 30.05): `onToggleReaction(message, emoji)` e
  * `onOpenReactions(message, emoji)` ligam as reações abaixo da mensagem
  * confirmada; a pendente não tem reações.
+ * SPEC-030 (T054; CHAT 30.11 e 30.15): `onJumpToReply(seq)` leva até a
+ * mensagem citada, e `onOpenThread(message)` abre a thread pelo selo da
+ * contagem de respostas.
  *
  * SPEC-026 (T029; pesquisa, R6): a lista é uma `FlatList` com
  * `maintainVisibleContentPosition`, para o trecho antigo entrar acima sem mover
@@ -111,6 +114,8 @@ export default function MessageArea({
   showDeliveryStatus = true,
   onToggleReaction,
   onOpenReactions,
+  onJumpToReply,
+  onOpenThread,
 }) {
   const listRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -290,6 +295,8 @@ export default function MessageArea({
               !entry.pending && onToggleReaction ? (emoji) => onToggleReaction(entry.message, emoji) : undefined
             }
             onSendAsNew={onSendAsNew}
+            onJumpToReply={onJumpToReply}
+            onOpenThread={!entry.pending && onOpenThread ? () => onOpenThread(entry.message) : undefined}
             showAuthor={showAuthors}
             showDelivery={showDeliveryStatus}
             status={entry.status}

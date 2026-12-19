@@ -104,6 +104,10 @@ def send_message(
             ),
             kind=body.kind,
             mentions=mention_inputs_of(body.mentions),
+            reply_to_message_id=(
+                str(body.replyToMessageId) if body.replyToMessageId is not None else None
+            ),
+            thread_root_id=str(body.threadRootId) if body.threadRootId is not None else None,
         )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
     return build_success_response(present_message(result.view))

@@ -67,10 +67,10 @@ export default function ConversationHeader({ conversation, onBack, onOpenDetails
   );
 }
 
-function BackArrow({ onBack }) {
+function BackArrow({ onBack, label = "Voltar às conversas" }) {
   return (
     <Pressable
-      accessibilityLabel="Voltar às conversas"
+      accessibilityLabel={label}
       accessibilityRole="button"
       hitSlop={10}
       onPress={onBack}
@@ -78,6 +78,36 @@ function BackArrow({ onBack }) {
     >
       <Icon color={colors.icon.default} name="arrow-left" size={22} />
     </Pressable>
+  );
+}
+
+/**
+ * Cabeçalho da thread (SPEC-030, T054; CHAT 30.12 a 30.14): voltar, o ícone
+ * de thread, "Tópico" e, abaixo, "em {nome da conversa}". O "⋮" do frame não
+ * tem ações definidas e fica fora até a resposta da UX/UI.
+ *
+ * @param {{ conversation?: object, onBack: () => void }} props
+ */
+export function ThreadHeader({ conversation, onBack }) {
+  const conversationTitle = conversation ? describeConversation(conversation).title : null;
+
+  return (
+    <View style={styles.header}>
+      <BackArrow label="Voltar à conversa" onBack={onBack} />
+      <View style={styles.identity}>
+        <ConversationIcon presentation={{ icon: "thread", avatar: null }} size={40} />
+        <View style={styles.texts}>
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+            Tópico
+          </Text>
+          {conversationTitle ? (
+            <Text numberOfLines={1} style={styles.subtitle}>
+              {`em ${conversationTitle}`}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
   );
 }
 

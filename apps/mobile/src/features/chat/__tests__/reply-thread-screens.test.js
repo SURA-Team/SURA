@@ -1,0 +1,318 @@
+// Telas da citação e da thread (SPEC-030, T054): os itens "Responder citando" e
+// "Responder em tópico" nas ações (CHAT 30.01; cenário 3.6), a faixa
+// "Respondendo a" no campo de escrever (30.10), o selo da contagem de
+// respostas (30.15) e a tela da thread sobre o mock de cliente (30.12 a 30.14).
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: null };
+const mockParams = { id: undefined, messageId: undefined };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockParams,
+  };
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { Text, TextInput } = require("react-native");
+const Composer = require("@/features/chat/components/Composer").default;
+const MessageBubble = require("@/features/chat/components/MessageBubble").default;
+const { replySectionOf } = require("@/features/chat/components/MessageActions/reply-section");
+const {
+  THREAD_EMPTY_DIVIDER,
+  THREAD_EMPTY_TEXT,
+  THREAD_LOADING_DIVIDER,
+  THREAD_PLACEHOLDER,
+  ThreadLoading,
+  threadBadgeTextOf,
+} = require("@/features/chat/components/ThreadScreen");
+const { formatMessageTime } = require("@/features/chat/conversation-presentation");
+const { replyQuoteFromMessage } = require("@/features/chat/reply-model");
+const chat = require("@/services/chat/chat-service.mock");
+const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
+const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
+const ThreadScreen = require("../../../app/chat/[id]/messages/[messageId]/thread").default;
+const ConversationScreen = require("../../../app/chat/[id]/index").default;
+const MessageActions = require("@/features/chat/components/MessageActions").default;
+const MessageArea = require("@/features/chat/components/MessageArea").default;
+const { router } = require("expo-router");
+const { createConversationMessagesStore } = require("@/features/chat/useConversationMessages");
+
+const account = MOCK_ACCOUNTS.find((item) => item.email === "admin@sura.test");
+const ADMIN = Object.freeze({ id: account.id, roles: [...account.roles] });
+const ADMIN_CONTEXT = Object.freeze({ roles: ADMIN.roles, userId: ADMIN.id });
+
+const ORIGINAL = Object.freeze({
+  id: "m1",
+  seq: 3,
+  conversationId: "c1",
+  kind: "text",
+  body: "Pessoal, o hóspede do 304 pediu **late checkout** até as 14h.",
+  createdAt: "2026-12-18T21:10:00.000Z",
+  author: { id: "u1", name: "Carlos Pereira" },
+});
+
+let renderer;
+let sequence = 0;
+
+function render(element) {
+  act(() => {
+    renderer = create(element);
+  });
+}
+
+const texts = () =>
+  renderer.root
+    .findAllByType(Text)
+    .flatMap((node) => [].concat(node.props.children))
+    .filter((item) => typeof item === "string");
+const byLabel = (label) =>
+  renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+const send = (body, extra = {}) =>
+  chat.sendMessage(
+    IDS.group,
+    { clientMessageId: `00000000-0000-4000-9000-${String((sequence += 1)).padStart(12, "0")}`, body, ...extra },
+    ADMIN_CONTEXT,
+  );
+
+beforeEach(() => chat.resetChatMock());
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  renderer = null;
+});
+
+describe("ações da mensagem (CHAT 30.01; cenário 3.6)", () => {
+  it("quem escreve vê responder citando e em tópico, com os ícones do frame", () => {
+    const onQuote = jest.fn();
+    const onOpenThread = jest.fn();
+    const section = replySectionOf(ORIGINAL, { canWrite: true, onQuote, onOpenThread });
+
+    expect(section.items.map(({ id, icon, label }) => ({ id, icon, label }))).toEqual([
+      { id: "quote", icon: "reply", label: "Responder citando" },
+      { id: "thread", icon: "thread", label: "Responder em tópico" },
+    ]);
+    section.items[1].onPress(ORIGINAL);
+    expect(onOpenThread).toHaveBeenCalledWith(ORIGINAL);
+  });
+
+  it("some para quem não escreve (só lê o canal geral), na excluída e na resposta em thread", () => {
+    const options = { onQuote: jest.fn(), onOpenThread: jest.fn() };
+
+    expect(replySectionOf(ORIGINAL, { ...options, canWrite: false }).items).toEqual([]);
+    expect(
+      replySectionOf({ ...ORIGINAL, deletion: { by: "author" } }, { ...options, canWrite: true }).items,
+    ).toEqual([]);
+    expect(replySectionOf({ ...ORIGINAL, threadRootId: "m0" }, { ...options, canWrite: true }).items).toEqual([]);
+  });
+});
+
+describe("faixa \"Respondendo a\" (CHAT 30.10)", () => {
+  it("mostra o autor e o trecho sem marcação; o x cancela", () => {
+    const onCancel = jest.fn();
+    render(
+      React.createElement(Composer, {
+        onSend: jest.fn(() => true),
+        reply: { replyTo: replyQuoteFromMessage(ORIGINAL), onCancel },
+      }),
+    );
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Respondendo a Carlos Pereira", "Pessoal, o hóspede do 304 pediu late checkout até as 14h."]),
+    );
+    act(() => byLabel("Cancelar resposta").props.onPress());
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it("na thread, o campo diz \"Responder no tópico\"", () => {
+    render(React.createElement(Composer, { onSend: jest.fn(), placeholder: THREAD_PLACEHOLDER }));
+
+    expect(renderer.root.findByType(TextInput).props.placeholder).toBe("Responder no tópico");
+  });
+});
+
+describe("contagem de respostas (CHAT 30.15)", () => {
+  const lastReplyAt = "2026-12-18T21:30:00.000Z";
+
+  it("\"{n} respostas · última às HH:MM\" abaixo do balão; o toque abre a thread", () => {
+    const onOpenThread = jest.fn();
+    render(
+      React.createElement(MessageBubble, {
+        isOwn: false,
+        message: { ...ORIGINAL, thread: { replyCount: 3, lastReplyAt } },
+        onOpenThread,
+      }),
+    );
+
+    const expected = `3 respostas · última às ${formatMessageTime(lastReplyAt)}`;
+    expect(texts()).toContain(expected);
+    act(() => byLabel(expected).props.onPress());
+    expect(onOpenThread).toHaveBeenCalled();
+  });
+
+  it("no singular com uma resposta, e sem selo sem respostas ou sem onde abrir", () => {
+    expect(threadBadgeTextOf({ thread: { replyCount: 1, lastReplyAt } })).toBe(
+      `1 resposta · última às ${formatMessageTime(lastReplyAt)}`,
+    );
+    expect(threadBadgeTextOf(ORIGINAL)).toBeNull();
+
+    render(
+      React.createElement(MessageBubble, { isOwn: false, message: { ...ORIGINAL, thread: { replyCount: 2, lastReplyAt } } }),
+    );
+    expect(renderer.root.findAll((node) => node.props.testID === "thread-badge")).toHaveLength(0);
+  });
+});
+
+describe("tela da thread (CHAT 30.12 a 30.14)", () => {
+  async function renderThread(rootId) {
+    mockSession.user = ADMIN;
+    mockParams.id = IDS.group;
+    mockParams.messageId = rootId;
+    await act(async () => {
+      renderer = create(React.createElement(ThreadScreen));
+    });
+  }
+
+  it("carregando: \"Carregando respostas…\" e os blocos (30.14)", () => {
+    render(React.createElement(ThreadLoading));
+
+    expect(texts()).toContain(THREAD_LOADING_DIVIDER);
+  });
+
+  it("vazia: a origem, \"Nenhuma resposta ainda\" e o convite (30.13)", async () => {
+    const root = await send("Alguém viu o carregador da recepção?");
+    await renderThread(root.id);
+
+    expect(texts()).toEqual(expect.arrayContaining(["Tópico", root.body, THREAD_EMPTY_DIVIDER, THREAD_EMPTY_TEXT]));
+    expect(renderer.root.findByType(TextInput).props.placeholder).toBe("Responder no tópico");
+  });
+
+  it("preenchida: a origem, \"{n} respostas\" e as respostas em ordem (30.12)", async () => {
+    const root = await send("Pessoal, o hóspede do 304 pediu late checkout até as 14h.");
+    await send("Combinado, vou avisar o hóspede.", { threadRootId: root.id });
+    await send("A governança já sabe.", { threadRootId: root.id });
+    await renderThread(root.id);
+
+    const shown = texts();
+    expect(shown).toContain("2 respostas");
+    expect(shown.indexOf(root.body)).toBeLessThan(shown.indexOf("Combinado, vou avisar o hóspede."));
+    expect(shown.indexOf("Combinado, vou avisar o hóspede.")).toBeLessThan(shown.indexOf("A governança já sabe."));
+    // A origem não mostra o selo dentro da própria thread.
+    expect(renderer.root.findAll((node) => node.props.testID === "thread-badge")).toHaveLength(0);
+  });
+
+  it("responder no tópico manda a resposta para a thread, fora da lista principal", async () => {
+    const root = await send("Quem fecha o caixa hoje?");
+    await renderThread(root.id);
+
+    await act(async () => {
+      renderer.root.findByType(Composer).props.onSend("Eu fecho.");
+    });
+
+    expect(texts()).toEqual(expect.arrayContaining(["1 resposta", "Eu fecho."]));
+    const { items } = await chat.listConversationMessages(IDS.group, {}, ADMIN_CONTEXT);
+    expect(items.map((item) => item.body)).not.toContain("Eu fecho.");
+  });
+});
+
+describe("na conversa (cenários 3.1 e 3.4)", () => {
+  async function renderConversation() {
+    mockSession.user = ADMIN;
+    mockParams.id = IDS.group;
+    mockParams.messageId = undefined;
+    await act(async () => {
+      renderer = create(React.createElement(ConversationScreen));
+    });
+  }
+
+  function chooseAction(message, itemId) {
+    act(() => renderer.root.findByType(MessageArea).props.onLongPressMessage(message));
+    const item = renderer.root
+      .findByType(MessageActions)
+      .props.sections.flatMap((section) => section.items)
+      .find((entry) => entry.id === itemId);
+    act(() => item.onPress(message));
+  }
+
+  it("responder citando mostra a faixa e envia a citação; o balão mostra o trecho", async () => {
+    const original = await send("Confere o 304?");
+    await renderConversation();
+
+    chooseAction(original, "quote");
+    expect(texts().filter((item) => item.startsWith("Respondendo"))).toEqual([`Respondendo a ${original.author.name}`]);
+
+    await act(async () => {
+      renderer.root.findByType(Composer).props.onSend("Conferido.");
+    });
+
+    expect(renderer.root.findByType(Composer).props.reply).toBeUndefined();
+    // O balão pendente já mostra a citação, como o servidor a devolverá.
+    const [pending] = renderer.root.findByType(MessageArea).props.pending;
+    expect(pending).toMatchObject({ body: "Conferido.", replyTo: { messageId: original.id, excerpt: "Confere o 304?" } });
+    expect(texts()).toContain("Confere o 304?");
+  });
+
+  it("responder em tópico abre a rota da thread", async () => {
+    const original = await send("Quem cobre a recepção amanhã?");
+    await renderConversation();
+
+    chooseAction(original, "thread");
+    expect(router.push).toHaveBeenCalledWith(
+      `/chat/${encodeURIComponent(IDS.group)}/messages/${encodeURIComponent(original.id)}/thread`,
+    );
+  });
+});
+
+describe("envio com citação (R4)", () => {
+  it("manda só replyToMessageId ao servidor; o servidor monta o replyTo", async () => {
+    const sendMessage = jest.fn(async (_conversationId, input) => ({
+      id: "m9",
+      seq: 9,
+      conversationId: "c1",
+      clientMessageId: input.clientMessageId,
+      body: input.body,
+      createdAt: "2026-12-18T21:20:00.000Z",
+      author: { id: ADMIN.id, name: "Você" },
+    }));
+    const store = createConversationMessagesStore("c1", ADMIN_CONTEXT, {
+      deps: {
+        listMessages: async () => ({ items: [ORIGINAL] }),
+        markRead: async () => ({}),
+        sendMessage,
+        randomUUID: () => "00000000-0000-4000-a000-000000000001",
+        markInteraction: () => {},
+        hasRecentInteraction: () => true,
+        subscribeEvents: () => () => {},
+        subscribeResync: () => () => {},
+        subscribeInteraction: () => () => {},
+        subscribeRealtimeStatus: () => () => {},
+        getRealtimeSnapshot: () => ({ isOffline: false, status: "open" }),
+      },
+    });
+
+    store.start();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      store.send("Conferido.", { replyTo: replyQuoteFromMessage(ORIGINAL) });
+      await Promise.resolve();
+    });
+
+    expect(sendMessage).toHaveBeenCalledWith(
+      "c1",
+      { clientMessageId: "00000000-0000-4000-a000-000000000001", body: "Conferido.", replyToMessageId: "m1" },
+      ADMIN_CONTEXT,
+    );
+    store.dispose();
+  });
+});

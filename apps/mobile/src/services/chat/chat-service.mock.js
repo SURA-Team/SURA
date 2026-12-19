@@ -681,8 +681,16 @@ function visibleMessages(conversation, viewerId) {
     .sort((a, b) => a.seq - b.seq);
 }
 
+/**
+ * SPEC-030 (N6 e N7): a resposta em thread fica fora da lista principal, da
+ * prévia e do `hasUnread`; sai só em `listThreadMessages`.
+ */
+function mainMessages(conversation, viewerId) {
+  return visibleMessages(conversation, viewerId).filter((item) => !item.threadRootId);
+}
+
 function lastVisibleMessage(conversation, viewerId) {
-  const visible = visibleMessages(conversation, viewerId);
+  const visible = mainMessages(conversation, viewerId);
 
   return visible[visible.length - 1];
 }
@@ -747,6 +755,12 @@ function presentMessage(message, viewerId) {
   if (linkPreview) presented.linkPreview = linkPreview;
   // SPEC-030: as menções como foram gravadas.
   if (message.mentions?.length) presented.mentions = message.mentions.map((item) => ({ ...item }));
+  // SPEC-030 (R4 e R5): a citação como quem lê a vê, a thread da resposta e o
+  // resumo da thread na raiz.
+  if (message.replyToMessageId) presented.replyTo = presentReplyTo(message.replyToMessageId, viewerId);
+  if (message.threadRootId) presented.threadRootId = message.threadRootId;
+  const thread = threadSummaryOf(message, viewerId);
+  if (thread) presented.thread = thread;
 
   // SPEC-025: o status só para o autor, fora dos canais.
   const deliveryStatus = deliveryStatusFor(message, viewerId);
@@ -1474,6 +1488,120 @@ function readMentions(mentions, body, conversation, authorId) {
   }));
 }
 
+// --- SPEC-030, história 3: citação e thread ------------------------------------
+
+const REPLY_EXCERPT_MAX_LENGTH = 120;
+
+function isInPeriodsOf(message, viewerId) {
+  return periodsOf(message.conversationId, viewerId).some(
+    (period) =>
+      message.seq > (period.joinedSeq ?? 0) &&
+      (period.leftSeq === undefined || period.leftSeq === null || message.seq <= period.leftSeq),
+  );
+}
+
+/**
+ * `MessageReplyTo`, lida na hora (pesquisa R4): expurgada ou de antes da
+ * entrada de quem lê, só `unavailable`; excluída, só o aviso; senão, autor,
+ * tipo e o começo do texto sem marcação, até 120 pontos de código.
+ */
+function presentReplyTo(messageId, viewerId) {
+  const quoted = messages.find((item) => item.id === messageId);
+  if (!quoted || !isInPeriodsOf(quoted, viewerId)) return { messageId, unavailable: true };
+  if (quoted.deletion) return { messageId, seq: quoted.seq, deletion: { ...quoted.deletion } };
+
+  const kind = quoted.kind ?? MESSAGE_KIND.TEXT;
+  return {
+    messageId,
+    seq: quoted.seq,
+    author: profileOf(quoted.authorId),
+    kind,
+    ...(kind === MESSAGE_KIND.TEXT
+      ? {
+          excerpt: Array.from(plainText(quoted.body).split(/\s+/).filter(Boolean).join(" "))
+            .slice(0, REPLY_EXCERPT_MAX_LENGTH)
+            .join(""),
+        }
+      : {}),
+  };
+}
+
+function visibleThreadReplies(root, viewerId) {
+  return messages
+    .filter((item) => item.threadRootId === root.id && isInPeriodsOf(item, viewerId))
+    .sort((a, b) => a.seq - b.seq);
+}
+
+/** `MessageThread`: respostas não excluídas visíveis a quem lê (pesquisa R5). */
+function threadSummaryOf(message, viewerId) {
+  if (message.threadRootId) return null;
+  const replies = visibleThreadReplies(message, viewerId).filter((item) => !item.deletion);
+  if (replies.length === 0) return null;
+
+  return { replyCount: replies.length, lastReplyAt: replies[replies.length - 1].createdAt };
+}
+
+/**
+ * A citada ou a raiz do envio, como no servidor: citar e responder em thread
+ * são excludentes (400 em `threadRootId`); o alvo existe, é desta conversa,
+ * visível ao autor e não excluído, e a raiz não é resposta em thread (404).
+ */
+function readReplyTarget(conversation, viewerId, replyToMessageId, threadRootId) {
+  if (replyToMessageId === null) throw validationError("replyToMessageId");
+  if (threadRootId === null) throw validationError("threadRootId");
+  if (replyToMessageId !== undefined && threadRootId !== undefined) throw validationError("threadRootId");
+  const targetId = replyToMessageId ?? threadRootId;
+  if (targetId === undefined) return;
+
+  const target = messages.find((item) => item.id === targetId);
+  if (
+    !target ||
+    target.conversationId !== conversation.id ||
+    target.deletion ||
+    !isInPeriodsOf(target, viewerId) ||
+    (threadRootId !== undefined && target.threadRootId)
+  ) {
+    throw messageNotFound();
+  }
+}
+
+/**
+ * `listThreadMessages`: a raiz e as respostas visíveis, da mais antiga para a
+ * mais recente, por cursor. A raiz excluída abre a thread com o aviso.
+ */
+export async function listThreadMessages(conversationId, messageId, { cursor, limit } = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const size = limit === undefined ? THREAD_PAGE_LIMIT : Number(limit);
+  if (!Number.isInteger(size) || size < 1 || size > THREAD_MAX_PAGE_LIMIT) throw validationError("limit");
+  const offset = cursor ? Number.parseInt(String(cursor), 10) : 0;
+  if (!Number.isInteger(offset) || offset < 0) throw validationError("cursor");
+
+  const root = messages.find(
+    (item) =>
+      item.id === messageId &&
+      item.conversationId === conversation.id &&
+      !item.threadRootId &&
+      isInPeriodsOf(item, viewerId),
+  );
+  if (!root) throw messageNotFound();
+
+  const replies = visibleThreadReplies(root, viewerId);
+  const page = replies.slice(offset, offset + size);
+  const present = (item) =>
+    withMockReactions(withMockViewerMarks(presentMessage(item, viewerId), viewerId), viewerId);
+
+  return {
+    root: present(root),
+    items: page.map(present),
+    nextCursor: offset + size < replies.length ? String(offset + size) : null,
+  };
+}
+
+const THREAD_PAGE_LIMIT = 30;
+const THREAD_MAX_PAGE_LIMIT = 100;
+
 function writeMessage(
   conversation,
   authorId,
@@ -1482,6 +1610,7 @@ function writeMessage(
   authorFlags,
   linkPreviewId = null,
   mentions = null,
+  { replyToMessageId, threadRootId } = {},
 ) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
@@ -1495,6 +1624,8 @@ function writeMessage(
     createdAt,
     clientMessageId,
     ...(mentions ? { mentions } : {}),
+    ...(replyToMessageId ? { replyToMessageId } : {}),
+    ...(threadRootId ? { threadRootId } : {}),
   };
   messages.push(message);
   // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
@@ -1515,6 +1646,11 @@ function writeMessage(
   );
 
   publishMessageCreated(message);
+  // SPEC-030 (R5): a raiz vai de novo, com `thread.replyCount` novo.
+  if (threadRootId) {
+    const root = messages.find((item) => item.id === threadRootId);
+    if (root) publishMessageUpdated(root);
+  }
   // SPEC-025: o avanço da marca do autor lê as mensagens dos outros no intervalo.
   if (period) recordRead(conversation, authorId, previousReadSeq, period.lastReadSeq);
 
@@ -1528,7 +1664,7 @@ function writeMessage(
  */
 export async function sendMessage(
   conversationId,
-  { clientMessageId, body, linkPreviewId, mentions } = {},
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId } = {},
   context = {},
 ) {
   await mockLatency();
@@ -1552,9 +1688,13 @@ export async function sendMessage(
   const period = currentPeriod(conversation.id, viewerId);
   requireCanSend(conversation, period, viewerId, context);
   const checkedMentions = readMentions(mentions, text, conversation, viewerId);
+  readReplyTarget(conversation, viewerId, replyToMessageId, threadRootId);
 
   return presentMessage(
-    writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId, checkedMentions),
+    writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId, checkedMentions, {
+      replyToMessageId,
+      threadRootId,
+    }),
     viewerId,
   );
 }
@@ -1607,7 +1747,7 @@ export async function listConversationMessages(
   if (invalidField) throw validationError(invalidField);
 
   const conversation = findReadableConversation(conversationId, viewerId);
-  const page = messageWindowOf(visibleMessages(conversation, viewerId), {
+  const page = messageWindowOf(mainMessages(conversation, viewerId), {
     mode,
     point,
     limit: pageLimit,
@@ -1926,6 +2066,8 @@ function presentDeletedMessage(message, viewerId) {
     createdAt: message.createdAt,
     deletion: { ...message.deletion },
   };
+  // SPEC-030: a resposta em thread excluída continua na thread.
+  if (message.threadRootId) presented.threadRootId = message.threadRootId;
 
   if (message.clientMessageId && message.authorId === viewerId) {
     presented.clientMessageId = message.clientMessageId;

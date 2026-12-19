@@ -805,6 +805,19 @@ regra de quem pode ser mencionado vale no servidor, que responde 400
 `MENTION_NOT_ALLOWED` para `@todos` fora do permitido. O balão lê
 `Message.mentions` e descarta o item cujo trecho não confere com o texto.
 
+Citações e threads (SPEC-030, história 3): `sendMessage` manda
+`replyToMessageId` ou `threadRootId`, nunca os dois (o servidor responde 400 em
+`threadRootId`); a citação vai só pelo `id`, e o servidor monta `replyTo` na
+leitura, para cada pessoa: completo (`author`, `kind` e `excerpt`), excluído
+(`deletion`) ou `unavailable`. O balão ainda pendente usa a citação montada no
+aparelho da mensagem escolhida. A resposta em thread não vem em
+`listConversationMessages`; a tela da thread usa `listThreadMessages`
+(`GET /chat/conversations/{conversationId}/messages/{messageId}/thread`, com
+`cursor` e `limit`, devolvendo `root`, `items` e `nextCursor`), e a mensagem de
+origem traz `thread.replyCount` e `thread.lastReplyAt`, atualizados por
+`message.updated` a cada resposta. A resposta chega por `message.created` com
+`threadRootId`, e a conversa a ignora.
+
 | Função | Operação |
 | --- | --- |
 | `setMessageReaction` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/reaction`, com `emoji`; devolve a mensagem com `reactions` |
@@ -950,5 +963,6 @@ código ainda precisa mudar.
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
+| 2026-12-19 | Citações e threads: `replyToMessageId` e `threadRootId` opcionais em `sendMessage`, `replyTo`, `threadRootId` e `thread` lidos de `Message` e a operação `listThreadMessages` (SPEC-030, história 3) | Compatível: operação nova e campos opcionais |
 | 2026-12-19 | Menções: `mentions` opcional em `sendMessage` e `editMessage` e lido de `Message.mentions` (SPEC-030, história 2) | Compatível: campo opcional |
 | 2026-12-18 | Reações: `setMessageReaction`, `removeMessageReaction`, `listMessageReactions`, `reactions` nas mensagens e o evento `message.reactionsUpdated` (SPEC-030, história 1) | Compatível: operações novas e campos opcionais; os `kind` novos aparecem como "Mensagem não suportada nesta versão" |

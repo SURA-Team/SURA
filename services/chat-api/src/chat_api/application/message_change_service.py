@@ -74,6 +74,7 @@ from chat_api.application.message_service import (
     MessageService,
     MessageView,
     profile_or_unavailable,
+    with_reply_fields,
 )
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
@@ -201,7 +202,8 @@ class MessageChangeService:
                 # Repeticao sem mudanca (N8): nada gravado, nem aviso, nem auditoria; a
                 # previa e as mencoes (SPEC-030) ficam como estao, sem olhar
                 # `linkPreviewId` nem `mentions`.
-                return self._view(message, author, current_preview)
+                view = self._view(message, author, current_preview)
+                return self._with_reply(view, access_token, correlation_id)
 
             # SPEC-030 (T036, R3): as mencoes do texto novo, com a regra do envio; quem
             # edita ja passou pela regra de quem escreve (`publish_refusal`). Ausentes, as
@@ -227,7 +229,22 @@ class MessageChangeService:
             self._notify_updated(repos, edited, correlation_id)
 
         self._audit_edit(edited, user_id, correlation_id)
-        return self._view(edited, author, link_preview)
+        return self._with_reply(
+            self._view(edited, author, link_preview), access_token, correlation_id
+        )
+
+    def _with_reply(
+        self, view: MessageView, access_token: str | None, correlation_id: str | None
+    ) -> MessageView:
+        # SPEC-030 (T051): a resposta da edicao leva a citacao e a thread, como a lista.
+        return with_reply_fields(
+            self._unit_of_work,
+            self._profiles,
+            view,
+            view.message.author_user_id,
+            access_token=access_token,
+            correlation_id=correlation_id,
+        )
 
     # --- Passos nomeados da edicao -------------------------------------------------------
 

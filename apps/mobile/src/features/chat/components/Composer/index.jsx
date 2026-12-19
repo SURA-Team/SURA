@@ -24,6 +24,7 @@ import useMentionSuggestions from "@/features/chat/useMentionSuggestions";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
 import EditingBanner from "./EditingBanner";
+import { ReplyingBanner } from "@/features/chat/components/ReplyQuote";
 
 // Aviso do limite de tamanho (cenário 1.6; decisão da PO de 2026-11-26). O
 // frame não desenha o aviso: texto e posição a confirmar com a UX/UI.
@@ -34,6 +35,9 @@ export const MESSAGE_LIMIT_NOTICE = "A mensagem passou do limite de 4.000 caract
 export const MARKDOWN_HINT = "Use **negrito**, _itálico_, ~~tachado~~, `código`, listas com - e links.";
 
 const SEND_BUTTON_SIZE = 44;
+
+// Texto do campo vazio (CHAT 24.05).
+const DEFAULT_PLACEHOLDER = "Escreva uma mensagem";
 
 /**
  * Altura do teclado aberto. O aplicativo desenha de ponta a ponta, e o sistema
@@ -127,8 +131,24 @@ function useKeyboardHeight() {
  * @param {object} [context] quem pergunta, só para o mock.
  * @param {{ conversationId: string, conversationType: string, canPublish: boolean,
  *   viewerId?: string }} [mention] a conversa, para a lista de menções.
+ *
+ * SPEC-030 (T054; CHAT 30.10 e 30.12): com `reply`, a faixa "Respondendo a
+ * {nome}" aparece acima do campo, e o "x" chama `reply.onCancel`; quem envia
+ * a citação é a tela, no `onSend`. Fora da edição. `placeholder` troca o texto
+ * do campo vazio ("Responder no tópico" na thread).
+ *
+ * @param {{ replyTo: object, onCancel: () => void }} [reply]
+ * @param {string} [placeholder]
  */
-export default function Composer({ onSend, edit, isOffline = false, context, mention }) {
+export default function Composer({
+  onSend,
+  edit,
+  isOffline = false,
+  context,
+  mention,
+  reply,
+  placeholder = DEFAULT_PLACEHOLDER,
+}) {
   const [text, setText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   // O texto atual para o toque no botão, que pode chegar antes da nova
@@ -184,6 +204,12 @@ export default function Composer({ onSend, edit, isOffline = false, context, men
   useEffect(() => {
     if (editingId) inputRef.current?.focus?.();
   }, [editingId]);
+
+  // E ao escolher responder citando (CHAT 30.10).
+  const replyingId = reply?.replyTo?.messageId ?? null;
+  useEffect(() => {
+    if (replyingId) inputRef.current?.focus?.();
+  }, [replyingId]);
 
   const shownText = isEditing ? edit.draft : text;
   const caret = selection.start === selection.end ? selection.end : -1;
@@ -353,6 +379,12 @@ export default function Composer({ onSend, edit, isOffline = false, context, men
         </Text>
       ) : null}
       {isEditing ? <EditingBanner onCancel={edit.cancel} original={edit.original} /> : null}
+      {!isEditing && reply?.replyTo ? (
+        // 8 pontos até a linha do campo (CHAT 30.10), com o `gap` de 6.
+        <View style={styles.toolbar}>
+          <ReplyingBanner onCancel={reply.onCancel} replyTo={reply.replyTo} />
+        </View>
+      ) : null}
       {saveError ? (
         <View accessibilityLiveRegion="polite" accessibilityRole="alert" accessible style={styles.saveError}>
           <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
@@ -387,13 +419,13 @@ export default function Composer({ onSend, edit, isOffline = false, context, men
       ) : null}
       <View style={styles.row}>
         <TextInput
-          accessibilityLabel="Escreva uma mensagem"
+          accessibilityLabel={placeholder}
           multiline
           onBlur={() => setIsFocused(false)}
           onChangeText={isEditing ? handleEditChange : handleChange}
           onFocus={() => setIsFocused(true)}
           onSelectionChange={handleSelectionChange}
-          placeholder="Escreva uma mensagem"
+          placeholder={placeholder}
           placeholderTextColor={colors.text.placeholder}
           ref={inputRef}
           selection={forcedSelection ?? undefined}

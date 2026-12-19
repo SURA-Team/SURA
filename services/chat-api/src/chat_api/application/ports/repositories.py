@@ -30,6 +30,7 @@ from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.reaction import ReactionCount, ReactionRow
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 from chat_api.domain.receipts import ParticipationPeriod, Receipt
+from chat_api.domain.reply import ThreadSummary
 from chat_api.domain.saved_messages import PinDuration, ViewerMarks
 
 
@@ -290,6 +291,8 @@ class MessageRepository(Protocol):
         *,
         kind: MessageKind = MessageKind.TEXT,
         mentions: tuple[dict[str, object], ...] | None = None,
+        reply_to_message_id: str | None = None,
+        thread_root_id: str | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
 
@@ -300,6 +303,35 @@ class MessageRepository(Protocol):
         ...
 
     def get(self, message_id: str) -> Message | None: ...
+
+    # --- SPEC-030 (T050 a T052): citacao e thread ---------------------------------------
+
+    def get_many(self, message_ids: Sequence[str]) -> dict[str, Message]:
+        """As mensagens dos ids, numa consulta; as que nao existem (expurgadas) ficam fora."""
+        ...
+
+    def thread_summaries(
+        self, conversation_id: str, root_ids: Sequence[str], ranges: Sequence[SeqRange]
+    ) -> dict[str, ThreadSummary]:
+        """Por raiz, as respostas nao excluidas dentro das faixas e a mais recente, numa
+        consulta (`GROUP BY thread_root_id`); raiz sem resposta visivel fica fora."""
+        ...
+
+    def thread_reply_author_ids(self, root_id: str) -> list[str]:
+        """Autores das respostas da thread, na ordem da primeira resposta de cada um."""
+        ...
+
+    def list_thread(
+        self,
+        conversation_id: str,
+        root_id: str,
+        ranges: Sequence[SeqRange],
+        after_seq: int,
+        limit: int,
+    ) -> tuple[list[Message], bool]:
+        """Respostas da thread dentro das faixas, com `seq > after_seq`, da mais antiga
+        para a mais recente, e se ha mais."""
+        ...
 
     def list_window(
         self,

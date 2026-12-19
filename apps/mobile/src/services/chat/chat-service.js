@@ -117,8 +117,9 @@ export async function authorizeConversationContinuation(conversationId, context 
 }
 
 /**
- * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body, linkPreviewId? }`
- * (`linkPreviewId`, SPEC-032). Devolve a
+ * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body, linkPreviewId?,
+ * mentions?, replyToMessageId?, threadRootId? }` (`linkPreviewId`, SPEC-032; os
+ * demais, SPEC-030). Devolve a
  * mensagem gravada (`Message`), com `seq` e `createdAt` do servidor. Repetir o
  * mesmo `clientMessageId` devolve a mesma mensagem, sem gravar de novo.
  */
@@ -133,6 +134,14 @@ export async function sendMessage(conversationId, input, context = {}) {
  */
 export async function listConversationMessages(conversationId, params = {}, context = {}) {
   return implementation().listConversationMessages(conversationId, params, context);
+}
+
+/**
+ * `listThreadMessages` (SPEC-030): a mensagem que abre a thread (`root`) e as
+ * respostas, da mais antiga para a mais recente. `params`: `{ cursor?, limit? }`.
+ */
+export async function listThreadMessages(conversationId, messageId, params = {}, context = {}) {
+  return implementation().listThreadMessages(conversationId, messageId, params, context);
 }
 
 /** `markConversationRead` (SPEC-024). `input`: `{ lastReadSeq }`. Sem retorno (HTTP 204). */

@@ -35,9 +35,11 @@ from chat_api.application.ports.realtime import ConnectionRegistry, RealtimeLogP
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.application.receipt_fanout import NOTICE_RECEIPTS, ReceiptFanout
+from chat_api.application.reply_views import quote_author_ids, quotes_by_recipient
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import Message
 from chat_api.domain.receipts import DeliveryStatus, conversation_has_receipts
+from chat_api.domain.reply import ReplyQuote
 
 if TYPE_CHECKING:
     from chat_api.application.pinned_fanout import PinnedFanout
@@ -60,6 +62,8 @@ class MessageEventBuilder(Protocol):
         link_preview: AttachedLinkPreview | None = None,
         *,
         delivery_status: DeliveryStatus | None = None,
+        reply_to: ReplyQuote | None = None,
+        reply_to_author: ChatProfile | None = None,
     ) -> dict[str, Any]: ...
 
 
@@ -126,14 +130,15 @@ class MessageFanout:
         loaded = await asyncio.to_thread(self._load, conversation_id, message_id, online)
         if loaded is None:
             return
-        message, recipients, link_preview, delivery_status = loaded
+        message, recipients, link_preview, delivery_status, quotes = loaded
         if not recipients:
             return
 
+        quote_authors = quote_author_ids(quotes.values())
         try:
             profiles = await asyncio.to_thread(
                 self._profiles.resolve,
-                [message.author_user_id],
+                list(dict.fromkeys([message.author_user_id, *quote_authors])),
                 access_token=None,
                 correlation_id=correlation_id,
             )
@@ -148,14 +153,32 @@ class MessageFanout:
         author = profile_or_unavailable(message.author_user_id, profiles)
 
         connections = self._registry.open_connections_for(sorted(recipients), self._clock())
-        for_author = self._build_event(
-            message, author, True, link_preview, delivery_status=delivery_status
-        )
-        for_others = self._build_event(message, author, False, link_preview)
-        deliveries = [
-            (connection, for_author if connection.user_id == message.author_user_id else for_others)
-            for connection in connections
-        ]
+        # SPEC-030 (T051): a citacao depende dos periodos de quem recebe (DEC-017 q3); o
+        # evento e montado uma vez por forma da citacao, nao por conexao.
+        # A chave e a forma: sem citacao, citacao visivel ou indisponivel.
+        events: dict[tuple[bool, bool | None], dict[str, Any]] = {}
+
+        def event_for(user_id: str) -> dict[str, Any]:
+            is_author = user_id == message.author_user_id
+            quote = quotes.get(user_id)
+            key = (is_author, quote.unavailable if quote is not None else None)
+            if key not in events:
+                events[key] = self._build_event(
+                    message,
+                    author,
+                    is_author,
+                    link_preview,
+                    delivery_status=delivery_status if is_author else None,
+                    reply_to=quote,
+                    reply_to_author=(
+                        profile_or_unavailable(quote.author_user_id, profiles)
+                        if quote is not None and quote.author_user_id is not None
+                        else None
+                    ),
+                )
+            return events[key]
+
+        deliveries = [(connection, event_for(connection.user_id)) for connection in connections]
         result = await self._registry.deliver(deliveries)
         self._log.fanout(
             correlation_id=correlation_id,
@@ -167,7 +190,14 @@ class MessageFanout:
     def _load(
         self, conversation_id: str, message_id: str, online: set[str]
     ) -> (
-        tuple[Message, set[str], AttachedLinkPreview | None, DeliveryStatus | None] | None
+        tuple[
+            Message,
+            set[str],
+            AttachedLinkPreview | None,
+            DeliveryStatus | None,
+            dict[str, ReplyQuote],
+        ]
+        | None
     ):
         with self._unit_of_work() as repos:
             message = repos.messages.get(message_id)
@@ -189,7 +219,8 @@ class MessageFanout:
                     conversation.shape.type
                 ):
                     delivery_status = DeliveryStatus.SENT
-        return message, recipients, link_preview, delivery_status
+            quotes = quotes_by_recipient(repos, message, recipients)[1] if recipients else {}
+        return message, recipients, link_preview, delivery_status, quotes
 
 
 def _optional_str(value: object) -> str | None:

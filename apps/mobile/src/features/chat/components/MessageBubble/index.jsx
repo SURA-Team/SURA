@@ -22,6 +22,9 @@ import ChangeRefusal from "./ChangeRefusal";
 import MessageNotice from "./MessageNotice";
 import ReactionBar from "@/features/chat/components/ReactionBar";
 import { markMentions, mentionsViewer } from "@/features/chat/mention-model";
+import ReplyQuote, { replyQuoteLabelOf } from "@/features/chat/components/ReplyQuote";
+import { replyJumpSeqOf } from "@/features/chat/reply-model";
+import { ThreadBadge } from "@/features/chat/components/ThreadScreen";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
 const BUBBLE_MAX_WIDTH = 274;
@@ -43,6 +46,9 @@ export const DELIVERY_INDICATORS = Object.freeze({
 
 /** Ação do leitor de tela no balão que tem link (resposta da UX/UI de 2026-12-15, item 032-6). */
 export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir link" });
+
+/** Ação do leitor de tela no balão com citação (SPEC-030, cenário 3.2). */
+export const OPEN_REPLY_ACTION = Object.freeze({ name: "openReply", label: "Ir para a mensagem citada" });
 
 /**
  * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06, 24.07 e 24.09): o
@@ -145,6 +151,15 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  * destaque no texto, e a menção a quem lê aparece como "@Você". A mensagem
  * recebida que menciona quem lê, por nome ou por `@todos`, tem o balão em
  * destaque.
+ *
+ * SPEC-030 (T054; CHAT 30.11 e 30.15): com `message.replyTo`, a citação entra
+ * no balão, depois do nome do autor, e tocar nela chama `onJumpToReply(seq)`.
+ * Com `message.thread`, o selo "{n} respostas · última às HH:MM" fica abaixo
+ * do balão, na coluna da mensagem, e tocar nele chama `onOpenThread`; sem
+ * `onOpenThread` (a própria thread, a prévia das ações), o selo não aparece.
+ *
+ * @param {(seq: number) => void} [props.onJumpToReply]
+ * @param {() => void} [props.onOpenThread]
  */
 export default function MessageBubble({
   message,
@@ -166,6 +181,8 @@ export default function MessageBubble({
   showDelivery = true,
   onToggleReaction,
   onOpenReactions,
+  onJumpToReply,
+  onOpenThread,
 }) {
   const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
   const inactiveAuthor = message.author?.status === "inactive";
@@ -198,8 +215,17 @@ export default function MessageBubble({
   const viewerId = context?.userId;
   const mentionsMe = !isOwn && mentionsViewer(message, viewerId);
 
+  const replySeq = onJumpToReply ? replyJumpSeqOf(message.replyTo) : null;
+  const replyLabel = replyQuoteLabelOf(message.replyTo);
+  const bubbleActions = [
+    ...(link ? [OPEN_LINK_ACTION] : []),
+    ...(replySeq !== null ? [OPEN_REPLY_ACTION] : []),
+  ];
+
   function handleAccessibilityAction(event) {
-    if (event?.nativeEvent?.actionName === OPEN_LINK_ACTION.name) openLink(link);
+    const name = event?.nativeEvent?.actionName;
+    if (name === OPEN_LINK_ACTION.name) openLink(link);
+    if (name === OPEN_REPLY_ACTION.name && replySeq !== null) onJumpToReply(replySeq);
   }
 
   const row = (
@@ -225,11 +251,11 @@ export default function MessageBubble({
           />
         ) : (
           <Bubble
-            accessibilityActions={link ? [OPEN_LINK_ACTION] : undefined}
+            accessibilityActions={bubbleActions.length > 0 ? bubbleActions : undefined}
             accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
-            accessibilityLabel={`${authorName}: ${plainText(message.body)}.${previewLabel} ${situation}`}
+            accessibilityLabel={`${authorName}: ${replyLabel ? `${replyLabel}. ` : ""}${plainText(message.body)}.${previewLabel} ${situation}`}
             accessible
-            onAccessibilityAction={link ? handleAccessibilityAction : undefined}
+            onAccessibilityAction={bubbleActions.length > 0 ? handleAccessibilityAction : undefined}
             onLongPress={onLongPress}
             style={[
               styles.bubble,
@@ -242,6 +268,9 @@ export default function MessageBubble({
               <Text numberOfLines={1} style={[styles.author, authorColor, inset]}>
                 {authorName}
               </Text>
+            ) : null}
+            {message.replyTo ? (
+              <ReplyQuote isOwn={isOwn} onJump={onJumpToReply} replyTo={message.replyTo} />
             ) : null}
             {linkPreview ? (
               <LinkPreviewCard
@@ -293,6 +322,7 @@ export default function MessageBubble({
             reactions={message.reactions}
           />
         ) : null}
+        {!notice && onOpenThread ? <ThreadBadge message={message} onPress={onOpenThread} /> : null}
         {isFailed ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />

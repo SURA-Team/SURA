@@ -53,7 +53,7 @@ Recibos (SPEC-025, T026 e T027; pesquisa R2, R3 e R5), pelo `ReceiptService`:
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -62,6 +62,7 @@ from chat_api.application.errors import (
     ConversationNotFoundError,
     InvalidFieldError,
     MessageClientIdConflictError,
+    MessageNotFoundError,
     PermissionDeniedError,
 )
 from chat_api.application.member_sync_service import utc_now
@@ -69,6 +70,7 @@ from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.repositories import Repositories, UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.application.receipt_service import ImplicitDelivery, ReceiptService
+from chat_api.application.reply_views import quote_author_ids, quotes_for, threads_for
 from chat_api.domain.conversation import (
     ChannelKind,
     Conversation,
@@ -110,6 +112,14 @@ from chat_api.domain.receipts import (
     DeliveryStatus,
     DeliverySummary,
     conversation_has_receipts,
+)
+from chat_api.domain.reply import (
+    ReplyQuote,
+    ReplyTargetNotFoundError,
+    ThreadSummary,
+    check_reply_target,
+    quote_for_viewer,
+    thread_audience,
 )
 from chat_api.domain.restricted_profile import (
     ChatPermissionFlags,
@@ -156,6 +166,11 @@ class MessageView:
     # SPEC-030 (T008): `Message.reactions`, com `reactedByMe` de quem consulta; vazio sem
     # reacao e na mensagem excluida. Os itens sao `ReactionSummaryView`.
     reactions: tuple[Any, ...] = ()
+    # SPEC-030 (T051): `Message.replyTo` como quem le a ve, com o perfil do autor da citada,
+    # e `Message.thread` na mensagem que abre a thread.
+    reply_to: ReplyQuote | None = None
+    reply_to_author: ChatProfile | None = None
+    thread: ThreadSummary | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +184,9 @@ class SendResult:
     # conferidos como participantes vigentes, e `@todos`; vazios na repeticao do envio.
     mentioned_user_ids: tuple[str, ...] = ()
     mentions_everyone: bool = False
+    # SPEC-030 (T050, N7): quem e avisado da resposta em thread, para a SPEC-028; vazio
+    # fora da thread e na repeticao do envio.
+    thread_audience_user_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,6 +209,8 @@ class _SendFacts:
     counterpart: Participation | None = None
     existing_link_preview: AttachedLinkPreview | None = None
     existing_delivery: DeliverySummary | None = None
+    # SPEC-030: a citacao da mensagem repetida, como o autor a ve.
+    existing_quote: ReplyQuote | None = None
 
 
 class MessageService:
@@ -226,8 +246,13 @@ class MessageService:
         link_preview_id: str | None = None,
         kind: str | None = None,
         mentions: Sequence[MentionInput] = (),
+        reply_to_message_id: str | None = None,
+        thread_root_id: str | None = None,
     ) -> SendResult:
         user_id = _user_id(principal)
+        # SPEC-030 (R4 e R5): citar e responder em thread sao excludentes.
+        if reply_to_message_id is not None and thread_root_id is not None:
+            raise InvalidFieldError("threadRootId")
         # Texto vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
         # SPEC-031: `kind` ausente vale `text`; fora da lista, HTTP 400 em `kind`.
         message_kind, body = validate_send_input(kind, body)
@@ -240,12 +265,17 @@ class MessageService:
             _ensure_same(facts.existing, conversation_id, body, message_kind)
             author = self._author(user_id, access_token, correlation_id)
             return SendResult(
-                self._view(
-                    facts.existing,
-                    author,
-                    True,
-                    facts.existing_link_preview,
-                    facts.existing_delivery,
+                self._with_quote(
+                    self._view(
+                        facts.existing,
+                        author,
+                        True,
+                        facts.existing_link_preview,
+                        facts.existing_delivery,
+                    ),
+                    facts.existing_quote,
+                    access_token,
+                    correlation_id,
                 ),
                 created=False,
             )
@@ -278,6 +308,10 @@ class MessageService:
                 mentions,
                 author_can_publish=can_publish(facts.conversation.shape, context),
             )
+            # SPEC-030 (T050): a citada ou a raiz, visivel ao autor e nao excluida.
+            quote = self._check_reply_target(
+                repos, conversation_id, user_id, reply_to_message_id, thread_root_id
+            )
             message, created = repos.messages.append(
                 conversation_id,
                 user_id,
@@ -285,7 +319,10 @@ class MessageService:
                 body,
                 kind=message_kind,
                 mentions=mention_facts.stored,
+                reply_to_message_id=reply_to_message_id,
+                thread_root_id=thread_root_id,
             )
+            audience: tuple[str, ...] = ()
             effect = RequestEffect.NONE
             sender_accepted = False
             link_preview = None
@@ -310,6 +347,14 @@ class MessageService:
                         flags_of(principal),
                     )
                 repos.notifier.notify_message(conversation_id, message.id, correlation_id)
+                if thread_root_id is not None:
+                    # A raiz vai de novo, com `thread.replyCount` novo (R5).
+                    repos.notifier.notify_message_updated(
+                        conversation_id, thread_root_id, correlation_id
+                    )
+                    audience = self._thread_audience(
+                        repos, conversation_id, thread_root_id, user_id, mention_facts
+                    )
                 # SPEC-025 (pesquisa R3): quem responde viu o que estava acima.
                 if advance is not None and self._receipts is not None:
                     self._receipts.record_read(
@@ -358,12 +403,87 @@ class MessageService:
                 user_id=user_id,
             )
         return SendResult(
-            self._view(message, author, True, link_preview, delivery),
+            self._with_quote(
+                self._view(message, author, True, link_preview, delivery),
+                quote,
+                access_token,
+                correlation_id,
+            ),
             created=created,
             request_effect=effect,
             mentioned_user_ids=mention_facts.mentioned_user_ids if created else (),
             mentions_everyone=mention_facts.mentions_everyone if created else False,
+            thread_audience_user_ids=audience if created else (),
         )
+
+    def _check_reply_target(
+        self,
+        repos: Repositories,
+        conversation_id: str,
+        user_id: str,
+        reply_to_message_id: str | None,
+        thread_root_id: str | None,
+    ) -> ReplyQuote | None:
+        """Confere a citada ou a raiz (R4 e R5) e devolve a citacao como o autor a ve."""
+
+        target_id = reply_to_message_id or thread_root_id
+        if target_id is None:
+            return None
+        target = repos.messages.get(target_id)
+        ranges = visible_ranges(
+            repos.conversations.list_user_participations(conversation_id, user_id)
+        )
+        try:
+            check_reply_target(
+                reply_to_message_id=reply_to_message_id,
+                thread_root_id=thread_root_id,
+                conversation_id=conversation_id,
+                target=target,
+                author_ranges=ranges,
+            )
+        except ReplyTargetNotFoundError as exc:
+            raise MessageNotFoundError from exc
+        if reply_to_message_id is None:
+            return None
+        return quote_for_viewer(reply_to_message_id, target, ranges)
+
+    def _thread_audience(
+        self,
+        repos: Repositories,
+        conversation_id: str,
+        root_id: str,
+        replier_user_id: str,
+        mention_facts: MentionFacts,
+    ) -> tuple[str, ...]:
+        root = repos.messages.get(root_id)
+        if root is None:  # pragma: no cover - conferida antes, na mesma transacao
+            return ()
+        return thread_audience(
+            root_author_user_id=root.author_user_id,
+            previous_reply_author_ids=repos.messages.thread_reply_author_ids(root_id),
+            mentioned_user_ids=mention_facts.mentioned_user_ids,
+            current_participant_ids=[
+                item.user_id
+                for item in repos.conversations.list_current_participations(conversation_id)
+            ],
+            replier_user_id=replier_user_id,
+        )
+
+    def _with_quote(
+        self,
+        view: MessageView,
+        quote: ReplyQuote | None,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> MessageView:
+        """A view com a citacao e o perfil do autor da citada, quando ha."""
+
+        if quote is None:
+            return view
+        quote_author = None
+        if quote.author_user_id is not None:
+            quote_author = self._author(quote.author_user_id, access_token, correlation_id)
+        return replace(view, reply_to=quote, reply_to_author=quote_author)
 
     def check_mentions(
         self,
@@ -464,13 +584,17 @@ class MessageService:
             )
             if not periods:
                 raise ConversationNotFoundError
+            ranges = visible_ranges(periods)
             page = repos.messages.list_window(
                 conversation_id,
-                visible_ranges(periods),
+                ranges,
                 window.mode,
                 window.point,
                 window.limit,
             )
+            # SPEC-030 (T051): citacoes e threads da pagina, em lote (R4 e R5).
+            quotes = quotes_for(repos, page.items, ranges)
+            threads = threads_for(repos, conversation_id, page.items, ranges)
             link_previews = repos.link_previews.for_messages([m.id for m in page.items])
             # SPEC-030 (T008): reacoes da pagina, em lote (R1). Importado aqui por ser ciclico.
             from chat_api.application.reaction_service import reactions_by_message
@@ -487,7 +611,11 @@ class MessageService:
                 else {}
             )
 
-        author_ids = list(dict.fromkeys(m.author_user_id for m in page.items))
+        author_ids = list(
+            dict.fromkeys(
+                [m.author_user_id for m in page.items] + quote_author_ids(quotes.values())
+            )
+        )
         profiles = (
             self._profiles.resolve(
                 author_ids, access_token=access_token, correlation_id=correlation_id
@@ -504,6 +632,7 @@ class MessageService:
                 edit_window_seconds=self._edit_window_seconds,
                 reactions=reactions.get(message.id, ()),
                 **_delivery_fields(summaries.get(message.id)),
+                **reply_fields(quotes.get(message.id), threads.get(message.id), profiles),
             )
             for message in page.items
         )
@@ -595,6 +724,15 @@ class MessageService:
                 if existing is not None and self._receipts is not None
                 else None
             )
+            existing_quote = None
+            if existing is not None and existing.reply_to_message_id is not None:
+                existing_quote = quotes_for(
+                    repos,
+                    [existing],
+                    visible_ranges(
+                        repos.conversations.list_user_participations(conversation_id, user_id)
+                    ),
+                ).get(existing.id)
             member = repos.members.get(user_id)
             counterpart = None
             if conversation.shape.type is ConversationType.DIRECT:
@@ -615,6 +753,7 @@ class MessageService:
             counterpart=counterpart,
             existing_link_preview=existing_link_preview,
             existing_delivery=existing_delivery,
+            existing_quote=existing_quote,
         )
 
     def _viewer_context(
@@ -774,6 +913,58 @@ def _ensure_same(
         or message.kind is not kind
     ):
         raise MessageClientIdConflictError
+
+
+def with_reply_fields(
+    unit_of_work: UnitOfWork,
+    profiles: ProfileResolver,
+    view: MessageView,
+    viewer_user_id: str,
+    *,
+    access_token: str | None,
+    correlation_id: str | None,
+) -> MessageView:
+    """A view de uma mensagem avulsa (edicao, reacao) com `replyTo` e `thread` como quem
+    pediu os ve (SPEC-030, T051). A excluida segue a lista fechada e fica como esta."""
+
+    message = view.message
+    if message.is_deleted or (
+        message.reply_to_message_id is None and message.thread_root_id is not None
+    ):
+        return view
+    with unit_of_work() as repos:
+        ranges = visible_ranges(
+            repos.conversations.list_user_participations(
+                message.conversation_id, viewer_user_id
+            )
+        )
+        quotes = quotes_for(repos, [message], ranges)
+        threads = threads_for(repos, message.conversation_id, [message], ranges)
+    quote_authors = quote_author_ids(quotes.values())
+    resolved = (
+        profiles.resolve(quote_authors, access_token=access_token, correlation_id=correlation_id)
+        if quote_authors
+        else {}
+    )
+    return replace(
+        view, **reply_fields(quotes.get(message.id), threads.get(message.id), resolved)
+    )
+
+
+def reply_fields(
+    quote: ReplyQuote | None,
+    thread: ThreadSummary | None,
+    profiles: dict[str, ChatProfile],
+) -> dict[str, Any]:
+    """Campos de `MessageView` da SPEC-030 (`replyTo` e `thread`), com o perfil do autor
+    da citada ja resolvido em `profiles`."""
+
+    author = (
+        profile_or_unavailable(quote.author_user_id, profiles)
+        if quote is not None and quote.author_user_id is not None
+        else None
+    )
+    return {"reply_to": quote, "reply_to_author": author, "thread": thread}
 
 
 def profile_or_unavailable(user_id: str, profiles: dict[str, ChatProfile]) -> ChatProfile:

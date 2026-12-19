@@ -21,6 +21,7 @@ import useMessageChangeActions, {
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
+import { replySectionOf } from "@/features/chat/components/MessageActions/reply-section";
 import ReactionRow from "@/features/chat/components/MessageActions/reaction-row";
 import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
@@ -76,6 +77,7 @@ import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDel
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
 import useMessageReactions from "@/features/chat/useMessageReactions";
 import { myReactionOf } from "@/features/chat/reaction-model";
+import { replyQuoteFromMessage } from "@/features/chat/reply-model";
 import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -290,11 +292,27 @@ export default function ConversationScreen() {
     onRefusal: handleRefusal,
     onNotAllowed: reload,
   });
+  // Responder citando (SPEC-030, T054; CHAT 30.10): a citação local fica na
+  // faixa do campo de escrever até o envio ou o "x"; a edição a descarta.
+  const [replyTo, setReplyTo] = useState(null);
+  const cancelReply = useCallback(() => setReplyTo(null), []);
+  const { send: sendMessage } = messages;
+  const sendWithReply = useCallback(
+    (body, options = {}) => {
+      const sent = sendMessage(body, replyTo ? { ...options, replyTo } : options);
+      if (sent && replyTo) setReplyTo(null);
+      return sent;
+    },
+    [replyTo, sendMessage],
+  );
   const changeActions = useMessageChangeActions({
     message: actionsMessage,
     viewer: conversation?.viewer,
     viewerId: context.userId,
-    onEdit: (message) => edit.start(message, conversation?.viewer),
+    onEdit: (message) => {
+      setReplyTo(null);
+      edit.start(message, conversation?.viewer);
+    },
     onDelete: (message) => deletion.request(message, conversation?.viewer),
     onRemove: (message) => deletion.request(message, conversation?.viewer),
   });
@@ -345,10 +363,39 @@ export default function ConversationScreen() {
     },
     [conversationId],
   );
-  // Um menu só (SPEC-034, T070; plano, N15): as seções desta spec, as da
-  // SPEC-031 e a das informações da SPEC-025.
+  // Responde quem tem o campo de escrever (cenário 3.6): a mesma regra de
+  // `showsComposer`, que só existe depois da carga da conversa.
+  const canReplyHere = Boolean(
+    conversation &&
+      composerStateOf(conversation).canWrite &&
+      !messages.refusal &&
+      !readOnlyBarOf(conversation, history?.items, context.userId) &&
+      !requestActionsOf(conversation),
+  );
+  // Thread da mensagem (SPEC-030, T054; CHAT 30.12): rota própria, fora da
+  // lista principal (N6).
+  const openThread = useCallback(
+    (message) => {
+      // A origem aparece na thread desde a abertura (CHAT 30.14).
+      rememberMessageForInfo(message);
+      router.push(`/chat/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(message.id)}/thread`);
+    },
+    [conversationId],
+  );
+  const quoteMessage = useCallback((message) => {
+    edit.cancel?.();
+    setReplyTo(replyQuoteFromMessage(message));
+  }, [edit]);
+  // Um menu só (SPEC-034, T070; plano, N15): responder (SPEC-030, CHAT 30.01,
+  // no alto), as seções da SPEC-034, as da SPEC-031 e a das informações da
+  // SPEC-025.
   const actionSections = actionsMessage
     ? [
+        replySectionOf(actionsMessage, {
+          canWrite: canReplyHere,
+          onQuote: quoteMessage,
+          onOpenThread: openThread,
+        }),
         ...savedActions.sectionsFor(actionsMessage),
         ...changeActions.sectionsFor(actionsMessage),
         messageInfoSectionOf(actionsMessage, {
@@ -614,6 +661,10 @@ export default function ConversationScreen() {
             onOpenMessageInfo={isGroup && !isFormerParticipant(conversation) ? openMessageInfo : undefined}
             onOpenReactions={isFormerParticipant(conversation) ? undefined : openReactions}
             onToggleReaction={reactsHere && !isOffline ? toggleReaction : undefined}
+            // SPEC-030 (T054; cenário 3.2 e CHAT 30.15): o trecho citado leva à
+            // original, e o selo da contagem abre a thread.
+            onJumpToReply={goToMessage}
+            onOpenThread={isFormerParticipant(conversation) ? undefined : openThread}
             onRetry={messages.retry}
             onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
@@ -661,7 +712,8 @@ export default function ConversationScreen() {
           edit={edit}
           isOffline={isOffline}
           mention={mentionTarget}
-          onSend={messages.send}
+          onSend={sendWithReply}
+          reply={replyTo ? { replyTo, onCancel: cancelReply } : undefined}
         />
       ) : null}
       <MessageActions

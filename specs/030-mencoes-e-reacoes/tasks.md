@@ -129,24 +129,24 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 ### Testes da história 3
 
-- [ ] T042 [P] [US3] Teste unitário da montagem de `replyTo` (editada, excluída, de antes da entrada, expurgada) e do excerto de 120 caracteres em `services/chat-api/tests/unit/test_reply_quote.py`
-- [ ] T043 [P] [US3] Teste unitário da plateia da thread (autor da raiz, quem já respondeu, mencionados, sem o autor da resposta, só vigentes) e das regras de thread (um nível, citar e thread excludentes) em `services/chat-api/tests/unit/test_thread_rules.py`
-- [ ] T044 [P] [US3] Teste de contrato de `listThreadMessages` e dos campos `replyToMessageId` e `threadRootId` em `services/chat-api/tests/contract/test_thread_contract.py`
-- [ ] T045 [US3] Testes de integração dos cenários 3.1 e 3.2 (citação e `aroundSeq` até a original) e 3.3 (original apagada mostra o aviso) em `services/chat-api/tests/integration/test_reply_quote_flow.py`
-- [ ] T046 [US3] Testes de integração dos cenários 3.4 (a resposta fica fora da lista principal e a raiz traz `thread.replyCount` por `message.updated`) e 3.5 (`thread_audience_user_ids` no resultado do envio) em `services/chat-api/tests/integration/test_thread_flow.py`
-- [ ] T086 [US3] Teste do aplicativo do cenário 3.2: tocar no trecho citado leva a conversa à mensagem original (`aroundSeq`) e, com a original apagada, mostra o aviso, em `apps/mobile/src/features/chat/__tests__/reply-quote-jump.test.js`
-- [ ] T047 [US3] Teste de integração do cenário 3.6: quem só lê o canal geral não responde em thread, direto na API, em `services/chat-api/tests/integration/test_thread_general_channel.py`
-- [ ] T048 [US3] Teste de integração: a resposta em thread não entra na prévia, no `hasUnread` nem no contador, e a raiz excluída mantém a thread aberta (N7), em `services/chat-api/tests/integration/test_thread_counters.py`
+- [X] T042 [P] [US3] Teste unitário da montagem de `replyTo` (editada, excluída, de antes da entrada, expurgada) e do excerto de 120 caracteres em `services/chat-api/tests/unit/test_reply_quote.py`
+- [X] T043 [P] [US3] Teste unitário da plateia da thread (autor da raiz, quem já respondeu, mencionados, sem o autor da resposta, só vigentes) e das regras de thread (um nível, citar e thread excludentes) em `services/chat-api/tests/unit/test_thread_rules.py`
+- [X] T044 [P] [US3] Teste de contrato de `listThreadMessages` e dos campos `replyToMessageId` e `threadRootId` em `services/chat-api/tests/contract/test_thread_contract.py`
+- [X] T045 [US3] Testes de integração dos cenários 3.1 e 3.2 (citação e `aroundSeq` até a original) e 3.3 (original apagada mostra o aviso) em `services/chat-api/tests/integration/test_reply_quote_flow.py`
+- [X] T046 [US3] Testes de integração dos cenários 3.4 (a resposta fica fora da lista principal e a raiz traz `thread.replyCount` por `message.updated`) e 3.5 (`thread_audience_user_ids` no resultado do envio) em `services/chat-api/tests/integration/test_thread_flow.py`
+- [X] T086 [US3] Teste do aplicativo do cenário 3.2: tocar no trecho citado leva a conversa à mensagem original (`aroundSeq`) e, com a original apagada, mostra o aviso, em `apps/mobile/src/features/chat/__tests__/reply-quote-jump.test.js`
+- [X] T047 [US3] Teste de integração do cenário 3.6: quem só lê o canal geral não responde em thread, direto na API, em `services/chat-api/tests/integration/test_thread_general_channel.py`
+- [X] T048 [US3] Teste de integração: a resposta em thread não entra na prévia, no `hasUnread` nem no contador, e a raiz excluída mantém a thread aberta (N7), em `services/chat-api/tests/integration/test_thread_counters.py`
 
 ### Implementação da história 3
 
-- [ ] T049 [P] [US3] Criar as regras de citação e de thread (`data-model.md` `messages.reply_to_message_id` e `messages.thread_root_id`) em `services/chat-api/src/chat_api/domain/reply.py`
-- [ ] T050 [US3] Gravar citação e thread no envio, calcular a plateia e devolver `thread_audience_user_ids` ao resultado do envio em `services/chat-api/src/chat_api/application/message_service.py`
-- [ ] T051 [US3] Montar `replyTo` e `thread.replyCount` em lote na leitura e reenviar a raiz por `message.updated` a cada resposta em `services/chat-api/src/chat_api/application/message_updated_fanout.py` e `message_service.py`
-- [ ] T052 [US3] Implementar `listThreadMessages` em `services/chat-api/src/chat_api/application/thread_service.py` e a rota em `services/chat-api/src/chat_api/api/routes/threads.py`
-- [ ] T053 [P] [US3] Aplicativo: modelos e hooks de citação e de thread, com o armazém separado da lista principal, em `apps/mobile/src/features/chat/reply-model.js`, `thread-model.js` e `useThreadMessages.js`
-- [ ] T054 [US3] Aplicativo: citação (CHAT 30.10 e 30.11), tela da thread (30.12 a 30.14) e contagem de respostas (30.15) em `apps/mobile/src/features/chat/components/{ReplyQuote,ThreadScreen}/`
-- [ ] T055 [US3] Conferir tela por tela com os frames CHAT 30.10 a 30.15 e registrar o resultado na descrição do PR
+- [X] T049 [P] [US3] Criar as regras de citação e de thread (`data-model.md` `messages.reply_to_message_id` e `messages.thread_root_id`) em `services/chat-api/src/chat_api/domain/reply.py`
+- [X] T050 [US3] Gravar citação e thread no envio, calcular a plateia e devolver `thread_audience_user_ids` ao resultado do envio em `services/chat-api/src/chat_api/application/message_service.py`
+- [X] T051 [US3] Montar `replyTo` e `thread.replyCount` em lote na leitura e reenviar a raiz por `message.updated` a cada resposta em `services/chat-api/src/chat_api/application/message_updated_fanout.py` e `message_service.py`
+- [X] T052 [US3] Implementar `listThreadMessages` em `services/chat-api/src/chat_api/application/thread_service.py` e a rota em `services/chat-api/src/chat_api/api/routes/threads.py`
+- [X] T053 [P] [US3] Aplicativo: modelos e hooks de citação e de thread, com o armazém separado da lista principal, em `apps/mobile/src/features/chat/reply-model.js`, `thread-model.js` e `useThreadMessages.js`
+- [X] T054 [US3] Aplicativo: citação (CHAT 30.10 e 30.11), tela da thread (30.12 a 30.14) e contagem de respostas (30.15) em `apps/mobile/src/features/chat/components/{ReplyQuote,ThreadScreen}/`
+- [X] T055 [US3] Conferir tela por tela com os frames CHAT 30.10 a 30.15 e registrar o resultado na descrição do PR
 - [ ] T056 [US3] Ajuste da SPEC-028: propor ao dev dela a entrada `thread_audience_user_ids` e a condição `thread_root_id IS NULL` no contador (plano, pendência 2 do Tech Lead), citando o PR desta spec
 
 **Ponto de verificação**: as histórias 1 a 3 funcionam sozinhas
