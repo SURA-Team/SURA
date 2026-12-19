@@ -85,8 +85,9 @@ def _present_sector_unit(unit: SectorUnit) -> dict[str, Any]:
             "status": prop.data.status.value,
             "region": prop.region,
         },
-        "teamCount": unit.team_count,
     }
+    if unit.team_in_reach:
+        body["teamCount"] = unit.team_count
     if unit.manager_id is not None:
         manager = {"id": unit.manager_id}
         if unit.manager_name:

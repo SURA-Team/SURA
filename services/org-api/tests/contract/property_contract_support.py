@@ -92,6 +92,7 @@ from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
+    USERS_LINKS_READ,
     USERS_PERSONAL_DATA_READ,
     GrantedPermission,
     Principal,
@@ -149,6 +150,7 @@ class ContractPermissionResolver:
                 SECTORS_READ,
                 SECTORS_CREATE,
                 SECTORS_UPDATE,
+                USERS_LINKS_READ,
             )
         if access_token == SECTOR_MANAGERS_TOKEN:
             return _principal(

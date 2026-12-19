@@ -3378,7 +3378,9 @@ paths:
         propriedade, o `linkedUsersCount` de `countSectorUserLinks`, a mesma contagem de
         `getPropertySector`; 0 é um valor válido (propriedade sem colaboradores). É null
         quando o Serviço de Usuários não responde: a tela mostra o aviso do SET 11.02 e os
-        responsáveis continuam aparecendo.
+        responsáveis continuam aparecendo. É omitido na propriedade fora do alcance de
+        `users.links.read` de quem consulta, que só aceita o escopo `property`: a tela não
+        mostra a "Equipe" nem o aviso (FR-009 da SPEC-011).
 
         **Busca.** `search` encontra a propriedade pelo nome dela ou pelo nome do
         responsável principal do setor nela, sem diferenciar maiúsculas, minúsculas e
@@ -6004,7 +6006,7 @@ components:
           minimum: 0
           description: |
             Colaboradores do setor na propriedade. Null quando o Serviço de Usuários não
-            responde.
+            responde; omitido com a propriedade fora do alcance de `users.links.read`.
           example: 14
 
     SectorPropertyManagementProperty:

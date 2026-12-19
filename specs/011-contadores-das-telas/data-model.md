@@ -17,7 +17,7 @@
 | Prévia de "Colaboradores vinculados" | `JobTitle.linkedUsers` (só `getJobTitle`) | Usuários, `listJobTitleUserPreviews` (nova) | Até 3 colaboradores em ordem do nome, sem convidados; `totalCount` só com escopo geral de `users.users.read` (D6) |
 | Colaboradores por cargo do setor | `JobTitle.collaboratorsCount` em `getSectorJobTitles` | Usuários, `countJobTitleUserLinks` com `sectorId` | Vínculo oficial no setor, somado nas propriedades |
 | "Gestão por unidade" | `SectorPropertyManagement` | Estrutura (propriedades e responsáveis) + Usuários (nomes e equipe) | D7 |
-| "Equipe" do hotel | `teamCount` | Usuários, `countSectorUserLinks` (já existe) | `linkedUsersCount` do setor na propriedade; 0 é válido; `null` com Usuários fora |
+| "Equipe" do hotel | `teamCount` | Usuários, `countSectorUserLinks` (já existe) | `linkedUsersCount` do setor na propriedade; 0 é válido; `null` com Usuários fora; omitido fora do alcance de `users.links.read` (D3) |
 | Propriedades por tipo | `PropertyTypeSectors.propertiesCount` | Banco de Estrutura | Todas as situações (DEC-067 q1); omitido com escopo `property` |
 
 ## Regra de representação (D3)
