@@ -1,7 +1,8 @@
 // Painel da equipe sobre o mock (SPEC-038, T015): os indicadores e as pessoas, sem
 // ranking (cenários 1.1 e 1.4), o percentual "sem dado" (1.3; TAR 38.03), a pessoa sem
 // tarefas (1.7), o acesso direto de quem não é gestor (1.6; TAR 38.06) e os estados de
-// carga, erro e falta de conexão (TAR 38.02, 38.04 e 38.05).
+// carga, erro e falta de conexão (TAR 38.02, 38.04 e 38.05). A entrada do painel no menu,
+// só para gestor (1.6; TAR 38.07; T037), também fica aqui.
 const {
   act,
   apiError,
@@ -15,6 +16,7 @@ const {
   press,
   pressable,
   render,
+  root,
   screen,
   setUp,
   tasksMock,
@@ -22,6 +24,8 @@ const {
   tearDown,
   texts,
 } = require("@/features/tasks/test-support/task-screens");
+const React = require("react");
+const AppHeader = require("@/components/layout/AppHeader").default;
 const {
   BEATRIZ,
   CARLOS,
@@ -211,6 +215,124 @@ describe("quem não é gestor (cenário 1.6; TAR 38.06)", () => {
     expect(getTeamPanel).not.toHaveBeenCalled();
     expect(texts()).toContain("Você não pode ver tarefas");
     expect(button("Ir para Minhas tarefas")).toBeUndefined();
+  });
+});
+
+describe("entrada no menu (cenário 1.6; TAR 38.07; T037)", () => {
+  let menuUser = null;
+
+  function WithMenu({ children }) {
+    return React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(AppHeader, { user: menuUser }),
+      children,
+    );
+  }
+
+  async function renderWithMenu(user, stack = ["/tasks"], options = {}) {
+    menuUser = user;
+    await render(user, stack, { ...options, wrapper: WithMenu });
+  }
+
+  async function flush() {
+    for (let index = 0; index < 8; index += 1) {
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
+  }
+
+  async function openMenu() {
+    const open = root().find(
+      (node) => node.props.label === "Abrir menu" && typeof node.props.onPress === "function",
+    );
+    await act(async () => open.props.onPress());
+    await flush();
+  }
+
+  /** As entradas da seção Tarefas, na ordem do menu. */
+  const taskEntries = () =>
+    root().findAll(
+      (node) =>
+        typeof node.type !== "string" &&
+        typeof node.props.onPress === "function" &&
+        node.props.accessibilityRole === "button" &&
+        /^(Minhas tarefas|Painel da equipe)/.test(node.props.accessibilityLabel ?? ""),
+      { deep: false },
+    );
+  const entry = (label) => taskEntries().find((node) => node.props.accessibilityLabel === label);
+
+  it("o gestor vê o Painel da equipe abaixo de Minhas tarefas, e o toque abre o painel", async () => {
+    await renderWithMenu(MANAGER);
+    await openMenu();
+
+    expect(taskEntries().map((node) => node.props.accessibilityLabel)).toEqual([
+      "Minhas tarefas",
+      "Painel da equipe",
+    ]);
+
+    await act(async () => entry("Painel da equipe").props.onPress());
+    expect(path()).toBe(PANEL);
+  });
+
+  it("no painel, a entrada acesa é a do painel, e não a de Minhas tarefas", async () => {
+    await renderWithMenu(MANAGER, [PANEL]);
+    await openMenu();
+
+    expect(entry("Painel da equipe").props.accessibilityState.selected).toBe(true);
+    expect(entry("Minhas tarefas").props.accessibilityState.selected).toBe(false);
+  });
+
+  it("quem não é gestor vê só Minhas tarefas", async () => {
+    const getTeamAccess = jest.spyOn(tasksService, "getTeamAccess");
+    await renderWithMenu(CARLOS);
+    await openMenu();
+
+    expect(getTeamAccess).toHaveBeenCalledTimes(1);
+    expect(taskEntries().map((node) => node.props.accessibilityLabel)).toEqual(["Minhas tarefas"]);
+  });
+
+  it("sem tasks.tasks.read, não pergunta e não mostra a seção", async () => {
+    const getTeamAccess = jest.spyOn(tasksService, "getTeamAccess");
+    await renderWithMenu(MANAGER, ["/tasks"], { granted: ["files.files.read"] });
+    await openMenu();
+
+    expect(getTeamAccess).not.toHaveBeenCalled();
+    expect(taskEntries()).toHaveLength(0);
+  });
+
+  it("o menu pergunta a cada abertura: quem deixou de ser gestor perde a entrada", async () => {
+    await renderWithMenu(MANAGER);
+    await openMenu();
+    expect(entry("Painel da equipe")).toBeDefined();
+
+    jest.spyOn(tasksService, "getTeamAccess").mockResolvedValue({ isManager: false });
+    await renderWithMenu(MANAGER);
+    await openMenu();
+
+    expect(entry("Painel da equipe")).toBeUndefined();
+  });
+
+  it("a falha mantém a última resposta; sem nenhuma, a entrada não aparece", async () => {
+    const getTeamAccess = jest
+      .spyOn(tasksService, "getTeamAccess")
+      .mockRejectedValue(apiError(503, "SERVICE_UNAVAILABLE", {}));
+    await renderWithMenu(MANAGER);
+    await openMenu();
+    expect(entry("Painel da equipe")).toBeUndefined();
+
+    getTeamAccess.mockResolvedValue({ isManager: true });
+    await renderWithMenu(MANAGER);
+    await openMenu();
+    expect(entry("Painel da equipe")).toBeDefined();
+
+    // Sem conexão, noutra tela: o menu novo começa com a última resposta.
+    getTeamAccess.mockRejectedValue(new TypeError("Network request failed"));
+    await renderWithMenu(MANAGER, [PANEL]);
+    await openMenu();
+    expect(getTeamAccess).toHaveBeenCalledTimes(3);
+    expect(entry("Painel da equipe")).toBeDefined();
   });
 });
 

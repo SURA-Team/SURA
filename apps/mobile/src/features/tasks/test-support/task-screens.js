@@ -113,6 +113,7 @@ const Button = require("@/components/ui/Button").default;
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
 const TaskStatusBadge = require("@/features/tasks/components/TaskStatusBadge").default;
 const { clearTaskNotice } = require("@/features/tasks/task-notice");
+const { resetTeamAccess } = require("@/features/tasks/team/useTeamAccess");
 const { ApiRequestError } = require("@/services/http/errors");
 const { isOnline } = require("@/services/network/network-service");
 const { PERMISSIONS } = require("@/services/permissions/permissions-service");
@@ -218,6 +219,8 @@ async function render(user, stack = ["/tasks"], { granted, wrapper = null } = {}
 
 function setUp() {
   tasksMock.resetTasksMock();
+  // A entrada do Painel da equipe no menu guarda a última resposta de cada pessoa.
+  resetTeamAccess();
   sequence = 0;
   mockPermissions.granted = [
     PERMISSIONS.TASKS_READ,

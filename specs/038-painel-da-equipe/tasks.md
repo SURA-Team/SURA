@@ -109,7 +109,7 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 
 ## Fase 7: Entrada no menu e acabamento
 
-- [ ] T037 Entrada do gestor por `getTeamAccess`, abaixo de Minhas tarefas (TAR 38.07, D11): **espera o merge da SPEC-037**; teste em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js` (1.6)
+- [X] T037 Entrada do gestor por `getTeamAccess`, abaixo de Minhas tarefas (TAR 38.07, D11): feita depois do merge da SPEC-037, em `AppHeader` e `features/tasks/team/useTeamAccess.js`; teste em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js` (1.6)
 - [X] T038 [P] Atualizar os `README.md` de `tasks-api` e `org-api` e `apps/mobile/docs/architecture.md`
 - [X] T039 Rodar `ruff` e `pytest` dos três serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR
 

@@ -63,8 +63,8 @@ const TEXTS = Object.freeze({
  * 403 e vê o aviso do TAR 38.06. O filtro só aparece para quem tem mais de uma unidade.
  * Sem conexão, o que já carregou continua na tela, com a hora dos dados.
  *
- * A entrada no menu (TAR 38.07) espera a SPEC-037 (plan.md, D11); até lá, o painel abre
- * pela rota.
+ * A entrada no menu (TAR 38.07) fica abaixo de Minhas tarefas, só para quem é gestor
+ * (`useTeamAccess`, no `AppHeader`).
  */
 export default function TeamPanelScreen() {
   const permissions = usePermissionsState();

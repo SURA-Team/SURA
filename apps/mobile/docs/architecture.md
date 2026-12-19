@@ -199,6 +199,13 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
+- Entrada do Painel da equipe no menu (SPEC-038, TAR 38.07): o `AppHeader` mostra
+  "Painel da equipe" abaixo de Minhas tarefas só quando `getTeamAccess` diz que a
+  pessoa é gestor. `features/tasks/team/useTeamAccess.js` pergunta a cada abertura do
+  menu, sem `tasks.tasks.read` não pergunta, e uma falha mantém a última resposta da
+  pessoa, guardada só em memória; sem nenhuma, a entrada não aparece. Na seção, acende
+  a entrada de caminho mais longo que corresponde à tela, para que `/tasks/team` não
+  acenda Minhas tarefas.
 - `src/app/tasks/team/index.jsx`: Painel da equipe (SPEC-038, TAR 38.01 a 38.10),
   com os indicadores, as pessoas pelo nome e o filtro por propriedade e setor, que só
   aparece para quem responde por mais de uma unidade. Os textos e as opções do filtro
