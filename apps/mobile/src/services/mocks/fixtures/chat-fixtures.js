@@ -572,6 +572,22 @@ function buildFormerMessages(message) {
  * `readMarks`: `{ conversationId, userId, lastReadSeq }` de quem não leu tudo;
  * os demais participantes começam com a conversa lida.
  */
+/**
+ * Silêncios de exemplo (SPEC-028, T002; CHAT 28.01): o `admin` silenciou o
+ * canal geral para sempre, e a linha dele mostra o sino cortado. O canal geral
+ * segue sem mensagens (SPEC-024), por isso sem número cinza.
+ * `{ conversationId, userId, duration }`, com `duration` do `MuteDuration`.
+ */
+export function buildInitialChatMutes() {
+  return [
+    {
+      conversationId: MOCK_CHAT_CONVERSATION_IDS.general,
+      userId: MOCK_CHAT_ACCOUNT_IDS.admin,
+      duration: "always",
+    },
+  ];
+}
+
 export function buildInitialChatMessages() {
   const ids = MOCK_CHAT_CONVERSATION_IDS;
   const { admin, manager } = MOCK_CHAT_ACCOUNT_IDS;

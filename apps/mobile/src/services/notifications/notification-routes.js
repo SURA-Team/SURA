@@ -8,4 +8,5 @@ export const NOTIFICATION_ROUTES = Object.freeze({
   FILE: "/files/[id]",
   REJECTED_FILE: "/files/rejected",
   EMERGENCY_ACCESS: "/files/folders/[id]/emergency-detail",
+  CONVERSATION: "/chat/[id]",
 });

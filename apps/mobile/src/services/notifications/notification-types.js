@@ -32,6 +32,8 @@ export const NOTIFICATION_SCREENS = Object.freeze({
   REJECTED_FILE: "rejectedFile",
   PROFILE_PHOTO: "profilePhoto",
   EMERGENCY_ACCESS: "emergencyAccess",
+  // A conversa do Chat, com `conversationId` (SPEC-028, D7).
+  CONVERSATION: "conversation",
 });
 
 /** `PushPlatform`. */

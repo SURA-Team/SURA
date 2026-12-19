@@ -58,6 +58,8 @@ status, a devolução e a exclusão do lembrete.
 O contrato de Notificações foi elaborado na SPEC-040 (`specs/040-notificacoes-do-sura/`), a partir do
 [ADR-060](../../02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md). É por ele que todos os
 serviços publicam avisos: nenhum outro contrato tem rota de push, de central ou de aviso lido.
+A [SPEC-028 — Notificações e silenciar conversa](../../../specs/028-notificacoes/spec.md) acrescenta
+os tipos de aviso do Chat e a tela `conversation`.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
 seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,

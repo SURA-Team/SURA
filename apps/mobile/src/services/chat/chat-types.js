@@ -122,6 +122,8 @@ export const REALTIME_EVENT = Object.freeze({
   MESSAGE_CREATED: "message.created",
   // SPEC-025: recibo de entrega e leitura, só às conexões do autor.
   RECEIPT_UPDATED: "receipt.updated",
+  // SPEC-028: contador e silêncio de uma conversa, só às conexões da própria pessoa.
+  NOTIFICATION_STATE_UPDATED: "notificationState.updated",
   CONNECTION_CLOSING: "connection.closing",
   PONG: "pong",
 });
@@ -150,6 +152,15 @@ export const REALTIME_CLOSE_REASON = Object.freeze({
 export const LINK_PREVIEW_STATUS = Object.freeze({
   READY: "ready",
   UNAVAILABLE: "unavailable",
+});
+
+// --- SPEC-028: notificações e silenciar conversa --------------------------------
+
+/** `MuteDuration`: 8 horas, 1 semana ou até tirar o silêncio (DEC-006 q3; CHAT 28.05). */
+export const MUTE_DURATION = Object.freeze({
+  EIGHT_HOURS: "eightHours",
+  ONE_WEEK: "oneWeek",
+  ALWAYS: "always",
 });
 
 // --- SPEC-034: mensagens fixadas, favoritas e categorias ----------------------

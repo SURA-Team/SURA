@@ -19,6 +19,8 @@ from notifications_api.domain.catalog import (
     GROUPED_TARGET,
     SOUND_ALWAYS,
     CatalogEntry,
+    GroupContext,
+    PushText,
 )
 from notifications_api.domain.notification import (
     CARD_KEY_MAX_BYTES,
@@ -145,6 +147,45 @@ def test_tipo_com_som_sempre_toca_no_grupo() -> None:
 
     assert message.with_sound is True
     assert message.body == "4 mensagens novas."
+
+
+def test_texto_agrupado_recebe_os_params_que_o_push_le() -> None:
+    # SPEC-028, D8: o grupo de mensagens mostra o nome da conversa no titulo; so os
+    # `params` de `push_params` chegam ao texto agrupado.
+    captured = {}
+
+    def grouped(context: GroupContext) -> PushText:
+        captured.update(context.params)
+        return PushText(context.params.get("conversationName", "?"), f"{context.count}")
+
+    chat = TEST_CATALOG.get(TEST_CHAT_TYPE)
+    entry = CatalogEntry(
+        type="chat.testGrouped",
+        module="chat",
+        in_center=False,
+        title=chat.title,
+        summary=chat.summary,
+        push=chat.push,
+        push_grouped=grouped,
+        target=chat.target,
+        optional_params=frozenset({"conversationName", "outro"}),
+        push_params=frozenset({"conversationName"}),
+    )
+
+    message = build_push_message(
+        entry=entry,
+        params={"conversationName": "Recepção", "outro": "SEGREDO"},
+        actor_name="Ana",
+        item_id="conversa-1",
+        target=entry.target("conversa-1", {}),
+        grouped_target=GROUPED_TARGET,
+        group=GroupState(count=3, count_by_type={entry.type: 3}, new=1),
+        card_key=card_key_for("chat", "conversa-1"),
+        notification_id=None,
+    )
+
+    assert (message.title, message.body) == ("Recepção", "3")
+    assert captured == {"conversationName": "Recepção"}
 
 
 def test_resumo_do_token_nao_e_o_token() -> None:

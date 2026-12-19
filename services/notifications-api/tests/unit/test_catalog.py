@@ -39,12 +39,13 @@ ACTOR = "Ana Souza"
 
 
 def _params(entry: CatalogEntry) -> dict[str, str]:
-    """Um valor marcado para cada parametro aceito; o `reason` precisa ser um da lista."""
+    """Um valor marcado para cada parametro aceito; `reason` e `conversationType` (SPEC-028)
+    precisam ser um da lista."""
 
-    return {
-        name: "sector_inactivated" if name == "reason" else f"VALOR-SECRETO-{name}"
-        for name in sorted(entry.allowed_params)
-    }
+    return {name: _FIXED.get(name, f"VALOR-SECRETO-{name}") for name in sorted(entry.allowed_params)}
+
+
+_FIXED = {"reason": "sector_inactivated", "conversationType": "group"}
 
 
 def _texts(push: PushText) -> str:
@@ -52,16 +53,14 @@ def _texts(push: PushText) -> str:
 
 
 def test_os_quatro_tipos_desta_spec_estao_no_catalogo() -> None:
-    assert CATALOG.types == {
-        INVITATION_CANCELLED,
-        FILE_RELEASED,
-        FILE_REJECTED,
-        PHOTO_REJECTED,
-        EMERGENCY_ACCESS_OPENED,
-    }
-    assert all(entry.in_center for entry in CATALOG)
+    spec040 = {INVITATION_CANCELLED, FILE_RELEASED, FILE_REJECTED, PHOTO_REJECTED}
+    # Os demais sao o de Arquivos (SPEC-002) e os quatro do Chat (`test_chat_catalog.py`).
+    com_arquivos = spec040 | {EMERGENCY_ACCESS_OPENED}
+    assert {t for t in CATALOG.types if not t.startswith("chat.")} == com_arquivos
+    entries = [CATALOG.get(t) for t in com_arquivos]
+    assert all(entry.in_center for entry in entries)
     # Nenhum tipo desta spec deixa o push ler `params` (D6).
-    assert all(entry.push_params == frozenset() for entry in CATALOG)
+    assert all(entry.push_params == frozenset() for entry in entries)
 
 
 @pytest.mark.parametrize("entry", ALL_ENTRIES, ids=lambda entry: entry.type)
@@ -127,9 +126,7 @@ def test_parametro_desconhecido_e_recusado(entry: CatalogEntry) -> None:
 def test_parametros_completos_sao_aceitos_e_o_resumo_cabe_na_coluna(
     entry: CatalogEntry,
 ) -> None:
-    params = {name: "x" * 300 for name in entry.allowed_params}
-    if "reason" in params:
-        params["reason"] = "sector_inactivated"
+    params = {name: _FIXED.get(name, "x" * 300) for name in entry.allowed_params}
     # Os identificadores que vao no destino cabem em 64 caracteres.
     params.update({name: "x" * 64 for name in entry.target_id_params})
 
@@ -137,7 +134,7 @@ def test_parametros_completos_sao_aceitos_e_o_resumo_cabe_na_coluna(
     summary = entry.render_summary(params, "Nome " * 40)
 
     assert 0 < len(summary) <= SUMMARY_MAX_LENGTH
-    assert len(entry.render_title(params)) <= 120
+    assert len(entry.render_title(params, None)) <= 120
 
 
 # Textos do data-model.md
@@ -382,7 +379,7 @@ def test_AcessoDeEmergenciaTituloResumoDestinoEPushSemNomeDaPasta() -> None:
     target = entry.target("emergency-9", params)
     push = entry.render_push(params, None)
 
-    assert entry.render_title(params) == "Acesso de emergência em Contratos"
+    assert entry.render_title(params, None) == "Acesso de emergência em Contratos"
     assert entry.render_summary(params, None) == (
         "O administrador abriu às 14:02 para manutenção. Vale até 15:02."
     )
@@ -396,4 +393,4 @@ def test_AcessoDeEmergenciaTituloResumoDestinoEPushSemNomeDaPasta() -> None:
 def test_TituloComNomeDePastaLongoCabeNaColuna() -> None:
     entry = CATALOG.get(EMERGENCY_ACCESS_OPENED)
 
-    assert len(entry.render_title({"folderName": "x" * 300})) == 120
+    assert len(entry.render_title({"folderName": "x" * 300}, None)) == 120

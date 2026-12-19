@@ -1,3 +1,4 @@
+import { getConversation } from "../chat/chat-service";
 import { getFile } from "../files/files-service";
 import { getFolderEmergencyAccess } from "../files/folders-service";
 import { getMyProfile } from "../users/users-service";
@@ -82,6 +83,16 @@ const TARGETS = {
     return isCurrentRejectedPhoto
       ? { pathname: NOTIFICATION_ROUTES.PROFILE_PHOTO, params: { fileId: profile.photoFileId } }
       : UNAVAILABLE;
+  },
+
+  // A conversa do Chat (SPEC-028, D7). O Chat diz se a pessoa ainda a vê; a
+  // tela já vai à primeira mensagem não lida (SPEC-026).
+  [NOTIFICATION_SCREENS.CONVERSATION]: async ({ params }, context) => {
+    const conversationId = params?.conversationId;
+    if (!conversationId) return UNAVAILABLE;
+    return checked({ pathname: NOTIFICATION_ROUTES.CONVERSATION, params: { id: conversationId } }, () =>
+      getConversation(conversationId, context),
+    );
   },
 };
 
