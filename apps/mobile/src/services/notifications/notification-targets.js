@@ -1,5 +1,6 @@
 import { getConversation } from "../chat/chat-service";
 import { getFile } from "../files/files-service";
+import { getFolderEmergencyAccess } from "../files/folders-service";
 import { getTask } from "../tasks/tasks-service";
 import { getMyProfile } from "../users/users-service";
 import { NOTIFICATION_ROUTES } from "./notification-routes";
@@ -75,6 +76,16 @@ const TARGETS = {
       { pathname: NOTIFICATION_ROUTES.TASK, params: { id: taskId } },
       () => getTask(taskId, context),
       taskUnavailable(taskId),
+    );
+  },
+
+  // Aviso aos responsáveis (SPEC-002, FR-018; ARQ 02.43 e 02.44).
+  [NOTIFICATION_SCREENS.EMERGENCY_ACCESS]: async ({ params }, context) => {
+    const { folderId, emergencyAccessId } = params ?? {};
+    if (!folderId || !emergencyAccessId) return UNAVAILABLE;
+    return checked(
+      { pathname: NOTIFICATION_ROUTES.EMERGENCY_ACCESS, params: { id: folderId, emergencyAccessId } },
+      () => getFolderEmergencyAccess(folderId, emergencyAccessId, context),
     );
   },
 

@@ -14,11 +14,14 @@ FILES_CREATE = "files.files.create"
 FILES_READ = "files.files.read"
 # Anexo do Chat, sem acesso a biblioteca nem as pastas (ADR-054, item 4; SPEC-001, R14).
 FILES_CHAT_ATTACHMENTS_CREATE = "files.chatAttachments.create"
+# Diretoria: acesso a todas as pastas, sem escopo (SPEC-002, FR-004; ADR-054, item 4).
+FILES_FOLDERS_READ_ALL = "files.folders.readAll"
 
 PERMISSION_CATALOG: tuple[str, ...] = (
     FILES_CREATE,
     FILES_READ,
     FILES_CHAT_ATTACHMENTS_CREATE,
+    FILES_FOLDERS_READ_ALL,
 )
 
 # Descricao de cada permissao no registro do catalogo (`registerPermissionCatalog`,
@@ -31,6 +34,7 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     FILES_CHAT_ATTACHMENTS_CREATE: (
         "Criar o registro de um anexo do Chat e obter a URL de escrita"
     ),
+    FILES_FOLDERS_READ_ALL: "Acessar as pastas de todas as unidades (Diretoria)",
 }
 
 # Escopos aceitos por permissao no registro do catalogo. Arquivos nao tem matriz de
@@ -41,7 +45,13 @@ PERMISSION_ALLOWED_SCOPES: dict[str, tuple[str, ...]] = {
     FILES_CREATE: (),
     FILES_READ: (),
     FILES_CHAT_ATTACHMENTS_CREATE: (),
+    FILES_FOLDERS_READ_ALL: (),
 }
+
+# Permissoes que o `admin` nao recebe pelo acesso implicito (`includedInAdmin: false`
+# no catalogo; pesquisa, R3): o `admin` nao acessa o conteudo das pastas pelo perfil
+# (ADR-054, item 5). As demais vao com o padrao, verdadeiro.
+PERMISSIONS_EXCLUDED_FROM_ADMIN: frozenset[str] = frozenset({FILES_FOLDERS_READ_ALL})
 
 
 def create_permission_for(purpose: FilePurpose) -> str:

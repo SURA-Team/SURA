@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from files_api.application.errors import PermissionDeniedError
 from files_api.application.file_search_service import (
@@ -12,7 +13,11 @@ from files_api.application.file_search_service import (
 from files_api.application.pagination import PagedResult, Slice, paginate
 from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.user_directory import UserDirectory
+from files_api.application.ports.visibility import VisibilityScope
 from files_api.domain.permissions import FILES_READ, Principal
+
+if TYPE_CHECKING:
+    from files_api.application.folder_access import FolderAccess
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,11 +33,20 @@ class FileUploaderOptions:
 
     A ordem e a do envio mais recente de cada pessoa, para que a pagina nao dependa dos
     nomes, que sao de outro servico. Os nomes vem de uma consulta por pagina.
+
+    SPEC-002 (ADR-054, item 9): quem so enviou arquivos de pasta que a pessoa nao acessa
+    nao aparece.
     """
 
-    def __init__(self, repository: FileRepository, users: UserDirectory) -> None:
+    def __init__(
+        self,
+        repository: FileRepository,
+        users: UserDirectory,
+        folder_access: FolderAccess | None = None,
+    ) -> None:
         self._repository = repository
         self._users = users
+        self._folder_access = folder_access
 
     def find_page(
         self,
@@ -44,9 +58,15 @@ class FileUploaderOptions:
         if not principal.has_unrestricted(FILES_READ):
             raise PermissionDeniedError(FILES_READ)
 
+        scope: VisibilityScope | None = None
+        access = self._folder_access
+        if access is not None:
+            now = access.clock()
+            scope = access.scope(access.context(principal, correlation_id), now)
+
         def fetch(offset: int, limit: int) -> Slice[str]:
             found = self._repository.list_uploaders(
-                SEARCHABLE_STATUS, SEARCHABLE_PURPOSE, offset, limit
+                SEARCHABLE_STATUS, SEARCHABLE_PURPOSE, offset, limit, scope
             )
             return Slice(items=found.user_ids, total_items=found.total_items)
 

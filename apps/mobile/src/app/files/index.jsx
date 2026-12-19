@@ -9,8 +9,15 @@ import PageHeading from "@/components/ui/PageHeading";
 import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import AppModal from "@/components/ui/AppModal";
+import InlineAlert from "@/components/ui/InlineAlert";
 import FileCard, { FileCardDivider } from "@/features/files/components/FileCard";
 import FileFilterSheet from "@/features/files/components/FileFilterSheet";
+import FolderFormModal, { FOLDER_FORM_MODES } from "@/features/files/components/FolderFormModal";
+import FolderSection from "@/features/files/components/FolderSection";
+import FolderToast, { TOAST_ABOVE_ACTION_BAR } from "@/features/files/components/FolderToast";
+import { describeLocation } from "@/features/files/folder-model";
+import useFolderList from "@/features/files/useFolderList";
 import {
   DEFAULT_FILE_SORT,
   EMPTY_FILE_FILTERS,
@@ -19,7 +26,6 @@ import {
   describeAppliedFilters,
   describeSort,
   findDateRangeErrors,
-  formatFileListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
   formatSortFieldLabel,
@@ -37,12 +43,19 @@ import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { searchFiles } from "@/services/files/files-service";
+import { createFolder } from "@/services/files/folders-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Lista e busca de arquivos (FEAT-ARQ-007; TASK-ARQ-005 e TASK-ARQ-008; frames
  * ARQ 01 a 01.10 da REVIEW TELAS; linhas com "Enviado por", ARQ 01.32 da SPEC-001).
+ *
+ * Com a SPEC-002, o início mostra as pastas que a pessoa acessa e a lista
+ * "Arquivos fora de pastas" (ARQ 02.01, FR-020): a busca de arquivos daqui pede
+ * `withoutFolder`. Na visão da Diretoria, as pastas vêm agrupadas pela unidade dona
+ * (ARQ 02.08). A subpasta compartilhada sem a pasta-mãe aparece junto das pastas
+ * da raiz (ARQ 02.49).
  *
  * Estados (seção 4.3 da especificação de UX/UI de Arquivos): carregando,
  * preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão.
@@ -60,6 +73,8 @@ export default function FilesScreen() {
   // requisição de envio é feita (SPEC-020, FR-020). O servidor continua decidindo.
   const { permissions } = usePermissionsState();
   const canUpload = permissions.includes(PERMISSIONS.FILES_CREATE);
+  // Só escolhe a apresentação (ARQ 02.08): o servidor é quem devolve todas as pastas.
+  const isDirectorView = permissions.includes(PERMISSIONS.FILES_FOLDERS_READ_ALL);
   const [search, setSearch] = useState("");
   // A busca vazia vale na hora: "Limpar busca" recarrega a lista sem esperar o
   // intervalo e sem mostrar de novo o "Nenhum arquivo encontrado".
@@ -100,6 +115,7 @@ export default function FilesScreen() {
       ...toSearchParams(filters).params,
       sortBy: sort.sortBy,
       sortOrder: sort.sortOrder,
+      withoutFolder: true,
     }),
     [debouncedSearch, sort],
   );
@@ -145,7 +161,31 @@ export default function FilesScreen() {
     };
   }, [appliedFilters, context, debouncedSearch, queryFor, sort]);
 
-  useFocusEffect(loadList);
+  const folderList = useFolderList({ search: debouncedSearch, context });
+  const reloadFolders = folderList.reload;
+  const [folderForm, setFolderForm] = useState(false);
+  const [folderFailure, setFolderFailure] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      reloadFolders();
+      return loadList();
+    }, [loadList, reloadFolders]),
+  );
+
+  function openFolder(folder) {
+    router.push({ pathname: "/files/folders/[id]", params: { id: folder.id, name: folder.name } });
+  }
+
+  async function handleCreateFolder(name) {
+    const folder = await createFolder({ name }, context);
+    reloadFolders();
+    setToast({
+      message: `Pasta "${folder.name}" criada em ${describeLocation([])}.`,
+      onAction: () => openFolder(folder),
+    });
+  }
 
   // Período inválido aparece enquanto as datas são escolhidas e bloqueia
   // "Ver N arquivos" (ARQ 01.9).
@@ -255,7 +295,12 @@ export default function FilesScreen() {
 
   const isForbidden = loadState === "forbidden";
   const isNarrowed = isListNarrowed(debouncedSearch, appliedFilters);
-  const isEmpty = loadState === "ready" && totalItems === 0 && !isNarrowed;
+  const hasFolders = folderList.state === "ready" && folderList.folders.length > 0;
+  // O vazio é sem pastas e sem arquivos fora delas (ARQ 01.3).
+  const isEmpty =
+    loadState === "ready" && totalItems === 0 && !isNarrowed && !hasFolders &&
+    folderList.state !== "loading";
+  const onlyFolders = loadState === "ready" && totalItems === 0 && !isNarrowed && hasFolders;
   const isWithoutResults = loadState === "ready" && totalItems === 0 && isNarrowed;
   const hasList = loadState === "ready" && totalItems > 0;
 
@@ -275,6 +320,8 @@ export default function FilesScreen() {
         />
       );
     }
+
+    if (onlyFolders) return null;
 
     if (isEmpty) {
       return (
@@ -352,7 +399,18 @@ export default function FilesScreen() {
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
-        <PageHeading subtitle="Veja, busque e envie documentos da rede." title="Arquivos" variant="frame" />
+        <PageHeading
+          subtitle={
+            isDirectorView
+              ? "Você tem acesso às pastas de todos os setores e propriedades."
+              : "Organize os documentos da rede em pastas. Você só vê as pastas que pode acessar."
+          }
+          title="Arquivos"
+          variant="frame"
+        />
+        {isDirectorView && !isForbidden ? (
+          <InlineAlert title="Acesso da Diretoria: vale para todas as unidades." />
+        ) : null}
 
         {isForbidden ? (
           // ARQ 01.6: sem `files.files.read`, nem busca nem filtros.
@@ -369,7 +427,7 @@ export default function FilesScreen() {
               variant={SEARCH_FILTER_VARIANTS.PILL}
               onChangeText={setSearch}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
-              placeholder="Buscar arquivo"
+              placeholder="Buscar arquivo ou pasta"
               value={search}
             />
             <FileFilterSheet
@@ -389,11 +447,22 @@ export default function FilesScreen() {
               onClear={handleClearFilters}
               onRemove={(key) => applyFilters(removeAppliedFilter(appliedFilters, key))}
             />
+            <FolderSection
+              folders={folderList.folders}
+              groupByOwner={isDirectorView}
+              hasMore={folderList.hasMore}
+              loadingMore={folderList.loadingMore}
+              onLoadMore={folderList.loadMore}
+              onOpen={openFolder}
+              onRetry={reloadFolders}
+              state={folderList.state}
+              totalItems={folderList.totalItems}
+            />
             {/* "48 arquivos" e "Ordenar" (ARQ 01), também com o painel aberto
                 (ARQ 01.1) e abaixo dos chips dos filtros (ARQ 01.8). */}
             {hasList ? (
               <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{formatFileListTotal(totalItems)}</Text>
+                <Text style={styles.listTotal}>{`Arquivos fora de pastas · ${totalItems}`}</Text>
                 <View style={styles.sortControl}>
                   <Pressable
                     accessibilityHint="Troca o critério entre data e nome"
@@ -434,18 +503,67 @@ export default function FilesScreen() {
           permissão some (DOC-075 q2; SPEC-020, FR-020). Se a permissão for
           retirada depois, o servidor recusa e o envio mostra o pop-up "Sem
           permissão para enviar". */}
-      {canUpload && !isForbidden && !isEmpty ? (
+      {(canUpload || folderList.canCreateFolder) && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
-          <Button
-            label="Enviar arquivo"
-            testID="enviar-arquivo-fixo"
-            onPress={openUpload}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.uploadButton}
-            textStyle={styles.uploadButtonText}
-          />
+          <View style={styles.actionRow}>
+            {/* "Nova pasta" só para quem o servidor diz que pode criar aqui (M1;
+                FR-001, US1-c10). */}
+            {folderList.canCreateFolder ? (
+              <Button
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                label="Nova pasta"
+                onPress={() => setFolderForm(true)}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.actionButton}
+                textStyle={styles.uploadButtonText}
+              />
+            ) : null}
+            {canUpload ? (
+              <Button
+                iconLeft={folderList.canCreateFolder ? undefined : "upload"}
+                iconSize={20}
+                label="Enviar arquivo"
+                testID="enviar-arquivo-fixo"
+                onPress={openUpload}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.actionButton}
+                textStyle={styles.uploadButtonText}
+              />
+            ) : null}
+          </View>
         </View>
       ) : null}
+
+      <FolderToast
+        actionLabel={toast ? "Abrir" : undefined}
+        bottomOffset={TOAST_ABOVE_ACTION_BAR}
+        message={toast?.message}
+        onAction={() => {
+          toast?.onAction();
+          setToast(null);
+        }}
+        onHide={() => setToast(null)}
+      />
+
+      <FolderFormModal
+        mode={FOLDER_FORM_MODES.CREATE}
+        onClose={() => setFolderForm(false)}
+        onFailure={setFolderFailure}
+        onSubmit={handleCreateFolder}
+        visible={folderForm}
+      />
+      <AppModal
+        description={
+          folderFailure?.code === "FOLDER_ACCESS_DENIED"
+            ? "Só os responsáveis da unidade criam pastas nela."
+            : "Confira sua internet e tente novamente."
+        }
+        iconName="alert-triangle"
+        onRequestClose={() => setFolderFailure(null)}
+        primaryAction={{ label: "Entendi", onPress: () => setFolderFailure(null) }}
+        title="Não foi possível criar a pasta"
+        visible={Boolean(folderFailure)}
+      />
     </View>
   );
 }
@@ -472,7 +590,8 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 8,
   },
-  uploadButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
+  actionRow: { flexDirection: "row", gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" },
+  actionButton: { flex: 1, borderRadius: 12 },
   uploadButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   listTotal: {

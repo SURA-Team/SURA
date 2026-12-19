@@ -28,6 +28,7 @@ export const NOTIFICATION_TYPES = Object.freeze({
   TASK_DUE_EVE: "tasks.dueEve",
   TASK_DUE_TODAY: "tasks.dueToday",
   TASK_OVERDUE: "tasks.taskOverdue",
+  EMERGENCY_ACCESS_OPENED: "files.emergencyAccessOpened",
 });
 
 /**
@@ -41,6 +42,7 @@ export const NOTIFICATION_SCREENS = Object.freeze({
   PROFILE_PHOTO: "profilePhoto",
   // Detalhe da tarefa, com `taskId` (SPEC-037, D12).
   TASK_DETAIL: "taskDetail",
+  EMERGENCY_ACCESS: "emergencyAccess",
   // A conversa do Chat, com `conversationId` (SPEC-028, D7).
   CONVERSATION: "conversation",
 });

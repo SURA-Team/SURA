@@ -93,6 +93,9 @@ export default function FileUploadFlow({
   onViewFiles,
   onViewFile,
   title = "Enviar arquivo",
+  // Pasta de destino (`{ id, name }`) quando o envio começa dentro de uma pasta;
+  // sem ela, o arquivo vai para "Arquivos fora de pastas" (SPEC-002, FR-021).
+  folder = null,
 }) {
   const [policy, setPolicy] = useState(null);
   const [step, setStep] = useState(UPLOAD_STEP.FILE);
@@ -333,6 +336,7 @@ export default function FileUploadFlow({
             contentType: item.file.contentType,
             sizeBytes: item.file.sizeBytes,
             purpose: FILE_PURPOSES.GENERAL,
+            folderId: folder?.id,
             uploadBatchId,
           },
           context,
@@ -517,6 +521,7 @@ export default function FileUploadFlow({
           />
         ) : step === UPLOAD_STEP.DETAILS ? (
           <FileDetailsStep
+            folderName={folder?.name}
             items={items}
             nameErrors={nameErrors}
             onNameChange={handleNameChange}

@@ -521,7 +521,7 @@ em rede confiável e volte ao padrão depois.
 | --- | --- |
 | `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
-| `/api/v1/files` | `files-api` |
+| `/api/v1/files` e `/api/v1/folders` (SPEC-002) | `files-api` |
 | `/api/v1/chat/` e as subrotas, menos `/api/v1/chat/members/` | `chat-api` |
 | `/api/v1/tasks` e as subrotas | `tasks-api` |
 | `/api/v1/notifications` e as subrotas, menos `/api/v1/notifications/events` | `notifications-api` |
@@ -537,10 +537,11 @@ composição. São as do `auth-api`, como
 `/users/sector-link-counts`, `/users/property-job-titles`,
 `/users/property-manager-candidates`, `/users/identity`, `/users/lookup` (SPEC-013),
 `/users/{id}/identity`, `/users/{id}/authorization`, `/users/directory`,
-`/users/directory/lookup` e `/permission-catalogs/{service}`; as do `org-api`,
-`/properties/lookup`, `/job-titles/lookup` e `/organizational-managers/resolve` (SPEC-035);
-a do `chat-api`, `/chat/members/{userId}` (SPEC-022); e a do `notifications-api`,
-`/notifications/events` (SPEC-040). As rotas do
+`/users/directory/lookup`, `/users/{id}/official-link`, `/roles/directory` (SPEC-002) e
+`/permission-catalogs/{service}`; as do `org-api`, `/properties/lookup`,
+`/properties/directory`, `/managed-units/{userId}` (SPEC-002), `/job-titles/lookup` e
+`/organizational-managers/resolve` (SPEC-035); a do `chat-api`, `/chat/members/{userId}`
+(SPEC-022); e a do `notifications-api`, `/notifications/events` (SPEC-040). As rotas do
 `users-api` são uma lista fechada: uma operação de cliente nova no contrato precisa
 ser acrescentada em `infra/compose/gateway/nginx.conf`.
 

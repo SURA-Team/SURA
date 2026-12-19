@@ -11,5 +11,6 @@ export const NOTIFICATION_ROUTES = Object.freeze({
   TASK: "/tasks/[id]",
   TASK_UNAVAILABLE: "/tasks/unavailable",
   MY_TASKS: "/tasks",
+  EMERGENCY_ACCESS: "/files/folders/[id]/emergency-detail",
   CONVERSATION: "/chat/[id]",
 });

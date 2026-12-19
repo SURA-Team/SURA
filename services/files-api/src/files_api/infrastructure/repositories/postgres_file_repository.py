@@ -13,9 +13,11 @@ from files_api.application.ports.file_repository import (
     FilePage,
     FileSearch,
     FileSortBy,
+    FolderFilter,
     UploaderPage,
 )
 from files_api.application.ports.notification_outbox import TransitionNotifications
+from files_api.application.ports.visibility import VisibilityScope
 from files_api.domain.file import (
     PROFILE_LINK_TYPE,
     FileLink,
@@ -27,6 +29,7 @@ from files_api.infrastructure.database.models import FileLinkModel, FileModel
 from files_api.infrastructure.repositories.postgres_notification_outbox import (
     stage_notification,
 )
+from files_api.infrastructure.repositories.visibility_sql import file_visible
 
 
 class PostgresFileRepository:
@@ -103,10 +106,19 @@ class PostgresFileRepository:
             }
 
     def list_uploaders(
-        self, status: FileStatus, purpose: FilePurpose, offset: int, limit: int
+        self,
+        status: FileStatus,
+        purpose: FilePurpose,
+        offset: int,
+        limit: int,
+        visibility: VisibilityScope | None = None,
     ) -> UploaderPage:
         # Igualdade em `status` e `purpose`: o agrupamento usa `ix_files_uploaders` (R7).
-        conditions = (FileModel.status == status.value, FileModel.purpose == purpose.value)
+        conditions = (
+            FileModel.status == status.value,
+            FileModel.purpose == purpose.value,
+            file_visible(visibility),
+        )
 
         with self._session_factory() as session:
             total_items = (
@@ -307,6 +319,13 @@ def _search_conditions(query: FileSearch) -> list:
         conditions.append(FileModel.uploaded_at >= query.uploaded_from.astimezone(UTC))
     if query.uploaded_to is not None:
         conditions.append(FileModel.uploaded_at < query.uploaded_to.astimezone(UTC))
+
+    # SPEC-002: o alcance nas pastas e a visibilidade pela regra de acesso (ADR-054, item 9).
+    if query.folder_filter is FolderFilter.WITHOUT_FOLDER:
+        conditions.append(FileModel.folder_id.is_(None))
+    elif query.folder_filter is FolderFilter.IN_FOLDER:
+        conditions.append(FileModel.folder_id == query.folder_id)
+    conditions.append(file_visible(query.visibility))
 
     return conditions
 

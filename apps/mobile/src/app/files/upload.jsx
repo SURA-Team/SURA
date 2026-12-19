@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import FileUploadFlow from "@/features/files/components/FileUploadFlow";
@@ -11,6 +11,9 @@ import { colors } from "@/theme";
  */
 export default function UploadFileScreen() {
   const context = useFileServiceContext();
+  // Envio iniciado dentro de uma pasta (SPEC-002, FR-021).
+  const { folderId, folderName } = useLocalSearchParams();
+  const folder = folderId ? { id: String(folderId), name: String(folderName ?? "") } : null;
 
   const leaveUpload = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -26,6 +29,7 @@ export default function UploadFileScreen() {
     <View style={styles.screen}>
       <FileUploadFlow
         context={context}
+        folder={folder}
         onExit={leaveUpload}
         onViewFile={viewFile}
         onViewFiles={leaveUpload}
