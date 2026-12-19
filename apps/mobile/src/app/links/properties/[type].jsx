@@ -2,10 +2,14 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import ImpactRecords from "@/components/ui/ImpactRecords";
+import ImpactSections from "@/components/ui/ImpactSections";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import StateCard from "@/components/ui/StateCard";
+import { cancelledInvitationsNotice } from "@/features/impact/impact-messages";
 import LinkChecklist, { ChecklistAddLink } from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import LinkToast from "@/features/links/components/LinkToast";
@@ -24,7 +28,8 @@ import {
 import {
   blockedRemovalDialog,
   forbiddenDialog,
-  typeSectorsReachDialog,
+  linkSaveUnavailableDialog,
+  typeSectorsScopeDialog,
 } from "@/features/links/link-dialogs";
 import { listAllActiveSectors } from "@/features/links/link-loaders";
 import {
@@ -32,8 +37,6 @@ import {
   CREATED_SECTOR_TOAST,
   OFFLINE_SELECTION_MESSAGE,
   SAVED_TOAST,
-  SERVICE_UNAVAILABLE_MESSAGE,
-  SERVICE_UNAVAILABLE_TITLE,
   buildChoices,
   conflictDescription,
   countSelectionChanges,
@@ -50,6 +53,7 @@ import { propertyTypesOfPresence } from "@/features/sectors/sector-presentation"
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   getPropertyTypeSectors,
+  getPropertyTypeSectorsRemovalImpact,
   replacePropertyTypeSectors,
 } from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
@@ -80,8 +84,10 @@ async function loadActiveSectorChoices() {
  * marcado, sem gravar (FR-018; D14 e D16 da pesquisa da SPEC-008). Cada linha
  * mudada mostra o selo "Adicionado", "Retirado" ou "Novo" (FR-021; DEC-064 q1).
  *
- * Envia sempre a lista completa, depois do aviso de alcance (VINC 08.08) e com
- * o `ETag` da leitura em `If-Match`. Com HTTP 412, nada foi salvo: a seleção
+ * Com setor saindo do tipo, a consulta prévia ao salvar decide entre o bloqueio
+ * (VINC 10.03) e o aviso de alcance com os convites a cancelar (VINC 10.01 e
+ * 10.02; SPEC-010, D16). Envia sempre a lista completa, depois do aviso de
+ * alcance e com o `ETag` da leitura em `If-Match`. Com HTTP 412, nada foi salvo: a seleção
  * fica na tela, o aviso "Esta lista foi alterada" aparece, e o salvar vira
  * "Atualizar e revisar" (VINC 08.19).
  */
@@ -111,9 +117,10 @@ export default function LinkPropertyTypeSectorsScreen() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [createdIds, setCreatedIds] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [checkingRemoval, setCheckingRemoval] = useState(false);
   const [showEmptyError, setShowEmptyError] = useState(false);
   const [saveError, setSaveError] = useState(null);
-  const [saveFailure, setSaveFailure] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
   const [isConflict, setIsConflict] = useState(false);
   const [changesNotice, setChangesNotice] = useState(null);
   const [toast, setToast] = useState(null);
@@ -197,7 +204,7 @@ export default function LinkPropertyTypeSectorsScreen() {
 
   function clearFeedback() {
     setSaveError(null);
-    setSaveFailure(null);
+    setIsOffline(false);
     setShowEmptyError(false);
     setChangesNotice(null);
   }
@@ -267,11 +274,15 @@ export default function LinkPropertyTypeSectorsScreen() {
       setSaved({ sectors: result.sectors, etag: result.etag });
       setSelectedIds(result.sectors.map((sector) => sector.id));
       setCreatedIds([]);
-      setToast(SAVED_TOAST);
+      // VINC 10.07: com convites cancelados, o aviso traz a quantidade.
+      setToast(
+        cancelledInvitationsNotice(SAVED_TOAST, result.effects?.cancelledInvitationsCount) ??
+          SAVED_TOAST,
+      );
     } catch (error) {
       switch (error?.code) {
         case "SECTOR_HAS_LINKED_USERS":
-          setDialog(blockedRemovalDialog(describeBlockedRemoval(error.details), "building"));
+          setDialog(blockedRemovalDialog(describeBlockedRemoval(error.details), "buildings-phosphor"));
           return;
         // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
@@ -282,10 +293,13 @@ export default function LinkPropertyTypeSectorsScreen() {
         case "SESSION_ENDED":
           return;
         default: {
-          // Nada foi alterado; a seleção continua na tela (VINC 08.21 e 08.22).
+          // Nada foi alterado; a seleção continua na tela: 503 no VINC 10.08 e
+          // sem internet no VINC 08.22.
           const failure = saveFailureKind(error);
-          if (failure) {
-            setSaveFailure(failure);
+          if (failure === "unavailable") {
+            setDialog(linkSaveUnavailableDialog(saveToType));
+          } else if (failure === "offline") {
+            setIsOffline(true);
           } else if (error?.code === "FORBIDDEN" && error?.details?.requiredPermission) {
             setDialog(forbiddenDialog("os setores do tipo"));
           } else {
@@ -298,7 +312,11 @@ export default function LinkPropertyTypeSectorsScreen() {
     }
   }
 
-  function handleSave() {
+  // Consulta prévia ao salvar (SPEC-010, D16): com setor saindo do tipo, o
+  // bloqueio (VINC 10.03) ou o aviso de alcance com os convites a cancelar
+  // (VINC 10.01); sem retirada, o aviso direto (VINC 10.02). Falha da consulta:
+  // VINC 10.08, e "Tentar novamente" a repete (DEC-083 q1).
+  async function handleSave() {
     clearFeedback();
 
     if (selectedIds.length === 0) {
@@ -307,32 +325,63 @@ export default function LinkPropertyTypeSectorsScreen() {
       return;
     }
 
-    setDialog(typeSectorsReachDialog(typeLabel, saveToType, propertiesCount));
+    const removed = saved.sectors.filter((sector) => !selectedIds.includes(sector.id));
+
+    if (removed.length === 0) {
+      setDialog(typeSectorsScopeDialog(typeLabel, { propertiesCount }, saveToType));
+      return;
+    }
+
+    setCheckingRemoval(true);
+
+    try {
+      const impact = await getPropertyTypeSectorsRemovalImpact(
+        type,
+        { sectorIds: removed.map((sector) => sector.id) },
+        { roles },
+      );
+
+      setDialog(
+        impact.blocked
+          ? blockedRemovalDialog(describeBlockedRemoval(impact.details), "buildings-phosphor")
+          : typeSectorsScopeDialog(
+              typeLabel,
+              {
+                removedSectorNames: removed.map((sector) => sector.name),
+                pendingInvitationsCount: impact.details?.effects?.pendingInvitationsCount,
+                propertiesCount,
+              },
+              saveToType,
+            ),
+      );
+    } catch (error) {
+      if (error?.code === "SESSION_ENDED") return;
+      setDialog(
+        error?.code === "FORBIDDEN" && error?.details?.requiredPermission
+          ? forbiddenDialog("os setores do tipo")
+          : linkSaveUnavailableDialog(retryCheck),
+      );
+    } finally {
+      setCheckingRemoval(false);
+    }
+  }
+
+  // "Tentar novamente" da consulta prévia: fecha o aviso e consulta de novo.
+  function retryCheck() {
+    setDialog(null);
+    return handleSave();
   }
 
   function renderSaveFailure() {
-    if (saveFailure === "unavailable") {
-      return (
-        <InlineAlert
-          action={{ label: RETRY_LABEL, onPress: saveToType }}
-          description={SERVICE_UNAVAILABLE_MESSAGE}
-          title={SERVICE_UNAVAILABLE_TITLE}
-          tone={ALERT_TONES.DANGER}
-        />
-      );
-    }
+    if (!isOffline) return null;
 
-    if (saveFailure === "offline") {
-      return (
-        <InlineAlert
-          action={{ label: RETRY_LABEL, onPress: saveToType }}
-          title={OFFLINE_SELECTION_MESSAGE}
-          tone={ALERT_TONES.WARNING}
-        />
-      );
-    }
-
-    return null;
+    return (
+      <InlineAlert
+        action={{ label: RETRY_LABEL, onPress: saveToType }}
+        title={OFFLINE_SELECTION_MESSAGE}
+        tone={ALERT_TONES.WARNING}
+      />
+    );
   }
 
   const hasNoAccess = (permissionsLoaded && !canRead) || loadState === "forbidden";
@@ -415,6 +464,9 @@ export default function LinkPropertyTypeSectorsScreen() {
     );
   }
 
+  // `sections`, `records` e `more` são o conteúdo dos VINC 10.x; o resto vai para o `AppModal`.
+  const { sections, records, more, ...dialogProps } = dialog ?? {};
+
   // A barra fixa aparece a quem pode editar também enquanto carrega, sem
   // setores e com erro de carga, com o salvar desabilitado (VINC 08.14 a
   // 08.16; FR-013). Sem acesso ou só para ver, não aparece (08.12 e 08.17).
@@ -453,10 +505,14 @@ export default function LinkPropertyTypeSectorsScreen() {
       ) : null}
 
       <AppModal
-        {...(dialog ?? {})}
+        {...dialogProps}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
-      />
+      >
+        {sections ? <ImpactSections sections={sections} /> : null}
+        {records ? <ImpactRecords more={more} records={records} /> : null}
+      </AppModal>
+      <LoadingOverlay accessibilityLabel="Verificando a retirada" visible={checkingRemoval} />
     </View>
   );
 }

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, or_, select
@@ -51,11 +51,21 @@ class PostgresPropertyRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, prop: Property, history: HistoryWriter) -> None:
+    def save(
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
+    ) -> None:
         try:
             with self._session_factory.begin() as session:
                 previous = save_property(session, prop)
                 PostgresHistoryRepository.append(session, history(previous, prop))
+                if before_commit is not None:
+                    # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
+                    # convites, que nao se desfaz (SPEC-010, D1).
+                    session.flush()
+                    before_commit()
         except IntegrityError as exc:
             # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ. Outra
             # violacao, como a de `property_managers`, segue como erro, para nao virar
@@ -65,7 +75,10 @@ class PostgresPropertyRepository:
             raise PropertyAlreadyExistsError from exc
 
     def inactivate(
-        self, prop: Property, history: HistoryWriter
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> tuple[EndedSectorManagers, ...]:
         """A propriedade inativa, o fim dos responsaveis dos setores e o historico, numa
         transacao."""
@@ -74,7 +87,11 @@ class PostgresPropertyRepository:
             previous = save_property(session, prop)
             ended = end_sector_lists(session, property_id=prop.property_id)
             PostgresHistoryRepository.append(session, history(previous, prop, ended))
-
+            if before_commit is not None:
+                # Por ultimo: so o cancelamento dos convites, que nao se desfaz, vem depois
+                # de tudo o que pode falhar no banco (SPEC-010, D1).
+                session.flush()
+                before_commit()
             return ended
 
     def get_by_id(self, property_id: str) -> Property | None:

@@ -29,7 +29,7 @@ jest.mock("@/hooks/useAuth", () => {
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { typeSectorsReachDialog } = require("../link-dialogs");
+const { typeSectorsScopeDialog } = require("../link-dialogs");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { getPropertyTypeSectors } = require("@/services/sectors/sectors-service");
 const LinkCard = require("@/features/links/components/LinkCard").default;
@@ -63,18 +63,34 @@ describe("quantidade de propriedades do tipo", () => {
   });
 
   it("o aviso de alcance diz quantas propriedades mudam (VINC 11.02)", () => {
-    expect(typeSectorsReachDialog("Hotéis", jest.fn(), 8).description).toBe(
+    expect(typeSectorsScopeDialog("Hotéis", { propertiesCount: 8 }, jest.fn()).description).toBe(
       "Os setores marcados passam a valer nas 8 propriedades do tipo Hotéis.",
     );
-    expect(typeSectorsReachDialog("Sede", jest.fn(), 1).description).toBe(
+    expect(typeSectorsScopeDialog("Sede", { propertiesCount: 1 }, jest.fn()).description).toBe(
       "Os setores marcados passam a valer na única propriedade do tipo Sede.",
     );
+  });
+
+  it("com setor saindo do tipo, o aviso traz a quantidade e o que sai (VINC 10.01 e 11.02)", () => {
+    const dialog = typeSectorsScopeDialog(
+      "Hotéis",
+      { removedSectorNames: ["Tecnologia"], pendingInvitationsCount: 4, propertiesCount: 8 },
+      jest.fn(),
+    );
+
+    expect(dialog.description).toBe(
+      "Os setores marcados passam a valer nas 8 propriedades do tipo Hotéis.",
+    );
+    expect(dialog.sections[0].rows.map((row) => row.text)).toEqual([
+      "Tecnologia sai do tipo Hotéis.",
+      "4 convites pendentes serão cancelados.",
+    ]);
   });
 
   it.each([undefined, 0])(
     "sem o número (%s), o aviso usa o texto sem quantidade (VINC 11.04; cenário 3.2)",
     (count) => {
-      expect(typeSectorsReachDialog("Hotéis", jest.fn(), count).description).toBe(
+      expect(typeSectorsScopeDialog("Hotéis", { propertiesCount: count }, jest.fn()).description).toBe(
         "Os setores marcados passam a valer em todas as propriedades do tipo Hotéis.",
       );
     },

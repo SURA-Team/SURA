@@ -1,7 +1,12 @@
-import { createElement } from "react";
 import { BUTTON_STYLES } from "@/components/ui/Button";
-import LinkBlockedItems from "@/features/links/components/LinkBlockedItems";
-import { BLOCKED_INVITATIONS_NOTE } from "@/features/links/link-blocked-removal";
+import {
+  IMPACT_ICONS,
+  IMPACT_ICON_STYLES,
+  destructiveAction,
+  impactUnavailableDialog,
+  invitationsEffectRows,
+} from "@/features/impact/impact-messages";
+import { joinNames } from "@/features/links/link-blocked-removal";
 
 // Pop-ups do menu Vínculos, com os textos dos frames VINC 08.xx (D16 da
 // pesquisa da SPEC-008) e, no que eles não desenham, os do Conteúdo e Mensagens
@@ -65,25 +70,39 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
 }
 
 /**
- * Aviso de alcance antes de gravar os setores do tipo, com a quantidade de
+/**
+ * Aviso de alcance ao salvar os setores do tipo: o que sai do tipo e os
+ * convites a cancelar, quando houver (VINC 10.01 e 10.02), e a quantidade de
  * propriedades (VINC 11.02) ou, sem o número, sem ela (VINC 11.04; SPEC-011,
- * DEC-067 q2). Não se fecha sozinho: `onSave` decide
- * entre fechar e trocar pelo pop-up da recusa. "Voltar" fecha sem gravar e
- * mantém a seleção.
+ * DEC-067 q2). Não se fecha sozinho: `onApply` decide o pop-up seguinte.
  */
-export function typeSectorsReachDialog(typeLabel, onSave, propertiesCount) {
+export function typeSectorsScopeDialog(
+  typeLabel,
+  { removedSectorNames = [], pendingInvitationsCount = 0, propertiesCount } = {},
+  onApply,
+) {
   // Com 0 ou sem o número, o texto sem quantidade.
   const reach = !propertiesCount
     ? "em todas as propriedades"
     : propertiesCount === 1
       ? "na única propriedade"
       : `nas ${propertiesCount} propriedades`;
+  const leaving = removedSectorNames.map((name) => ({
+    icon: IMPACT_ICONS.LEAVING,
+    text: `${name} sai do tipo ${typeLabel}.`,
+  }));
 
   return {
-    iconName: "alert",
+    ...IMPACT_ICON_STYLES.WARNING,
     title: "A mudança vale para todas as propriedades deste tipo",
     description: `Os setores marcados passam a valer ${reach} do tipo ${typeLabel}.`,
-    primaryAction: { label: "Salvar alterações", onPress: onSave, closeOnPress: false },
+    sections: [{ rows: [...leaving, ...invitationsEffectRows(pendingInvitationsCount)] }],
+    primaryAction: {
+      label: "Salvar alterações",
+      loadingLabel: "Salvando…",
+      onPress: onApply,
+      closeOnPress: false,
+    },
     secondaryAction: { label: "Voltar" },
   };
 }
@@ -115,23 +134,51 @@ export function inactiveSectorDialog() {
 }
 
 /**
- * Retirada bloqueada por pessoas ativas (VINC 08.20 e 08.41): o texto de
- * `link-blocked-removal.js`, as linhas do que impediu a retirada, a nota dos
- * convites e só "Entendi" (esclarecimento de 2026-12-09; DEC-033 q5).
+ * Confirmação da retirada de cargos do setor (VINC 10.04 e 10.05), com a linha
+ * dos convites a cancelar, quando houver. Não se fecha sozinha.
+ */
+export function sectorJobTitlesRemovalDialog(
+  sectorName,
+  removedJobTitleNames,
+  { pendingInvitationsCount = 0 } = {},
+  onConfirm,
+) {
+  const plural = removedJobTitleNames.length > 1;
+
+  return {
+    ...IMPACT_ICON_STYLES.WARNING,
+    title: "Retirar cargos do setor?",
+    description: plural
+      ? `${joinNames(removedJobTitleNames)} saem do setor ${sectorName}. Os cargos continuam ativos nos outros setores.`
+      : `${removedJobTitleNames[0]} sai do setor ${sectorName}. O cargo continua ativo nos outros setores.`,
+    sections: [{ rows: invitationsEffectRows(pendingInvitationsCount) }],
+    primaryAction: destructiveAction("Sim, retirar e salvar", onConfirm, "Salvando…"),
+    secondaryAction: { label: "Voltar" },
+  };
+}
+
+/**
+ * Retirada bloqueada por pessoas ativas (VINC 10.03 e 10.06, no lugar do 08.20 e
+ * do 08.41): o texto e as linhas de `link-blocked-removal.js` e só "Entendi"
+ * (DEC-033 q5). Os convites não são citados: não impedem (SPEC-010, FR-020).
  *
- * @param {"building" | "briefcase"} icon das linhas: propriedade ou cargo.
+ * @param {"buildings-phosphor" | "user-phosphor"} icon das linhas: propriedade ou cargo.
  */
 export function blockedRemovalDialog({ title, description, items, more }, icon) {
   return {
-    iconName: "error",
+    ...IMPACT_ICON_STYLES.BLOCKED,
     title,
     description,
-    children: createElement(LinkBlockedItems, {
-      icon,
-      items,
-      more,
-      note: BLOCKED_INVITATIONS_NOTE,
-    }),
+    records: items.map((item) => ({ icon, name: item.title, subtitle: item.detail })),
+    more,
     primaryAction: { label: "Entendi" },
   };
+}
+
+/**
+ * Serviço de Usuários indisponível ou falha da consulta prévia ao salvar
+ * (VINC 10.08; DEC-083 q1). **Tentar novamente** repete o que falhou.
+ */
+export function linkSaveUnavailableDialog(onRetry) {
+  return impactUnavailableDialog(onRetry, { title: "Não foi possível salvar agora" });
 }

@@ -155,7 +155,8 @@ describe("seção de ações desta spec (CHAT 31.01, 31.02, 31.04 e 31.11)", () 
     const { body: _body, ...deleted } = message({ deletion: { by: "author", deletedAt: "x" } });
 
     expect(sectionAt(deleted)).toEqual({ id: "change", items: [] });
-    expect(sectionAt(message({ kind: "sticker" }))).toEqual({ id: "change", items: [] });
+    // `sticker` passou a ser conhecida (SPEC-030, história 4); `taskCreated`, ainda não.
+    expect(sectionAt(message({ kind: "taskCreated" }))).toEqual({ id: "change", items: [] });
   });
 });
 

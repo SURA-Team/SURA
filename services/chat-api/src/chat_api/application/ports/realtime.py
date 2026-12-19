@@ -52,6 +52,26 @@ class RealtimeNotifier(Protocol):
         `from_seq` a `to_seq` (SPEC-025, data-model, "Aviso entre instancias")."""
         ...
 
+    def notify_notification_state(
+        self, user_id: str, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """Aviso `notificationState`: o contador ou o silencio da conversa mudou para
+        `user_id` (SPEC-028, pesquisa R3)."""
+        ...
+
+
+    def notify_reactions(
+        self,
+        conversation_id: str,
+        message_id: str,
+        actor_user_id: str,
+        emoji: str | None,
+        correlation_id: str | None,
+    ) -> None:
+        """Aviso `reactionsUpdated` (SPEC-030, R2): quem mudou e o emoji que ficou, ou
+        `None` ao retirar."""
+        ...
+
 
 class UserConnectionCloser(Protocol):
     """Fecha, em todas as instancias, as conexoes de um colaborador (pesquisa R6)."""

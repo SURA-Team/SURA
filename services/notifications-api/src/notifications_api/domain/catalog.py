@@ -6,8 +6,9 @@ secao "Catalogo", que vem dos frames NOTIF 40.03, 40.08 e 40.09.
 
 Conteudo minimo por construcao (FR-007, ADR-060 item 6): as funcoes do push recebem so
 o nome de quem fez a acao, as quantidades do grupo e os `params` listados em
-`push_params`, vazio nos quatro tipos desta spec. O destino do toque recebe so o item, um
-identificador.
+`push_params`, vazio nos quatro tipos da SPEC-040 e no de Arquivos. Nos tipos do
+Chat (SPEC-028), o push le so o tipo e o nome da conversa. O destino do toque recebe
+so identificadores: o item e os `params` de `target_id_params`.
 
 Um tipo novo entra com uma entrada aqui e a linha no contrato (SC-005). Os tipos de teste
 de `tests/support/stubs.py` entram num catalogo proprio, montado so nos testes.
@@ -37,6 +38,10 @@ SCREEN_NOTIFICATION_CENTER = "notificationCenter"
 SCREEN_FILE = "file"
 SCREEN_REJECTED_FILE = "rejectedFile"
 SCREEN_PROFILE_PHOTO = "profilePhoto"
+SCREEN_TASK_DETAIL = "taskDetail"
+SCREEN_EMERGENCY_ACCESS = "emergencyAccess"
+# SPEC-028: a conversa do Chat, com `conversationId`.
+SCREEN_CONVERSATION = "conversation"
 
 # Som do push (D7): so o primeiro aviso do grupo toca, ou todos.
 SOUND_FIRST_OF_GROUP = "first_of_group"
@@ -81,12 +86,14 @@ class GroupContext:
     """Quantidades do grupo, contadas pelo servidor ou recebidas em `pendingCount` (D7).
 
     `count_by_type` traz quantos avisos de cada tipo o grupo tem, para o texto do envio de
-    arquivos com liberados e recusados.
+    arquivos com liberados e recusados. `params` traz so os `params` de `push_params` do
+    aviso mais recente do grupo, como no push de um aviso so (SPEC-028, D8).
     """
 
     count: int
     count_by_type: Mapping[str, int]
     actor_name: str | None
+    params: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +138,11 @@ class CatalogEntry:
     sound: str = SOUND_FIRST_OF_GROUP
     # Valores aceitos de um parametro, quando o contrato os fixa (o `reason` do convite).
     param_validators: Mapping[str, ParamValidator] = field(default_factory=dict)
+    # Titulo da central que muda com o aviso (SPEC-028: repete o titulo do push). Sem ele,
+    # a central usa `title`.
+    center_title: SummaryFn | None = None
+    # `params` que sao identificadores e tambem vao no destino do toque, alem do item.
+    target_id_params: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if self.module not in MODULES:
@@ -139,6 +151,8 @@ class CatalogEntry:
             raise ValueError(f"O tipo {self.type} deve comecar pelo modulo {self.module}.")
         if self.required_params & self.optional_params:
             raise ValueError(f"Parametro obrigatorio e opcional ao mesmo tempo em {self.type}.")
+        if not self.target_id_params <= self.required_params:
+            raise ValueError(f"target_id_params fora dos obrigatorios em {self.type}.")
         if not self.push_params <= self.allowed_params:
             raise ValueError(f"push_params fora dos parametros aceitos em {self.type}.")
         if self.sound not in {SOUND_FIRST_OF_GROUP, SOUND_ALWAYS}:
@@ -160,6 +174,13 @@ class CatalogEntry:
         for name, validator in self.param_validators.items():
             if name in params and not validator(params[name]):
                 raise InvalidParamsError(name, "invalid_format")
+
+    def render_title(self, params: Mapping[str, str], actor_name: str | None) -> str:
+        """Titulo do aviso na central: `title`, ou o de `center_title` quando houver."""
+
+        if self.center_title is None:
+            return self.title
+        return _truncate(self.center_title(params, actor_name), TITLE_MAX_LENGTH)
 
     def render_summary(self, params: Mapping[str, str], actor_name: str | None) -> str:
         return _truncate(self.summary(params, actor_name), SUMMARY_MAX_LENGTH)
@@ -334,6 +355,327 @@ _FILE_REJECTED_PUSH = PushText("Arquivo recusado", "Um arquivo que você enviou 
 PHOTO_REJECTED = "profile.photoRejected"
 _PHOTO_REJECTED_PUSH = PushText("Foto de perfil recusada", "Envie outra foto no seu perfil.")
 
+# --- tasks.* (SPEC-037) ----------------------------------------------------------------
+#
+# Publicados pelo Servico de Tarefas, sem `params` (SPEC-037, D2): o push le so o nome de
+# quem agiu e a quantidade do grupo, nunca o titulo nem a descricao da tarefa (FR-007).
+# Os textos do push sao os do frame TAR 37.10. O resumo da central e a frase com o autor,
+# nos avisos de mudanca, e o texto do push, nos de prazo (SPEC-037, D11).
+
+TASK_ASSIGNED = "tasks.taskAssigned"
+TASK_COMPLETED = "tasks.taskCompleted"
+TASK_RETURNED = "tasks.taskReturned"
+TASK_REASSIGNED = "tasks.taskReassigned"
+TASK_DUE_DATE_CHANGED = "tasks.dueDateChanged"
+TASK_DUE_EVE = "tasks.dueEve"
+TASK_DUE_TODAY = "tasks.dueToday"
+TASK_OVERDUE = "tasks.taskOverdue"
+
+TASK_CHANGE_TYPES = (
+    TASK_ASSIGNED,
+    TASK_COMPLETED,
+    TASK_RETURNED,
+    TASK_REASSIGNED,
+    TASK_DUE_DATE_CHANGED,
+)
+TASK_DEADLINE_TYPES = (TASK_DUE_EVE, TASK_DUE_TODAY, TASK_OVERDUE)
+# Texto do push agrupado de prazo (TAR 37.03).
+_TASKS_GROUPED_BODY = "Toque para ver em Minhas tarefas."
+
+
+def _task_target(item_id: str, params: Mapping[str, str]) -> Target:
+    del params
+    return Target(SCREEN_TASK_DETAIL, MappingProxyType({"taskId": item_id}))
+
+
+def _task_change_entry(
+    notification_type: str,
+    *,
+    title: str,
+    push_title: Callable[[str], str],
+    push_body: str,
+    summary: Callable[[str], str],
+    summary_without_actor: str,
+) -> CatalogEntry:
+    """Aviso do que muda na tarefa (historia 2): um por vez, porque cada um tem autor.
+
+    Sem o nome de quem agiu (a transferencia feita pelo sistema ou a pessoa fora do
+    diretorio), o push usa o titulo do tipo e o resumo, a frase sem autor.
+    """
+
+    def push(context: PushContext) -> PushText:
+        if context.actor_name:
+            return PushText(push_title(context.actor_name), push_body)
+        return PushText(title, push_body)
+
+    def grouped(context: GroupContext) -> PushText:
+        # Sem `groupKey`, o grupo e o tipo com o item: o texto continua o de um aviso.
+        return push(PushContext(context.actor_name, MappingProxyType({})))
+
+    return CatalogEntry(
+        type=notification_type,
+        module="tasks",
+        in_center=True,
+        title=title,
+        summary=lambda params, actor: summary(actor) if actor else summary_without_actor,
+        push=push,
+        push_grouped=grouped,
+        target=_task_target,
+    )
+
+
+def _task_deadline_entry(
+    notification_type: str,
+    *,
+    title: str,
+    body: str,
+    grouped_title: Callable[[int], str],
+) -> CatalogEntry:
+    """Aviso de prazo (historia 1): os do mesmo tipo e horario saem num push so (D10)."""
+
+    single = PushText(title, body)
+
+    def grouped(context: GroupContext) -> PushText:
+        if context.count <= 1:
+            return single
+        return PushText(grouped_title(context.count), _TASKS_GROUPED_BODY)
+
+    return CatalogEntry(
+        type=notification_type,
+        module="tasks",
+        in_center=True,
+        title=title,
+        summary=lambda params, actor: body,
+        push=_fixed_push(title, body),
+        push_grouped=grouped,
+        target=_task_target,
+    )
+
+
+TASK_ENTRIES: tuple[CatalogEntry, ...] = (
+    _task_change_entry(
+        TASK_ASSIGNED,
+        title="Nova tarefa",
+        push_title=lambda actor: f"{actor} te enviou uma tarefa",
+        push_body="Toque para ver os detalhes.",
+        summary=lambda actor: f"{actor} te enviou uma tarefa.",
+        summary_without_actor="Uma tarefa foi passada para você.",
+    ),
+    _task_change_entry(
+        TASK_COMPLETED,
+        title="Tarefa concluída",
+        push_title=lambda actor: f"{actor} concluiu uma tarefa",
+        push_body="Uma tarefa que você enviou foi concluída.",
+        summary=lambda actor: f"{actor} concluiu uma tarefa que você enviou.",
+        summary_without_actor="Uma tarefa que você enviou foi concluída.",
+    ),
+    _task_change_entry(
+        TASK_RETURNED,
+        title="Tarefa devolvida",
+        push_title=lambda actor: f"{actor} devolveu uma tarefa",
+        push_body="Toque para ver o motivo.",
+        summary=lambda actor: f"{actor} devolveu uma tarefa que você enviou.",
+        summary_without_actor="Uma tarefa que você enviou foi devolvida.",
+    ),
+    _task_change_entry(
+        TASK_REASSIGNED,
+        title="Tarefa passada a outra pessoa",
+        push_title=lambda actor: f"{actor} passou uma tarefa para outra pessoa",
+        push_body="Essa tarefa não está mais com você.",
+        summary=lambda actor: f"{actor} passou uma tarefa sua para outra pessoa.",
+        summary_without_actor="Uma tarefa sua foi passada para outra pessoa.",
+    ),
+    _task_change_entry(
+        TASK_DUE_DATE_CHANGED,
+        title="Prazo alterado",
+        push_title=lambda actor: f"{actor} mudou o prazo de uma tarefa",
+        push_body="Toque para ver o novo prazo.",
+        summary=lambda actor: f"{actor} mudou o prazo de uma tarefa sua.",
+        summary_without_actor="O prazo de uma tarefa sua mudou.",
+    ),
+    _task_deadline_entry(
+        TASK_DUE_EVE,
+        title="Prazo amanhã",
+        body="Você tem uma tarefa com prazo para amanhã.",
+        grouped_title=lambda count: f"{count} tarefas com prazo amanhã",
+    ),
+    _task_deadline_entry(
+        TASK_DUE_TODAY,
+        title="Prazo hoje",
+        body="Uma tarefa sua vence hoje.",
+        grouped_title=lambda count: f"{count} tarefas com prazo hoje",
+    ),
+    _task_deadline_entry(
+        TASK_OVERDUE,
+        title="Tarefa atrasada",
+        body="O prazo de uma tarefa sua venceu.",
+        grouped_title=lambda count: f"{count} tarefas atrasadas",
+    ),
+)
+
+
+# --- files.emergencyAccessOpened -------------------------------------------------------
+
+# Aviso aos responsaveis da unidade dona (SPEC-002, FR-018; ARQ 02.43). O item e o acesso
+# de emergencia. O push nao leva o nome da pasta nem o motivo (ADR-060).
+EMERGENCY_ACCESS_OPENED = "files.emergencyAccessOpened"
+_EMERGENCY_PUSH = PushText(
+    "Acesso de emergência",
+    "O administrador abriu um acesso de emergência em uma pasta sua.",
+)
+
+
+def _is_identifier(value: str) -> bool:
+    """Cabe no destino do toque: ate 64 caracteres, sem espaco (`NotificationTarget`)."""
+
+    return 0 < len(value) <= 64 and not any(char.isspace() for char in value)
+
+
+def _emergency_summary(params: Mapping[str, str], actor_name: str | None) -> str:
+    del actor_name
+    return (
+        f"O administrador abriu às {params['openedTime']} para manutenção. "
+        f"Vale até {params['expiresTime']}."
+    )
+
+
+def _emergency_target(item_id: str, params: Mapping[str, str]) -> Target:
+    return Target(
+        SCREEN_EMERGENCY_ACCESS,
+        MappingProxyType({"folderId": params.get("folderId", ""), "emergencyAccessId": item_id}),
+    )
+
+
+# --- Chat: chat.message, chat.mention, chat.everyoneMention e chat.request -------------
+#
+# SPEC-028 (pesquisa R5; D6 a D8). Textos dos CHAT 28.03 e 28.04. O push le so o tipo e o
+# nome da conversa (`conversationType` e `conversationName`); o evento do Chat nunca traz
+# o texto da mensagem nem o nome de um anexo (FR-003 da SPEC-028; ADR-050).
+#
+# Sem o nome da conversa (o canal da propriedade sem resposta de Estrutura
+# Organizacional), o titulo fica so com o remetente. Sem o nome do remetente, o titulo
+# fica com o nome da conversa ou, sem ele, com o nome do modulo, "Chat". Os dois casos nao
+# estao nos frames: o texto e provisorio, a espera da UX/UI.
+
+CHAT_MESSAGE = "chat.message"
+CHAT_MENTION = "chat.mention"
+CHAT_EVERYONE_MENTION = "chat.everyoneMention"
+CHAT_REQUEST = "chat.request"
+
+CONVERSATION_TYPES = frozenset({"direct", "group", "channel"})
+_CHAT_PARAMS = frozenset({"conversationType", "conversationName"})
+_CHAT_MODULE_NAME = "Chat"
+_NEW_MESSAGE = "Nova mensagem"
+_REQUEST_TITLE = "Nova solicitação de conversa"
+
+
+def _conversation_target(item_id: str, params: Mapping[str, str]) -> Target:
+    del params
+    return Target(SCREEN_CONVERSATION, MappingProxyType({"conversationId": item_id}))
+
+
+def _is_direct(params: Mapping[str, str]) -> bool:
+    return params.get("conversationType") == "direct"
+
+
+def _conversation_name(params: Mapping[str, str]) -> str | None:
+    # Na conversa 1 pra 1, o nome e o do remetente: o da conversa nao entra.
+    return None if _is_direct(params) else params.get("conversationName") or None
+
+
+def _sender_in_conversation(actor: str | None, params: Mapping[str, str]) -> str:
+    """"Remetente em Nome da conversa"; so o remetente na 1 pra 1 ou sem o nome."""
+
+    name = _conversation_name(params)
+    if actor and name:
+        return f"{actor} em {name}"
+    return actor or name or _CHAT_MODULE_NAME
+
+
+def _message_text(actor: str | None, params: Mapping[str, str], count: int) -> PushText:
+    """CHAT 28.03: uma nao lida, ou `n` com o nome da conversa no grupo e no canal."""
+
+    if count <= 1:
+        return PushText(_sender_in_conversation(actor, params), _NEW_MESSAGE)
+    title = _conversation_name(params) or actor or _CHAT_MODULE_NAME
+    return PushText(title, f"{count} novas mensagens")
+
+
+def _mention_text(actor: str | None, params: Mapping[str, str]) -> PushText:
+    name = _conversation_name(params)
+    title = f"{actor} mencionou você" if actor else name or _CHAT_MODULE_NAME
+    return PushText(title, f"em {name}" if name else _NEW_MESSAGE)
+
+
+def _everyone_text(actor: str | None, params: Mapping[str, str]) -> PushText:
+    return PushText(_sender_in_conversation(actor, params), f"@todos · {_NEW_MESSAGE}")
+
+
+def _request_text(actor: str | None, params: Mapping[str, str]) -> PushText:
+    del params
+    return PushText(
+        _REQUEST_TITLE, f"{actor} quer conversar com você" if actor else _NEW_MESSAGE
+    )
+
+
+def _chat_entry(
+    notification_type: str,
+    text: Callable[[str | None, Mapping[str, str]], PushText],
+    *,
+    in_center: bool,
+    with_params: bool = True,
+) -> CatalogEntry:
+    """Entrada de um tipo do Chat em que o grupo tem o mesmo texto de um aviso so.
+
+    Mencao, @todos e solicitacao agrupam por mensagem (D7): o grupo so tem o mesmo aviso.
+    Na central, o titulo e o resumo repetem o push (pesquisa R5).
+    """
+
+    return CatalogEntry(
+        type=notification_type,
+        module="chat",
+        in_center=in_center,
+        title=text(None, {}).title,
+        summary=lambda params, actor: text(actor, params).body,
+        push=lambda context: text(context.actor_name, context.params),
+        push_grouped=lambda context: text(context.actor_name, context.params),
+        target=_conversation_target,
+        required_params=frozenset({"conversationType"}) if with_params else frozenset(),
+        optional_params=frozenset({"conversationName"}) if with_params else frozenset(),
+        push_params=_CHAT_PARAMS if with_params else frozenset(),
+        sound=SOUND_ALWAYS,
+        param_validators=(
+            {"conversationType": CONVERSATION_TYPES.__contains__} if with_params else {}
+        ),
+        center_title=lambda params, actor: text(actor, params).title,
+    )
+
+
+_CHAT_ENTRIES: tuple[CatalogEntry, ...] = (
+    CatalogEntry(
+        type=CHAT_MESSAGE,
+        module="chat",
+        # Fora da central: quem conta as nao lidas e o Chat, em `pendingCount` (D7).
+        in_center=False,
+        title=_CHAT_MODULE_NAME,
+        summary=lambda params, actor: _message_text(actor, params, 1).body,
+        push=lambda context: _message_text(context.actor_name, context.params, 1),
+        push_grouped=lambda context: _message_text(
+            context.actor_name, context.params, context.count
+        ),
+        target=_conversation_target,
+        required_params=frozenset({"conversationType"}),
+        optional_params=frozenset({"conversationName"}),
+        push_params=_CHAT_PARAMS,
+        # Agrupa por conversa: so o primeiro push do grupo toca (CHAT 28.03).
+        sound=SOUND_FIRST_OF_GROUP,
+        param_validators={"conversationType": CONVERSATION_TYPES.__contains__},
+    ),
+    _chat_entry(CHAT_MENTION, _mention_text, in_center=True),
+    _chat_entry(CHAT_EVERYONE_MENTION, _everyone_text, in_center=True),
+    _chat_entry(CHAT_REQUEST, _request_text, in_center=True, with_params=False),
+)
+
 
 ENTRIES: tuple[CatalogEntry, ...] = (
     CatalogEntry(
@@ -383,6 +725,23 @@ ENTRIES: tuple[CatalogEntry, ...] = (
         push_grouped=lambda context: _PHOTO_REJECTED_PUSH,
         target=lambda item_id, params: Target(SCREEN_PROFILE_PHOTO, MappingProxyType({})),
     ),
+    *TASK_ENTRIES,
+    CatalogEntry(
+        type=EMERGENCY_ACCESS_OPENED,
+        module="files",
+        in_center=True,
+        title="Acesso de emergência",
+        center_title=lambda params, actor: f"Acesso de emergência em {params['folderName']}",
+        summary=_emergency_summary,
+        push=_fixed_push(_EMERGENCY_PUSH.title, _EMERGENCY_PUSH.body),
+        # Nao agrupa: sem `groupKey`, o grupo e o tipo com o item (D7).
+        push_grouped=lambda context: _EMERGENCY_PUSH,
+        target=_emergency_target,
+        required_params=frozenset({"folderId", "folderName", "openedTime", "expiresTime"}),
+        target_id_params=frozenset({"folderId"}),
+        param_validators={"folderId": _is_identifier},
+    ),
+    *_CHAT_ENTRIES,
 )
 
 # Destino do push agrupado de itens diferentes (DEC-115, q2): a central, com os avisos do

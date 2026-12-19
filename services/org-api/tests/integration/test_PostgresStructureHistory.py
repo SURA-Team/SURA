@@ -27,6 +27,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from structure_write_support import (
     ADMIN,
+    EFFECT_OPERATIONS,
     NOW,
     OPERATIONS,
     SEEDED_ENTRY_ID,
@@ -42,6 +43,7 @@ from org_api.application.errors import (
     JobTitleAlreadyExistsError,
     PreconditionFailedError,
     SectorAlreadyExistsError,
+    StructureConfirmationError,
 )
 from org_api.application.history_recorder import NO_HISTORY, HistoryWriter
 from org_api.domain.history import (
@@ -131,7 +133,8 @@ def test_AlteracaoEItensGravamJuntosOuNenhumGrava(
         raise RuntimeError("commit recusado")
 
     event.listen(factory, "before_commit", refuse_commit)
-    with pytest.raises(RuntimeError, match="commit recusado"):
+    # Nas operacoes que cancelam convites, a falha no commit vira a excecao da SPEC-010 (D13).
+    with pytest.raises((RuntimeError, StructureConfirmationError)):
         run(_services(factory))
     event.remove(factory, "before_commit", refuse_commit)
     assert stored_rows(factory) == before
@@ -145,6 +148,28 @@ def test_AlteracaoEItensGravamJuntosOuNenhumGrava(
     assert {(item.actor_id, item.actor_name, item.occurred_at) for item in entries} == {
         ("admin-1", "Nome admin-1", NOW)
     }
+
+
+# Efeitos automaticos das inativacoes e da exclusao (SPEC-010, FR-025)
+
+
+@pytest.mark.parametrize("operation", EFFECT_OPERATIONS)
+def test_EfeitoGravaItensNaMesmaTransacaoDaOperacao(
+    factory: sessionmaker[Session], operation: str
+) -> None:
+    arrange, run, expected = EFFECT_OPERATIONS[operation]
+    arrange(factory)
+    before = stored_rows(factory)
+    refused = StructureServices(factory, lambda: SEEDED_ENTRY_ID)
+
+    # A insercao do item falha: nada e aplicado e nenhum convite e cancelado.
+    with pytest.raises(IntegrityError):
+        run(refused)
+    assert stored_rows(factory) == before
+    assert refused.canceller.requests == []
+
+    run(_services(factory))
+    assert [entry_summary(entry) for entry in stored_entries(factory)] == expected
 
 
 def _entry(*_: object) -> tuple[HistoryEntry, ...]:

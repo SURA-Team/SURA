@@ -1,4 +1,5 @@
-"""`listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions` (TASK-USER-015).
+"""`listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions` (TASK-USER-015) e
+`listRoleDirectory` (SPEC-002).
 
 Perfis e catalogo vem das tabelas da TASK-USER-004. A substituicao das permissoes de um
 perfil so e concluida depois que a Auth API confirma a invalidacao do cache de
@@ -27,6 +28,7 @@ from users_api.application.ports.authorization_cache_invalidator import (
 from users_api.application.ports.authorization_repository import RoleRepository
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.authorization import CatalogPermission, Grant, Role
+from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import (
     ADMIN_ROLE_ASSIGN,
     ROLES_CREATE,
@@ -77,6 +79,16 @@ class RoleService:
             )
 
         return RoleListResult(items, effective_page, page_size, total, total_pages)
+
+    def list_role_directory(self) -> tuple[RoleRef, ...]:
+        """Perfis sem o `admin`, ordenados pelo nome (`listRoleDirectory`, SPEC-002).
+
+        Sem permissao de usuario: o chamador e o Servico de Arquivos, autenticado pelo
+        token de servico na rota (ADR-031). O `admin` fica de fora porque nao recebe
+        concessao de pasta (ADR-054, item 5).
+        """
+
+        return self._repository.list_role_directory()
 
     def get_role(self, principal: Principal, code: str) -> Role:
         require_unrestricted(principal, ROLES_READ)

@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-082
 modulo:
   - arquivos
@@ -9,13 +9,15 @@ area: documentacao
 atualizado_em: 2026-12-04
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/arquivos
   - modulo/usuarios
 ---
 
 # TASK-DOC-082 — Definir o acesso por pastas em Arquivos
+
+Substituída pela spec specs/002-acesso-por-pastas/ (ADR-039).
 
 ## Objetivo
 

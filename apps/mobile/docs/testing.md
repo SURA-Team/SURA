@@ -70,7 +70,7 @@ Cobertos hoje em `src/services/__tests__`:
   inativas por padrão, filtro de situação, busca pelo CNPJ com e sem máscara,
   campos obrigatórios (RN-ORG-198), situação do cadastro (RN-ORG-199), campos
   desconhecidos, `FORBIDDEN`, `ETag` com 428 e 412, foto por `photoFileId` e a
-  inativação bloqueada por usuários e convites;
+  inativação bloqueada só por usuários, com os convites à parte;
 - chamadas da API real de propriedades: caminho, método, corpo e `If-Match`;
 - conversão do formulário para o contrato, mensagens de campo e leitura das
   recusas do servidor;
@@ -109,7 +109,15 @@ Cobertos hoje em `src/services/__tests__`:
   cadastro sem setor, que aparece na busca por trecho; nome repetido; campos
   inválidos, inclusive `parentJobTitleId`, recusado no cadastro e na edição;
   edição sem `If-Match`, que mantém o cargo superior;
-  inativação livre e bloqueada por ocupantes, convites e cargos inferiores;
+  inativação livre e bloqueada só por ocupantes;
+- consultas prévias e convites cancelados (SPEC-010), das cinco operações de
+  inativação e de retirada: `withEffects` no cliente HTTP, sozinho, com
+  `withEtag` e sem o campo na resposta (`http-client-effects.test.js`); caminho e
+  query das consultas, 503 e `effects` nas cinco ações no modo API
+  (`operation-impact.api.test.js`); e, no mock, a consulta com o mesmo `code` e
+  `details` da recusa, os convites cancelados, a herança do cargo superior, a
+  lista de cargos esvaziada, 400, 403 e o registro já inativo
+  (`operation-impact.mock.test.js`);
 - cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
   `Authorization` no cabeçalho, bytes crus com o BOM, nome de
   `Content-Disposition` e erro no envelope JSON;
@@ -497,7 +505,7 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
       "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
 - [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
 - [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
-      possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
+      possível inativar" com os colaboradores e, à parte, os convites (PROP 05.23);
       uma propriedade recém-cadastrada é inativada.
 - [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 09.03), sem
       "Inativar" nem "Exportar dados", com a contagem dos cargos ativos, sem a
@@ -587,8 +595,11 @@ no [quickstart da SPEC-008](../../../specs/008-vinculos/quickstart.md):
 Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
 `src/features/files/__tests__/` cobrem os estados das telas sobre o mock: a
 lista e a pré-visualização em `file-screens.test.js`, o envio em
-`file-upload-flow.test.js` e o resultado em `file-upload-result.test.js`; o
-checklist confere o que eles não alcançam.
+`file-upload-flow.test.js`, o resultado em `file-upload-result.test.js`, as
+pastas em `folder-screens.test.js`, o acesso em `folder-access-screens.test.js`,
+o acesso por pessoa em `individual-grant-screens.test.js` e o acesso de
+emergência em `emergency-access-screens.test.js`; o checklist confere o que eles
+não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
@@ -609,6 +620,14 @@ checklist confere o que eles não alcançam.
 - [ ] Um arquivo com `falha-envio` no nome mostra "Não foi possível enviar o
       arquivo" e "Tentar novamente", com o nome preenchido mantido.
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
+- [ ] Pastas (SPEC-002), com as contas de [mocks.md](mocks.md#pastas-spec-002):
+      com `rh@sura.test`, "Dar acesso" abre a folha e as abas Perfil, Unidade e
+      Pessoa trocam pelo toque, no Android e no iOS; o aviso "Acesso de … salvo."
+      não cobre a barra de ações.
+- [ ] Com `gestor@sura.test`, "Quem pode acessar" de Contratos fica só para
+      leitura, sem rodapé (ARQ 02.21).
+- [ ] Com `admin@sura.test`, o acesso de emergência mostra o aviso com o horário
+      do fim, e a tela não mostra as ações da pasta (ARQ 02.40).
 - [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
       o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido

@@ -394,6 +394,8 @@ describe("cenário 4: lista vazia (VINC 08.31; FR-022)", () => {
     await toggle("Analista de Recursos Humanos");
     await toggle("Analista de Suporte");
     await pressButton("Salvar alterações (2)");
+    // A retirada pede a própria confirmação antes (VINC 10.05; SPEC-010).
+    await pressButton("Sim, retirar e salvar");
 
     expect(texts()).toEqual(
       expect.arrayContaining(["O setor vai ficar sem cargos", "Tudo bem, isso é permitido."]),
@@ -406,6 +408,7 @@ describe("cenário 4: lista vazia (VINC 08.31; FR-022)", () => {
     expect(hasButton("Salvar alterações (2)")).toBe(true);
 
     await pressButton("Salvar alterações (2)");
+    await pressButton("Sim, retirar e salvar");
     await pressButton("Salvar mesmo assim");
 
     expect(replace).toHaveBeenCalledWith(
@@ -417,8 +420,8 @@ describe("cenário 4: lista vazia (VINC 08.31; FR-022)", () => {
   });
 });
 
-describe("cenário 5: retirada bloqueada (VINC 08.41)", () => {
-  it("mostra o cargo com as pessoas ativas, a nota dos convites e só \"Entendi\", sem mudar a lista", async () => {
+describe("cenário 5: retirada de cargo, com a consulta prévia (VINC 10.04 a 10.07)", () => {
+  it("mostra o cargo com as pessoas ativas e só \"Entendi\", sem mudar a lista", async () => {
     const before = await getSectorJobTitles("sector-recepcao");
     await render(SectorJobTitlesScreen, reception);
     await toggle("Recepcionista");
@@ -429,16 +432,23 @@ describe("cenário 5: retirada bloqueada (VINC 08.41)", () => {
         "Não é possível retirar o cargo",
         "Estes cargos têm pessoas ativas no setor Recepção. Transfira as pessoas antes de retirar. Nada foi alterado.",
         "6 pessoas ativas",
-        "Convites pendentes não impedem: eles serão cancelados ao retirar.",
       ]),
     );
+    // VINC 10.06: bloqueia antes da confirmação e não cita convites.
+    expect(hasButton("Sim, retirar e salvar")).toBe(false);
+    expect(texts().some((text) => /convite/i.test(text))).toBe(false);
     expect(hasButton("Entendi")).toBe(true);
     // Só "Entendi" (DEC-033 q5).
     expect(hasAction("Ver colaboradores")).toBe(false);
     await expect(getSectorJobTitles("sector-recepcao")).resolves.toEqual(before);
   });
 
-  it("vários cargos: uma linha por cargo", async () => {
+  it("recusa na gravação com vários cargos: uma linha por cargo", async () => {
+    jest.spyOn(sectorsService, "getSectorJobTitlesRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { jobTitles: [], effects: { pendingInvitationsCount: 0 } },
+    });
     jest.spyOn(sectorsService, "replaceSectorJobTitles").mockRejectedValueOnce(
       new ApiRequestError("O cargo possui ocupantes no setor.", {
         status: 409,
@@ -456,20 +466,48 @@ describe("cenário 5: retirada bloqueada (VINC 08.41)", () => {
     await toggle("Recepcionista");
     await toggle("Concierge");
     await pressButton("Salvar alterações (2)");
+    await pressButton("Sim, retirar e salvar");
 
     expect(texts()).toEqual(
       expect.arrayContaining(["Não é possível retirar os cargos", "6 pessoas ativas", "1 pessoa ativa"]),
     );
   });
 
-  it("grava a retirada de cargo só com convites pendentes", async () => {
+  it("retirada só com convites: a confirmação mostra a quantidade (VINC 10.04) e o sucesso, os cancelados (VINC 10.07)", async () => {
+    const replace = jest.spyOn(sectorsService, "replaceSectorJobTitles");
     await render(SectorJobTitlesScreen, reception);
     await toggle("Concierge");
     await pressButton("Salvar alterações (1)");
 
-    expect(texts()).toContain("Alterações salvas.");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Retirar cargos do setor?",
+        "Concierge sai do setor Recepção. O cargo continua ativo nos outros setores.",
+        "1 convite pendente será cancelado.",
+      ]),
+    );
+    expect(texts().join(" ")).not.toMatch(/avisad/i);
+    expect(replace).not.toHaveBeenCalled();
+
+    await pressButton("Sim, retirar e salvar");
+
+    expect(texts()).toContain("Alterações salvas. 1 convite pendente foi cancelado.");
     const after = await getSectorJobTitles("sector-recepcao");
     expect(after.jobTitles.map((jobTitle) => jobTitle.id)).not.toContain("job-title-concierge");
+  });
+
+  it("sem convites, a confirmação não tem a linha dos convites (VINC 10.05)", async () => {
+    jest.spyOn(sectorsService, "getSectorJobTitlesRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { jobTitles: [], effects: { pendingInvitationsCount: 0 } },
+    });
+    await render(SectorJobTitlesScreen, reception);
+    await toggle("Recepcionista");
+    await pressButton("Salvar alterações (1)");
+
+    expect(texts()).toContain("Retirar cargos do setor?");
+    expect(texts().some((text) => /convite/i.test(text))).toBe(false);
   });
 });
 
@@ -558,19 +596,44 @@ describe("casos de borda e D13", () => {
     expect(hasButton("Salvar alterações")).toBe(false);
   });
 
-  it("503 com o Serviço de Usuários indisponível mantém a seleção e não grava", async () => {
+  it("503 na consulta prévia (VINC 10.08): mantém a seleção, não grava e \"Tentar novamente\" consulta de novo", async () => {
     // Retirar o Auxiliar de Copa da Copa simula o Serviço de Usuários indisponível no mock.
     const before = await getSectorJobTitles("sector-copa");
     await render(SectorJobTitlesScreen, { params: { id: "sector-copa" } });
     await toggle("Auxiliar de Copa");
     await pressButton("Salvar alterações (1)");
-    // É o único cargo da Copa: passa pela confirmação do setor sem cargos.
-    await pressButton("Salvar mesmo assim");
 
-    expect(texts()).toContain("Serviço indisponível");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Não foi possível salvar agora",
+        "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.",
+      ]),
+    );
+    expect(hasButton("Fechar")).toBe(true);
     expect(checkbox("Auxiliar de Copa").props.accessibilityState.checked).toBe(false);
     expect(hasButton("Salvar alterações (1)")).toBe(true);
     await expect(getSectorJobTitles("sector-copa")).resolves.toEqual(before);
+
+    const impact = jest.spyOn(sectorsService, "getSectorJobTitlesRemovalImpact");
+    await pressButton("Tentar novamente");
+    expect(impact).toHaveBeenCalledTimes(1);
+  });
+
+  it("503 na gravação (VINC 10.08): \"Tentar novamente\" grava de novo", async () => {
+    jest
+      .spyOn(sectorsService, "replaceSectorJobTitles")
+      .mockRejectedValueOnce(
+        new ApiRequestError("Indisponível.", { status: 503, code: "SERVICE_UNAVAILABLE" }),
+      );
+    await render(SectorJobTitlesScreen, reception);
+    await toggle("Analista Financeiro");
+    await pressButton("Salvar alterações (1)");
+
+    expect(texts()).toContain("Não foi possível salvar agora");
+
+    await pressButton("Tentar novamente");
+
+    expect(texts()).toContain("Alterações salvas.");
   });
 
   it("sem internet (VINC 08.43): as marcações continuam e \"Tentar novamente\" grava", async () => {

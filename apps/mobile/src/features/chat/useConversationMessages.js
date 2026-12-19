@@ -23,9 +23,12 @@ import {
   sendFailureOf,
 } from "./message-model";
 import { markArrivedByRealtime } from "./realtime-arrivals";
+import { isThreadReply, refreshQuotesOf } from "./reply-model";
+import { MESSAGE_KIND } from "@/services/chat/message-change-types";
 import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
 import { applyReceiptItems, keepDeliveryStatus } from "./receipt-model";
 import { keepViewerMarks } from "./saved-messages-model";
+import { applyReactionsEvent, keepReactions } from "./reaction-model";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
 // e R9).
@@ -78,9 +81,35 @@ import { keepViewerMarks } from "./saved-messages-model";
 // `readOnly` nulo, enquanto a conversa não chegou, segura a marca até
 // `setReadOnly(false)`.
 
-/** `linkPreviewId` da mensagem ainda não confirmada, quando há (SPEC-032). */
+/**
+ * O corpo do envio da mensagem ainda não confirmada: o texto, com
+ * `linkPreviewId` (SPEC-032) e `mentions` (SPEC-030) quando há, ou a
+ * figurinha (`stickerId`, SPEC-030, T061), sem texto.
+ */
+function sendInputOf(entry) {
+  if (entry.sticker?.id) {
+    return {
+      clientMessageId: entry.clientMessageId,
+      kind: MESSAGE_KIND.STICKER,
+      stickerId: entry.sticker.id,
+      ...(entry.replyTo?.messageId ? { replyToMessageId: entry.replyTo.messageId } : {}),
+    };
+  }
+
+  return { clientMessageId: entry.clientMessageId, body: entry.body, ...linkPreviewOf(entry) };
+}
+
+/**
+ * `linkPreviewId` (SPEC-032) e `mentions` (SPEC-030) da mensagem ainda não
+ * confirmada, quando há.
+ */
 function linkPreviewOf(entry) {
-  return entry.linkPreviewId ? { linkPreviewId: entry.linkPreviewId } : {};
+  return {
+    ...(entry.linkPreviewId ? { linkPreviewId: entry.linkPreviewId } : {}),
+    ...(entry.mentions?.length ? { mentions: entry.mentions } : {}),
+    // SPEC-030 (R4): a citação vai pelo `id`; o servidor monta o `replyTo`.
+    ...(entry.replyTo?.messageId ? { replyToMessageId: entry.replyTo.messageId } : {}),
+  };
 }
 
 export const LOAD_STATUS = Object.freeze({
@@ -110,6 +139,9 @@ const DEFAULT_DEPS = Object.freeze({
   getRealtimeSnapshot: () => realtimeClient.getSnapshot(),
   subscribeMessageUpdated: (listener) => realtimeClient.subscribeMessageUpdated(listener),
   subscribeReceiptUpdated: (listener) => realtimeClient.subscribeReceiptUpdated(listener),
+  // SPEC-030: os testes antigos trocam o cliente em tempo real sem esta assinatura.
+  subscribeReactionsUpdated: (listener) =>
+    realtimeClient.subscribeReactionsUpdated?.(listener) ?? (() => {}),
 });
 
 /**
@@ -454,6 +486,8 @@ export function createConversationMessagesStore(conversationId, context, options
   /** Mensagem confirmada: do evento, da resposta do envio ou de um aparelho do autor. */
   function applyIncoming(message) {
     if (!message || message.conversationId !== conversationId) return;
+    // SPEC-030 (N6): a resposta em thread fica no armazém da thread.
+    if (isThreadReply(message)) return;
     if (state.status !== LOAD_STATUS.READY) {
       buffered.push(message);
       return;
@@ -542,7 +576,7 @@ export function createConversationMessagesStore(conversationId, context, options
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry) return;
 
-    deps.sendMessage(conversationId, { clientMessageId, body: entry.body, ...linkPreviewOf(entry) }, context).then(
+    deps.sendMessage(conversationId, sendInputOf(entry), context).then(
       (message) => {
         if (started) applyIncoming(message);
       },
@@ -583,11 +617,7 @@ export function createConversationMessagesStore(conversationId, context, options
         const { clientMessageId } = next;
         updatePending(clientMessageId, { status: MESSAGE_STATUS.SENDING });
         try {
-          const message = await deps.sendMessage(
-            conversationId,
-            { clientMessageId, body: next.body, ...linkPreviewOf(next) },
-            context,
-          );
+          const message = await deps.sendMessage(conversationId, sendInputOf(next), context);
           if (!started) return;
           applyIncoming(message);
           sent += 1;
@@ -625,7 +655,7 @@ export function createConversationMessagesStore(conversationId, context, options
    * pronta e não removida; a repetição leva o mesmo. `linkPreviewUnavailable`
    * marca a mensagem para a nota "Sem prévia" (CHAT 32.08).
    */
-  function send(body, { linkPreviewId, linkPreviewUnavailable = false } = {}) {
+  function send(body, { linkPreviewId, linkPreviewUnavailable = false, mentions, replyTo } = {}) {
     if (!isSendableText(body) || state.refusal || readOnly === true) return false;
 
     deps.markInteraction();
@@ -645,11 +675,47 @@ export function createConversationMessagesStore(conversationId, context, options
           status: offline ? MESSAGE_STATUS.WAITING : MESSAGE_STATUS.SENDING,
           canRetry: false,
           ...(linkPreviewId ? { linkPreviewId } : {}),
+          // SPEC-030: as menções no formato do contrato; o balão pendente já as destaca.
+          ...(mentions?.length ? { mentions } : {}),
+          // SPEC-030: a citação local (`replyQuoteFromMessage`), para o balão pendente.
+          ...(replyTo?.messageId ? { replyTo } : {}),
         },
       ],
       ...(linkPreviewUnavailable && !linkPreviewId
         ? { linkPreviewUnavailable: [...state.linkPreviewUnavailable, clientMessageId] }
         : {}),
+    });
+    if (!offline) deliver(clientMessageId);
+
+    return true;
+  }
+
+  /**
+   * Envia a figurinha do pacote fixo (SPEC-030, T061), com a citação quando
+   * há. Fica pendente e espera a internet como o texto. Devolve `false` quando
+   * a conversa não aceita envio.
+   */
+  function sendSticker(stickerId, { replyTo } = {}) {
+    if (!stickerId || state.refusal || readOnly === true) return false;
+
+    deps.markInteraction();
+    if (state.hasMoreAfter) goToEnd();
+    const clientMessageId = deps.randomUUID();
+    const offline = isOffline();
+    setState({
+      pending: [
+        ...state.pending,
+        {
+          clientMessageId,
+          kind: MESSAGE_KIND.STICKER,
+          body: null,
+          sticker: { id: stickerId },
+          createdAt: new Date().toISOString(),
+          status: offline ? MESSAGE_STATUS.WAITING : MESSAGE_STATUS.SENDING,
+          canRetry: false,
+          ...(replyTo?.messageId ? { replyTo } : {}),
+        },
+      ],
     });
     if (!offline) deliver(clientMessageId);
 
@@ -695,12 +761,16 @@ export function createConversationMessagesStore(conversationId, context, options
       return;
     }
 
-    // O evento não traz `deliveryStatus` (SPEC-025) nem `viewerMarks` (SPEC-034,
-    // T069): fica o que a tela tinha.
+    // O evento não traz `deliveryStatus` (SPEC-025), `viewerMarks` (SPEC-034,
+    // T069) nem `reactions` (SPEC-030): fica o que a tela tinha.
     const known = state.messages.find((item) => item.id === message.id);
-    const messages = replaceMessageById(
-      state.messages,
-      keepViewerMarks(known, keepDeliveryStatus(state.messages, message)),
+    // SPEC-030 (cenário 3.3): as citações desta mensagem na tela também mudam.
+    const messages = refreshQuotesOf(
+      replaceMessageById(
+        state.messages,
+        keepReactions(known, keepViewerMarks(known, keepDeliveryStatus(state.messages, message))),
+      ),
+      message,
     );
     if (messages !== state.messages) setState({ messages });
   }
@@ -715,6 +785,17 @@ export function createConversationMessagesStore(conversationId, context, options
 
     const messages = applyReceiptItems(state.messages, receipt.items);
     if (messages !== state.messages) setState({ messages });
+  }
+
+  /**
+   * `message.reactionsUpdated` (SPEC-030, T026): as reações novas da mensagem,
+   * pelo `id`. Antes de a conversa carregar, o evento é ignorado: a página que
+   * vai chegar já traz as reações.
+   */
+  function applyReactions(data) {
+    if (data?.conversationId !== conversationId || state.status !== LOAD_STATUS.READY) return;
+
+    patchMessage(data.messageId, (message) => applyReactionsEvent(message, data, viewerId));
   }
 
   /** A exclusão respondeu 404 `MESSAGE_NOT_FOUND`: tira a mensagem (pesquisa, R10). */
@@ -760,6 +841,7 @@ export function createConversationMessagesStore(conversationId, context, options
       deps.subscribeRealtimeStatus(handleRealtimeStatus),
       deps.subscribeMessageUpdated(applyUpdated),
       deps.subscribeReceiptUpdated(applyReceipt),
+      deps.subscribeReactionsUpdated(applyReactions),
     ];
     load();
   }
@@ -776,6 +858,7 @@ export function createConversationMessagesStore(conversationId, context, options
     dispose,
     load,
     send,
+    sendSticker,
     retry,
     loadBefore: () => loadSide("older"),
     loadAfter: () => loadSide("newer"),
@@ -800,7 +883,7 @@ export function createConversationMessagesStore(conversationId, context, options
 
 /**
  * Hook da conversa aberta: `{ status, error, messages, pending, refusal,
- * linkPreviewUnavailable, flushed, isFlushing, isLoading, isWaiting, send, retry,
+ * linkPreviewUnavailable, flushed, isFlushing, isLoading, isWaiting, send, sendSticker, retry,
  * reload, hideFlushed }`, da edição e exclusão (SPEC-031), `{ applyUpdated,
  * refreshLatest, removeMessage }` e, da janela (SPEC-026), `{ hasMoreBefore, hasMoreAfter, olderStatus,
  * olderError, newerStatus, newerError, newCount, loadBefore, loadAfter,
@@ -853,6 +936,7 @@ export default function useConversationMessages(
     // Há mensagens esperando a internet ou sendo enviadas sozinhas.
     isWaiting: state.pending.some((item) => item.status === MESSAGE_STATUS.WAITING),
     send: store.send,
+    sendSticker: store.sendSticker,
     retry: store.retry,
     reload: store.load,
     hideFlushed: store.hideFlushed,

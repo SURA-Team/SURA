@@ -3,8 +3,8 @@
 
 Ate 100 propriedades (e 100 setores) por chamada, com timeout, retentativa, circuit breaker
 (HLD 5.4) e, na contagem por propriedade e nos cargos por propriedade (TASK-ORG-010), um
-cache de vida curta em memoria. A contagem por setor (TASK-USER-012) decide uma escrita e
-nao usa cache, e os vinculos (TASK-ORG-056) trazem dado pessoal e tambem nao usam. Fora de
+cache de vida curta em memoria. A contagem por setor (TASK-USER-012) e a da inativacao da
+propriedade (SPEC-010) decidem uma escrita e nao usam cache, e os vinculos (TASK-ORG-056) trazem dado pessoal e tambem nao usam. Fora de
 `local` e `test`, leva o token de servico do ADR-031 em `Authorization` e o do usuario em
 `X-Forwarded-Authorization` (TASK-USER-034).
 """
@@ -29,6 +29,7 @@ from org_api.application.ports.collaborator_aggregates import (
 )
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+    PropertyLinkCount,
 )
 from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
@@ -78,8 +79,8 @@ class UsersApiLinkCountClient:
     memoria do processo: nada e gravado no banco de Estrutura Organizacional (ADR-001 e
     ADR-016). Com 0, o cache esta desligado. So respostas bem-sucedidas entram no cache, e
     uma falha nunca guarda valor nenhum. O prazo de 60 segundos foi decisao do responsavel pela
-    TASK-ORG-005 em 2026-10-15. Com `use_cache=False`, a leitura pula o cache e a resposta
-    nova o atualiza.
+    TASK-ORG-005 em 2026-10-15. `count_property_links` pula o cache, e a resposta nova o
+    atualiza.
     """
 
     def __init__(
@@ -228,7 +229,7 @@ class UsersApiLinkCountClient:
         Usuarios ainda sem a rota, e "indisponivel" (SPEC-011, D3 e D8)."""
 
         try:
-            return self._fetch(
+            return self.fetch(
                 path, params, parse, access_token, correlation_id, AggregateUnavailableError
             )
         except AggregateUnavailableError as exc:
@@ -257,7 +258,7 @@ class UsersApiLinkCountClient:
         if search is not None:
             params.append(("search", search))
 
-        return self._fetch(
+        return self.fetch(
             PROPERTY_USER_LINKS_PATH,
             params,
             _parse_user_links,
@@ -292,7 +293,7 @@ class UsersApiLinkCountClient:
         for start in range(0, len(missing), MAX_PROPERTY_IDS_PER_CALL):
             chunk = missing[start : start + MAX_PROPERTY_IDS_PER_CALL]
             fetched.update(
-                self._fetch(
+                self.fetch(
                     PROPERTY_JOB_TITLES_PATH,
                     [("propertyId", property_id) for property_id in chunk],
                     lambda body, c=chunk: _parse_job_titles(body, c),
@@ -334,7 +335,7 @@ class UsersApiLinkCountClient:
                     ("propertyId", property_id) for property_id in properties
                 ]
                 counts.update(
-                    self._fetch(
+                    self.fetch(
                         SECTOR_LINK_COUNTS_PATH,
                         params,
                         lambda body, s=sectors, p=properties: _parse_sector_counts(body, s, p),
@@ -351,10 +352,9 @@ class UsersApiLinkCountClient:
         property_ids: Sequence[str],
         access_token: str,
         correlation_id: str | None,
-        use_cache: bool = True,
     ) -> dict[str, int]:
         unique_ids = list(dict.fromkeys(property_ids))
-        counts = self._cached_counts(unique_ids) if use_cache else {}
+        counts = self._cached_counts(unique_ids)
         missing = [property_id for property_id in unique_ids if property_id not in counts]
         fetched: dict[str, int] = {}
 
@@ -366,6 +366,34 @@ class UsersApiLinkCountClient:
         counts.update(fetched)
 
         return {property_id: counts[property_id] for property_id in unique_ids}
+
+    def count_property_links(
+        self,
+        property_ids: Sequence[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> dict[str, PropertyLinkCount]:
+        """Colaboradores e convites pendentes de cada propriedade, sem ler o cache."""
+
+        unique_ids = list(dict.fromkeys(property_ids))
+        counts: dict[str, PropertyLinkCount] = {}
+
+        for start in range(0, len(unique_ids), MAX_PROPERTY_IDS_PER_CALL):
+            chunk = unique_ids[start : start + MAX_PROPERTY_IDS_PER_CALL]
+            counts.update(
+                self.fetch(
+                    LINK_COUNTS_PATH,
+                    [("propertyId", property_id) for property_id in chunk],
+                    lambda body, c=chunk: _parse_property_links(body, c),
+                    access_token,
+                    correlation_id,
+                    CollaboratorCountUnavailableError,
+                )
+            )
+
+        self._store({item: count.collaborators_count for item, count in counts.items()})
+
+        return counts
 
     def _cached_counts(self, property_ids: list[str]) -> dict[str, int]:
         """Contagens ainda validas no cache; as vencidas saem dele."""
@@ -405,7 +433,7 @@ class UsersApiLinkCountClient:
         access_token: str,
         correlation_id: str | None,
     ) -> dict[str, int]:
-        return self._fetch(
+        return self.fetch(
             LINK_COUNTS_PATH,
             [("propertyId", property_id) for property_id in property_ids],
             lambda body: _parse_counts(body, property_ids),
@@ -414,7 +442,7 @@ class UsersApiLinkCountClient:
             CollaboratorCountUnavailableError,
         )
 
-    def _fetch[ResultT](
+    def fetch[ResultT](
         self,
         path: str,
         params: list[tuple[str, str]],
@@ -507,14 +535,20 @@ class UsersApiCollaboratorCounter:
         self._access_token = access_token
         self._correlation_id = correlation_id
 
-    def count_active_collaborators(
-        self, property_ids: Sequence[str], use_cache: bool = True
-    ) -> Mapping[str, int]:
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> Mapping[str, int]:
         if not property_ids:
             return {}
 
-        return self._client.count(
-            property_ids, self._access_token, self._correlation_id, use_cache=use_cache
+        return self._client.count(property_ids, self._access_token, self._correlation_id)
+
+    def count_property_links(
+        self, property_ids: Sequence[str]
+    ) -> Mapping[str, PropertyLinkCount]:
+        if not property_ids:
+            return {}
+
+        return self._client.count_property_links(
+            property_ids, self._access_token, self._correlation_id
         )
 
 
@@ -675,6 +709,19 @@ def _parse_counts(body: Any, property_ids: list[str]) -> dict[str, int]:
         raise KeyError("A resposta nao trouxe todas as propriedades pedidas.")
 
     return {property_id: counts[property_id] for property_id in property_ids}
+
+
+def _parse_property_links(body: Any, property_ids: list[str]) -> dict[str, PropertyLinkCount]:
+    collaborators = _parse_counts(body, property_ids)
+    pending = {
+        item["propertyId"]: _non_negative_int(item["pendingInvitationsCount"])
+        for item in body["data"]["items"]
+    }
+
+    return {
+        property_id: PropertyLinkCount(count, pending[property_id])
+        for property_id, count in collaborators.items()
+    }
 
 
 def _parse_sector_counts(

@@ -108,14 +108,16 @@ describe("configuração real (FR-013; D12; DEC-104 q1)", () => {
     mockConfig = REAL_CONFIG;
   });
 
-  it("enabledFormTypes está vazia, com 7 dias e cópia ligada", () => {
-    expect(REAL_CONFIG.enabledFormTypes).toEqual([]);
+  it("enabledFormTypes tem só a propriedade (DEC-127 e DEC-129), com 7 dias e cópia ligada", () => {
+    expect(REAL_CONFIG.enabledFormTypes).toEqual(["property"]);
     expect(REAL_CONFIG.validityDays).toBe(7);
     expect(REAL_CONFIG.keepFileCopies).toBe(true);
     expect(Object.isFrozen(REAL_CONFIG)).toBe(true);
   });
 
-  it.each(FORM_TYPES)("%s: o gancho não lê, não grava nem oferece rascunho", async (formType) => {
+  // A propriedade foi ligada pela DEC-129 (SPEC-041); os demais continuam
+  // desligados até o parecer do Jurídico.
+  it.each(FORM_TYPES.filter((formType) => formType !== "property"))("%s: o gancho não lê, não grava nem oferece rascunho", async (formType) => {
     env.writeStoredDraft({
       formType,
       userId: "u-1",

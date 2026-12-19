@@ -68,6 +68,8 @@ const IDLE_STATE = Object.freeze({
   draft: "",
   // SPEC-032: `Message.linkPreview` ao abrir a edição, ou `null`.
   originalLinkPreview: null,
+  // SPEC-030 (T038): `Message.mentions` ao abrir a edição, ou `null`.
+  originalMentions: null,
   error: null,
   remainingMs: 0,
   // A edição recusada pelo prazo: `{ messageId, draft }` (CHAT 31.07).
@@ -199,6 +201,7 @@ export function createMessageEditDraftStore(conversationId, context, options = {
       original: message.body ?? "",
       draft: message.body ?? "",
       originalLinkPreview: message.linkPreview ?? null,
+      originalMentions: message.mentions ?? null,
       error: null,
       remainingMs: countdown.getSnapshot(),
       isOffline: readOffline(),
@@ -216,6 +219,8 @@ export function createMessageEditDraftStore(conversationId, context, options = {
   /**
    * Salva com `editMessage`. Devolve `false` quando o texto não pode ser salvo.
    * `options.linkPreviewId` vai no pedido só quando a chave existe (SPEC-032, N12).
+   * `options.mentions` (SPEC-030): as menções do texto novo; sem elas, a
+   * mensagem fica sem menção (contrato, `EditMessageInput.mentions`).
    */
   function save(options = {}) {
     const current = { ...state, isOffline: readOffline() };
@@ -228,6 +233,7 @@ export function createMessageEditDraftStore(conversationId, context, options = {
 
     const input =
       "linkPreviewId" in options ? { body: draft, linkPreviewId: options.linkPreviewId } : { body: draft };
+    if (options.mentions?.length) input.mentions = options.mentions;
     deps.editMessage(conversationId, messageId, input, context).then(
       (message) => {
         // A edição salva vale mesmo se o modo de edição já foi fechado.

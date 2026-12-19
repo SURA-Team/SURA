@@ -4,10 +4,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { FloatingNotice } from "@/features/chat/components/ChatParts";
+import { cancelledInvitationsNotice, toCount } from "@/features/impact/impact-messages";
 import RecentHistory from "@/features/history/components/RecentHistory";
 import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
 import useRecentHistory from "@/features/history/use-recent-history";
@@ -40,6 +42,7 @@ import { listProperties } from "@/services/properties/properties-service";
 import {
   activateSector,
   getSector,
+  getSectorInactivationImpact,
   getSectorJobTitles,
   inactivateSector,
 } from "@/services/sectors/sectors-service";
@@ -110,6 +113,8 @@ export default function SectorDetailsScreen() {
   const [properties, setProperties] = useState({ state: "loading", items: [] });
   const [jobTitles, setJobTitles] = useState({ state: "loading", items: [] });
   const [dialog, setDialog] = useState(null);
+  // Consulta prévia da inativação em andamento (SET 10.01 a 10.03).
+  const [checkingInactivation, setCheckingInactivation] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   // Id do setor já carregado: sem internet, ele continua à vista (SET 06.41).
   const loadedSectorIdRef = useRef(null);
@@ -232,13 +237,60 @@ export default function SectorDetailsScreen() {
     [sectorId],
   );
 
-  function openInactivation() {
-    setDialog(
-      sectorInactivationConfirmDialog(sector.name, confirmInactivation, {
-        // A lista sem carregar não entra na confirmação (D15).
-        jobTitlesCount: jobTitles.state === "ready" ? jobTitles.items.length : null,
-      }),
-    );
+  // SET 10.03: "Ver colaboradores" abre a lista de usuários filtrada pelo setor
+  // (D15), e "Abrir Vínculos → Propriedades" leva ao que desfaz o bloqueio.
+  function blockedDialogFor(details) {
+    return sectorInactivationBlockedDialog(sector.name, details, {
+      onShowCollaborators: () => router.push({ pathname: "/users", params: { sectorId } }),
+      onOpenLinks: () => router.push("/links/properties"),
+    });
+  }
+
+  // Consulta prévia ao tocar em inativar (SPEC-010, D16): bloqueado, abre o
+  // bloqueio sem a confirmação; livre, a confirmação com os convites a
+  // cancelar. Falha da consulta: o padrão do SET 10.05, e "Tentar novamente"
+  // repete a consulta (cenário 4.9; DEC-083 q1).
+  async function openInactivation() {
+    setCheckingInactivation(true);
+
+    try {
+      const impact = await getSectorInactivationImpact(sectorId, { roles: user?.roles });
+
+      if (impact.blocked) {
+        setDialog(blockedDialogFor(impact.details));
+        return;
+      }
+
+      setDialog(
+        sectorInactivationConfirmDialog(sector.name, confirmInactivation, {
+          pendingInvitationsCount: toCount(impact.details?.effects?.pendingInvitationsCount),
+        }),
+      );
+    } catch (error) {
+      switch (error?.code) {
+        case "SECTOR_ALREADY_INACTIVE":
+          await reloadSector().catch(() => {});
+          setDialog(SECTOR_ALREADY_INACTIVE_DIALOG);
+          return;
+        case "FORBIDDEN":
+          setDialog(SECTOR_INACTIVATION_FORBIDDEN_DIALOG);
+          return;
+        // Sem conexão: nada mudou e a tela não recarrega (D11; SET 06.41).
+        case "NETWORK_ERROR":
+          setIsOffline(true);
+          return;
+        default:
+          setDialog(sectorInactivationUnavailableDialog(openInactivationAgain));
+      }
+    } finally {
+      setCheckingInactivation(false);
+    }
+  }
+
+  // "Tentar novamente" da consulta prévia: fecha o aviso e consulta de novo.
+  function openInactivationAgain() {
+    setDialog(null);
+    return openInactivation();
   }
 
   async function confirmInactivation() {
@@ -261,22 +313,19 @@ export default function SectorDetailsScreen() {
 
       setRecord(result);
       setDialog(null);
-      // SET 06.48: os cargos saíram da lista do setor; a conclusão aparece sem
-      // o número de convites cancelados até a SPEC-010 (DEC-061 q1).
+      // SET 06.48 e 10.04: os cargos saíram da lista do setor; o aviso traz a
+      // quantidade de convites cancelados, quando houve (SPEC-010, D19).
       loadJobTitles();
-      setFloatingNotice("Setor inativado.");
+      setFloatingNotice(
+        cancelledInvitationsNotice("Setor inativado.", result.effects?.cancelledInvitationsCount) ??
+          "Setor inativado.",
+      );
     } catch (error) {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
         // SET 06.44: bloqueado pelo vínculo com tipo de propriedade (D15).
         case "SECTOR_HAS_LINKED_USERS":
-          setDialog(
-            sectorInactivationBlockedDialog(sector.name, error.details, {
-              // A lista de usuários abre já filtrada pelo setor (D15).
-              onShowCollaborators: () =>
-                router.push({ pathname: "/users", params: { sectorId } }),
-            }),
-          );
+          setDialog(blockedDialogFor(error.details));
           return;
         case "SECTOR_ALREADY_INACTIVE":
           await reloadSector().catch(() => {});
@@ -433,9 +482,9 @@ export default function SectorDetailsScreen() {
     );
   }
 
-  // `effects`, `blockingTypes` e `note` são o conteúdo dos SET 06.42 e 06.44;
-  // o resto vai para o `AppModal`.
-  const { effects, blockingTypes, note, ...dialogProps } = dialog ?? {};
+  // `sections` e `blockingTypes` são o conteúdo dos SET 10.01 a 10.03; o resto
+  // vai para o `AppModal`.
+  const { sections, blockingTypes, ...dialogProps } = dialog ?? {};
   const showsEditBar = loadState === "ready" && canUpdate;
 
   return (
@@ -498,8 +547,9 @@ export default function SectorDetailsScreen() {
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
       >
-        <SectorInactivationContent blockingTypes={blockingTypes} effects={effects} note={note} />
+        <SectorInactivationContent blockingTypes={blockingTypes} sections={sections} />
       </AppModal>
+      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
       {/* SET 06.48: o aviso fica acima da barra de ação fixa. */}
       <FloatingNotice
         message={floatingNotice}

@@ -322,7 +322,9 @@ def test_ChaveMaiorQue64CaracteresRetorna400(api: Internal) -> None:
 
 @pytest.fixture
 def protected(api: Internal) -> Iterator[Internal]:
-    settings = load_org_settings({"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
+    settings = load_org_settings(
+        {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from history_support import history_recorder
+from invitation_cancellation_support import build_cancellations
 from users_api_aggregates_stub import UsersAggregatesStub
 from users_api_official_link_stub import OfficialLinkStub
 
@@ -57,10 +58,12 @@ def job_title_counts_context() -> Iterator[SimpleNamespace]:
     sequence = InMemoryCodeSequence()
 
     def service() -> JobTitleService:
+        audit = InMemoryAuditTrail()
         return JobTitleService(
             repository=repository,
             code_sequence=sequence,
-            audit_trail=InMemoryAuditTrail(),
+            audit_trail=audit,
+            cancellations=build_cancellations(audit),
             history_recorder=history_recorder(),
             aggregates=users.aggregates(),
             properties=_Properties(),

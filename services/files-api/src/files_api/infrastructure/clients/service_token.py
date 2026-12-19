@@ -24,9 +24,10 @@ from files_api.settings import FilesSettings
 
 # O mesmo identificador de `SERVICE_IDENTIFIER` em `api/internal_auth.py`.
 SERVICE_ID = "arquivos"
-# Destino (`aud`) das rotas internas do Servico de Usuarios: a consulta de nomes e o
-# registro do catalogo de permissoes (TASK-USER-034).
+# Destinos (`aud`) das chamadas internas do files-api: nomes, vinculo e perfis em Usuarios,
+# o registro do catalogo de permissoes (TASK-USER-034) e a Estrutura (SPEC-002).
 USERS_AUDIENCE = "usuarios"
+ORG_AUDIENCE = "estrutura-organizacional"
 
 
 def build_service_token_requester(

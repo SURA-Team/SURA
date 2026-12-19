@@ -52,19 +52,20 @@ export function isMockUsersServiceAvailable() {
 // é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
 export const MOCK_SECTOR_CONFLICT_NAME = "conflito";
 
+// Convites pendentes de cada setor, por propriedade. Não bloqueiam a inativação
+// do setor nem a retirada dele de um tipo: são cancelados quando a operação é
+// concluída (ADR-052). Qualidade não tem colaboradores nem tipo: a inativação
+// dela, ou a retirada depois de incluída em Hotéis, conclui e os cancela. São
+// sintéticos: não saem dos usuários do mock.
+export const MOCK_SECTOR_PENDING_INVITATIONS = Object.freeze({
+  "sector-recepcao": Object.freeze({ "property-4": 2, "property-8": 1 }),
+  "sector-qualidade": Object.freeze({ "property-4": 1, "property-9": 1 }),
+});
+
 // Incluir este setor neste tipo simula outra pessoa salvando antes: HTTP 412.
 export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({
   type: "headquarters",
   sectorId: "sector-qualidade",
-});
-
-// Convites pendentes de cada setor nas propriedades de cada tipo, que seriam
-// cancelados se o setor saísse do tipo (`details.effects` da retirada, TASK-DOC-066).
-// Não impedem a retirada. Qualidade não tem colaboradores: depois de incluída
-// em Hotéis, a retirada só com convites é gravada (SPEC-008).
-export const MOCK_TYPE_SECTOR_PENDING_INVITATIONS = Object.freeze({
-  hotel: Object.freeze({ "sector-recepcao": 3, "sector-qualidade": 2 }),
-  headquarters: Object.freeze({}),
 });
 
 // Retirar este setor deste tipo simula o Serviço de Usuários indisponível na

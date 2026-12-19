@@ -7,6 +7,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
+from org_api.api.completed_operation import (
+    CompletedOperationResponse,
+    build_completed_operation_response,
+)
 from org_api.api.dependencies import (
     get_correlation_id,
     get_history_service,
@@ -22,6 +26,7 @@ from org_api.api.job_title_presenters import (
     present_job_title_detail,
     present_job_title_list,
 )
+from org_api.api.operation_impact_presenters import present_operation_impact
 from org_api.api.schemas.history import HistoryListQuery, parse_history_query
 from org_api.api.schemas.job_title import (
     JobTitleInput,
@@ -29,6 +34,10 @@ from org_api.api.schemas.job_title import (
     JobTitleParentInput,
 )
 from org_api.api.schemas.listing import SortOrder
+from org_api.api.schemas.operation_impact import (
+    InactivationImpactQuery,
+    parse_repeated_query,
+)
 from org_api.api.schemas.structure_lookup import parse_lookup_ids
 from org_api.application.history_service import HistoryService
 from org_api.application.job_title_service import JobTitleService
@@ -211,10 +220,27 @@ def inactivate_job_title(
     service: ServiceDep,
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
-) -> SuccessResponse:
-    job_title = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
+) -> CompletedOperationResponse:
+    result = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
 
-    return build_success_response(present_job_title(job_title))
+    return build_completed_operation_response(
+        present_job_title(result.job_title), result.cancelled_invitations_count
+    )
+
+
+@router.get("/{job_title_id}/inactivation-impact", operation_id="getJobTitleInactivationImpact")
+def get_job_title_inactivation_impact(
+    job_title_id: str,
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Consulta previa de `inactivateJobTitle`, so leitura (SPEC-010, FR-017)."""
+
+    parse_repeated_query(InactivationImpactQuery, request)
+    impact = service.preview_inactivation(principal, job_title_id)
+
+    return build_success_response(present_operation_impact(impact))
 
 
 def _present_lookup_item(job_title: JobTitle) -> dict[str, str]:

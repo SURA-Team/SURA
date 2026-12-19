@@ -199,6 +199,32 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
+- Avisos de tarefa ([SPEC-037](../../../specs/037-prazos-e-avisos/spec.md),
+  história 3; TAR 37.04 a 37.09): o toque no aviso abre o destino `taskDetail` de
+  `services/notifications/notification-targets.js`, que confere a tarefa com
+  `getTask`. Em 403 ou 404, abre `src/app/tasks/unavailable.jsx` (TAR 37.05), com
+  "Ir para Minhas tarefas", que marca como lidos todos os avisos da tarefa; sem
+  conexão (na leitura do detalhe, também o tempo esgotado), abre o detalhe, que mostra
+  os últimos dados lidos nesta sessão (`features/tasks/task-cache.js`, só em memória,
+  por conta e até o logout; a tarefa devolvida ou excluída sai dele) ou, sem
+  eles, o aviso de que precisa de internet (TAR 37.06,
+  `features/tasks/components/TaskUnavailable`). As permissões são lidas a cada tela, e
+  sem conexão essa leitura também falha: o detalhe pede a tarefa mesmo assim, com a
+  faixa e as ações indisponíveis, e lê tudo de novo sozinho até uma leitura dar certo.
+  Com o detalhe aberto, o push da tarefa não aparece: a tela lê a tarefa de novo quando
+  ele chega e quando o app volta ao primeiro plano (`refresh` de `useTask`), e a falha
+  do servidor nessa releitura deixa a tela como estava. O push traz o `taskId` solto nos
+  dados, e o push agrupado de prazo abre a central com o `groupId`.
+- Novidades de Tarefas (SPEC-037, D13): `features/tasks/useTasksNews.js` lê do
+  Serviço de Notificações o contador da entrada "Tarefas > Minhas tarefas" do menu
+  (`unreadItemCount` do módulo `tasks` no resumo, pedido de novo quando o menu
+  abre, e no foco de Minhas tarefas no máximo a cada 30 s; TAR 37.07 e 37.08) e a
+  marca de novo dos itens de Minhas tarefas
+  (`listUnreadNotificationItems("tasks")`, lida de novo no foco, quando um "lido"
+  termina (`readVersion` do provedor), na volta do app ao primeiro plano, no push e na
+  volta da conexão; TAR 37.09). O detalhe chama `useOpenNotificationItem("tasks", [id])`
+  quando a tarefa aparece, e não com a tela de erro: os avisos dela ficam lidos em todos
+  os aparelhos. O app não guarda outro estado de lido.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
@@ -498,7 +524,16 @@ Para ligar um cadastro:
    rascunho, e `clearAfterSuccess` vai depois do envio com sucesso;
 3. desenhar o aviso, o selo e os avisos conforme os frames do Figma;
 4. acrescentar o tipo em `enabledFormTypes` de `DRAFT_CONFIG` só depois do
-   parecer de LGPD registrado (D12). Fora da lista, o gancho fica inerte.
+   parecer de LGPD registrado (D12), ou de uma decisão que libere o cadastro
+   sem dado pessoal, como a da propriedade (DEC-127 e DEC-129). Fora da lista,
+   o gancho fica inerte.
+
+O cadastro de propriedade é o primeiro ligado
+([SPEC-041](../../../specs/041-rascunho-no-cadastro-de-propriedade/spec.md)):
+`PropertyForm` grava só os campos de `PROPERTY_DRAFT_FIELDS`, recebe
+`draftUserId` da tela e devolve ao "Cancelar" se há campos fora do rascunho
+preenchidos. O cartão do aviso, o selo e a faixa de sem internet ficam em
+`features/drafts/components/`, para os próximos cadastros reaproveitarem.
 
 As edições e o autocadastro não usam o rascunho (FR-008, FR-015).
 

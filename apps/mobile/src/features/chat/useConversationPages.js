@@ -10,7 +10,9 @@ import {
 import { mergeConversationPages } from "./conversation-presentation";
 import { plainText } from "./markdown";
 import { applyUpdatedPreviews } from "./message-change-model";
+import { isThreadReply } from "./reply-model";
 import { isConversationOpen } from "./open-conversation";
+import useUnreadCounters from "./useUnreadCounters";
 
 /**
  * `MessagePreview` a partir do `Message` do evento, como o servidor a monta:
@@ -23,6 +25,8 @@ function previewFromMessage(message) {
     seq: message.seq,
     authorId: message.author?.id,
     authorName: message.author?.name,
+    // SPEC-030: o tipo vai junto, para a prévia da figurinha (`previewOf`).
+    ...(message.kind ? { kind: message.kind } : {}),
     body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
     createdAt: message.createdAt,
   };
@@ -94,14 +98,17 @@ export default function useConversationPages(context) {
     () => (firstPage ? mergeConversationPages(firstPage.items ?? [], current?.items ?? []) : []),
     [current?.items, firstPage],
   );
+  // SPEC-028 (T014): `unreadCount` e `mute` de cada linha, com o que chegou
+  // em tempo real, e o total da aba (`useUnreadCounters`).
+  const { items: countedItems, unreadTotal } = useUnreadCounters(context, pagedItems);
   // SPEC-031 (T021): as mensagens editadas ou excluídas, pelo `id`.
   const [updatedMessages, setUpdatedMessages] = useState(() => new Map());
   const items = useMemo(
     () =>
       firstPage
-        ? applyUpdatedPreviews(applyRealtime(pagedItems, updates, arrivals), updatedMessages)
+        ? applyUpdatedPreviews(applyRealtime(countedItems, updates, arrivals), updatedMessages)
         : [],
-    [arrivals, firstPage, pagedItems, updates, updatedMessages],
+    [arrivals, countedItems, firstPage, updates, updatedMessages],
   );
   const nextCursor = current?.nextCursor ?? (current ? null : firstPage?.nextCursor ?? null);
   const isLoadingMore = Boolean(current?.isLoading);
@@ -141,6 +148,8 @@ export default function useConversationPages(context) {
 
       const message = event.data?.message;
       if (!message?.conversationId) return;
+      // SPEC-030 (N7): a resposta em thread não entra na prévia nem no `hasUnread`.
+      if (isThreadReply(message)) return;
 
       const update = {
         lastSeq: message.seq,
@@ -246,5 +255,6 @@ export default function useConversationPages(context) {
     isLoadingMore,
     loadMoreError: current?.error ?? null,
     loadMore,
+    unreadTotal,
   };
 }

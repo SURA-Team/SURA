@@ -28,6 +28,7 @@ SERVICE_ID = "chat"
 USERS_AUDIENCE = "usuarios"
 ORG_AUDIENCE = "estrutura-organizacional"
 FILES_AUDIENCE = "arquivos"
+TASKS_AUDIENCE = "gerenciamento-de-tarefas"
 
 
 def build_service_token_requester(

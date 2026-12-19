@@ -72,5 +72,7 @@ def test_cenario_1_3_recibo_atravessa_as_instancias(
         assert read["data"]["items"][0]["deliveryStatus"] == "read"
 
         # A instancia de B nao tem conexao do autor: B nao recebe nenhum recibo.
+        # SPEC-028: quem leu recebe o contador novo (`notificationState.updated`).
+        next_event(recipient, "notificationState.updated")
         ping_is_next(recipient)
         ping_is_next(author)

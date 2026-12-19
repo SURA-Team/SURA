@@ -23,6 +23,7 @@ const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
 const {
   resetPropertyTypeSectors,
 } = require("../mocks/property-type-sectors-store");
+const { resetSectors } = require("../mocks/sectors-store");
 const { ROLES } = require("../permissions/roles");
 const { Buffer } = require("buffer");
 
@@ -32,6 +33,7 @@ const MANAGER = { roles: [ROLES.MANAGER] };
 const ACTIVE_SECTORS = MOCK_SECTORS.filter((sector) => sector.status === "active");
 
 afterEach(() => {
+  resetSectors();
   resetPropertyTypeSectors();
   setMockUsersServiceAvailable(true);
 });

@@ -26,8 +26,14 @@ DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000/api/v1"
 DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
 DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_ORG_API_BASE_URL = "http://localhost:8010/api/v1"
+DEFAULT_NOTIFICATIONS_API_BASE_URL = "http://localhost:8060/api/v1"
+# Tempo limite da publicacao dos avisos (SPEC-037, D3), como no files-api.
+DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
 # Fuso do calculo de `overdue` na leitura (pesquisa da SPEC-035, D7).
 DEFAULT_TIME_ZONE = "America/Sao_Paulo"
+# Emissor dos tokens da Auth API, conferido no token de servico das operacoes internas
+# (ADR-031; SPEC-030, `getTaskSummary`).
+DEFAULT_JWT_ISSUER = "sura-auth-api"
 # Intervalo da rotina `tasks-assignee-reconciliation` (D10): 15 minutos.
 DEFAULT_RECONCILIATION_INTERVAL_SECONDS = 900
 # Guarda das tarefas, contada da conclusao ou da exclusao (D14; DEC-024 q1).
@@ -57,6 +63,12 @@ class TasksSettings:
     users_api: DependencySettings = DependencySettings(DEFAULT_USERS_API_BASE_URL)
     org_api: DependencySettings = DependencySettings(DEFAULT_ORG_API_BASE_URL)
     files_api: DependencySettings = DependencySettings(DEFAULT_FILES_API_BASE_URL)
+    # Publicacao dos avisos de tarefa (SPEC-037, D3): sem retentativa nem circuit breaker,
+    # porque quem repete e a rotina do pedido de envio.
+    notifications_api: DependencySettings = DependencySettings(
+        DEFAULT_NOTIFICATIONS_API_BASE_URL,
+        timeout_seconds=DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS,
+    )
     time_zone: str = DEFAULT_TIME_ZONE
     reconciliation_interval_seconds: int = DEFAULT_RECONCILIATION_INTERVAL_SECONDS
     retention_years: int = DEFAULT_RETENTION_YEARS
@@ -64,6 +76,7 @@ class TasksSettings:
     # servico nao envia o token, o que so `local` e `test` aceitam; fora deles, a carga
     # recusa.
     service_client_secret: str = field(default="", repr=False)
+    jwt_issuer: str = DEFAULT_JWT_ISSUER
 
 
 def load_tasks_settings(env: Mapping[str, str] | None = None) -> TasksSettings:
@@ -87,6 +100,16 @@ def load_tasks_settings(env: Mapping[str, str] | None = None) -> TasksSettings:
         users_api=_read_dependency(source, "USERS_API", DEFAULT_USERS_API_BASE_URL),
         org_api=_read_dependency(source, "ORG_API", DEFAULT_ORG_API_BASE_URL),
         files_api=_read_dependency(source, "FILES_API", DEFAULT_FILES_API_BASE_URL),
+        notifications_api=DependencySettings(
+            base_url=_read_string(
+                source, "NOTIFICATIONS_API_BASE_URL", DEFAULT_NOTIFICATIONS_API_BASE_URL
+            ),
+            timeout_seconds=_read_positive_float(
+                source,
+                "NOTIFICATIONS_API_TIMEOUT_SECONDS",
+                DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS,
+            ),
+        ),
         time_zone=_read_time_zone(source, "TASKS_TIME_ZONE", DEFAULT_TIME_ZONE),
         reconciliation_interval_seconds=_read_positive_int(
             source,
@@ -97,6 +120,7 @@ def load_tasks_settings(env: Mapping[str, str] | None = None) -> TasksSettings:
             source, "TASKS_RETENTION_YEARS", DEFAULT_RETENTION_YEARS
         ),
         service_client_secret=service_client_secret,
+        jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
     )
 
 

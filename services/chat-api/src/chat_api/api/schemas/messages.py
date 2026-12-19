@@ -15,8 +15,9 @@ as conexoes do autor, e "Informacoes da mensagem" (`MessageInfo`).
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi.exceptions import RequestValidationError
 from pydantic import Field, StringConstraints, field_validator
@@ -26,6 +27,7 @@ from chat_api.api.schemas.link_previews import present_link_preview
 from chat_api.api.schemas.message_presenter import (
     change_fields,
     present_deleted_message,
+    present_deletion,
 )
 from chat_api.api.validation import StrictModel
 from chat_api.application.message_service import (
@@ -38,15 +40,48 @@ from chat_api.application.realtime_connection_service import RealtimeTicketView
 from chat_api.application.receipt_fanout import ReceiptItem
 from chat_api.application.receipt_service import MessageInfoView, MessageRecipientView
 from chat_api.domain.link_preview import AttachedLinkPreview
+from chat_api.domain.mention import (
+    MENTION_MIN_LENGTH,
+    MENTIONS_MAX_ITEMS,
+    MentionInput,
+    MentionType,
+)
 from chat_api.domain.message import BODY_MAX_LENGTH, Message, MessageKind
 from chat_api.domain.message_window import WindowFieldError, WindowQuery, window_query
+from chat_api.domain.reaction import ReactionCount
 from chat_api.domain.receipts import DeliveryStatus
+from chat_api.domain.reply import ReplyQuote, ThreadSummary
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 MESSAGE_CREATED = "message.created"
 RECEIPT_UPDATED = "receipt.updated"
 CONNECTION_CLOSING = "connection.closing"
 PONG = "pong"
+
+
+class MessageMentionInput(StrictModel):
+    """`MessageMentionInput` (SPEC-030). `userId` obrigatorio em `user` e proibido em
+    `everyone`, conferido no dominio (`validate_mentions`)."""
+
+    type: Literal["user", "everyone"]
+    userId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
+    offset: int = Field(ge=0)
+    length: int = Field(ge=MENTION_MIN_LENGTH)
+
+    def to_domain(self) -> MentionInput:
+        return MentionInput(
+            type=MentionType(self.type),
+            offset=self.offset,
+            length=self.length,
+            user_id=self.userId,
+        )
+
+
+MentionList = Annotated[list[MessageMentionInput], Field(max_length=MENTIONS_MAX_ITEMS)]
+
+
+def mention_inputs_of(items: list[MessageMentionInput] | None) -> tuple[MentionInput, ...]:
+    return tuple(item.to_domain() for item in items) if items else ()
 
 
 class SendMessageInput(StrictModel):
@@ -59,12 +94,26 @@ class SendMessageInput(StrictModel):
     kind: MessageKind | None = None
     # SPEC-032: opcional, mas sem `null` (o contrato nao o aceita no envio).
     linkPreviewId: uuid.UUID | None = None
+    # SPEC-030 (R3): ate 50 mencoes, so em `kind: text`; sem `null`.
+    mentions: MentionList | None = None
+    # SPEC-030 (R4 e R5): citacao ou resposta em thread, um so dos dois; sem `null`.
+    replyToMessageId: uuid.UUID | None = None
+    threadRootId: uuid.UUID | None = None
+    # SPEC-030 (T061): figurinha da lista fechada, conferida no dominio; sem `null`.
+    stickerId: Annotated[str, StringConstraints(max_length=16)] | None = None
 
-    @field_validator("linkPreviewId", mode="before")
+    @field_validator(
+        "linkPreviewId",
+        "mentions",
+        "replyToMessageId",
+        "threadRootId",
+        "stickerId",
+        mode="before",
+    )
     @classmethod
-    def _link_preview_id_not_null(cls, value: object) -> object:
+    def _not_null(cls, value: object) -> object:
         if value is None:
-            raise ValueError("linkPreviewId nao aceita null.")
+            raise ValueError("Campo nao aceita null.")
         return value
 
 
@@ -98,7 +147,7 @@ class MessagesQuery(StrictModel):
 
 
 def present_message(view: MessageView) -> dict[str, Any]:
-    return _message_body(
+    body = _message_body(
         view.message,
         view.author,
         view.show_client_message_id,
@@ -107,7 +156,53 @@ def present_message(view: MessageView) -> dict[str, Any]:
         delivery_status=view.delivery_status,
         read_count=view.read_count,
         recipients_count=view.recipients_count,
+        reply_to=present_reply_to(view.reply_to, view.reply_to_author),
+        thread=view.thread,
     )
+    # SPEC-030 (T008): a excluida sai so com a lista fechada da SPEC-031 (ADR-059).
+    if view.reactions and not view.message.is_deleted:
+        body["reactions"] = [present_reaction_summary(item) for item in view.reactions]
+    return body
+
+
+def present_reply_to(
+    quote: ReplyQuote | None, author: ChatProfile | None
+) -> dict[str, Any] | None:
+    """`MessageReplyTo` (SPEC-030, R4): completa, so o aviso de exclusao ou indisponivel."""
+
+    if quote is None:
+        return None
+    if quote.unavailable:
+        return {"messageId": quote.message_id, "unavailable": True}
+    if quote.deleted is not None:
+        return {
+            "messageId": quote.message_id,
+            "seq": quote.seq,
+            "deletion": present_deletion(quote.deleted),
+        }
+    body: dict[str, Any] = {"messageId": quote.message_id, "seq": quote.seq}
+    if author is not None:
+        body["author"] = present_profile(author)
+    if quote.kind is not None:
+        body["kind"] = quote.kind.value
+    if quote.excerpt is not None:
+        body["excerpt"] = quote.excerpt
+    return body
+
+
+def present_thread(thread: ThreadSummary) -> dict[str, Any]:
+    """`MessageThread` (SPEC-030, R5)."""
+
+    body: dict[str, Any] = {"replyCount": thread.reply_count}
+    if thread.last_reply_at is not None:
+        body["lastReplyAt"] = _datetime(thread.last_reply_at)
+    return body
+
+
+def present_reaction_summary(item: Any) -> dict[str, Any]:
+    """`MessageReactionSummary` (SPEC-030)."""
+
+    return {"emoji": item.emoji, "count": item.count, "reactedByMe": item.reacted_by_me}
 
 
 def present_message_info(view: MessageInfoView) -> dict[str, Any]:
@@ -150,9 +245,11 @@ def message_created_event(
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
     delivery_status: DeliveryStatus | None = None,
+    reply_to: ReplyQuote | None = None,
+    reply_to_author: ChatProfile | None = None,
 ) -> dict[str, Any]:
     """`message.created`; `clientMessageId` e `deliveryStatus` (SPEC-025) so nas conexoes
-    do autor."""
+    do autor. `reply_to` (SPEC-030) e a citacao como quem recebe a ve."""
 
     return _event(
         MESSAGE_CREATED,
@@ -164,6 +261,7 @@ def message_created_event(
                 link_preview,
                 edit_window_seconds=edit_window_seconds,
                 delivery_status=delivery_status,
+                reply_to=present_reply_to(reply_to, reply_to_author),
             )
         },
     )
@@ -224,6 +322,8 @@ def _message_body(
     delivery_status: DeliveryStatus | None = None,
     read_count: int | None = None,
     recipients_count: int | None = None,
+    reply_to: dict[str, Any] | None = None,
+    thread: ThreadSummary | None = None,
 ) -> dict[str, Any]:
     if message.is_deleted:
         # SPEC-031: a excluida sai so com a lista fechada de campos (R1).
@@ -235,13 +335,33 @@ def _message_body(
         "conversationId": message.conversation_id,
         "seq": message.seq,
         "author": present_profile(author),
-        "body": message.body,
         "createdAt": _datetime(message.created_at),
     }
+    # `body` so existe com texto (contrato: figurinha e aviso de tarefa vem sem ele).
+    if message.body is not None:
+        body["body"] = message.body
     if with_client_message_id:
         body["clientMessageId"] = message.client_message_id
     if link_preview is not None:
         body["linkPreview"] = present_link_preview(link_preview)
+    # SPEC-030 (T036): as mencoes como foram gravadas, na resposta e nos eventos; a
+    # excluida ja saiu acima, sem elas (ADR-059).
+    if message.mentions:
+        body["mentions"] = [dict(item) for item in message.mentions]
+    # SPEC-030 (T051): a citacao como quem le a ve, a thread a que a resposta pertence e o
+    # resumo da thread na raiz.
+    if reply_to is not None:
+        body["replyTo"] = reply_to
+    if message.thread_root_id is not None:
+        body["threadRootId"] = message.thread_root_id
+    # SPEC-030 (T061): a figurinha sai como `sticker.id`; a excluida ja saiu acima, sem ela.
+    if message.kind is MessageKind.STICKER and message.sticker_id is not None:
+        body["sticker"] = {"id": message.sticker_id}
+    # SPEC-030 (T076): o aviso "criou a tarefa" leva a tarefa e o titulo da epoca.
+    if message.kind is MessageKind.TASK_CREATED and message.task_id is not None:
+        body["task"] = {"taskId": message.task_id, "title": message.task_title or ""}
+    if thread is not None and thread.reply_count > 0:
+        body["thread"] = present_thread(thread)
     body.update(
         change_fields(
             message, for_author=with_client_message_id, edit_window_seconds=edit_window_seconds
@@ -267,6 +387,28 @@ def _datetime(value: datetime) -> str:
 
 
 MESSAGE_UPDATED = "message.updated"
+REACTIONS_UPDATED = "message.reactionsUpdated"
+
+
+def reactions_updated_event(
+    conversation_id: str,
+    message_id: str,
+    counts: Sequence[ReactionCount],
+    actor_user_id: str,
+    emoji: str | None,
+) -> dict[str, Any]:
+    """`message.reactionsUpdated` (SPEC-030, R2): as contagens em ordem, sem
+    `reactedByMe`, e quem mudou, com o emoji que ficou (nulo ao retirar)."""
+
+    return _event(
+        REACTIONS_UPDATED,
+        {
+            "conversationId": conversation_id,
+            "messageId": message_id,
+            "reactions": [{"emoji": c.emoji, "count": c.count} for c in counts],
+            "actor": {"userId": actor_user_id, "emoji": emoji},
+        },
+    )
 
 
 def message_updated_event(
@@ -276,6 +418,9 @@ def message_updated_event(
     link_preview: AttachedLinkPreview | None = None,
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
+    reply_to: ReplyQuote | None = None,
+    reply_to_author: ChatProfile | None = None,
+    thread: ThreadSummary | None = None,
 ) -> dict[str, Any]:
     """`message.updated` (SPEC-031, R6): a mensagem como ficou, na mesma montagem da
     resposta; `clientMessageId` e `editableUntil` so nas conexoes do autor. A previa de
@@ -291,6 +436,8 @@ def message_updated_event(
                 with_client_message_id,
                 link_preview,
                 edit_window_seconds=edit_window_seconds,
+                reply_to=present_reply_to(reply_to, reply_to_author),
+                thread=thread,
             )
         },
     )
@@ -305,6 +452,15 @@ class EditMessageInput(StrictModel):
 
     body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)]
     linkPreviewId: uuid.UUID | None = None
+    # SPEC-030 (R3): as mencoes do texto novo; ausente, as mencoes saem. Sem `null`.
+    mentions: MentionList | None = None
+
+    @field_validator("mentions", mode="before")
+    @classmethod
+    def _mentions_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("mentions nao aceita null.")
+        return value
 
     @property
     def link_preview_id_sent(self) -> bool:

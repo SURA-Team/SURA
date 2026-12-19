@@ -21,6 +21,10 @@ from org_api.application.errors import (
     raise_forbidden_from,
 )
 from org_api.application.history_recorder import HistoryRecorder
+from org_api.application.invitation_cancellation import (
+    INACTIVATE_PROPERTY,
+    InvitationCancellations,
+)
 from org_api.application.official_link_names import (
     OfficialLinkNameResolver,
     OfficialLinkNames,
@@ -36,6 +40,7 @@ from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.official_link import OfficialLinkReader
@@ -90,6 +95,7 @@ from org_api.domain.history import (
     property_entries,
 )
 from org_api.domain.job_title import JobTitle
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -138,6 +144,7 @@ class PropertyView:
     responsavel sem nome sai sem `name`, sem impedir a resposta (SPEC-013, research D4).
     `manager_links` traz o nome do cargo e da propriedade do vinculo oficial de cada
     responsavel, quando resolvidos (SPEC-013, research D10).
+    `cancelled_invitations_count` so e preenchido pela inativacao (SPEC-010, D19).
     """
 
     property: Property
@@ -151,6 +158,7 @@ class PropertyView:
     manager_links: Mapping[str, OfficialLinkNames] = field(default_factory=dict)
     # Ate tres colaboradores para os avatares, so na listagem (SPEC-011, D5).
     collaborator_previews: tuple[UserPreview, ...] = ()
+    cancelled_invitations_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,6 +218,7 @@ class PropertyService:
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
         photo_file_links: PhotoFileLinks,
+        cancellations: InvitationCancellations,
         history_recorder: HistoryRecorder,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
@@ -231,6 +240,7 @@ class PropertyService:
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
         self._photo_file_links = photo_file_links
+        self._cancellations = cancellations
         self._history_recorder = history_recorder
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
@@ -354,8 +364,9 @@ class PropertyService:
         """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
 
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
-        Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
-        Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
+        Os convites pendentes nao bloqueiam e vem em `details.effects` da recusa (ADR-052);
+        sem impedimento, sao cancelados antes da confirmacao (SPEC-010, D1). Exige o
+        `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
 
         Na mesma transacao, os responsaveis dos setores da propriedade sao encerrados, com
         o evento `PropertySectorManagersEnded` e o motivo `propertyInactivated`; a
@@ -368,22 +379,11 @@ class PropertyService:
         if current.is_inactive:
             raise PropertyAlreadyInactiveError
 
-        try:
-            # A inativacao decide uma escrita (RN-ORG-13), entao nao pode usar a contagem em cache.
-            counts = self._collaborator_counter.count_active_collaborators(
-                [property_id], use_cache=False
-            )
-        except CollaboratorCountUnavailableError as exc:
-            raise_forbidden_from(exc)
-            raise DependencyUnavailableError from exc
-
-        linked_users = counts[property_id]
-
-        if linked_users > 0:
-            raise PropertyHasLinkedUsersError(linked_users)
-
         now = self._clock()
         inactive = current.inactivate(updated_at=now)
+        cancellation = self._cancellations.start(
+            INACTIVATE_PROPERTY, property_id, principal, correlation_id
+        )
         # As listas do setor sao lidas antes so para os nomes; valem as encerradas na
         # transacao, e quem so aparece nela fica sem nome (SPEC-012, D3).
         sector_lists = (
@@ -397,13 +397,23 @@ class PropertyService:
             occurred_at=now,
             user_ids=_user_ids(current.data.managers, *(item.managers for item in sector_lists)),
         )
-        ended_sector_managers = self._repository.inactivate(inactive, history)
+
+        def before_commit() -> None:
+            impact = self.assess_inactivation(property_id)
+            if impact.blocked:
+                raise PropertyHasLinkedUsersError(impact.details)
+            cancellation.cancel((CancellationTarget(property_ids=(property_id,)),))
+
+        with cancellation.guard():
+            ended_sector_managers = self._repository.inactivate(
+                inactive, history, before_commit=before_commit
+            )
         self._audit(
             AuditAction.PROPERTY_INACTIVATED,
             inactive,
             principal,
             correlation_id,
-            metadata=_ended_manager_metadata(current, inactive),
+            metadata=_ended_manager_metadata(current, inactive) | cancellation.audit_metadata(),
         )
         record_ended_sector_managers(
             self._audit_trail,
@@ -423,6 +433,42 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
             sectors=self._type_sector_refs(inactive),
+            cancelled_invitations_count=cancellation.cancelled_count,
+        )
+
+    def preview_inactivation(self, principal: Principal, property_id: str) -> OperationImpact:
+        """Consulta previa de `inactivate` (`getPropertyInactivationImpact`, SPEC-010, D6).
+
+        So leitura, sem trava e sem `If-Match`: a mesma permissao, as mesmas recusas do
+        registro e a mesma avaliacao da inativacao, sem cancelar convites nem auditar.
+        """
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        if self._get_existing(property_id).is_inactive:
+            raise PropertyAlreadyInactiveError
+
+        return self.assess_inactivation(property_id)
+
+    def assess_inactivation(self, property_id: str) -> OperationImpact:
+        """O que impede a inativacao e o que ela cancelaria (SPEC-010, D6; ADR-052).
+
+        Usada pela recusa e pela consulta previa, que conferem antes a permissao, o registro
+        e a situacao dele. Le a contagem na hora, sem cache, porque ela decide uma escrita
+        (`RN-ORG-13`). Sem resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
+        try:
+            links = self._collaborator_counter.count_property_links([property_id])[property_id]
+        except CollaboratorCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
+
+        return OperationImpact.assess(
+            code=PropertyHasLinkedUsersError.code,
+            blocked=links.collaborators_count > 0,
+            blocking={"linkedUsersCount": links.collaborators_count},
+            effects={"pendingInvitationsCount": links.pending_invitations_count},
         )
 
     def activate(

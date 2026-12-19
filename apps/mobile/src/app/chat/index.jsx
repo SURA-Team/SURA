@@ -67,13 +67,18 @@ function hasOnlyAutomaticChannels(items) {
  * conversa que recebe mensagem sobe para o topo pela conexão em tempo real, sem
  * recarregar a lista (CHAT 24.11; `useConversationPages`).
  *
+ * SPEC-028 (T014; CHAT 28.01 e 28.09): cada linha mostra o número de não
+ * lidas, cinza e com o sino cortado na silenciada, e a aba "Conversas" mostra o
+ * total sem as silenciadas e sem Solicitações. Sem conexão, os números ficam no
+ * último valor carregado, e a faixa diz isso.
+ *
  * À direita do título, o ícone de "Mensagens salvas" abre as favoritas e as
  * categorias da pessoa, na aba Favoritas (SPEC-034, T053; CHAT 22.01, DEC-102
  * q1).
  */
 export default function ConversationListScreen() {
   const context = useServiceContext();
-  const { items, error, isLoading, reload, hasMore, isLoadingMore, loadMoreError, loadMore } =
+  const { items, error, isLoading, reload, hasMore, isLoadingMore, loadMoreError, loadMore, unreadTotal } =
     useConversationPages(context);
   const { isOffline: isRealtimeOffline } = useRealtimeStatus();
   // Solicitações ficam fora desta lista (SPEC-023, CHAT 23.01).
@@ -214,7 +219,7 @@ export default function ConversationListScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {showsOfflineBanner ? (
-          <OfflineBanner message="Sem conexão. Mostrando as conversas já carregadas." />
+          <OfflineBanner icon="wifi-off" message="Sem internet. Os números mostram o último valor carregado." />
         ) : null}
         <ScreenHeader
           action={
@@ -234,7 +239,7 @@ export default function ConversationListScreen() {
           accessibilityLabel="Chat"
           onChange={(tab) => (tab === CHAT_TAB.REQUESTS ? openRequests() : undefined)}
           tabs={[
-            { value: CHAT_TAB.CONVERSATIONS, label: "Conversas" },
+            { value: CHAT_TAB.CONVERSATIONS, label: "Conversas", count: unreadTotal },
             { value: CHAT_TAB.REQUESTS, label: "Solicitações", count: requestsSummary.pendingCount },
           ]}
           value={CHAT_TAB.CONVERSATIONS}

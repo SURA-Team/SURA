@@ -20,6 +20,7 @@ export const DEFAULT_NOTIFICATIONS_VALUE = Object.freeze({
   modules: [],
   permission: NOTIFICATION_PERMISSION.UNSUPPORTED,
   connectionVersion: 0,
+  readVersion: 0,
   cachedList: null,
   serviceContext: {},
   setCachedList: () => {},
