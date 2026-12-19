@@ -23,6 +23,7 @@ from notifications_api.domain.catalog import (
     INVITATION_REASONS,
     PHOTO_REJECTED,
     SUMMARY_MAX_LENGTH,
+    TASK_ENTRIES,
     Catalog,
     CatalogEntry,
     GroupContext,
@@ -51,7 +52,13 @@ def _texts(push: PushText) -> str:
 
 
 def test_os_quatro_tipos_desta_spec_estao_no_catalogo() -> None:
-    assert CATALOG.types == {INVITATION_CANCELLED, FILE_RELEASED, FILE_REJECTED, PHOTO_REJECTED}
+    # Os oito tipos `tasks.*` vem da SPEC-037 e tem os testes em `test_task_push.py`.
+    assert CATALOG.types - {entry.type for entry in TASK_ENTRIES} == {
+        INVITATION_CANCELLED,
+        FILE_RELEASED,
+        FILE_REJECTED,
+        PHOTO_REJECTED,
+    }
     assert all(entry.in_center for entry in CATALOG)
     # Nenhum tipo desta spec deixa o push ler `params` (D6).
     assert all(entry.push_params == frozenset() for entry in CATALOG)

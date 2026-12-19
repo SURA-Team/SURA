@@ -6,7 +6,7 @@ import uuid
 from dataclasses import replace
 from datetime import date, datetime, time
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,16 @@ from tasks_api.application.ports.repositories import DuplicateIdempotencyKeyErro
 from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
 from tasks_api.domain.task import SourceType, Task, TaskSource, TaskStatus
 from tasks_api.infrastructure.database.models import TaskModel
+
+# Tarefas que ainda podem ter aviso de prazo (SPEC-037, D4), o mesmo filtro do indice
+# parcial `ix_tasks_deadline_notice`.
+DEADLINE_CANDIDATE_FILTER = (
+    TaskModel.status != "done",
+    TaskModel.deleted_at.is_(None),
+    TaskModel.assignee_id.is_not(None),
+    TaskModel.due_date.is_not(None),
+    TaskModel.deadline_notice_stage < 3,
+)
 
 IDEMPOTENCY_CONSTRAINT = "uq_tasks_created_by_idempotency"
 # O que as alteracoes da pessoa mudam; o resto da linha e da criacao.
@@ -116,7 +126,39 @@ class PostgresTaskRepository:
                 returned_by=task.returned_by,
                 returned_at=task.returned_at,
                 return_reason=task.return_reason,
+                **_notice_values(task),
             )
+        )
+
+    def claim_deadline_candidates(
+        self, due_until: date, after: tuple[date, str] | None, limit: int
+    ) -> list[Task]:
+        """Candidatas ao aviso de prazo, com a linha reservada ate o fim da transacao.
+
+        Pelo indice parcial, na ordem do prazo e do identificador; `after` continua da
+        ultima candidata da pagina anterior. `SKIP LOCKED`: a tarefa que uma pessoa esta
+        alterando fica para a passagem seguinte, sem esperar (D4).
+        """
+
+        query = select(TaskModel).where(*DEADLINE_CANDIDATE_FILTER, TaskModel.due_date <= due_until)
+        if after is not None:
+            query = query.where(
+                tuple_(TaskModel.due_date, TaskModel.id) > tuple_(after[0], uuid.UUID(after[1]))
+            )
+        rows = self._session.execute(
+            query.order_by(TaskModel.due_date, TaskModel.id)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        ).scalars()
+        return [_to_task(row) for row in rows]
+
+    def set_deadline_notice_stage(self, task_id: str, stage: int) -> None:
+        """Grava a etapa tratada, sem somar a `version` (SPEC-037, D7)."""
+
+        self._session.execute(
+            update(TaskModel)
+            .where(TaskModel.id == uuid.UUID(task_id))
+            .values(deadline_notice_stage=int(stage))
         )
 
     def save_if_version(self, task: Task, expected_version: int) -> Task:
@@ -135,7 +177,10 @@ class PostgresTaskRepository:
         updated = self._session.execute(
             update(TaskModel)
             .where(TaskModel.id == key, TaskModel.version == expected_version)
-            .values(**{column: _to_row(saved)[column] for column in EDITABLE_COLUMNS})
+            .values(
+                **{column: _to_row(saved)[column] for column in EDITABLE_COLUMNS},
+                **_notice_values(saved),
+            )
             .returning(TaskModel.id)
         ).scalar_one_or_none()
         if updated is None:
@@ -243,6 +288,24 @@ def _due_group(today: date, now_time: time) -> ColumnElement[int]:
     )
 
 
+def _notice_values(task: Task) -> dict[str, object]:
+    """Ancora e etapa dos avisos de prazo numa alteracao (SPEC-037, D5 e D7).
+
+    A ancora nova (prazo, reabertura ou responsavel) zera a etapa. Com a mesma ancora, a
+    etapa fica a do banco: a rotina de prazo pode te-la avancado depois da leitura de quem
+    altera, e a alteracao nao a pode voltar.
+    """
+
+    anchor = task.notice_anchor_at or task.updated_at
+    return {
+        "notice_anchor_at": anchor,
+        "deadline_notice_stage": case(
+            (TaskModel.notice_anchor_at == anchor, TaskModel.deadline_notice_stage),
+            else_=int(task.deadline_notice_stage),
+        ),
+    }
+
+
 def _to_row(task: Task) -> dict[str, object]:
     return {
         "id": uuid.UUID(task.id),
@@ -270,6 +333,8 @@ def _to_row(task: Task) -> dict[str, object]:
         "returned_by": task.returned_by,
         "returned_at": task.returned_at,
         "return_reason": task.return_reason,
+        "notice_anchor_at": task.notice_anchor_at or task.created_at,
+        "deadline_notice_stage": int(task.deadline_notice_stage),
     }
 
 
@@ -306,4 +371,6 @@ def _to_task(row: TaskModel) -> Task:
         returned_by=row.returned_by,
         returned_at=row.returned_at,
         return_reason=row.return_reason,
+        notice_anchor_at=row.notice_anchor_at,
+        deadline_notice_stage=row.deadline_notice_stage,
     )
