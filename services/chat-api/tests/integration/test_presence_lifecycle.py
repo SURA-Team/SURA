@@ -68,6 +68,9 @@ def test_fechamento_vira_ausente_sem_nova_assinatura(
             subscribe(viewer, "u-2")
             assert next_presence(viewer) == {"u-2": "online"}
         no_event(viewer, 0.2)
+        # O cliente de teste encerra a conexao cancelando o servidor: espera o fechamento
+        # gravar a carencia antes de varrer.
+        wait_rows(clean_engine, "u-2", open_rows=0)
         assert sweep_after_grace(app) == 1
         assert next_presence(viewer) == {"u-2": "away"}
 
@@ -104,6 +107,7 @@ def test_dois_aparelhos_fechar_um_nao_muda(
             wait_rows(clean_engine, "u-2", open_rows=2)
             subscribe(viewer, "u-2")
             assert next_presence(viewer) == {"u-2": "online"}
+        wait_rows(clean_engine, "u-2", open_rows=1)
         sweep_after_grace(app)
         no_event(viewer)
 

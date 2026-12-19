@@ -64,6 +64,7 @@ def test_sem_permissao_nunca_ve_o_restrito(
         with connect_as(app, "restrito"):
             wait_rows(clean_engine, "restrito", open_rows=1)
             no_event(viewer)
+        wait_rows(clean_engine, "restrito", open_rows=0)
         sweep_after_grace(app)
         no_event(viewer)
 
@@ -77,12 +78,13 @@ def test_sem_permissao_estado_inicial_com_o_restrito_conectado(
         assert next_presence(viewer) == {"restrito": "hidden"}
 
 
-def test_com_permissao_ve_online_e_ausente(app: ChatTestApp) -> None:
+def test_com_permissao_ve_online_e_ausente(app: ChatTestApp, clean_engine: Engine) -> None:
     with connect_as(app, "lider", RESTRICTED_PROFILES_CONTACT) as leader:
         subscribe(leader, "restrito")
         assert next_presence(leader) == {"restrito": "away"}
         with connect_as(app, "restrito"):
             assert next_presence(leader) == {"restrito": "online"}
+        wait_rows(clean_engine, "restrito", open_rows=0)
         sweep_after_grace(app)
         assert next_presence(leader) == {"restrito": "away"}
 

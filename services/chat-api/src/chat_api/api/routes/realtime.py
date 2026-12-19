@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
+import anyio
 from fastapi import APIRouter, Depends, Request, Response, WebSocket, status
 from fastapi.responses import JSONResponse
 from sura_common.responses import SuccessResponse, build_success_response
@@ -186,7 +187,12 @@ async def realtime_connection(
     finally:
         # Sempre, mesmo se o registro ja fechou o socket (prazo, envio, inativacao): a
         # carencia e idempotente e nao depende de `is_registered` (SPEC-027, T027).
-        await _presence_step(runtime, "close", runtime.presence.connection_closed, connection)
+        # Protegido do cancelamento da tarefa (desligamento do servidor, cliente de teste):
+        # sem isso, a linha ficaria aberta ate vencer e a conexao, no registro.
+        with anyio.CancelScope(shield=True):
+            await _presence_step(
+                runtime, "close", runtime.presence.connection_closed, connection
+            )
         # Se o registro ja a fechou (prazo, inativacao, falha), o log ja foi feito.
         if runtime.registry.is_registered(connection):
             runtime.registry.unregister(connection)

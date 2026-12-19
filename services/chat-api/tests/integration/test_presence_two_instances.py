@@ -53,6 +53,7 @@ def test_online_e_ausente_entre_instancias(
         assert next_presence(viewer) == {"u-2": "away"}
         with connect_as(a, "u-2"):
             assert next_presence(viewer) == {"u-2": "online"}
+        wait_rows(clean_engine, "u-2", open_rows=0)
         sweep_after_grace(b)
         assert next_presence(viewer) == {"u-2": "away"}
 

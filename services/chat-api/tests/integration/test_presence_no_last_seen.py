@@ -20,6 +20,7 @@ from chat_presence import (
     presence_app,
     subscribe,
     sweep_after_grace,
+    wait_rows,
 )
 from chat_realtime import add_active_member, wait_listening
 from sqlalchemy import Engine, text
@@ -93,6 +94,7 @@ def test_linha_vencida_e_apagada_e_logs_sem_o_colaborador(
             assert next_presence(viewer) == {SECRET_USER: "away"}
             with connect_as(app, SECRET_USER):
                 assert next_presence(viewer) == {SECRET_USER: "online"}
+            wait_rows(clean_engine, SECRET_USER, open_rows=0)
             sweep_after_grace(app)
             assert next_presence(viewer) == {SECRET_USER: "away"}
     with clean_engine.connect() as connection:
