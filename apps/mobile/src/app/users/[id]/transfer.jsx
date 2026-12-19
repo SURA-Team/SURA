@@ -44,6 +44,7 @@ import {
   isDestinationComplete,
   isJobTitleChanged,
   isSameDestination,
+  isUserOutOfReach,
   toTransferInput,
   validateTransferDestination,
 } from "@/features/users/user-transfer";
@@ -102,12 +103,20 @@ export default function TransferUserScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
-  const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
+  const {
+    permissions,
+    isLoading: isLoadingPermissions,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = usePermissionsState();
   const canTransfer = permissions.includes(PERMISSIONS.USERS_TRANSFER);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
-  const { data: user, error: loadError } = useServiceLoad(
-    useCallback(() => getUser(userId, context), [context, userId]),
-  );
+  const {
+    data: user,
+    error: loadError,
+    isLoading: isLoadingUser,
+    reload: reloadUser,
+  } = useServiceLoad(useCallback(() => getUser(userId, context), [context, userId]));
   const {
     data: options,
     error: optionsError,
@@ -118,6 +127,19 @@ export default function TransferUserScreen() {
   // Sem a permissão de transferir, a operação de opções responde 403: o pop-up
   // do USR 19.18 aparece ao abrir a tela (DEC-114 q9).
   const optionsForbidden = optionsError?.code === "FORBIDDEN";
+  const lacksPermission = !isLoadingPermissions && (!canTransfer || !canReadRoles);
+  // Só o 403 e o 404 dizem que o usuário não existe ou está fora do alcance. As
+  // demais falhas ao abrir (503, sem internet) são de disponibilidade e mostram
+  // "Opções indisponíveis" (USR 19.17; H4.6 e H4.11). O mesmo vale para as
+  // permissões que não carregaram: sem elas, a tela não sabe se a pessoa pode
+  // transferir e não mostra o pop-up de sem permissão.
+  const userOutOfReach = !isLoadingUser && isUserOutOfReach(loadError);
+  const userLoadFailed = !isLoadingUser && Boolean(loadError) && !userOutOfReach;
+  const isUnavailable =
+    !optionsForbidden &&
+    ((permissionsFailed && lacksPermission) ||
+      userLoadFailed ||
+      (!isLoadingOptions && Boolean(optionsError)));
 
   // `null` até a primeira alteração: o destino começa vazio, com o que o escopo
   // trava já preenchido (USR 19.08 e 19.11).
@@ -162,6 +184,13 @@ export default function TransferUserScreen() {
     roleOptionsLoad.data && suggestionLoad.data
       ? { options: roleOptionsLoad.data, suggested: suggestionLoad.data }
       : null;
+
+  /** "Tentar novamente" do USR 19.17: repete só as leituras que falharam. */
+  function reloadUnavailable() {
+    if (permissionsFailed) reloadPermissions();
+    if (loadError) reloadUser();
+    if (optionsError) reloadOptions();
+  }
 
   function reloadRoles() {
     if (roleOptionsLoad.error) roleOptionsLoad.reload();
@@ -299,7 +328,9 @@ export default function TransferUserScreen() {
   const canSubmit =
     canTransfer &&
     canReadRoles &&
+    Boolean(user) &&
     Boolean(options) &&
+    !isUnavailable &&
     !isSubmitting &&
     isDestinationComplete(values) &&
     !sameDestination &&
@@ -409,6 +440,7 @@ export default function TransferUserScreen() {
   }
 
   function renderDestination() {
+    if (isUnavailable) return renderUnavailableDestination();
     if (isLoadingOptions && !options) return renderLoadingDestination();
     if (optionsError && !optionsForbidden) return renderUnavailableDestination();
     if (!options) return renderLoadingDestination();
@@ -450,11 +482,11 @@ export default function TransferUserScreen() {
   }
 
   function renderAlerts() {
-    if (optionsError && !optionsForbidden && !isLoadingOptions) {
+    if (isUnavailable) {
       return (
         // USR 19.17: "Tentar novamente" dentro do alerta, como no convite.
         <InlineAlert
-          action={{ label: "Tentar novamente", onPress: reloadOptions }}
+          action={{ label: "Tentar novamente", onPress: reloadUnavailable }}
           appearance={ALERT_APPEARANCES.USERS}
           description={TRANSFER_ALERTS.optionsUnavailable.description}
           title={TRANSFER_ALERTS.optionsUnavailable.title}
@@ -538,28 +570,31 @@ export default function TransferUserScreen() {
   }
 
   function renderBody() {
-    if (loadError) return <UserUnavailableState onBack={() => router.replace("/users")} />;
+    if (userOutOfReach) return <UserUnavailableState onBack={() => router.replace("/users")} />;
 
-    if (!user) return <SkeletonList count={2} label="Carregando usuário…" />;
+    if (!user && !isUnavailable) return <SkeletonList count={2} label="Carregando usuário…" />;
 
     if (transferredUser) return renderDone();
 
     // A origem vem da operação de opções (`currentLink`), e, enquanto ela
     // carrega, do próprio usuário.
-    const today = describeCurrentLink(options?.current ?? user.officialLink);
+    const today = describeCurrentLink(options?.current ?? user?.officialLink);
 
     return (
       <>
         {renderAlerts()}
 
-        {/* Cartão "Hoje" do USR 19.08: avatar, nome e o vínculo atual. */}
-        <View style={styles.todayCard}>
-          <Avatar colored name={getDisplayName(user)} size={40} />
-          <View style={styles.todayText}>
-            <Text style={styles.todayName}>{getDisplayName(user)}</Text>
-            <Text style={styles.summaryMeta}>{today || "Sem vínculo oficial"}</Text>
+        {/* Cartão "Hoje" do USR 19.08: avatar, nome e o vínculo atual. Sem a
+            leitura do usuário, não há o que mostrar nele. */}
+        {user ? (
+          <View style={styles.todayCard}>
+            <Avatar colored name={getDisplayName(user)} size={40} />
+            <View style={styles.todayText}>
+              <Text style={styles.todayName}>{getDisplayName(user)}</Text>
+              <Text style={styles.summaryMeta}>{today || "Sem vínculo oficial"}</Text>
+            </View>
           </View>
-        </View>
+        ) : null}
 
         <FormSection
           description={TRANSFER_MESSAGES.destinationDescription}
@@ -575,7 +610,7 @@ export default function TransferUserScreen() {
 
   // Rodapé fixo do USR 19.08, como o do convite: "Cancelar" à esquerda e
   // "Transferir" à direita. Só aparece com o formulário na tela.
-  const showsForm = !loadError && Boolean(user) && !transferredUser;
+  const showsForm = !userOutOfReach && (Boolean(user) || isUnavailable) && !transferredUser;
   const footer = showsForm ? (
     <View style={styles.actions}>
       <Button
@@ -613,9 +648,9 @@ export default function TransferUserScreen() {
 
   // Sem a permissão de transferir ou de ler perfis, a ação nem é oferecida no
   // detalhe; quem chega aqui por outro caminho vê o pop-up de sem permissão, que
-  // volta ao detalhe.
+  // volta ao detalhe. Com a consulta das permissões em falha, não há pop-up.
   const activeOutcome =
-    (!isLoadingPermissions && (!canTransfer || !canReadRoles)) || optionsForbidden
+    (lacksPermission && !permissionsFailed) || optionsForbidden
       ? TRANSFER_FORBIDDEN_DIALOG
       : outcomeDialog;
 

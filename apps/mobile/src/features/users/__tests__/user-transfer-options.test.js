@@ -37,9 +37,11 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const SelectField = require("@/components/ui/SelectField").default;
 const { ApiRequestError } = require("@/services/http/errors");
+const permissionsService = require("@/services/permissions/permissions-service");
 const usersService = require("@/services/users/users-service");
 const { resetUsersMock } = require("@/services/users/users-service.mock");
 const LockedField = require("../components/LockedField").default;
+const { UserUnavailableState } = require("../components/LoadStates");
 const {
   describeCurrentLink,
   describeTransferConfirmation,
@@ -225,6 +227,111 @@ describe("estados ao abrir (USR 19.09, 19.17 e 19.18)", () => {
       dialog.props.onRequestClose();
     });
     expect(router.replace).toHaveBeenCalledWith(`/users/${USER_ID}`);
+  });
+});
+
+describe("falha da leitura do usuário ou das permissões ao abrir (H4.6 e H4.11)", () => {
+  const FORBIDDEN_TITLE = "Sem permissão para esta ação";
+  const unavailable = () =>
+    new ApiRequestError("Indisponível.", { status: 503, code: "SERVICE_UNAVAILABLE" });
+  const offline = () => new ApiRequestError("Sem conexão.", { status: 0 });
+
+  function expectUnavailable() {
+    expect(texts()).toContain("Opções indisponíveis");
+    expect(lockedFields()).toEqual([
+      ["Propriedade", "Indisponível"],
+      ["Setor", "Indisponível"],
+      ["Cargo", "Indisponível"],
+    ]);
+    expect(findButton("Transferir").props.disabled).toBe(true);
+    expect(
+      renderer.root.findAll((node) => node.props.title === FORBIDDEN_TITLE && node.props.visible),
+    ).toEqual([]);
+  }
+
+  async function retry() {
+    await act(async () => {
+      await findButton("Tentar novamente").props.onPress();
+    });
+  }
+
+  it.each([
+    ["503", unavailable],
+    ["sem internet", offline],
+  ])("usuário e opções com falha (%s): \"Opções indisponíveis\", e \"Tentar novamente\" lê os dois", async (_, makeError) => {
+    const getUser = jest.spyOn(usersService, "getUser").mockRejectedValueOnce(makeError());
+    const getOptions = jest
+      .spyOn(usersService, "getTransferOptions")
+      .mockRejectedValueOnce(makeError())
+      .mockResolvedValue(PROPERTY_SCOPED);
+    await render();
+
+    expectUnavailable();
+
+    await retry();
+
+    expect(getUser).toHaveBeenCalledTimes(2);
+    expect(getOptions).toHaveBeenCalledTimes(2);
+    expect(texts()).not.toContain("Opções indisponíveis");
+    expect(texts()).toContain("Marina Souza");
+    expect(selectFields()).toEqual(["Setor", "Cargo"]);
+  });
+
+  it("só a leitura do usuário com falha também bloqueia o destino", async () => {
+    jest.spyOn(usersService, "getUser").mockRejectedValueOnce(unavailable());
+    const getOptions = jest
+      .spyOn(usersService, "getTransferOptions")
+      .mockResolvedValue(PROPERTY_SCOPED);
+    await render();
+
+    expectUnavailable();
+
+    await retry();
+
+    expect(getOptions).toHaveBeenCalledTimes(1);
+    expect(selectFields()).toEqual(["Setor", "Cargo"]);
+  });
+
+  it.each([
+    [403, "FORBIDDEN"],
+    [404, "USER_NOT_FOUND"],
+  ])("o %s da leitura do usuário continua \"não encontrado ou sem acesso\"", async (status, code) => {
+    jest
+      .spyOn(usersService, "getUser")
+      .mockRejectedValue(new ApiRequestError("Recusado.", { status, code }));
+    await render();
+
+    expect(renderer.root.findAllByType(UserUnavailableState)).toHaveLength(1);
+    expect(texts()).not.toContain("Opções indisponíveis");
+    expect(hasButton("Transferir")).toBe(false);
+  });
+
+  it("sem internet, as permissões que não carregaram não viram \"Sem permissão\"", async () => {
+    const getGrants = jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockRejectedValueOnce(offline());
+    jest.spyOn(usersService, "getUser").mockRejectedValueOnce(offline());
+    jest
+      .spyOn(usersService, "getTransferOptions")
+      .mockRejectedValueOnce(offline())
+      .mockResolvedValue(PROPERTY_SCOPED);
+    await render();
+
+    expectUnavailable();
+
+    await retry();
+
+    expect(getGrants).toHaveBeenCalledTimes(2);
+    expect(texts()).not.toContain("Opções indisponíveis");
+    expect(selectFields()).toEqual(["Setor", "Cargo"]);
+  });
+
+  it("só as permissões com falha também bloqueiam o destino, sem o pop-up", async () => {
+    jest.spyOn(permissionsService, "getUserGrants").mockRejectedValueOnce(unavailable());
+    jest.spyOn(usersService, "getTransferOptions").mockResolvedValue(PROPERTY_SCOPED);
+    await render();
+
+    expectUnavailable();
   });
 });
 

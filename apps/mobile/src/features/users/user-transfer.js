@@ -57,6 +57,14 @@ export const TRANSFER_ALERTS = Object.freeze({
 });
 
 /**
+ * Se a leitura do usuário falhou porque ele não existe ou está fora do alcance
+ * (403 e 404). As demais falhas são de disponibilidade.
+ */
+export function isUserOutOfReach(error) {
+  return error?.status === 403 || error?.status === 404;
+}
+
+/**
  * Aviso dos campos travados pelo escopo: `property` (USR 19.11) ou `sector`,
  * que trava também o setor (USR 19.20, DEC-070 q2).
  */
