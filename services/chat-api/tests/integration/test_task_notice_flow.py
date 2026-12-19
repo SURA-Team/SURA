@@ -169,13 +169,20 @@ def test_log_sem_o_titulo_da_tarefa(chat_app: ChatTestApp, clean_engine: Engine)
     group_id = _group(chat_app, clean_engine)
     task_id = put_task(chat_app, "u-1", conversation_id=group_id)
     # O logger das interacoes escreve no stdout sem propagar: o handler vai nele.
+    # Outro teste da suite pode desligar os loggers existentes (configuracao de
+    # logging com disable_existing_loggers); religa durante a captura.
     logger = logging.getLogger(INTERACTION_LOGGER_NAME)
     handler = _Records()
+    disabled, level = logger.disabled, logger.level
+    logger.disabled = False
+    logger.setLevel(logging.INFO)
     logger.addHandler(handler)
     try:
         publish(chat_app, group_id, "u-1", task_id)
     finally:
         logger.removeHandler(handler)
+        logger.setLevel(level)
+        logger.disabled = disabled
 
     [record] = [r for r in handler.items if r.get("eventType") == "chat_task_notice"]
     assert record["outcome"] == "published"
