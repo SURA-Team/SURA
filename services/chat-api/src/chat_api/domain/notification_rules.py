@@ -71,7 +71,7 @@ class MessageFacts:
     occurred_at: datetime
     # Efeito do envio sobre quem recebe, na conversa 1 pra 1 (SPEC-023, R11).
     request_effect: RequestEffect = RequestEffect.NONE
-    # SPEC-030: até lá, ninguém é mencionado e não há @todos.
+    # SPEC-030 (T041): menções conferidas no envio; a menção fura o silêncio.
     mentioned_user_ids: frozenset[str] = frozenset()
     mentions_everyone: bool = False
 

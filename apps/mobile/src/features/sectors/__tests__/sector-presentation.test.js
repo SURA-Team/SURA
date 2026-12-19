@@ -1,9 +1,8 @@
 import {
   SECTOR_WITHOUT_PRESENCE_LABEL,
   describeBlockingPropertyTypes,
-  describeLeavingJobTitles,
-  describePendingInvitationsEffect,
   getBlockingPropertyTypeLabels,
+  getBlockingPropertyTypeNames,
   getJobTitleInitials,
   formatCollaboratorsCount,
   formatSectorPropertiesCount,
@@ -127,18 +126,6 @@ describe("edição: troca de nome e comparação de versões", () => {
 });
 
 describe("inativação (SPEC-006, história 3; regras do aplicativo, seção 3)", () => {
-  it("linha dos cargos na confirmação com n = 0, 1 e 3 e com a lista sem carregar", () => {
-    expect(describeLeavingJobTitles(0)).toBeNull();
-    expect(describeLeavingJobTitles(null)).toBeNull();
-    expect(describeLeavingJobTitles(undefined)).toBeNull();
-    expect(describeLeavingJobTitles(1)).toBe(
-      "1 cargo sai da lista deste setor e continua ativo nos demais setores.",
-    );
-    expect(describeLeavingJobTitles(3)).toBe(
-      "3 cargos saem da lista deste setor e continuam ativos nos demais setores.",
-    );
-  });
-
   it("bloqueio com `[hotel]`, `[headquarters]` e `[hotel, headquarters]`", () => {
     expect(describeBlockingPropertyTypes(["hotel"])).toBe("Hotel");
     expect(describeBlockingPropertyTypes(["headquarters"])).toBe("Sede");
@@ -147,14 +134,10 @@ describe("inativação (SPEC-006, história 3; regras do aplicativo, seção 3)"
     expect(getBlockingPropertyTypeLabels(undefined)).toEqual([]);
   });
 
-  it("complemento dos convites com 0, 1 e 4", () => {
-    expect(describePendingInvitationsEffect(0)).toBeNull();
-    expect(describePendingInvitationsEffect(1)).toBe(
-      "Ao inativar, 1 convite pendente será cancelado.",
-    );
-    expect(describePendingInvitationsEffect(4)).toBe(
-      "Ao inativar, 4 convites pendentes serão cancelados.",
-    );
+  it("nomes dos tipos no bloqueio do SET 10.03, na ordem Hotéis e Sede", () => {
+    expect(getBlockingPropertyTypeNames(["headquarters", "hotel"])).toEqual(["Hotéis", "Sede"]);
+    expect(getBlockingPropertyTypeNames(["hotel"])).toEqual(["Hotéis"]);
+    expect(getBlockingPropertyTypeNames(undefined)).toEqual([]);
   });
 
   it("sigla do cargo a partir do nome, como no SET 06.32", () => {

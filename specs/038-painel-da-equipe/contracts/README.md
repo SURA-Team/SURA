@@ -2,9 +2,9 @@
 
 Esta pasta não substitui os contratos oficiais de [`docs/04-contratos/`](../../../docs/04-contratos/openapi/) (constituição, II). Ela resume o que muda em cada um e lista os casos de teste por cenário de aceite.
 
-## Contrato de Gerenciamento de Tarefas, versão 0.3.0, nesta branch
+## Contrato de Gerenciamento de Tarefas, versão 0.4.0, nesta branch
 
-Alterado em 2026-12-18, antes do código, sobre a versão 0.2.0 da SPEC-036. Com a implementação nesta branch, as operações novas estão `IMPLEMENTADO`.
+Alterado em 2026-12-18, antes do código, sobre a versão 0.2.0 da SPEC-036; a 0.3.0 ficou com a SPEC-030, que entrou antes na `dev`. Com a implementação nesta branch, as operações novas estão `IMPLEMENTADO`.
 
 | Operação | Rota | Permissão | Para quê |
 | --- | --- | --- | --- |

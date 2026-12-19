@@ -12,6 +12,7 @@ import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import EmojiPicker from "@/features/chat/components/EmojiPicker";
 import { JoinedAfterStartNotice, ReadOnlyBar } from "@/features/chat/components/HistoryAccess";
 import HistoryStart from "@/features/chat/components/HistoryStart";
 import MessageArea, { LoadingBubbles } from "@/features/chat/components/MessageArea";
@@ -21,11 +22,16 @@ import useMessageChangeActions, {
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
+import { replySectionOf } from "@/features/chat/components/MessageActions/reply-section";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
+import ReactionRow from "@/features/chat/components/MessageActions/reaction-row";
 import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import MuteDurationSheet from "@/features/chat/components/MuteDurationSheet";
 import MutedBanner from "@/features/chat/components/MutedBanner";
 import PinnedBanner from "@/features/chat/components/PinnedBanner";
+import ReactionSheet from "@/features/chat/components/ReactionSheet";
 import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
   CANNOT_WRITE_NOTICE,
@@ -76,6 +82,9 @@ import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
 import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
+import useMessageReactions from "@/features/chat/useMessageReactions";
+import { myReactionOf } from "@/features/chat/reaction-model";
+import { replyQuoteFromMessage } from "@/features/chat/reply-model";
 import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
 import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -186,6 +195,15 @@ function flushedNoticeOf(count) {
  * autorizar a continuação (CHAT 23.17 e 23.18). Sem conexão, essas ações ficam
  * bloqueadas (CHAT 23.20).
  */
+// Aviso do CHAT 30.21 nas ações da mensagem sem conexão (SPEC-030).
+// CHAT 30.19: sem permissão de criar tarefa.
+const TASK_FORBIDDEN = Object.freeze({
+  title: "Você não pode criar tarefas aqui",
+  description: "Você não tem permissão para criar tarefas nesta lista. Fale com o seu gestor.",
+  confirm: "Entendi",
+});
+const REACTIONS_OFFLINE_NOTICE = "Sem internet. Reagir, mencionar e criar tarefa voltam quando a internet voltar.";
+
 export default function ConversationScreen() {
   const routeParams = useLocalSearchParams();
   const { id, created } = routeParams;
@@ -289,11 +307,36 @@ export default function ConversationScreen() {
     onRefusal: handleRefusal,
     onNotAllowed: reload,
   });
+  // Responder citando (SPEC-030, T054; CHAT 30.10): a citação local fica na
+  // faixa do campo de escrever até o envio ou o "x"; a edição a descarta.
+  const [replyTo, setReplyTo] = useState(null);
+  const cancelReply = useCallback(() => setReplyTo(null), []);
+  const { send: sendMessage, sendSticker } = messages;
+  const sendWithReply = useCallback(
+    (body, options = {}) => {
+      const sent = sendMessage(body, replyTo ? { ...options, replyTo } : options);
+      if (sent && replyTo) setReplyTo(null);
+      return sent;
+    },
+    [replyTo, sendMessage],
+  );
+  // SPEC-030 (T063): a figurinha sai com a citação em andamento, como o texto.
+  const sendStickerWithReply = useCallback(
+    (stickerId) => {
+      const sent = sendSticker(stickerId, replyTo ? { replyTo } : {});
+      if (sent && replyTo) setReplyTo(null);
+      return sent;
+    },
+    [replyTo, sendSticker],
+  );
   const changeActions = useMessageChangeActions({
     message: actionsMessage,
     viewer: conversation?.viewer,
     viewerId: context.userId,
-    onEdit: (message) => edit.start(message, conversation?.viewer),
+    onEdit: (message) => {
+      setReplyTo(null);
+      edit.start(message, conversation?.viewer);
+    },
     onDelete: (message) => deletion.request(message, conversation?.viewer),
     onRemove: (message) => deletion.request(message, conversation?.viewer),
   });
@@ -353,10 +396,70 @@ export default function ConversationScreen() {
     },
     [conversationId],
   );
-  // Um menu só (SPEC-034, T070; plano, N15): as seções desta spec, as da
-  // SPEC-031 e a das informações da SPEC-025.
+  // Responde quem tem o campo de escrever (cenário 3.6): a mesma regra de
+  // `showsComposer`, que só existe depois da carga da conversa.
+  const canReplyHere = Boolean(
+    conversation &&
+      composerStateOf(conversation).canWrite &&
+      !messages.refusal &&
+      !readOnlyBarOf(conversation, history?.items, context.userId) &&
+      !requestActionsOf(conversation),
+  );
+  // Thread da mensagem (SPEC-030, T054; CHAT 30.12): rota própria, fora da
+  // lista principal (N6).
+  const openThread = useCallback(
+    (message) => {
+      // A origem aparece na thread desde a abertura (CHAT 30.14).
+      rememberMessageForInfo(message);
+      router.push(`/chat/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(message.id)}/thread`);
+    },
+    [conversationId],
+  );
+  // SPEC-030 (T079; CHAT 30.01 e 30.16): "Criar tarefa" leva o texto e a origem
+  // para a criação; o /tarefa (T078; CHAT 30.20) leva só o texto, e a criação
+  // publica o aviso nesta conversa. Sem `tasks.tasks.create`, a ação não aparece, e
+  // o comando mostra o aviso do CHAT 30.19 (cenário 5.4).
+  const { can } = usePermissionsState();
+  const canCreateTask = can(PERMISSIONS.TASKS_CREATE);
+  const [isTaskForbiddenOpen, setTaskForbiddenOpen] = useState(false);
+  const createTaskFromMessage = useCallback(
+    (message) => {
+      router.push({
+        pathname: "/tasks/new",
+        params: { text: message.body ?? "", conversationId, messageId: message.id },
+      });
+    },
+    [conversationId],
+  );
+  const taskCommand = useMemo(
+    () => ({
+      onTask: (text) => {
+        if (!canCreateTask) {
+          setTaskForbiddenOpen(true);
+          return;
+        }
+        router.push({ pathname: "/tasks/new", params: { text, conversationId } });
+      },
+    }),
+    [canCreateTask, conversationId],
+  );
+  const quoteMessage = useCallback((message) => {
+    edit.cancel?.();
+    setReplyTo(replyQuoteFromMessage(message));
+  }, [edit]);
+  // Um menu só (SPEC-034, T070; plano, N15): responder (SPEC-030, CHAT 30.01,
+  // no alto), as seções da SPEC-034, as da SPEC-031 e a das informações da
+  // SPEC-025.
   const actionSections = actionsMessage
     ? [
+        replySectionOf(actionsMessage, {
+          canWrite: canReplyHere,
+          onQuote: quoteMessage,
+          onOpenThread: openThread,
+          onCreateTask: canCreateTask ? createTaskFromMessage : undefined,
+          // Sem conexão, criar tarefa volta com a internet (CHAT 30.21).
+          isOffline,
+        }),
         ...savedActions.sectionsFor(actionsMessage),
         ...changeActions.sectionsFor(actionsMessage),
         messageInfoSectionOf(actionsMessage, {
@@ -367,6 +470,41 @@ export default function ConversationScreen() {
       ]
     : [];
   const changeSection = actionSections.find((section) => section.id === CHANGE_SECTION_ID);
+  // Reações (SPEC-030, T026; CHAT 30.01, 30.04, 30.05 e 30.21). Reage quem
+  // participa hoje, inclusive quem só lê o canal geral (DEC-003 q2), fora da
+  // conversa só leitura e da 1 pra 1 com a restrição de perfil (N12); sem
+  // conexão, a fileira fica esmaecida e o aviso do CHAT 30.21 aparece.
+  const reactions = useMessageReactions(conversationId, context, messages.patchMessage, { onRefused: reload });
+  const reactsHere = Boolean(
+    conversation &&
+      !isFormerParticipant(conversation) &&
+      !conversation.readOnly &&
+      !conversation.viewer?.publishRestriction,
+  );
+  const [reactionList, setReactionList] = useState(null);
+  const openReactions = useCallback((message, emoji) => setReactionList({ messageId: message.id, emoji }), []);
+  const closeReactions = useCallback(() => setReactionList(null), []);
+  const reactionListMessage = reactionList
+    ? (messages.messages.find((item) => item.id === reactionList.messageId) ?? null)
+    : null;
+  const { toggle: toggleReaction, remove: removeReaction } = reactions;
+  const chooseQuickReaction = useCallback(
+    (emoji) => {
+      const message = actionsMessage;
+      closeActions();
+      toggleReaction(message, emoji);
+    },
+    [actionsMessage, closeActions, toggleReaction],
+  );
+  // O "+" da fileira abre o seletor de emojis (T027; CHAT 30.02) para a mesma mensagem.
+  const [pickerMessage, setPickerMessage] = useState(null);
+  const closePicker = useCallback(() => setPickerMessage(null), []);
+  const openPicker = useCallback(() => {
+    const message = actionsMessage;
+    closeActions();
+    setPickerMessage(message);
+  }, [actionsMessage, closeActions]);
+  const choosePickerEmoji = useCallback((emoji) => toggleReaction(pickerMessage, emoji), [pickerMessage, toggleReaction]);
 
   // Avisos do Chat desta conversa: ficam lidos, e o push dela não aparece
   // (SPEC-028, cenários 2.4 e 2.9; o item do aviso é a conversa, D7).
@@ -518,6 +656,15 @@ export default function ConversationScreen() {
     footerNotice = { icon: "lock", text: lockNotice };
   }
   const showsComposer = canWrite && !messages.refusal && !readOnlyBar && !requestActions;
+  // SPEC-030 (T039): a conversa para a lista de menções do campo de escrever.
+  const mentionTarget = conversation
+    ? {
+        conversationId: conversation.id,
+        conversationType: conversation.type,
+        canPublish: Boolean(conversation.viewer?.canPublish),
+        viewerId: context?.userId,
+      }
+    : null;
 
   // Durante o envio sozinho, o aviso de reconexão espera: no fim, vem o aviso
   // de quantas foram enviadas, que também cobre a reconexão.
@@ -624,6 +771,12 @@ export default function ConversationScreen() {
             onLongPressMessage={isFormerParticipant(conversation) ? undefined : setActionsMessage}
             // SPEC-026: quem não participa mais também não abre as informações.
             onOpenMessageInfo={isGroup && !isFormerParticipant(conversation) ? openMessageInfo : undefined}
+            onOpenReactions={isFormerParticipant(conversation) ? undefined : openReactions}
+            onToggleReaction={reactsHere && !isOffline ? toggleReaction : undefined}
+            // SPEC-030 (T054; cenário 3.2 e CHAT 30.15): o trecho citado leva à
+            // original, e o selo da contagem abre a thread.
+            onJumpToReply={goToMessage}
+            onOpenThread={isFormerParticipant(conversation) ? undefined : openThread}
             onRetry={messages.retry}
             onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
@@ -669,10 +822,32 @@ export default function ConversationScreen() {
           onPress={authorizeContinuation}
         />
       ) : null}
-      {showsComposer ? <Composer context={context} edit={edit} isOffline={isOffline} onSend={messages.send} /> : null}
+      {showsComposer ? (
+        <Composer
+          command={taskCommand}
+          context={context}
+          edit={edit}
+          isOffline={isOffline}
+          mention={mentionTarget}
+          onSend={sendWithReply}
+          onSendSticker={sendStickerWithReply}
+          reply={replyTo ? { replyTo, onCancel: cancelReply } : undefined}
+        />
+      ) : null}
       <MessageActions
+        header={
+          actionsMessage && reactsHere ? (
+            <ReactionRow
+              disabled={isOffline}
+              mine={myReactionOf(actionsMessage)}
+              onChoose={chooseQuickReaction}
+              onMore={openPicker}
+            />
+          ) : null
+        }
         message={actionsMessage}
         onClose={closeActions}
+        topNotice={actionsMessage && isOffline ? REACTIONS_OFFLINE_NOTICE : undefined}
         preview={
           actionsMessage ? (
             <MessageBubble
@@ -686,7 +861,42 @@ export default function ConversationScreen() {
         }
         sections={actionSections}
       />
+      <EmojiPicker
+        message={pickerMessage}
+        mine={myReactionOf(pickerMessage)}
+        onChoose={choosePickerEmoji}
+        onClose={closePicker}
+      />
+      <ReactionSheet
+        context={context}
+        conversationId={conversationId}
+        initialEmoji={reactionList?.emoji ?? null}
+        key={reactionList ? `${reactionList.messageId}:${reactionList.emoji}` : "fechada"}
+        message={reactionListMessage}
+        onClose={closeReactions}
+        onRemoveMine={
+          reactsHere && !isOffline && reactionListMessage
+            ? () => {
+                closeReactions();
+                removeReaction(reactionListMessage);
+              }
+            : undefined
+        }
+      />
       {savedActions.overlays}
+      {/* SPEC-030 (T079): sem permissão de criar tarefa (CHAT 30.19). */}
+      <AppModal
+        description={TASK_FORBIDDEN.description}
+        iconBackgroundColor={colors.palette.grey[100]}
+        iconColor={colors.palette.grey[900]}
+        iconName="lock"
+        iconSize={32}
+        onRequestClose={() => setTaskForbiddenOpen(false)}
+        primaryAction={{ label: TASK_FORBIDDEN.confirm }}
+        title={TASK_FORBIDDEN.title}
+        variant="frame"
+        visible={isTaskForbiddenOpen}
+      />
       {/* SPEC-028 (T021): menu do "⋮" e folha do período (CHAT 28.05). */}
       {menuOpen ? (
         <OptionSheet

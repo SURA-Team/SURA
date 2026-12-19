@@ -43,7 +43,6 @@ import {
 import { LIST_NOTICE_OPTIONS, showTaskNotice } from "@/features/tasks/task-notice";
 import { takeTaskRefusal } from "@/features/tasks/task-refusal";
 import useConnection from "@/features/tasks/useConnection";
-import useConversationAbsence from "@/features/tasks/useConversationAbsence";
 import { useBackOnce } from "@/features/tasks/useLeaveOnce";
 import useTask from "@/features/tasks/useTask";
 import useTaskStatusChange from "@/features/tasks/useTaskStatusChange";
@@ -133,7 +132,7 @@ function PersonLine({ person }) {
 }
 
 /** Prazo, pessoas, origem e datas (TAR 36.11 a 36.14; a origem, TAR 35.17). */
-function TaskData({ task, userId, isOutsideChat }) {
+function TaskData({ task, userId }) {
   const assignee = assigneeLineOf(task, userId);
   const creator = creatorLineOf(task, userId);
   const rows = [
@@ -156,7 +155,7 @@ function TaskData({ task, userId, isOutsideChat }) {
     ),
     task.source && (
       <DataRow icon="chat" key="source" label="Origem">
-        <TaskSourceLink isAbsent={isOutsideChat} isInline source={task.source} />
+        <TaskSourceLink isInline source={task.source} />
       </DataRow>
     ),
     <DataRow icon="clock-outline" key="dates" label="Datas">
@@ -285,7 +284,6 @@ export default function TaskDetailScreen() {
   useOpenNotificationItem(NOTIFICATION_MODULES.TASKS, isTaskShown ? [task.id] : []);
 
   const isOnlyManager = task !== null && isManagerView(task, userId);
-  const isOutsideChat = useConversationAbsence(isOnlyManager ? task.source : null, context);
 
   useFocusEffect(
     useCallback(() => {
@@ -510,7 +508,7 @@ export default function TaskDetailScreen() {
         {renderNotice()}
         {returnNote ? <TaskNote icon="reply" message={returnNote} /> : null}
         {actions ? <TaskStatusControl {...statusProps} /> : null}
-        <TaskData isOutsideChat={isOutsideChat} task={task} userId={userId} />
+        <TaskData task={task} userId={userId} />
       </ScrollView>
       {hasActionBar ? (
         <View onLayout={(event) => setActionBarHeight(event.nativeEvent.layout.height)}>

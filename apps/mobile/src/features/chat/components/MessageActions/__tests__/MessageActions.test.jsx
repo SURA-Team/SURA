@@ -52,6 +52,7 @@ const { router } = require("expo-router");
 const MessageActions = require("@/features/chat/components/MessageActions").default;
 const { CHANGE_SECTION_ID } = require("@/features/chat/components/MessageActions/change-sections");
 const { SAVED_SECTION_ID } = require("@/features/chat/components/MessageActions/saved-sections");
+const { REPLY_SECTION_ID } = require("@/features/chat/components/MessageActions/reply-section");
 const {
   MESSAGE_INFO_SECTION_ID,
   messageInfoSectionOf,
@@ -204,7 +205,8 @@ describe("na conversa, pelo toque longo (T043, cenário 2.3)", () => {
     await longPress("Pode liberar até as 14h.");
 
     // No menu único da SPEC-034 (T070), as seções dela vêm antes.
-    expect(sectionIds()).toEqual([SAVED_SECTION_ID, CHANGE_SECTION_ID, MESSAGE_INFO_SECTION_ID]);
+    // "Responder" (SPEC-030, CHAT 30.01) fica no alto.
+    expect(sectionIds()).toEqual([REPLY_SECTION_ID, SAVED_SECTION_ID, CHANGE_SECTION_ID, MESSAGE_INFO_SECTION_ID]);
     expect(infoItems().length).toBeGreaterThan(0);
 
     await act(async () => infoItems()[0].props.onPress());

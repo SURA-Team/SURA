@@ -179,6 +179,76 @@ def test_CargoRetiradoDeTodasAsListasPodeSerExcluido(integ: IntegrationContext) 
     assert response.status_code == 204
 
 
+def test_RetiradaDeCargoComOcupantesNoSetorRetorna409EAListaNaoMuda(
+    integ: IntegrationContext,
+) -> None:
+    """SPEC-010, cenarios 1.6 e 1.8 (`RN-ORG-203`, ADR-052): o total de convites soma tambem o
+    do cargo sem ocupantes, que nao aparece em `jobTitles`."""
+
+    sector = integ.create_sector()
+    occupied = integ.create_job_title("Concierge")
+    without_invites = integ.create_job_title("Mensageiro")
+    free = integ.create_job_title("Recepcionista")
+    ids = [occupied["id"], without_invites["id"], free["id"]]
+    assert integ.replace_sector_job_titles(sector["id"], ids).status_code == 200
+    integ.users.structure_counts[(sector["id"], occupied["id"])] = (4, 2)
+    integ.users.structure_counts[(sector["id"], without_invites["id"])] = (1, 0)
+    integ.users.structure_counts[(sector["id"], free["id"])] = (0, 3)
+    events = len(integ.audit.list_events())
+
+    response = integ.replace_sector_job_titles(sector["id"], [])
+
+    assert response.status_code == 409
+    assert response.json()["error"] == {
+        "code": "JOB_TITLE_HAS_LINKED_USERS",
+        "message": "O cargo possui ocupantes no setor.",
+        "details": {
+            "jobTitles": [
+                {
+                    "id": occupied["id"],
+                    "name": "Concierge",
+                    "linkedUsersCount": 4,
+                    "effects": {"pendingInvitationsCount": 2},
+                },
+                {
+                    "id": without_invites["id"],
+                    "name": "Mensageiro",
+                    "linkedUsersCount": 1,
+                    "effects": {"pendingInvitationsCount": 0},
+                },
+            ],
+            "effects": {"pendingInvitationsCount": 5},
+        },
+    }
+    after = integ.get_sector_job_titles(sector["id"])
+    assert _ids(after) == ids
+    assert after.headers["ETag"] == '"v2"'
+    assert len(integ.audit.list_events()) == events
+
+
+def test_RetiradaContaSoOsCargosRetiradosDentroDoSetor(integ: IntegrationContext) -> None:
+    """SPEC-010, cenario 1.6: ocupantes do cargo em outro setor nao impedem a retirada."""
+
+    sector = integ.create_sector()
+    removed = integ.create_job_title("Concierge")
+    kept = integ.create_job_title("Recepcionista")
+    integ.replace_sector_job_titles(sector["id"], [removed["id"], kept["id"]])
+    integ.users.structure_counts[(None, removed["id"])] = (4, 0)
+    integ.users.structure_counts[(sector["id"], kept["id"])] = (6, 0)
+    integ.users.requests.clear()
+
+    response = integ.replace_sector_job_titles(sector["id"], [kept["id"]])
+
+    assert response.status_code == 200, response.text
+    assert _ids(response) == [kept["id"]]
+    # Uma contagem e, sem impedimento, o cancelamento dos convites (SPEC-010, D1).
+    request, cancellation = integ.users.requests
+    assert cancellation.url.path == "/api/v1/users/invitations/pending-cancellations"
+    assert request.url.path == "/api/v1/users/structure-link-counts"
+    assert request.url.params.get_list("sectorId") == [sector["id"]]
+    assert request.url.params.get_list("jobTitleId") == [removed["id"]]
+
+
 def test_CargoInativadoDepoisDeEntrarNaListaNaoImpedeEditarALista(
     integ: IntegrationContext,
 ) -> None:

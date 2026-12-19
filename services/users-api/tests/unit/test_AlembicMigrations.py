@@ -36,6 +36,62 @@ def test_UpgradeHeadCriaAsTabelasDosModelosEDowngradeAsRemove(
     assert set(inspect(create_engine(database_url)).get_table_names()) == {"alembic_version"}
 
 
+def test_User033aCriaAsColunasEOsIndicesEODowngradeOsRemove(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Chave, motivo e origem do cancelamento em lote, anulaveis (SPEC-010, D12)."""
+
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'users.db'}"
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+    new_columns = {
+        "operation_key",
+        "reason",
+        "origin_operation",
+        "origin_resource_type",
+        "origin_resource_id",
+    }
+
+    def columns() -> dict[str, bool]:
+        found = inspect(create_engine(database_url)).get_columns("invitation_cancellations")
+        return {column["name"]: bool(column["nullable"]) for column in found}
+
+    def indexes(table: str) -> dict[str, tuple[list[str | None], bool]]:
+        found = inspect(create_engine(database_url)).get_indexes(table)
+        return {
+            str(index["name"]): (index["column_names"], bool(index["unique"])) for index in found
+        }
+
+    command.upgrade(config, "20261210_spec017a")
+    previous_columns = columns()
+    previous_indexes = {
+        table: indexes(table) for table in ("invitation_cancellations", "user_official_links")
+    }
+
+    command.upgrade(config, "head")
+
+    assert columns() == previous_columns | dict.fromkeys(new_columns, True)
+    assert indexes("invitation_cancellations") == previous_indexes["invitation_cancellations"] | {
+        "ix_invitation_cancellations_operation_key_user_id": (["operation_key", "user_id"], True)
+    }
+    assert indexes("user_official_links") == previous_indexes["user_official_links"] | {
+        "ix_user_official_links_sector_id": (["sector_id"], False),
+        "ix_user_official_links_job_title_id": (["job_title_id"], False),
+    }
+    # Os modelos declaram os mesmos indices das migracoes.
+    for table in ("invitation_cancellations", "user_official_links"):
+        declared = {index.name for index in Base.metadata.tables[table].indexes}
+        assert declared == set(indexes(table))
+
+    command.downgrade(config, "20261210_spec017a")
+
+    assert columns() == previous_columns
+    for table, expected in previous_indexes.items():
+        assert indexes(table) == expected
+
+
 def test_BancoRecemCriadoJaTemOPerfilAdmin(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

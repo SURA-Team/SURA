@@ -14,7 +14,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 
 - **Tudo no `tasks-api`, sem tabela nem migração.** A equipe é derivada a cada pedido (ADR-061, item 2); os indicadores e as contagens saem das tabelas e dos índices que já existem (D1 e D4).
 - **Quem é gestor:** uma operação interna nova de Estrutura Organizacional, `getOrganizationalManagerUnits`, devolve os pares de propriedade e setor de que a pessoa é gestor (D2). O Serviço de Usuários diz quem está ativo neles, pelo filtro novo `sectorId` de `listUserDirectory` (D3).
-- **Contrato de Tarefas 0.3.0** com três operações: `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. `getTask` passa a abrir a tarefa da equipe ao gestor, só para leitura (D5).
+- **Contrato de Tarefas 0.4.0** com três operações: `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. `getTask` passa a abrir a tarefa da equipe ao gestor, só para leitura (D5).
 - **Recusa:** HTTP 403 `TASK_TEAM_NOT_MANAGER` para quem não é gestor; alterar tarefa que não é dele devolve 409 `TASK_ACTION_NOT_ALLOWED` (D6).
 - **Aplicativo:** duas telas novas (painel e tarefas da pessoa), o detalhe e o formulário da SPEC-035 e da SPEC-036 reaproveitados, a entrada só para gestor (D9 a D11).
 
@@ -40,7 +40,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 - `services/tasks-api`: rotas, casos de uso, consulta de equipe e a regra de quem vê;
 - `services/org-api`: `getOrganizationalManagerUnits`; `services/users-api`: o filtro `sectorId`;
 - `apps/mobile`: painel, tarefas da pessoa, entrada do gestor e o formulário com responsável escolhido;
-- no acervo, já alterados nesta branch: os contratos de Tarefas (0.3.0), de Estrutura Organizacional e de Usuários, o README dos contratos e as revisões do ADR-019, ADR-046 e ADR-047.
+- no acervo, já alterados nesta branch: os contratos de Tarefas (0.4.0), de Estrutura Organizacional e de Usuários, o README dos contratos e as revisões do ADR-019, ADR-046 e ADR-047.
 
 **Metas de desempenho**:
 
@@ -81,7 +81,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 ## Contratos e decisões do acervo
 
 - **Contratos alterados, neste PR** (resumo em [contracts/README.md](contracts/README.md)):
-  - [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml), versão 0.3.0;
+  - [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml), versão 0.4.0;
   - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml): `getOrganizationalManagerUnits`;
   - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml): `sectorId` em `listUserDirectory`;
   - [README dos contratos](../../docs/04-contratos/openapi/README.md): o código `TASK_TEAM_NOT_MANAGER`.
@@ -93,7 +93,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **#178, SPEC-036:** base desta spec. O contrato de Tarefas desta branch parte da versão 0.2.0 dela.
   - **#179, SPEC-037:** a entrada do painel no menu (TAR 38.07) é acrescentada sobre a entrada de Minhas tarefas dela (TAR 37.07). Como não há empilhamento em dois níveis, essa tarefa espera o merge da 037 (D11). Sem outro conflito de contrato: a 037 só altera Notificações.
   - **#181, SPEC-039:** o filtro "Minhas/Equipe" usa `getTeamPanel` e a regra de equipe desta spec; o plano dela espera o merge desta.
-  - **#167 (SPEC-030):** o contrato de Tarefas dela passa também a 0.2.0 (`getTaskSummary`). O merge de uma delas renumera a versão do cabeçalho; as operações não colidem.
+  - **#167 (SPEC-030):** entrou antes na `dev`, com o contrato de Tarefas em 0.3.0 (`getTaskSummary`). No merge da `dev` nesta branch, em 2026-12-19, esta spec passou a 0.4.0; as operações não colidem. A origem no detalhe (TAR 38.13) usa a consulta dela (`getMessageReference`), que também responde a quem não participa da conversa.
 
 ## Decisões técnicas
 

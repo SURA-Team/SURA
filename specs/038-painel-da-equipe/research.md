@@ -58,7 +58,7 @@ Os responsáveis principais de setor que respondem a ela vêm à parte, em `sect
 
 ## D5. Três operações no contrato de Tarefas e `getTask` aberto
 
-**Decisão:** versão 0.3.0 com `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. A lista da pessoa devolve o mesmo formato de `listMyTasks` (`TaskListPage`, grupos e contagens). `getTask` ganha uma terceira via de leitura: o gestor da equipe do responsável, para tarefa atribuída e nunca para lembrete.
+**Decisão:** versão 0.4.0 com `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. A lista da pessoa devolve o mesmo formato de `listMyTasks` (`TaskListPage`, grupos e contagens). `getTask` ganha uma terceira via de leitura: o gestor da equipe do responsável, para tarefa atribuída e nunca para lembrete.
 
 **Motivo:** o detalhe, o `ETag` e o cálculo do atraso já existem. As ações aparecem pelo papel na tarefa (SPEC-036, D14): o gestor que não criou nem recebeu a tarefa não tem nenhuma, e o servidor recusa a chamada direta (409). Quando ele mesmo criou a tarefa, tem as ações de quem criou (TAR 38.14), sem regra nova.
 

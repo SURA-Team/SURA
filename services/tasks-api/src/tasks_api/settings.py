@@ -31,6 +31,9 @@ DEFAULT_NOTIFICATIONS_API_BASE_URL = "http://localhost:8060/api/v1"
 DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
 # Fuso do calculo de `overdue` na leitura (pesquisa da SPEC-035, D7).
 DEFAULT_TIME_ZONE = "America/Sao_Paulo"
+# Emissor dos tokens da Auth API, conferido no token de servico das operacoes internas
+# (ADR-031; SPEC-030, `getTaskSummary`).
+DEFAULT_JWT_ISSUER = "sura-auth-api"
 # Intervalo da rotina `tasks-assignee-reconciliation` (D10): 15 minutos.
 DEFAULT_RECONCILIATION_INTERVAL_SECONDS = 900
 # Guarda das tarefas, contada da conclusao ou da exclusao (D14; DEC-024 q1).
@@ -73,6 +76,7 @@ class TasksSettings:
     # servico nao envia o token, o que so `local` e `test` aceitam; fora deles, a carga
     # recusa.
     service_client_secret: str = field(default="", repr=False)
+    jwt_issuer: str = DEFAULT_JWT_ISSUER
 
 
 def load_tasks_settings(env: Mapping[str, str] | None = None) -> TasksSettings:
@@ -116,6 +120,7 @@ def load_tasks_settings(env: Mapping[str, str] | None = None) -> TasksSettings:
             source, "TASKS_RETENTION_YEARS", DEFAULT_RETENTION_YEARS
         ),
         service_client_secret=service_client_secret,
+        jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
     )
 
 

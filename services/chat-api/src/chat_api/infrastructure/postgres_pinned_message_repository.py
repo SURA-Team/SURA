@@ -189,6 +189,8 @@ def _to_record(pin: PinnedMessageModel, message: MessageModel) -> PinnedMessageR
             # A editada continua fixada, com o texto novo e `editedAt` (T069).
             kind=MessageKind(message.kind),
             edited_at=message.edited_at,
+            # SPEC-030 (T061): a figurinha fixada ou salva continua com o id.
+            sticker_id=message.sticker_id,
         ),
         duration=PinDuration(pin.duration),
         pinned_at=pin.pinned_at,

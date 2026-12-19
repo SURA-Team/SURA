@@ -56,6 +56,9 @@ def present_deleted_message(
         "deletion": present_deletion(message),
     }
     closed = {name: fields[name] for name in DELETED_MESSAGE_FIELDS}
+    # SPEC-030 (R5): a resposta em thread excluida continua na thread (so estrutura).
+    if message.thread_root_id is not None:
+        closed["threadRootId"] = message.thread_root_id
     if for_author:
         closed["clientMessageId"] = message.client_message_id
     return closed

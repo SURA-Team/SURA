@@ -2,20 +2,28 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import pytest
 from history_support import history_names, history_recorder, history_summary
+from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
 
 from org_api.application.errors import (
+    DependencyForbiddenError,
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
+    SectorJobTitleRemovalBlockedError,
     SectorNotFoundError,
     UnknownJobTitlesError,
 )
 from org_api.application.history_recorder import NO_HISTORY
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCount,
+    StructureLinkCountUnavailableError,
+)
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.domain.audit import AuditAction
 from org_api.domain.job_title import JobTitle, JobTitleData
@@ -41,10 +49,29 @@ ADMIN = Principal(
 
 
 @dataclass
+class FakeLinkCounter:
+    """`countStructureUserLinks` controlado pelos testes (SPEC-010)."""
+
+    counts: dict[str, StructureLinkCount] = field(default_factory=dict)
+    failure: Exception | None = None
+    calls: list[tuple[tuple[str, ...], str | None]] = field(default_factory=list)
+
+    def count_sector(self, sector_id: str) -> StructureLinkCount:
+        raise AssertionError("A retirada de cargo conta por cargo dentro do setor.")
+
+    def count_job_titles(self, job_title_ids, sector_id=None):  # type: ignore[no-untyped-def]
+        self.calls.append((tuple(job_title_ids), sector_id))
+        if self.failure is not None:
+            raise self.failure
+        return {item: self.counts.get(item, StructureLinkCount(0, 0)) for item in job_title_ids}
+
+
+@dataclass
 class Context:
     service: SectorJobTitleService
     repository: InMemorySectorJobTitleRepository
     audit: InMemoryAuditTrail
+    counter: FakeLinkCounter
 
 
 def _context() -> Context:
@@ -64,17 +91,21 @@ def _context() -> Context:
 
     repository = InMemorySectorJobTitleRepository(sectors, job_titles)
     audit = InMemoryAuditTrail()
+    counter = FakeLinkCounter()
+    canceller = FakeInvitationCanceller()
     service = SectorJobTitleService(
         repository=repository,
         sectors=sectors,
         job_titles=job_titles,
         audit_trail=audit,
+        link_counter=counter,
+        cancellations=build_cancellations(audit, canceller),
         history_recorder=history_recorder(),
         audit_event_id_factory=lambda: "audit-1",
         clock=lambda: NOW,
     )
 
-    return Context(service=service, repository=repository, audit=audit)
+    return Context(service=service, repository=repository, audit=audit, counter=counter)
 
 
 def _ids(view) -> list[str]:  # type: ignore[no-untyped-def]
@@ -209,6 +240,79 @@ def test_CargoInativoRetiradoDaListaNaoPodeVoltar() -> None:
 
     with pytest.raises(UnknownJobTitlesError):
         context.service.replace(ADMIN, "s1", ["a"], expected_version=3)
+
+
+def test_RetiradaDeCargoComOcupantesNoSetorERecusadaSemMudarNada() -> None:
+    """SPEC-010, cenario 1.6 (`RN-ORG-203`): so o cargo com ocupantes aparece; o total de
+    convites soma os dos dois cargos retirados."""
+
+    context = _context()
+    context.service.replace(ADMIN, "s1", ["a", "b"], expected_version=1)
+    context.counter.counts = {"a": StructureLinkCount(4, 2), "b": StructureLinkCount(0, 3)}
+    events = len(context.audit.list_events())
+
+    with pytest.raises(SectorJobTitleRemovalBlockedError) as error:
+        context.service.replace(ADMIN, "s1", [], expected_version=2)
+
+    assert error.value.details == {
+        "jobTitles": [
+            {
+                "id": "a",
+                "name": "a",
+                "linkedUsersCount": 4,
+                "effects": {"pendingInvitationsCount": 2},
+            }
+        ],
+        "effects": {"pendingInvitationsCount": 5},
+    }
+    stored = context.repository.get("s1")
+    assert (stored.job_title_ids, stored.version) == (("a", "b"), 2)
+    assert len(context.audit.list_events()) == events
+
+
+def test_RetiradaDeCargoSoComConvitesEAplicadaEContaSoOsRetiradosNoSetor() -> None:
+    """SPEC-010, cenarios 1.6 e 1.7."""
+
+    context = _context()
+    context.service.replace(ADMIN, "s1", ["a", "b"], expected_version=1)
+    context.counter.counts = {"a": StructureLinkCount(0, 2), "b": StructureLinkCount(9, 0)}
+
+    view = context.service.replace(ADMIN, "s1", ["b"], expected_version=2)
+
+    assert _ids(view) == ["b"]
+    assert context.counter.calls == [(("a",), "s1")]
+
+
+def test_RetiradaSemServicoDeUsuariosEImpedidaEAcrescentarNaoDependeDele() -> None:
+    """SPEC-010, cenario 1.9 (D10)."""
+
+    context = _context()
+    context.service.replace(ADMIN, "s1", ["a"], expected_version=1)
+    context.counter.failure = StructureLinkCountUnavailableError()
+
+    with pytest.raises(DependencyUnavailableError):
+        context.service.replace(ADMIN, "s1", ["b"], expected_version=2)
+    assert context.repository.get("s1").job_title_ids == ("a",)
+
+    context.counter.calls.clear()
+    view = context.service.replace(ADMIN, "s1", ["b", "a"], expected_version=2)
+
+    assert _ids(view) == ["b", "a"]
+    assert context.counter.calls == []
+
+
+def test_O403DoServicoDeUsuariosNaRetiradaERepassado() -> None:
+    """SPEC-010, D14."""
+
+    context = _context()
+    context.service.replace(ADMIN, "s1", ["a"], expected_version=1)
+    context.counter.failure = StructureLinkCountUnavailableError()
+    context.counter.failure.__cause__ = DependencyForbiddenError("users.links.read")
+
+    with pytest.raises(PermissionDeniedError) as denied:
+        context.service.replace(ADMIN, "s1", [], expected_version=2)
+
+    assert denied.value.required_permission == "users.links.read"
 
 
 # Historico (SPEC-012, T013; cenario 1.9)

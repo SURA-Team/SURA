@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-060
 modulo:
   - estrutura-organizacional
@@ -9,13 +9,15 @@ area: backend
 atualizado_em: 2026-11-18
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
   - modulo/usuarios
 ---
 
 # TASK-ORG-060 — Completar os bloqueios de inativação e de retirada de vínculo
+
+Substituída pela spec specs/010-bloqueios-de-inativacao/ (ADR-039).
 
 ## Objetivo
 

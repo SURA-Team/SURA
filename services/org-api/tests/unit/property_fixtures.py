@@ -5,9 +5,15 @@ from dataclasses import dataclass, field, fields
 from datetime import UTC, datetime
 
 from history_support import HistoryNames, history_recorder
+from invitation_cancellation_support import (
+    FakeInvitationCanceller,
+    RecordingCancellationFailureLog,
+    build_cancellations,
+)
 
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+    PropertyLinkCount,
 )
 from org_api.application.ports.photo_file_links import (
     FILE_NOT_FOUND,
@@ -125,19 +131,29 @@ class FakeCollaboratorCounter:
     """Contador controlado pelos testes; None simula o Servico de Usuarios fora do ar."""
 
     counts: dict[str, int] = field(default_factory=dict)
+    pending_invitations: dict[str, int] = field(default_factory=dict)
     available: bool = True
     calls: list[list[str]] = field(default_factory=list)
-    cache_uses: list[bool] = field(default_factory=list)
+    link_calls: list[list[str]] = field(default_factory=list)
 
-    def count_active_collaborators(
-        self, property_ids: Sequence[str], use_cache: bool = True
-    ) -> dict[str, int]:
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
         self.calls.append(list(property_ids))
-        self.cache_uses.append(use_cache)
         if not self.available:
             raise CollaboratorCountUnavailableError
 
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+    def count_property_links(self, property_ids: Sequence[str]) -> dict[str, PropertyLinkCount]:
+        self.link_calls.append(list(property_ids))
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {
+            property_id: PropertyLinkCount(
+                self.counts.get(property_id, 0), self.pending_invitations.get(property_id, 0)
+            )
+            for property_id in property_ids
+        }
 
 
 @dataclass
@@ -206,6 +222,8 @@ class ServiceContext:
     links: FakePhotoFileLinks
     property_job_titles: FakePropertyJobTitles
     job_titles: InMemoryJobTitleRepository
+    canceller: FakeInvitationCanceller
+    failure_log: RecordingCancellationFailureLog
     sector_managers: InMemoryPropertySectorManagerRepository
     history: InMemoryHistoryRepository
     history_names: HistoryNames
@@ -251,6 +269,8 @@ def property_update(**overrides: object) -> PropertyUpdate:
 
 def build_context(user_lookup: object | None = None) -> ServiceContext:
     audit = InMemoryAuditTrail()
+    canceller = FakeInvitationCanceller()
+    failure_log = RecordingCancellationFailureLog()
     history = InMemoryHistoryRepository()
     history_names = HistoryNames()
     sector_managers = InMemoryPropertySectorManagerRepository(history)
@@ -269,6 +289,7 @@ def build_context(user_lookup: object | None = None) -> ServiceContext:
         history_recorder=history_recorder(history_names),
         photo_url_resolver=files,
         photo_file_links=links,
+        cancellations=build_cancellations(audit, canceller, failure_log),
         job_titles_reader=property_job_titles,
         job_titles=job_titles,
         user_lookup=user_lookup,  # type: ignore[arg-type]
@@ -286,6 +307,8 @@ def build_context(user_lookup: object | None = None) -> ServiceContext:
         links=links,
         property_job_titles=property_job_titles,
         job_titles=job_titles,
+        canceller=canceller,
+        failure_log=failure_log,
         sector_managers=sector_managers,
         history=history,
         history_names=history_names,

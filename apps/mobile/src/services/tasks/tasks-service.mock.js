@@ -985,3 +985,21 @@ export async function listTeamMemberTasks(userId, { section, page, pageSize } = 
     pageSize: pageSize ?? TEAM_MEMBER_TASKS_PAGE_SIZE,
   });
 }
+
+/**
+ * `getTaskSummary` (SPEC-030, T073): a operação interna que o Serviço de Chat chama
+ * com o token de serviço; o aparelho nunca a chama. Existe só para o mock do Chat
+ * conferir a tarefa do aviso. Excluída ou inexistente: `null` (HTTP 404 na API).
+ */
+export function mockTaskSummaryOf(taskId) {
+  const task = tasks.get(String(taskId ?? ""));
+  if (!task || task.deletedAt) return null;
+
+  return {
+    id: task.id,
+    title: task.title,
+    createdById: task.createdById,
+    createdAt: task.createdAt,
+    ...(task.source ? { source: { ...task.source } } : {}),
+  };
+}

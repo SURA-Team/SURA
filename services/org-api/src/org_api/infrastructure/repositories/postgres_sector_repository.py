@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -15,11 +15,20 @@ from org_api.application.errors import (
 from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
+from org_api.domain.history import HistoryReference
 from org_api.domain.sector import Sector
-from org_api.infrastructure.database.models.sector import SectorModel
+from org_api.infrastructure.database.models import (
+    SectorJobTitleModel,
+    SectorJobTitleVersionModel,
+    SectorModel,
+)
 from org_api.infrastructure.repositories.integrity_errors import violates
 from org_api.infrastructure.repositories.postgres_history_repository import (
     PostgresHistoryRepository,
+)
+from org_api.infrastructure.repositories.postgres_sector_job_title_repository import (
+    links_before,
+    lock_sector_lists_of,
 )
 
 # Restricao do nome unico, criada sem nome pela migration 20261005_org009a: o nome e o padrao
@@ -39,25 +48,9 @@ class PostgresSectorRepository:
         history: HistoryWriter,
         check: Callable[[], None] | None = None,
     ) -> None:
-        previous = None
         try:
             with self._session_factory.begin() as session:
-                # A linha fica bloqueada ate o fim da transacao: duas escritas a partir da
-                # mesma versao nao passam juntas pela comparacao (ADR-017).
-                model = session.get(SectorModel, sector.sector_id, with_for_update=True)
-                if model is None:
-                    session.add(SectorModel.create(sector))
-                else:
-                    if model.version != sector.version - 1:
-                        raise PreconditionFailedError
-                    if check is not None:
-                        # Roda com a linha do setor bloqueada para escrita. O vinculo por
-                        # tipo bloqueia os setores para leitura e exige que estejam ativos
-                        # (`_lock_active_sectors`): ou o vinculo gravou antes, e `check` o
-                        # le, ou ele espera esta transacao e encontra o setor inativo.
-                        check()
-                    previous = model.to_domain()
-                    model.update_from_domain(sector)
+                previous = _write(session, sector, check)
                 PostgresHistoryRepository.append(session, history(previous, sector))
         except IntegrityError as exc:
             # A restricao unica de normalized_name cobre o cadastro simultaneo do mesmo
@@ -66,6 +59,36 @@ class PostgresSectorRepository:
             if not violates(exc, _NAME_UNIQUE, "sectors.normalized_name"):
                 raise
             raise SectorAlreadyExistsError from exc
+
+    def inactivate(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        before_commit: Callable[[], None],
+    ) -> int:
+        """Trava o setor, depois a versao da lista, e confirma so depois do `before_commit`.
+
+        A ordem e a da substituicao da lista de cargos, que bloqueia o setor para leitura e
+        exige que esteja ativo: as duas se serializam na linha do setor. O vinculo por tipo
+        de propriedade faz o mesmo (`_lock_active_sectors`): ou gravou antes, e
+        `before_commit` o le, ou espera esta transacao e encontra o setor inativo.
+        """
+
+        try:
+            with self._session_factory.begin() as session:
+                previous = _write(session, sector)
+                removed, links = _clear_job_titles(session, sector.sector_id)
+                PostgresHistoryRepository.append(session, history(previous, sector, *links))
+                # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
+                # convites, que nao se desfaz (SPEC-010, D1).
+                session.flush()
+                before_commit()
+        except IntegrityError as exc:
+            if not violates(exc, _NAME_UNIQUE, "sectors.normalized_name"):
+                raise
+            raise SectorAlreadyExistsError from exc
+
+        return removed
 
     def get_by_id(self, sector_id: str) -> Sector | None:
         with self._session_factory() as session:
@@ -107,6 +130,63 @@ class PostgresSectorRepository:
                 items=tuple(model.to_domain() for model in models),
                 total_items=total_items,
             )
+
+
+def _write(
+    session: Session, sector: Sector, check: Callable[[], None] | None = None
+) -> Sector | None:
+    """Grava o setor, com a linha bloqueada ate o fim da transacao, e devolve o anterior.
+
+    Assim duas escritas a partir da mesma versao nao passam juntas pela comparacao (ADR-017).
+    `check` roda com a linha do setor bloqueada para escrita. O vinculo por tipo bloqueia os
+    setores para leitura e exige que estejam ativos (`_lock_active_sectors`): ou o vinculo
+    gravou antes, e `check` o le, ou ele espera esta transacao e encontra o setor inativo.
+    """
+
+    model = session.get(SectorModel, sector.sector_id, with_for_update=True)
+    if model is None:
+        session.add(SectorModel.create(sector))
+        return None
+
+    if model.version != sector.version - 1:
+        raise PreconditionFailedError
+    if check is not None:
+        check()
+    previous = model.to_domain()
+    model.update_from_domain(sector)
+
+    return previous
+
+
+def _clear_job_titles(
+    session: Session, sector_id: str
+) -> tuple[int, tuple[tuple[HistoryReference, ...], dict[str, list[HistoryReference]]]]:
+    """Esvazia a lista de cargos do setor e sobe a versao dela (D8).
+
+    Devolve quantos sairam e o que o historico precisa: os cargos retirados, com o nome, e os
+    setores em que cada um estava antes.
+    """
+
+    version_row = session.get(SectorJobTitleVersionModel, sector_id, with_for_update=True)
+    if version_row is None:
+        # Sem linha, a lista esta na versao 1.
+        session.add(SectorJobTitleVersionModel(sector_id=sector_id, version=2))
+    else:
+        version_row.version += 1
+
+    job_title_ids = tuple(
+        session.scalars(
+            select(SectorJobTitleModel.job_title_id)
+            .where(SectorJobTitleModel.sector_id == sector_id)
+            .order_by(SectorJobTitleModel.position)
+        )
+    )
+    # A mesma ordem de travas da substituicao da lista: setor, versao e cargos.
+    lock_sector_lists_of(session, job_title_ids)
+    _, previous, _, previous_sectors = links_before(session, sector_id, job_title_ids, ())
+    session.execute(delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id))
+
+    return len(job_title_ids), (previous, previous_sectors)
 
 
 def _escape_like(text: str) -> str:

@@ -218,9 +218,9 @@ Fachada dos serviços (escolhe a implementação)
   (`features/tasks/components/TaskGroupList`) e o mesmo `useMyTasks`, com
   `listTeamMemberTasks` no lugar de `listMyTasks`. O detalhe é o de
   `src/app/tasks/[id]/index.jsx`, aberto com `?from=team`: sem papel na tarefa, o
-  gestor vê os dados e o aviso "Só para ver", sem nenhuma ação, e
-  `features/tasks/useConversationAbsence.js` pergunta ao Chat se ele participa da
-  conversa de origem.
+  gestor vê os dados e o aviso "Só para ver", sem nenhuma ação. A origem no Chat segue
+  a consulta da SPEC-030 (`features/tasks/useMessageReference.js`): quem não participa
+  da conversa vê o aviso, sem link.
 - "Atribuir tarefa" abre `src/app/tasks/new.jsx` com `?assigneeId=`. A rota leva só o
   `id`; o nome, a foto e o cargo vão em memória
   (`features/tasks/team/assign-target.js`). Sem eles, como depois de recarregar a

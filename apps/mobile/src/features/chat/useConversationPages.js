@@ -10,6 +10,7 @@ import {
 import { mergeConversationPages } from "./conversation-presentation";
 import { plainText } from "./markdown";
 import { applyUpdatedPreviews } from "./message-change-model";
+import { isThreadReply } from "./reply-model";
 import { isConversationOpen } from "./open-conversation";
 import useUnreadCounters from "./useUnreadCounters";
 
@@ -24,6 +25,8 @@ function previewFromMessage(message) {
     seq: message.seq,
     authorId: message.author?.id,
     authorName: message.author?.name,
+    // SPEC-030: o tipo vai junto, para a prévia da figurinha (`previewOf`).
+    ...(message.kind ? { kind: message.kind } : {}),
     body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
     createdAt: message.createdAt,
   };
@@ -145,6 +148,8 @@ export default function useConversationPages(context) {
 
       const message = event.data?.message;
       if (!message?.conversationId) return;
+      // SPEC-030 (N7): a resposta em thread não entra na prévia nem no `hasUnread`.
+      if (isThreadReply(message)) return;
 
       const update = {
         lastSeq: message.seq,

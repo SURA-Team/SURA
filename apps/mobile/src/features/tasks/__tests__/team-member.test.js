@@ -35,7 +35,7 @@ const { router } = require("expo-router");
 const TeamMemberCard = require("@/features/tasks/components/TeamMemberCard").default;
 const TeamMemberRow = require("@/features/tasks/components/TeamMemberRow").default;
 const { currentTaskNotice } = require("@/features/tasks/task-notice");
-const chatService = require("@/services/chat/chat-service");
+const taskNoticesService = require("@/services/chat/task-notices-service");
 
 const PANEL = "/tasks/team";
 const CARLOS_PATH = `${PANEL}/${CARLOS.id}`;
@@ -246,25 +246,32 @@ describe("detalhe da tarefa que o gestor não criou (cenários 2.2 e 2.3; TAR 38
       { title: "Levar as malas", assigneeId: CARLOS.id, source: SOURCE },
       FERNANDA,
     );
-    const getConversation = jest
-      .spyOn(chatService, "getConversation")
-      .mockResolvedValue({ id: SOURCE.conversationId });
+    const getMessageReference = jest
+      .spyOn(taskNoticesService, "getMessageReference")
+      .mockResolvedValue({
+        conversationId: SOURCE.conversationId,
+        messageId: SOURCE.messageId,
+        seq: 4,
+        state: "available",
+      });
     await render(MANAGER, [`/tasks/${task.id}?from=team`]);
 
-    expect(getConversation).toHaveBeenCalledWith(SOURCE.conversationId, contextOf(MANAGER));
+    expect(getMessageReference).toHaveBeenCalledWith(
+      SOURCE.conversationId,
+      SOURCE.messageId,
+      contextOf(MANAGER),
+    );
     expect(texts()).toContain("Mensagem do Chat");
     expect(texts()).not.toContain(ABSENT);
   });
 
-  it("o responsável continua com as ações dele, e nada é perguntado ao Chat", async () => {
+  it("o responsável continua com as ações dele", async () => {
     const task = await createTask(
       { title: "Levar as malas", assigneeId: CARLOS.id, source: SOURCE },
       FERNANDA,
     );
-    const getConversation = jest.spyOn(chatService, "getConversation");
     await render(CARLOS, [`/tasks/${task.id}`]);
 
-    expect(getConversation).not.toHaveBeenCalled();
     expect(texts()).toContain("Recebida");
     expect(texts()).not.toContain(ONLY_TO_SEE);
     expect(button("Concluir tarefa")).toBeDefined();

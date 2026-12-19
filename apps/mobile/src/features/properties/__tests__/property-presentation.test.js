@@ -1,5 +1,4 @@
 const {
-  describeInactivationBlock,
   describePropertyChanges,
   formatCollaboratorsCount,
   formatPropertyMeta,
@@ -65,67 +64,6 @@ describe("apresentacao da propriedade", () => {
     expect(formatRelativeDateTime(new Date(2026, 7, 8, 9, 21).toISOString(), now)).toBe(
       "08 ago, 09:21",
     );
-  });
-});
-
-// SPEC-005, história 3, cenário 5; seção 3 de
-// specs/005-propriedades/contracts/regras-do-aplicativo.md e seção 4.4 das
-// Mensagens de Estrutura Organizacional (D9).
-// PROP 05.23; SPEC-005, D9.
-describe("bloqueio da inativação", () => {
-  it("separa os colaboradores e os convites, lidos de `details.effects`", () => {
-    expect(
-      describeInactivationBlock("Hotel Praia Grande", {
-        linkedUsersCount: 12,
-        effects: { pendingInvitationsCount: 3 },
-      }),
-    ).toEqual({
-      description:
-        "Hotel Praia Grande ainda tem 12 colaboradores ativos. Transfira ou inative essas pessoas antes.",
-      impacts: [
-        "12 colaboradores para transferir ou inativar",
-        "Além disso, 3 convites pendentes serão cancelados na inativação",
-      ],
-    });
-  });
-
-  it("com um colaborador e um convite, usa o singular", () => {
-    expect(
-      describeInactivationBlock("Sede", {
-        linkedUsersCount: 1,
-        effects: { pendingInvitationsCount: 1 },
-      }),
-    ).toEqual({
-      description: "Sede ainda tem 1 colaborador ativo. Transfira ou inative essa pessoa antes.",
-      impacts: [
-        "1 colaborador para transferir ou inativar",
-        "Além disso, 1 convite pendente será cancelado na inativação",
-      ],
-    });
-  });
-
-  it("sem convites, não mostra o item dos convites", () => {
-    expect(
-      describeInactivationBlock("Sede", {
-        linkedUsersCount: 2,
-        effects: { pendingInvitationsCount: 0 },
-      }).impacts,
-    ).toEqual(["2 colaboradores para transferir ou inativar"]);
-  });
-
-  it("sem `details.effects`, mostra só os colaboradores (antes da SPEC-010)", () => {
-    expect(describeInactivationBlock("Sede", { linkedUsersCount: 5 }).impacts).toEqual([
-      "5 colaboradores para transferir ou inativar",
-    ]);
-  });
-
-  it("não soma os convites aos colaboradores nem lê `details.pendingInvitationsCount`", () => {
-    expect(
-      describeInactivationBlock("Sede", { linkedUsersCount: 2, pendingInvitationsCount: 4 }),
-    ).toEqual({
-      description: "Sede ainda tem 2 colaboradores ativos. Transfira ou inative essas pessoas antes.",
-      impacts: ["2 colaboradores para transferir ou inativar"],
-    });
   });
 });
 

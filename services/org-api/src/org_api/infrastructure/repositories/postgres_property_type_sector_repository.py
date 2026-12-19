@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -53,9 +55,10 @@ class PostgresPropertyTypeSectorRepository:
         sector_ids: tuple[str, ...],
         expected_version: int,
         history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectors:
         return self.replace_with_ended_managers(
-            property_type, sector_ids, expected_version, history
+            property_type, sector_ids, expected_version, history, before_commit
         ).sectors
 
     def replace_with_ended_managers(
@@ -64,6 +67,7 @@ class PostgresPropertyTypeSectorRepository:
         sector_ids: tuple[str, ...],
         expected_version: int,
         history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectorsReplacement:
         ended: tuple[EndedSectorManagers, ...] = ()
         try:
@@ -110,6 +114,12 @@ class PostgresPropertyTypeSectorRepository:
                         session, sector_ids=removed, property_type=property_type.value
                     )
                 PostgresHistoryRepository.append(session, history(property_type, *links, ended))
+                if before_commit is not None:
+                    # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
+                    # convites, que nao se desfaz (SPEC-010, D1). Fica por ultimo: so o que
+                    # nao se desfaz vem depois de tudo o que pode falhar.
+                    session.flush()
+                    before_commit()
         except IntegrityError as exc:
             # Duas primeiras substituicoes simultaneas de um tipo sem linha de versao. Outra
             # violacao, como a do historico, segue como erro.

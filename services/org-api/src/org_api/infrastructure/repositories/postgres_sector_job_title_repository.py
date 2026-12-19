@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete, select
+from collections.abc import Callable, Iterable
+
+from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -22,6 +24,10 @@ from org_api.infrastructure.repositories.postgres_history_repository import (
     PostgresHistoryRepository,
 )
 
+# Espaco das travas consultivas de `lock_sector_lists_of`; a forma de duas chaves nao colide
+# com a de uma, usada pela arvore de cargos.
+_SECTOR_LISTS_LOCK_SPACE = 57_002
+
 
 class PostgresSectorJobTitleRepository:
     """Persistencia SQLAlchemy sincrona; a substituicao e uma unica transacao."""
@@ -39,6 +45,7 @@ class PostgresSectorJobTitleRepository:
         job_title_ids: tuple[str, ...],
         expected_version: int,
         history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> SectorJobTitles:
         try:
             with self._session_factory.begin() as session:
@@ -57,8 +64,9 @@ class PostgresSectorJobTitleRepository:
                     raise PreconditionFailedError
 
                 previous_ids = _read(session, sector_id).job_title_ids
-                _lock_job_titles(session, previous_ids, job_title_ids)
-                links = _links_before(session, sector_id, previous_ids, job_title_ids)
+                lock_sector_lists_of(session, {*previous_ids} ^ {*job_title_ids})
+                lock_job_titles(session, previous_ids, job_title_ids)
+                links = links_before(session, sector_id, previous_ids, job_title_ids)
 
                 session.execute(
                     delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id)
@@ -73,6 +81,11 @@ class PostgresSectorJobTitleRepository:
                 )
                 version_row.version = expected_version + 1
                 PostgresHistoryRepository.append(session, history(*links))
+                if before_commit is not None:
+                    # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
+                    # convites, que nao se desfaz (SPEC-010, D1).
+                    session.flush()
+                    before_commit()
         except IntegrityError as exc:
             # Duas primeiras substituicoes simultaneas de um setor sem linha de versao
             # violam a chave primaria da versao. Qualquer outra violacao segue como erro.
@@ -129,7 +142,27 @@ def _lock_active_sector(session: Session, sector_id: str) -> None:
         raise SectorAlreadyInactiveError
 
 
-def _lock_job_titles(
+def lock_sector_lists_of(session: Session, job_title_ids: Iterable[str]) -> None:
+    """Serializa quem muda em que setores cada cargo esta: a substituicao da lista de um setor
+    e a inativacao do setor, que grava os setores anteriores do cargo no historico (SPEC-012,
+    D3; SPEC-010, FR-025).
+
+    E uma trava consultiva, e nao a da linha do cargo: a inativacao do cargo segura a linha
+    durante a chamada ao Servico de Usuarios, e a do setor nao deve esperar por ela. A ordem
+    do identificador evita a espera em ciclo. O SQLite dos testes ja serializa as escritas.
+    """
+
+    if session.get_bind().dialect.name != "postgresql":
+        return
+
+    for job_title_id in sorted(job_title_ids):
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(:space, hashtext(:job_title_id))"),
+            {"space": _SECTOR_LISTS_LOCK_SPACE, "job_title_id": job_title_id},
+        )
+
+
+def lock_job_titles(
     session: Session, previous_ids: tuple[str, ...], job_title_ids: tuple[str, ...]
 ) -> None:
     """Bloqueia os cargos, exige que os da lista nova existam e que os que entram estejam ativos.
@@ -139,8 +172,10 @@ def _lock_job_titles(
 
     Os retirados tambem sao bloqueados, e o bloqueio (`FOR NO KEY UPDATE`) exclui o de outro
     setor: duas substituicoes simultaneas com o mesmo cargo gravariam no historico dele a
-    lista anterior de setores errada (SPEC-012, D3). A ordem do identificador evita que as
-    duas se esperem em ciclo.
+    lista anterior de setores errada (SPEC-012, D3). O bloqueio segue a ordem do
+    identificador, como em `_lock_with_children` do repositorio de cargos, que bloqueia
+    varios cargos na mesma transacao: em ordens diferentes, as duas se esperariam em ciclo
+    (SPEC-010, D7).
     """
 
     if not job_title_ids and not previous_ids:
@@ -162,7 +197,7 @@ def _lock_job_titles(
             raise UnknownJobTitlesError
 
 
-def _links_before(
+def links_before(
     session: Session,
     sector_id: str,
     previous_ids: tuple[str, ...],

@@ -59,10 +59,26 @@ class SectorRepository(Protocol):
         Lanca SectorAlreadyExistsError quando o nome normalizado ja existe e
         PreconditionFailedError quando o setor gravado nao esta na versao anterior a do
         setor recebido, isto e, quando outra escrita aconteceu desde a leitura (ADR-017).
+        """
+        ...
 
-        `check` roda depois da comparacao da versao e antes da gravacao, com o setor
-        bloqueado contra o vinculo por tipo de propriedade simultaneo; para recusar a
-        gravacao, `check` lanca a excecao, e nada e gravado (TASK-ORG-015).
+    def inactivate(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        before_commit: Callable[[], None],
+    ) -> int:
+        """Grava o setor ja inativado e esvazia a lista de cargos dele, numa so operacao.
+
+        Na mesma transacao, grava os itens de `history(anterior, novo)` (SPEC-012, D3).
+
+        Devolve quantos cargos sairam da lista, cuja versao sobe mesmo quando ela ja estava
+        vazia; os cargos nao mudam e continuam nas listas dos demais setores (SPEC-010, D8).
+        As recusas sao as de `save`.
+
+        `before_commit` roda depois da comparacao da versao e antes da confirmacao, com o
+        setor bloqueado contra o vinculo por tipo de propriedade e a substituicao da lista
+        simultaneos; se ele lancar, nada e gravado (TASK-ORG-015; SPEC-010, D1).
         """
         ...
 

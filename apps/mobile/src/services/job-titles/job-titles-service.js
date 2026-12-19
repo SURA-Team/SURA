@@ -43,9 +43,20 @@ export async function updateJobTitleParent(id, { parentJobTitleId }, context = {
   return implementation().updateJobTitleParent(id, { parentJobTitleId }, context);
 }
 
-/** Devolve o cargo inativado. */
+/**
+ * Devolve o cargo inativado, com os convites cancelados em
+ * `effects.cancelledInvitationsCount` (SPEC-010, D19 e D25).
+ */
 export async function inactivateJobTitle(id, context = {}) {
   return implementation().inactivateJobTitle(id, context);
+}
+
+/**
+ * Consulta prévia da inativação (SPEC-010, FR-017): `{ blocked, code, details }`,
+ * com o mesmo `details` da recusa, inclusive sem bloqueio.
+ */
+export async function getJobTitleInactivationImpact(id, context = {}) {
+  return implementation().getJobTitleInactivationImpact(id, context);
 }
 
 /** Devolve o cargo reativado (TASK-ORG-024). */

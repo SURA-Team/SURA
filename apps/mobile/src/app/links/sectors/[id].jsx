@@ -2,10 +2,14 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import ImpactRecords from "@/components/ui/ImpactRecords";
+import ImpactSections from "@/components/ui/ImpactSections";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import StateCard from "@/components/ui/StateCard";
+import { cancelledInvitationsNotice } from "@/features/impact/impact-messages";
 import LinkChecklist, { ChecklistAddLink } from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import LinkToast from "@/features/links/components/LinkToast";
@@ -22,6 +26,8 @@ import {
   emptySectorJobTitlesDialog,
   forbiddenDialog,
   inactiveSectorDialog,
+  linkSaveUnavailableDialog,
+  sectorJobTitlesRemovalDialog,
 } from "@/features/links/link-dialogs";
 import { listAllActiveJobTitles } from "@/features/links/link-loaders";
 import {
@@ -29,8 +35,6 @@ import {
   CREATED_JOB_TITLE_TOAST,
   OFFLINE_SELECTION_MESSAGE,
   SAVED_TOAST,
-  SERVICE_UNAVAILABLE_MESSAGE,
-  SERVICE_UNAVAILABLE_TITLE,
   buildChoices,
   conflictDescription,
   countSelectionChanges,
@@ -47,6 +51,7 @@ import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   getSector,
   getSectorJobTitles,
+  getSectorJobTitlesRemovalImpact,
   replaceSectorJobTitles,
 } from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
@@ -77,6 +82,10 @@ async function loadAvailableJobTitles(permissions, context) {
  * "+ Adicionar cargo", que abre o cadastro de cargo e volta com o cargo novo
  * marcado, sem gravar (FR-018; D14 e D16 da pesquisa da SPEC-008). Cada linha
  * mudada mostra o selo "Adicionado", "Retirado" ou "Novo" (FR-021; DEC-064 q1).
+ *
+ * Com cargo saindo do setor, a consulta prévia ao salvar decide entre o bloqueio
+ * (VINC 10.06) e a confirmação com os convites a cancelar (VINC 10.04 e 10.05;
+ * SPEC-010, D16).
  *
  * Envia a lista completa, que pode ser vazia depois da confirmação "O setor vai
  * ficar sem cargos" (FR-022; DEC-064 q2), com o `ETag` da leitura em
@@ -109,8 +118,9 @@ export default function LinkSectorJobTitlesScreen() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [createdIds, setCreatedIds] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [checkingRemoval, setCheckingRemoval] = useState(false);
   const [saveError, setSaveError] = useState(null);
-  const [saveFailure, setSaveFailure] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
   const [isConflict, setIsConflict] = useState(false);
   const [changesNotice, setChangesNotice] = useState(null);
   const [toast, setToast] = useState(null);
@@ -197,7 +207,7 @@ export default function LinkSectorJobTitlesScreen() {
 
   function clearFeedback() {
     setSaveError(null);
-    setSaveFailure(null);
+    setIsOffline(false);
     setChangesNotice(null);
   }
 
@@ -258,12 +268,16 @@ export default function LinkSectorJobTitlesScreen() {
       setSaved({ jobTitles: result.jobTitles, etag: result.etag });
       setSelectedIds(result.jobTitles.map((jobTitle) => jobTitle.id));
       setCreatedIds([]);
-      setToast(SAVED_TOAST);
+      // VINC 10.07: com convites cancelados, o aviso traz a quantidade.
+      setToast(
+        cancelledInvitationsNotice(SAVED_TOAST, result.effects?.cancelledInvitationsCount) ??
+          SAVED_TOAST,
+      );
     } catch (error) {
       switch (error?.code) {
         case "JOB_TITLE_HAS_LINKED_USERS":
           setDialog(
-            blockedRemovalDialog(describeBlockedJobTitles(error.details, sectorName), "briefcase"),
+            blockedRemovalDialog(describeBlockedJobTitles(error.details, sectorName), "user-phosphor"),
           );
           return;
         case "SECTOR_ALREADY_INACTIVE":
@@ -279,9 +293,11 @@ export default function LinkSectorJobTitlesScreen() {
         case "SESSION_ENDED":
           return;
         default: {
-          // Nada foi alterado; a seleção continua na tela (VINC 08.43).
+          // Nada foi alterado; a seleção continua na tela: 503 no VINC 10.08 e
+          // sem internet no VINC 08.43.
           const failure = saveFailureKind(error);
-          if (failure) setSaveFailure(failure);
+          if (failure === "unavailable") setDialog(linkSaveUnavailableDialog(saveToSector));
+          else if (failure === "offline") setIsOffline(true);
           else setSaveError(sectorJobTitlesErrorMessage(error));
         }
       }
@@ -290,41 +306,87 @@ export default function LinkSectorJobTitlesScreen() {
     }
   }
 
-  function handleSave() {
-    clearFeedback();
-
-    // A lista vazia é permitida, depois da confirmação (FR-022; DEC-064 q2).
+  // A lista vazia é permitida, depois da confirmação (FR-022; DEC-064 q2).
+  function confirmSelection() {
     if (selectedIds.length === 0) {
       setDialog(emptySectorJobTitlesDialog(saveToSector));
+      return undefined;
+    }
+
+    return saveToSector();
+  }
+
+  // Consulta prévia ao salvar (SPEC-010, D16): com cargo saindo do setor, o
+  // bloqueio (VINC 10.06) ou a confirmação com os convites a cancelar (VINC
+  // 10.04 e 10.05); sem retirada, grava direto. Falha da consulta: VINC 10.08, e
+  // "Tentar novamente" a repete (DEC-083 q1).
+  async function handleSave() {
+    clearFeedback();
+
+    const removed = saved.jobTitles.filter((jobTitle) => !selectedIds.includes(jobTitle.id));
+
+    if (removed.length === 0) {
+      await confirmSelection();
       return;
     }
 
-    saveToSector();
+    setCheckingRemoval(true);
+
+    try {
+      const impact = await getSectorJobTitlesRemovalImpact(
+        id,
+        { jobTitleIds: removed.map((jobTitle) => jobTitle.id) },
+        { roles },
+      );
+
+      setDialog(
+        impact.blocked
+          ? blockedRemovalDialog(describeBlockedJobTitles(impact.details, sectorName), "user-phosphor")
+          : sectorJobTitlesRemovalDialog(
+              sectorName,
+              removed.map((jobTitle) => jobTitle.name),
+              { pendingInvitationsCount: impact.details?.effects?.pendingInvitationsCount },
+              confirmSelection,
+            ),
+      );
+    } catch (error) {
+      switch (error?.code) {
+        case "PRECONDITION_FAILED":
+        case "PRECONDITION_REQUIRED":
+          setIsConflict(true);
+          return;
+        case "FORBIDDEN":
+          setDialog(forbiddenDialog("os cargos do setor"));
+          return;
+        case "SECTOR_ALREADY_INACTIVE":
+          setDialog(inactiveSectorDialog());
+          return;
+        case "SESSION_ENDED":
+          return;
+        default:
+          setDialog(linkSaveUnavailableDialog(retryCheck));
+      }
+    } finally {
+      setCheckingRemoval(false);
+    }
+  }
+
+  // "Tentar novamente" da consulta prévia: fecha o aviso e consulta de novo.
+  function retryCheck() {
+    setDialog(null);
+    return handleSave();
   }
 
   function renderSaveFailure() {
-    if (saveFailure === "unavailable") {
-      return (
-        <InlineAlert
-          action={{ label: RETRY_LABEL, onPress: saveToSector }}
-          description={SERVICE_UNAVAILABLE_MESSAGE}
-          title={SERVICE_UNAVAILABLE_TITLE}
-          tone={ALERT_TONES.DANGER}
-        />
-      );
-    }
+    if (!isOffline) return null;
 
-    if (saveFailure === "offline") {
-      return (
-        <InlineAlert
-          action={{ label: RETRY_LABEL, onPress: saveToSector }}
-          title={OFFLINE_SELECTION_MESSAGE}
-          tone={ALERT_TONES.WARNING}
-        />
-      );
-    }
-
-    return null;
+    return (
+      <InlineAlert
+        action={{ label: RETRY_LABEL, onPress: saveToSector }}
+        title={OFFLINE_SELECTION_MESSAGE}
+        tone={ALERT_TONES.WARNING}
+      />
+    );
   }
 
   const hasNoAccess = (permissionsLoaded && !canRead) || loadState === "forbidden";
@@ -405,6 +467,9 @@ export default function LinkSectorJobTitlesScreen() {
     );
   }
 
+  // `sections`, `records` e `more` são o conteúdo dos VINC 10.x; o resto vai para o `AppModal`.
+  const { sections, records, more, ...dialogProps } = dialog ?? {};
+
   // A barra fixa aparece a quem pode editar também enquanto carrega, sem
   // cargos e com erro de carga, com o salvar desabilitado (VINC 08.35 a
   // 08.37; FR-013). Sem acesso ou só para ver, não aparece (08.33 e 08.38).
@@ -444,10 +509,14 @@ export default function LinkSectorJobTitlesScreen() {
       ) : null}
 
       <AppModal
-        {...(dialog ?? {})}
+        {...dialogProps}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
-      />
+      >
+        {sections ? <ImpactSections sections={sections} /> : null}
+        {records ? <ImpactRecords more={more} records={records} /> : null}
+      </AppModal>
+      <LoadingOverlay accessibilityLabel="Verificando a retirada" visible={checkingRemoval} />
     </View>
   );
 }

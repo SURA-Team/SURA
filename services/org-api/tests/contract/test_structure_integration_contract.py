@@ -148,13 +148,18 @@ def test_InativacaoDeSetorVinculadoATipoRetorna409EOSetorContinuaAtivo(
     sector = integ.create_sector()
     assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
     etag = integ.get_sector(sector["id"]).headers["ETag"]
+    # Contagem do Servico de Usuarios, pela ligacao real (SPEC-010, T016).
+    integ.users.structure_counts[(sector["id"], None)] = (7, 3)
 
     response = integ.inactivate_sector(sector["id"])
 
     assert response.status_code == 409
     error = response.json()["error"]
     assert error["code"] == "SECTOR_HAS_LINKED_USERS"
-    assert error["details"] == {"propertyTypes": ["hotel"]}
+    assert error["details"] == {
+        "propertyTypes": ["hotel"],
+        "effects": {"pendingInvitationsCount": 3, "removedJobTitlesCount": 0},
+    }
     after = integ.get_sector(sector["id"])
     assert after.json()["data"]["status"] == "active"
     assert after.headers["ETag"] == etag
@@ -177,21 +182,27 @@ def test_InativacaoDoSetorMantemOsCargosDoSetorAtivos(integ: IntegrationContext)
     O cargo entra na lista de cargos do setor (TASK-ORG-010). O apoio do teste guarda essa
     relacao e implementa a inativacao em cascata de verdade (`SectorJobTitleCascade`): se
     ela voltar a ser chamada, o cargo fica inativo e o teste falha. A lista de cargos do
-    setor tambem nao muda.
+    setor fica vazia, com a versao seguinte, e a dos outros setores nao muda (SPEC-010,
+    cenario 3.1).
     """
 
     job_title = integ.client.post(
         "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
     ).json()["data"]
     sector = integ.create_sector()
-    assert integ.replace_sector_job_titles(sector["id"], [job_title["id"]]).status_code == 200
+    other = integ.create_sector("Reservas")
+    for sector_id in (sector["id"], other["id"]):
+        assert integ.replace_sector_job_titles(sector_id, [job_title["id"]]).status_code == 200
 
     assert integ.inactivate_sector(sector["id"]).status_code == 200
 
     after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
     assert after.json()["data"]["status"] == "active"
-    listed = integ.get_sector_job_titles(sector["id"]).json()["data"]
-    assert [item["id"] for item in listed["jobTitles"]] == [job_title["id"]]
+    emptied = integ.get_sector_job_titles(sector["id"])
+    assert (emptied.json()["data"]["jobTitles"], emptied.headers["ETag"]) == ([], '"v3"')
+    kept = integ.get_sector_job_titles(other["id"])
+    assert [item["id"] for item in kept.json()["data"]["jobTitles"]] == [job_title["id"]]
+    assert kept.headers["ETag"] == '"v2"'
 
 
 def test_CascataDoTesteInativaOsCargosDoSetor(integ: IntegrationContext) -> None:

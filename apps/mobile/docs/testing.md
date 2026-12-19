@@ -70,7 +70,7 @@ Cobertos hoje em `src/services/__tests__`:
   inativas por padrão, filtro de situação, busca pelo CNPJ com e sem máscara,
   campos obrigatórios (RN-ORG-198), situação do cadastro (RN-ORG-199), campos
   desconhecidos, `FORBIDDEN`, `ETag` com 428 e 412, foto por `photoFileId` e a
-  inativação bloqueada por usuários e convites;
+  inativação bloqueada só por usuários, com os convites à parte;
 - chamadas da API real de propriedades: caminho, método, corpo e `If-Match`;
 - conversão do formulário para o contrato, mensagens de campo e leitura das
   recusas do servidor;
@@ -109,7 +109,15 @@ Cobertos hoje em `src/services/__tests__`:
   cadastro sem setor, que aparece na busca por trecho; nome repetido; campos
   inválidos, inclusive `parentJobTitleId`, recusado no cadastro e na edição;
   edição sem `If-Match`, que mantém o cargo superior;
-  inativação livre e bloqueada por ocupantes, convites e cargos inferiores;
+  inativação livre e bloqueada só por ocupantes;
+- consultas prévias e convites cancelados (SPEC-010), das cinco operações de
+  inativação e de retirada: `withEffects` no cliente HTTP, sozinho, com
+  `withEtag` e sem o campo na resposta (`http-client-effects.test.js`); caminho e
+  query das consultas, 503 e `effects` nas cinco ações no modo API
+  (`operation-impact.api.test.js`); e, no mock, a consulta com o mesmo `code` e
+  `details` da recusa, os convites cancelados, a herança do cargo superior, a
+  lista de cargos esvaziada, 400, 403 e o registro já inativo
+  (`operation-impact.mock.test.js`);
 - cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
   `Authorization` no cabeçalho, bytes crus com o BOM, nome de
   `Content-Disposition` e erro no envelope JSON;
@@ -497,7 +505,7 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
       "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
 - [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
 - [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
-      possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
+      possível inativar" com os colaboradores e, à parte, os convites (PROP 05.23);
       uma propriedade recém-cadastrada é inativada.
 - [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 09.03), sem
       "Inativar" nem "Exportar dados", com a contagem dos cargos ativos, sem a
