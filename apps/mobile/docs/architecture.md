@@ -498,7 +498,16 @@ Para ligar um cadastro:
    rascunho, e `clearAfterSuccess` vai depois do envio com sucesso;
 3. desenhar o aviso, o selo e os avisos conforme os frames do Figma;
 4. acrescentar o tipo em `enabledFormTypes` de `DRAFT_CONFIG` só depois do
-   parecer de LGPD registrado (D12). Fora da lista, o gancho fica inerte.
+   parecer de LGPD registrado (D12), ou de uma decisão que libere o cadastro
+   sem dado pessoal, como a da propriedade (DEC-127 e DEC-129). Fora da lista,
+   o gancho fica inerte.
+
+O cadastro de propriedade é o primeiro ligado
+([SPEC-041](../../../specs/041-rascunho-no-cadastro-de-propriedade/spec.md)):
+`PropertyForm` grava só os campos de `PROPERTY_DRAFT_FIELDS`, recebe
+`draftUserId` da tela e devolve ao "Cancelar" se há campos fora do rascunho
+preenchidos. O cartão do aviso, o selo e a faixa de sem internet ficam em
+`features/drafts/components/`, para os próximos cadastros reaproveitarem.
 
 As edições e o autocadastro não usam o rascunho (FR-008, FR-015).
 

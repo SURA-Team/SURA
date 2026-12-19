@@ -42,6 +42,8 @@ export function formatAddressReference(addressLine) {
  *
  * Sem `addressLookup`, o CEP é um campo comum.
  *
+ * @param {(field: string) => void} [onFieldBlur] chamado ao sair de um campo
+ *   de texto; o cadastro grava o rascunho nesse momento (SPEC-041).
  * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
  *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
  */
@@ -54,6 +56,7 @@ export default function PropertyAddressStep({
   notice,
   addressLookup,
   fieldHints,
+  onFieldBlur,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const lookupState = addressLookup?.lookupState ?? ADDRESS_LOOKUP_STATE.IDLE;
@@ -109,6 +112,7 @@ export default function PropertyAddressStep({
           : null)}
         keyboardType="number-pad"
         label="CEP"
+        onBlur={() => onFieldBlur?.("zipCode")}
         onChangeText={changeZipCode}
         placeholder="Ex.: 80420-100"
         value={values.zipCode}
@@ -140,6 +144,7 @@ export default function PropertyAddressStep({
           autoCapitalize="words"
           error={errors.city}
           label="Cidade"
+          onBlur={() => onFieldBlur?.("city")}
           locked={isLocked("city")}
           onChangeText={(value) => onChange("city", value)}
           placeholder="Ex.: Curitiba"
@@ -151,6 +156,7 @@ export default function PropertyAddressStep({
           appearance={appearance}
           error={errors.street}
           label="Logradouro"
+          onBlur={() => onFieldBlur?.("street")}
           locked={isLocked("street")}
           onChangeText={(value) => onChange("street", value)}
           placeholder="Ex.: Rua Bento Viana"
@@ -162,6 +168,7 @@ export default function PropertyAddressStep({
           appearance={appearance}
           error={errors.number}
           label="Número"
+          onBlur={() => onFieldBlur?.("number")}
           onChangeText={(value) => onChange("number", value)}
           optional
           placeholder="Ex.: 1200"
@@ -173,6 +180,7 @@ export default function PropertyAddressStep({
           appearance={appearance}
           error={errors.complement}
           label="Complemento"
+          onBlur={() => onFieldBlur?.("complement")}
           onChangeText={(value) => onChange("complement", value)}
           optional
           placeholder="Ex.: Bloco B, sala 2"
@@ -184,6 +192,7 @@ export default function PropertyAddressStep({
           appearance={appearance}
           error={errors.district}
           label="Bairro"
+          onBlur={() => onFieldBlur?.("district")}
           locked={isLocked("district")}
           onChangeText={(value) => onChange("district", value)}
           optional
