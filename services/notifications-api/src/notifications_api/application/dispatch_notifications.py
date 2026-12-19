@@ -296,7 +296,8 @@ class DispatchNotifications:
 
         notifications: list[NewNotification] = []
         if entry.in_center and accepted:
-            title = entry.title
+            # SPEC-028: o titulo pode repetir o do push (`center_title`).
+            title = entry.render_title(params, actor_name)
             summary = entry.render_summary(params, actor_name)
             target = entry.target(item_id, params)
             notifications = [

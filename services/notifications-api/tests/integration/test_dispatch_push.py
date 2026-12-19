@@ -47,6 +47,15 @@ CASES: dict[str, dict[str, Any]] = {
     "files.fileReleased": {"item": "file-1", "params": {"fileName": "Planta Hotel Batel"}},
     "files.fileRejected": {"item": "file-2", "params": {"fileName": "Contrato secreto"}},
     "profile.photoRejected": {"item": "file-3", "params": {}},
+    # SPEC-028: o push do Chat le o nome da conversa; aqui so o tipo, que o texto nao mostra.
+    "chat.message": {"item": "conversa-2", "actor": ACTOR, "params": {"conversationType": "direct"}},
+    "chat.mention": {"item": "conversa-2", "actor": ACTOR, "params": {"conversationType": "direct"}},
+    "chat.everyoneMention": {
+        "item": "conversa-2",
+        "actor": ACTOR,
+        "params": {"conversationType": "direct"},
+    },
+    "chat.request": {"item": "conversa-2", "actor": ACTOR, "params": {}},
     TEST_CHAT_TYPE: {
         "item": "conversa-1",
         "actor": ACTOR,

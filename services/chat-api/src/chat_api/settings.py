@@ -57,6 +57,11 @@ ENVS_WITH_LINK_PREVIEW_TEST_HOSTS = ENVS_WITHOUT_SERVICE_TOKEN
 # Prazo para editar e excluir a propria mensagem, contado do envio (SPEC-031, pesquisa R3,
 # DEC-004 q1): 15 minutos.
 DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS = 900
+# Servico de Notificacoes (SPEC-028, pesquisa R4): recebe os avisos do Chat por
+# `publishNotifications`, com o token de servico (ADR-031) e tempo limite de 3 s, como o
+# files-api (SPEC-040). A repeticao e da rotina `publish_notifications`.
+DEFAULT_NOTIFICATIONS_API_URL = "http://localhost:8060/api/v1"
+DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
 
 
 @dataclass(frozen=True)
@@ -114,6 +119,8 @@ class ChatSettings:
     message_purge_batch_size: int = DEFAULT_MESSAGE_PURGE_BATCH_SIZE
     link_preview: LinkPreviewSettings = LinkPreviewSettings()
     message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
+    notifications_api_url: str = DEFAULT_NOTIFICATIONS_API_URL
+    notifications_api_timeout_seconds: float = DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS
 
 
 def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
@@ -168,6 +175,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
         ),
         link_preview=link_preview,
+        notifications_api_url=_read_string(
+            source, "CHAT_NOTIFICATIONS_API_URL", DEFAULT_NOTIFICATIONS_API_URL
+        ),
     )
 
 

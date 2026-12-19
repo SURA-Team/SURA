@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from chat_api.application.ports.link_preview import LinkPreviewRepository
+from chat_api.application.ports.notifications import NotificationOutboxWriter
 from chat_api.application.ports.realtime import RealtimeNotifier
 from chat_api.domain.conversation import (
     Conversation,
@@ -26,6 +27,8 @@ from chat_api.domain.member import MemberState
 from chat_api.domain.message import DeletionReason, Message, MessageKind
 from chat_api.domain.message_search import SearchText
 from chat_api.domain.message_window import MessageWindow, WindowMode
+from chat_api.domain.mute import ConversationMute, MuteDuration
+from chat_api.domain.notification_rules import RecipientFacts
 from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 from chat_api.domain.receipts import ParticipationPeriod, Receipt
@@ -578,6 +581,38 @@ class RequestStatusReader(Protocol):
     ) -> str: ...
 
 
+class MuteRepository(Protocol):
+    """Silêncio das conversas (`conversation_mutes`) e total de não lidas (SPEC-028, R1 e
+    R2). Vale só o silêncio do período vigente, ainda no prazo pelo relógio do banco."""
+
+    def save(
+        self, conversation_id: str, user_id: str, duration: MuteDuration
+    ) -> ConversationMute | None:
+        """Grava ou substitui o silêncio do período vigente, com o prazo contado de agora
+        pelo relógio do banco. Sem período vigente, nada é gravado e volta `None`."""
+        ...
+
+    def delete(self, conversation_id: str, user_id: str) -> bool:
+        """Tira o silêncio do período vigente; devolve se havia um ainda valendo."""
+        ...
+
+    def current_for(
+        self, user_id: str, conversation_ids: Sequence[str]
+    ) -> dict[str, ConversationMute]:
+        """Os silêncios que valem agora nos períodos vigentes de `user_id`, por conversa."""
+        ...
+
+    def unread_total(self, user_id: str) -> int:
+        """Soma de `last_seq - last_read_seq` dos períodos vigentes de `user_id`, sem as
+        conversas silenciadas e só com solicitação aceita ou sem solicitação (SPEC-023)."""
+        ...
+
+    def notification_recipients(self, conversation_id: str) -> list[RecipientFacts]:
+        """Os participantes vigentes da conversa, com as não lidas e se o silêncio vale
+        agora, para o aviso da mensagem nova (SPEC-028, pesquisa R5)."""
+        ...
+
+
 @dataclass(frozen=True, slots=True)
 class Repositories:
     """Os repositorios de uma transacao."""
@@ -600,6 +635,10 @@ class Repositories:
     receipts: ReceiptRepository
     # SPEC-033 (T011): busca no historico, so leitura.
     message_search: MessageSearchRepository
+    # SPEC-028 (T005): silencio das conversas e total de nao lidas.
+    mutes: MuteRepository
+    # SPEC-028 (T032): o aviso da mensagem entra na transacao dela (pesquisa R4).
+    notification_outbox: NotificationOutboxWriter
 
 
 class UnitOfWork(Protocol):

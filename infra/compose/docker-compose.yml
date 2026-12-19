@@ -643,6 +643,9 @@ services:
       CHAT_LINK_PREVIEW_BLOCKED_HOSTS: ${CHAT_LINK_PREVIEW_BLOCKED_HOSTS:-localhost,gateway}
       # Prazo para editar e excluir a própria mensagem, em segundos (SPEC-031, pesquisa R3).
       CHAT_MESSAGE_EDIT_WINDOW_SECONDS: ${CHAT_MESSAGE_EDIT_WINDOW_SECONDS:-900}
+      # Notificações: avisos do Chat publicados depois da mensagem e repetidos pelo laço
+      # chat-notifications (SPEC-028, pesquisa R4).
+      CHAT_NOTIFICATIONS_API_URL: ${CHAT_NOTIFICATIONS_API_URL:-http://notifications-api:8060/api/v1}
     depends_on:
       postgres:
         condition: service_healthy
@@ -744,6 +747,28 @@ services:
       chat-api-init:
         condition: service_completed_successfully
     restart: "no"
+
+  # Pedido de envio dos avisos do Chat (SPEC-028, pesquisa R4), como o files-notifications:
+  # cada execução repete o que não foi aceito e termina, e o laço a repete a cada
+  # CHAT_NOTIFICATIONS_INTERVAL_SECONDS. init: true repassa o SIGTERM ao laço.
+  chat-notifications:
+    init: true
+    build: *chat-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m chat_api.jobs.publish_notifications; sleep \"$${CHAT_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *chat-api-environment
+      CHAT_NOTIFICATIONS_INTERVAL_SECONDS: ${CHAT_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      # As migrações rodam no chat-api-init.
+      chat-api-init:
+        condition: service_completed_successfully
+      notifications-api:
+        condition: service_started
+    restart: unless-stopped
 
   # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
   # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela

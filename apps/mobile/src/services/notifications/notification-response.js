@@ -11,8 +11,8 @@ import { getNotificationsModule } from "./notifications-native";
 // Parâmetros do destino que o push pode trazer soltos nos dados, porque o FCM
 // só aceita texto em `data`. São só identificadores (contrato, `NotificationTarget`).
 // `groupId` vem no push agrupado (NOTIF 40.09) e põe os avisos do grupo no
-// topo da central (DEC-115 q2).
-const TARGET_PARAM_KEYS = ["fileId", "groupId"];
+// topo da central (DEC-115 q2). `conversationId` vem no push do Chat (SPEC-028).
+const TARGET_PARAM_KEYS = ["fileId", "groupId", "conversationId"];
 
 let pending = null;
 let lastSessionUserId = null;
