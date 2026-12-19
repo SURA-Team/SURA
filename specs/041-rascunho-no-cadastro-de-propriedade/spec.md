@@ -23,6 +23,16 @@
   - DEC-104 q1 e FR-013 da SPEC-014 (nada pessoal no aparelho antes do parecer).
 - Não há ADR nem mudança de contrato: o rascunho fica no aparelho (FR-001 da SPEC-014).
 
+## Esclarecimentos
+
+### Sessão 2026-12-19
+
+- Q: Está aprovado ligar o rascunho à propriedade numa entrega simples, com as regras de "Cancelar", dos frames e do aviso sem nome já propostas? → A: Sim (DEC-129, Eduardo Kipper). A DEC-129 responde as quatro perguntas da DEC-128:
+  - q1: toda propriedade é tratada como pessoa jurídica; nada muda para MEI;
+  - q2: "Cancelar" pergunta "Descartar alterações?" só se responsáveis, telefone, e-mail, observações ou foto estiverem preenchidos; sem eles, sai direto e mantém o rascunho (FR-011);
+  - q3: valem os frames PROP 14.01 a 14.10, com a foto na Revisão e sem foto no rascunho;
+  - q4: sem nome, o aviso diz "Encontramos um rascunho de propriedade, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." (FR-012).
+
 ## Dependências entre specs
 
 - SPEC-014 — Rascunho dos formulários: integrada na `dev` em 2026-12-19 (PR SURA#194, `7d815702`). Nenhuma dependência sem merge.
@@ -64,7 +74,7 @@ A tela de cada etapa continua a da SPEC-005. O selo é o componente **Selo / Ras
 Conferido no Figma em 2026-12-19:
 
 - **Foto na etapa Dados.** Os PROP 14.01 e 14.03 desenham a foto na etapa Dados ("Foto da propriedade"). O formulário atual tem a foto na etapa Revisão (DEC-082 q1). Vale o formulário atual: o aviso e o selo ficam no topo da etapa Dados, e a foto fica onde está.
-- **Foto restaurada.** O PROP 14.03 mostra "fachada-joinville.jpg · cópia guardada com o rascunho". Pela DEC-127 q2, a foto não entra no rascunho: o campo da foto volta vazio. Pedido à UX/UI na pergunta 3 de "Perguntas em aberto".
+- **Foto restaurada.** O PROP 14.03 mostra "fachada-joinville.jpg · cópia guardada com o rascunho". Pela DEC-127 q2, a foto não entra no rascunho: o campo da foto volta vazio (DEC-129).
 
 ## Cenários de usuário e testes
 
@@ -83,7 +93,7 @@ O colaborador começa a cadastrar uma propriedade, sai antes de concluir e, ao v
 3. **Dado** um CEP válido, **quando** a busca do CEP preenche estado, cidade, logradouro e bairro, **então** esses campos também são guardados.
 4. **Dado** um rascunho de até 7 dias, **quando** o colaborador abre "Cadastrar nova propriedade", **então** a etapa Dados abre vazia, com o aviso "Continuar de onde parou?", o nome da propriedade, a data e a hora, sem o selo (PROP 14.01).
 5. **Dado** o aviso, **quando** o colaborador toca em "Continuar de onde parou", **então** os campos guardados voltam, o formulário fica na etapa Dados e o selo aparece (PROP 14.03).
-6. **Dado** um rascunho sem nome (por exemplo, só o CNPJ preenchido), **quando** o aviso aparece, **então** o texto não mostra aspas vazias (texto na pergunta 4 de "Perguntas em aberto").
+6. **Dado** um rascunho sem nome (por exemplo, só o CNPJ preenchido), **quando** o aviso aparece, **então** o texto é "Encontramos um rascunho de propriedade, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}.", sem aspas vazias (FR-012; DEC-129).
 
 ---
 
@@ -114,7 +124,7 @@ O cadastro de propriedade segue as regras da SPEC-014 para apagar e manter o ras
 1. **Dado** um rascunho, **quando** o servidor confirma o cadastro, **então** o rascunho é apagado; "Cadastrar outra propriedade" (PROP 02.8) abre o formulário vazio, sem aviso.
 2. **Dado** um rascunho, **quando** o envio falha, **então** o rascunho continua e a tela mostra a faixa do PROP 14.08.
 3. **Dado** o aviso aberto, **quando** o colaborador começa a preencher qualquer campo do formulário vazio, inclusive um que não entra no rascunho, **então** o rascunho anterior é apagado e aparece "O rascunho anterior foi descartado." (PROP 14.04).
-4. **Dado** um rascunho, **quando** o colaborador toca em "Cancelar", **então** sai do cadastro e o rascunho é mantido (FR-008 da SPEC-014; ver a pergunta 2 de "Perguntas em aberto").
+4. **Dado** um rascunho, **quando** o colaborador toca em "Cancelar", **então** sai do cadastro sem perguntar e o rascunho é mantido; se responsáveis, telefone, e-mail, observações ou foto estiverem preenchidos, pergunta "Descartar alterações?" antes de sair (FR-011; DEC-129).
 5. **Dado** a edição de uma propriedade existente, **quando** o colaborador edita e cancela, **então** não há rascunho, e "Descartar alterações?" continua como hoje.
 
 ### Casos de borda
@@ -137,7 +147,7 @@ O cadastro de propriedade segue as regras da SPEC-014 para apagar e manter o ras
 | Erro | Envio falhou: faixa do PROP 14.08, rascunho mantido. Falha ao guardar: faixa do PROP 14.09 |
 | Indisponível | Não se aplica ao rascunho; a carga das opções do cadastro continua como hoje |
 | Sem permissão | Sem permissão de cadastrar, o formulário não abre e o rascunho não é lido |
-| Confirmação | "Cancelar" no cadastro conforme a pergunta 2 de "Perguntas em aberto"; a edição continua com "Descartar alterações?" |
+| Confirmação | "Cancelar" no cadastro sai sem perguntar, salvo com campos fora do rascunho preenchidos, quando pergunta "Descartar alterações?" (FR-011); a edição continua com "Descartar alterações?" |
 | Offline | Faixa do PROP 14.10; o rascunho continua sendo salvo |
 
 ## Requisitos
@@ -154,6 +164,8 @@ O cadastro de propriedade segue as regras da SPEC-014 para apagar e manter o ras
 - **FR-008**: O rascunho DEVE ser apagado só quando o servidor confirmar o cadastro, e mantido quando o envio falhar.
 - **FR-009**: A edição de propriedade NÃO DEVE ter rascunho.
 - **FR-010**: Os testes automatizados DEVEM cobrir: campos gravados e não gravados (FR-002 e FR-003), restauração na etapa Dados, descarte ao começar de novo, apagamento no sucesso e permanência na falha.
+- **FR-011**: "Cancelar" na primeira etapa DEVE sair sem confirmação e manter o rascunho; se algum campo fora do rascunho (FR-003) estiver preenchido, DEVE perguntar "Descartar alterações?" antes de sair (DEC-129).
+- **FR-012**: Sem nome guardado, o aviso DEVE dizer "Encontramos um rascunho de propriedade, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." (DEC-129).
 
 ### Fora do escopo
 
@@ -175,14 +187,9 @@ O cadastro de propriedade segue as regras da SPEC-014 para apagar e manter o ras
 
 ## Premissas
 
-- Toda propriedade é pessoa jurídica (DEC-127 q1). O cadastro não distingue MEI nem empresário individual: só pede o CNPJ. Ver a pergunta 1 de "Perguntas em aberto".
+- Toda propriedade é pessoa jurídica (DEC-127 q1; DEC-129). O cadastro não distingue MEI nem empresário individual: só pede o CNPJ.
 - O parecer do Jurídico continua necessário para os demais campos e cadastros.
 
 ## Perguntas em aberto
 
-Registradas na DEC-128 (Suricato, 2026-12-19), com a recomendação de cada uma.
-
-1. **[Produto] MEI e empresário individual.** A DEC-127 q1 manda tirar nome e endereço do rascunho quando a propriedade for MEI ou empresário individual, ou deixar essas propriedades fora da ligação. O cadastro não tem como saber se o CNPJ é de MEI. A Rede Andrade cadastra propriedade de MEI ou empresário individual? Se não cadastra, a premissa acima vale e nada muda. **PENDENTE** (DEC-128 q1).
-2. **[UX/UI] "Cancelar" com contato ou foto preenchidos.** Pela SPEC-014, "Cancelar" sai sem confirmação e mantém o rascunho. Aqui, contato, responsáveis, observações e foto não ficam no rascunho e se perdem sem aviso. Manter a saída sem confirmação, pedir confirmação só quando houver um desses campos preenchido, ou avisar na tela restaurada que esses campos não foram guardados? **PENDENTE** (DEC-128 q2).
-3. **[UX/UI] Frames.** Atualizar os PROP 14.01 e 14.03 para o formulário atual (foto na Revisão) e tirar do PROP 14.03 a foto restaurada, ou registrar que vale a regra? Reexibir nos frames da SPEC-005 o aviso oculto com "[fora da entrega — SPEC-014]" (DEC-099 q1)? **PENDENTE** (DEC-128 q3).
-4. **[UX/UI] Aviso de rascunho sem nome.** O `OFFER_BODY.property` da SPEC-014 só tem o texto com o nome ("Encontramos um rascunho da propriedade "{nome}", …"). Sem nome, o aviso sairia com aspas vazias. Proposta: "Encontramos um rascunho de propriedade, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}.", como a proposta do envio sem arquivo da SPEC-014. **PENDENTE** (DEC-128 q4).
+Nenhuma. As quatro perguntas da DEC-128 foram respondidas pela DEC-129 em 2026-12-19 (ver "Esclarecimentos").
