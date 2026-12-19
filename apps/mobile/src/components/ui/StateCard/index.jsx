@@ -9,6 +9,10 @@ export const STATE_CARD_TONES = Object.freeze({
   // Disco cinza: sem resultados e não encontrado nos frames de cargo (CARG
   // 07.09 e 07.32) e nos estados de busca e de acesso (PROP 09.10, 09.11 e 09.48).
   NEUTRAL: "neutral",
+  // Vazio de Minhas tarefas (TAR 36.06 e 36.07): disco cinza com ícone grey 500.
+  TASK_NEUTRAL: "taskNeutral",
+  // Erro de Minhas tarefas (TAR 36.08).
+  ATTENTION: "attention",
 });
 
 export const STATE_CARD_APPEARANCES = Object.freeze({
@@ -31,6 +35,14 @@ const TONES = {
   [STATE_CARD_TONES.NEUTRAL]: {
     circle: colors.palette.grey[100],
     icon: colors.palette.grey[600],
+  },
+  [STATE_CARD_TONES.TASK_NEUTRAL]: {
+    circle: colors.palette.grey[100],
+    icon: colors.palette.grey[500],
+  },
+  [STATE_CARD_TONES.ATTENTION]: {
+    circle: colors.tasks.returnedBackground,
+    icon: colors.tasks.attentionIcon,
   },
 };
 
@@ -57,9 +69,13 @@ const FRAME_TONES = {
  * mesmos estados de setores e cargos).
  *
  * @param {string} icon nome do `Icon`.
- * @param {"brand" | "warning" | "neutral"} [tone] `STATE_CARD_TONES`.
- * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
- *   botão único do cartão; contorno por padrão, preenchido com `primary`.
+ * @param {"brand" | "warning" | "neutral" | "taskNeutral" | "attention"} [tone]
+ *   `STATE_CARD_TONES`.
+ * @param {number} [iconSize] tamanho do ícone dentro do círculo; sem ele, 28, ou 32
+ *   nos frames.
+ * @param {{ label: string, onPress: () => void, primary?: boolean, disabled?: boolean,
+ *   style?: object, textStyle?: object }} [action] botão único do cartão; contorno
+ *   por padrão, preenchido com `primary`.
  * @param {"default" | "frame"} [appearance] `STATE_CARD_APPEARANCES`, para os
  *   frames de cargo.
  * @param {"default" | "frame"} [variant] `frame` segue o "Estado" das páginas
@@ -69,6 +85,7 @@ const FRAME_TONES = {
  */
 export default function StateCard({
   icon,
+  iconSize,
   tone = STATE_CARD_TONES.BRAND,
   title,
   description,
@@ -87,7 +104,7 @@ export default function StateCard({
   return (
     <View accessibilityLiveRegion="polite" style={[styles.card, isFrame && frameStyles.card, style]}>
       <View style={[styles.circle, { backgroundColor: config.circle }]}>
-        <Icon color={config.icon} name={icon} size={isFrame ? 32 : 28} />
+        <Icon color={config.icon} name={icon} size={iconSize ?? (isFrame ? 32 : 28)} />
       </View>
       <Text accessibilityRole="header" style={[styles.title, isFrame && frameStyles.title]}>
         {title}
@@ -98,6 +115,7 @@ export default function StateCard({
       {action ? (
         <Button
           buttonStyle={action.primary ? BUTTON_STYLES.PRIMARY : BUTTON_STYLES.OUTLINE}
+          disabled={action.disabled}
           label={action.label}
           onPress={action.onPress}
           size={BUTTON_SIZES.LARGE}
@@ -106,8 +124,9 @@ export default function StateCard({
             !action.primary && styles.actionOutline,
             isFrame && frameStyles.action,
             isFrame && !action.primary && frameStyles.actionOutline,
+            action.style,
           ]}
-          textStyle={[styles.actionText, isFrame && frameStyles.actionText]}
+          textStyle={[styles.actionText, isFrame && frameStyles.actionText, action.textStyle]}
         />
       ) : null}
     </View>

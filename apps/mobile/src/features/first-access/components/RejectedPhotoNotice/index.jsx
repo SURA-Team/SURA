@@ -17,16 +17,18 @@ const SEND_STATE = Object.freeze({
  * "Enviando foto…" com os dois botões desabilitados (USR 17.23), pop-up
  * fechado no sucesso e, na falha, o alerta com "Tentar novamente" (USR 17.24,
  * DEC-084 q1). Quem o usa troca a `key` a cada foto, para recomeçar o estado.
- * `profile` traz `id`, `email` e o `photoFileId` recusado.
+ * `profile` traz `id`, `email` e o `photoFileId` recusado. Aberto pelo aviso
+ * da central, `marksSeenOnClose` é `false`: o pop-up da abertura continua a
+ * aparecer uma vez por foto (SPEC-040, cenário 5.2).
  */
-export default function RejectedPhotoNotice({ profile, visible, onClose }) {
+export default function RejectedPhotoNotice({ profile, visible, onClose, marksSeenOnClose = true }) {
   const [sendState, setSendState] = useState(SEND_STATE.IDLE);
   // A foto escolhida e, depois do envio, o `fileId`: "Tentar novamente" repete
   // só o que falhou, sem pedir a foto de novo.
   const pendingRef = useRef(null);
 
   function close() {
-    markRejectedPhotoNoticeSeen(profile?.id, profile?.photoFileId);
+    if (marksSeenOnClose) markRejectedPhotoNoticeSeen(profile?.id, profile?.photoFileId);
     onClose?.();
   }
 

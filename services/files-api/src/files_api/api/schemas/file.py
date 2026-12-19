@@ -5,6 +5,7 @@ from __future__ import annotations
 import unicodedata
 from enum import Enum
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import (
     AwareDatetime,
@@ -47,6 +48,9 @@ class CreateFileInput(BaseModel):
     # O maximo do esquema e o de documento e audio (25 MB, ADR-053); o limite do tipo e
     # conferido pela politica.
     sizeBytes: int = Field(strict=True, ge=1, le=MAX_DOCUMENT_SIZE_BYTES)
+    # Envio de varios arquivos, gerado pelo aplicativo ao confirmar (SPEC-040, D17).
+    # Opcional; agrupa os avisos de verificacao do mesmo envio.
+    uploadBatchId: UUID | None = None
 
     @field_validator("name")
     @classmethod
@@ -67,6 +71,7 @@ class CreateFileInput(BaseModel):
             size_bytes=self.sizeBytes,
             purpose=self.purpose,
             name=self.name,
+            upload_batch_id=str(self.uploadBatchId) if self.uploadBatchId else None,
         )
 
 

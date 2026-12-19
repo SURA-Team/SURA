@@ -64,12 +64,14 @@ export function profileOfOption(option) {
  * fica no topo, à parte, porque o servidor não devolve quem pede. A busca pelo
  * nome espera o atraso de `useDebouncedValue`.
  *
- * `selectedId` é o colega escolhido, ou `null` para o lembrete. `onSelect`
+ * `selectedId` é o colega escolhido, ou `null` para o lembrete; com
+ * `hasNoSelection`, como na tarefa devolvida, nada aparece escolhido. `onSelect`
  * recebe a opção (`AssigneeOption`) ou `null` para "Eu (lembrete)". `notice`
  * aparece no topo, como o aviso do colega que não pode mais receber a tarefa.
  */
 export default function AssigneePicker({
   selectedId,
+  hasNoSelection = false,
   selfName,
   context,
   notice,
@@ -79,7 +81,7 @@ export default function AssigneePicker({
   const [search, setSearch] = useState("");
   const options = useAssigneeOptions(search, context);
   const texts = ASSIGNEE_PICKER_TEXTS;
-  const isSelfSelected = !selectedId;
+  const isSelfSelected = !selectedId && !hasNoSelection;
 
   function renderColleagues() {
     if (options.isLoading) {

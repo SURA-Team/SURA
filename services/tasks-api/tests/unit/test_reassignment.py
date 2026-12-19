@@ -1,7 +1,7 @@
 """Regra pura da troca automatica do responsavel (SPEC-035, T075; D10, DEC-035).
 
 Casos do FR-017 (inativacao) e do FR-018 (transferencia), pelas linhas de "Transicoes"
-do data-model.md.
+do data-model.md. A tarefa devolvida (SPEC-036, T055; D13 e D19) fica no fim.
 """
 
 from __future__ import annotations
@@ -9,12 +9,15 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import UTC, datetime
 
+import pytest
+
 from tasks_api.domain.history import HistoryReason
 from tasks_api.domain.reassignment import (
     WITHOUT_ACTIVE_OWNER,
     Person,
     ReassignmentKind,
     decide_reassignment,
+    decide_returned,
 )
 from tasks_api.domain.task import Task, TaskStatus
 
@@ -31,7 +34,7 @@ def _inactive(person: Person) -> Person:
     return Person(person.id, active=False)
 
 
-def _task(created_by: str = "ana", assignee_id: str = "bruno", **overrides: object) -> Task:
+def _task(created_by: str = "ana", assignee_id: str | None = "bruno", **overrides: object) -> Task:
     task = Task(
         id="00000000-0000-0000-0000-000000000001",
         title="Trocar lampada",
@@ -260,4 +263,61 @@ def test_SemMudancaNaoFazNada() -> None:
 
     assert result.kind is ReassignmentKind.NONE
     assert result.task == task
+    assert result.warning is None
+
+
+# --- Tarefa devolvida (SPEC-036, D13) -----------------------------------------------------
+
+
+def _returned() -> Task:
+    return _task(
+        assignee_id=None,
+        assignee_property_id=None,
+        assignee_sector_id=None,
+        returned_by="bruno",
+        returned_at=CREATED,
+        return_reason="Estou de folga",
+    )
+
+
+def test_DevolvidaComQuemCriouInativadoPassaAoGestorELimpaADevolucao() -> None:
+    result = decide_returned(
+        _returned(), creator=_inactive(ANA), creator_manager=GESTOR_DE_ANA, now=NOW
+    )
+
+    assert result.kind is ReassignmentKind.CHANGE_ASSIGNEE
+    assert result.reason is HistoryReason.CREATOR_INACTIVATED
+    assert result.previous_assignee_id is None
+    assert result.task == _task(
+        assignee_id="gestor-ana", assignee_sector_id="s-8", updated_at=NOW
+    )
+
+
+@pytest.mark.parametrize("manager", [None, _inactive(GESTOR_DE_ANA), ANA])
+def test_DevolvidaSemGestorAtivoNaoMudaNadaEAvisa(manager: Person | None) -> None:
+    # O ultimo caso e o de quem criou sendo o proprio gestor do setor.
+    result = decide_returned(_returned(), creator=_inactive(ANA), creator_manager=manager, now=NOW)
+
+    assert result.kind is ReassignmentKind.NONE
+    assert result.task == _returned()
+    assert result.warning == WITHOUT_ACTIVE_OWNER
+
+
+def test_DevolvidaComQuemCriouTransferidoSoAtualizaOVinculoGuardado() -> None:
+    transferred = Person("ana", active=True, property_id="p-2", sector_id="s-5")
+
+    result = decide_returned(
+        _returned(), creator=transferred, creator_manager=GESTOR_DE_ANA, now=NOW
+    )
+
+    assert result.kind is ReassignmentKind.UPDATE_LINKS
+    assert result.task == replace(
+        _returned(), created_by_property_id="p-2", created_by_sector_id="s-5"
+    )
+
+
+def test_DevolvidaComQuemCriouNoMesmoVinculoNaoMuda() -> None:
+    result = decide_returned(_returned(), creator=ANA, creator_manager=None, now=NOW)
+
+    assert result.kind is ReassignmentKind.NONE
     assert result.warning is None

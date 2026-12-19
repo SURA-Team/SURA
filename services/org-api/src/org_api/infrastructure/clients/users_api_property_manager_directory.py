@@ -9,7 +9,7 @@ Sem cache: a lista acompanha a busca digitada no campo "Responsavel".
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import httpx
@@ -30,6 +30,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 PROPERTY_MANAGER_CANDIDATES_PATH = "users/property-manager-candidates"
 
@@ -43,9 +44,11 @@ class UsersApiPropertyManagerClient:
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
         failure_log: DependencyFailureLog | None = None,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("users-api")
 
@@ -107,8 +110,11 @@ class UsersApiPropertyManagerClient:
         params: list[tuple[str, str]],
         correlation_id: str | None,
     ) -> httpx.Response:
-        # Sem `Authorization`: a operacao e de consumo interno e nao exige credencial (D1).
-        headers = {CORRELATION_ID_HEADER: correlation_id} if correlation_id else {}
+        # Sem o token do usuario: a operacao e de consumo interno (D1). Fora de `local` e
+        # `test`, leva o token de servico do ADR-031 (TASK-USER-034).
+        headers = internal_call_headers(None, self._service_token)
+        if correlation_id:
+            headers[CORRELATION_ID_HEADER] = correlation_id
 
         for attempt in range(self._max_retries + 1):
             try:

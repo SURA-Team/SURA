@@ -8,19 +8,29 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import uuid
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import Connection, event, func, select, text, update
+from sqlalchemy.orm import Session
 from tasks_app import TasksTestApp, full_token
 from tasks_database import requires_postgres
 
 from tasks_api.domain.audit import AuditAction
 from tasks_api.infrastructure.database.models import TaskHistoryModel, TaskModel
 from tasks_api.jobs import purge_expired as job
-from tasks_api.jobs.purge_expired import ExpiredTaskPurge, retention_cutoff
+from tasks_api.jobs.purge_expired import (
+    MAX_BATCH_ATTEMPTS,
+    ExpiredTaskPurge,
+    PurgeConflictError,
+    retention_cutoff,
+)
 
 pytestmark = requires_postgres
 
@@ -117,6 +127,34 @@ def test_usa_deleted_at_no_lembrete_excluido(team: TasksTestApp) -> None:
     assert _exists(team, recent_deleted)
 
 
+def test_lembrete_concluido_e_depois_excluido_conta_da_exclusao(team: TasksTestApp) -> None:
+    # SPEC-036, D24 e ADR-046: a conclusao vencida nao basta.
+    recent_deleted = _create(team, assignee=None)
+    _set(
+        team,
+        recent_deleted,
+        status="done",
+        completed_at=OLD,
+        deleted_at=RECENT,
+        deletion_reason="deleted_by_creator",
+    )
+    old_deleted = _create(team, assignee=None)
+    _set(
+        team,
+        old_deleted,
+        status="done",
+        completed_at=OLD - timedelta(days=1),
+        deleted_at=OLD,
+        deletion_reason="deleted_by_creator",
+    )
+
+    report = _purge(team).run(None)
+
+    assert _exists(team, recent_deleted)
+    assert not _exists(team, old_deleted)
+    assert report.purged == 1
+
+
 def test_lotes_com_um_evento_por_lote(team: TasksTestApp) -> None:
     ids = [_create(team) for _ in range(5)]
     for task_id in ids:
@@ -154,3 +192,137 @@ def test_corte_no_29_de_fevereiro() -> None:
     leap = datetime(2032, 2, 29, 12, 0, tzinfo=UTC)
 
     assert retention_cutoff(leap, 5) == datetime(2027, 2, 28, 12, 0, tzinfo=UTC)
+
+
+# A tarefa muda entre a selecao e o DELETE (revisao da SPEC-036; D7 e D12).
+
+
+def _reopen(session: Session, task_id: uuid.UUID) -> None:
+    """A reabertura como `changeTaskStatus` grava: a tarefa e o historico juntos."""
+
+    session.execute(
+        update(TaskModel)
+        .where(TaskModel.id == task_id)
+        .values(status="todo", completed_at=None, version=TaskModel.version + 1)
+    )
+    _add_history(session, task_id)
+
+
+def _add_history(session: Session, task_id: uuid.UUID) -> None:
+    session.add(
+        TaskHistoryModel(
+            task_id=task_id,
+            action="status_changed",
+            actor_type="user",
+            actor_id="ana",
+            occurred_at=NOW,
+            changes=[],
+        )
+    )
+    session.flush()
+
+
+@contextmanager
+def _before_delete(
+    app: TasksTestApp, table: str, action: Callable[[Session], None], *, times: int = 1
+) -> Iterator[None]:
+    """Roda e confirma `action`, noutra conexao, antes do DELETE de `table` no expurgo."""
+
+    engine = app.session_factory.kw["bind"]
+    remaining = [times]
+
+    def intercept(
+        connection: Connection, cursor: Any, statement: str, *args: Any
+    ) -> None:
+        if statement.startswith(f"DELETE FROM {table} ") and remaining[0] > 0:
+            remaining[0] -= 1
+            with app.session_factory.begin() as session:
+                action(session)
+
+    event.listen(engine, "before_cursor_execute", intercept)
+    try:
+        yield
+    finally:
+        event.remove(engine, "before_cursor_execute", intercept)
+
+
+def _expired(app: TasksTestApp) -> uuid.UUID:
+    task_id = _create(app)
+    _set(app, task_id, status="done", completed_at=OLD)
+    return task_id
+
+
+def _wait_for_blocked_connection(app: TasksTestApp) -> None:
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        with app.session_factory() as session:
+            blocked = session.execute(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity "
+                    "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+                )
+            ).scalar_one()
+        if blocked:
+            return
+        time.sleep(0.02)
+    raise AssertionError("O expurgo nao chegou a esperar a reabertura.")
+
+
+def test_reaberta_depois_da_selecao_fica_com_o_historico(team: TasksTestApp) -> None:
+    reopened, expired = _expired(team), _expired(team)
+
+    with _before_delete(team, "task_history", lambda session: _reopen(session, reopened)):
+        report = _purge(team).run(None)
+
+    assert _exists(team, reopened)
+    assert _history_count(team, reopened) == 2
+    assert not _exists(team, expired)
+    assert (report.purged, report.batches) == (1, 1)
+    assert [e.metadata["count"] for e in _purge_events(team)] == [1]
+
+
+def test_expurgo_espera_a_reabertura_em_curso_e_nao_apaga(team: TasksTestApp) -> None:
+    reopened, expired = _expired(team), _expired(team)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with team.session_factory.begin() as session:
+            _reopen(session, reopened)
+            # A tarefa ainda aparece concluida para o expurgo, que para na linha travada.
+            future = pool.submit(_purge(team).run, None)
+            _wait_for_blocked_connection(team)
+        report = future.result(timeout=10)
+
+    assert _exists(team, reopened)
+    assert _history_count(team, reopened) == 2
+    assert not _exists(team, expired)
+    assert report.purged == 1
+
+
+def test_historico_novo_no_meio_do_lote_refaz_o_lote(team: TasksTestApp) -> None:
+    expired = _expired(team)
+
+    with _before_delete(team, "tasks", lambda session: _add_history(session, expired)):
+        report = _purge(team).run(None)
+
+    assert not _exists(team, expired)
+    assert _history_count(team, expired) == 0
+    assert report.purged == 1
+
+
+def test_lote_que_sempre_muda_para_sem_apagar_nada(team: TasksTestApp) -> None:
+    expired = _expired(team)
+
+    with (
+        _before_delete(
+            team,
+            "tasks",
+            lambda session: _add_history(session, expired),
+            times=MAX_BATCH_ATTEMPTS,
+        ),
+        pytest.raises(PurgeConflictError),
+    ):
+        _purge(team).run(None)
+
+    assert _exists(team, expired)
+    assert _history_count(team, expired) == 1 + MAX_BATCH_ATTEMPTS
+    assert _purge_events(team) == []

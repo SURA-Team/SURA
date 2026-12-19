@@ -59,7 +59,10 @@ from auth_api.application.service_client_registry import (
     ServiceClientRegistry,
     load_service_client_registry,
 )
-from auth_api.application.service_token_service import ServiceTokenService
+from auth_api.application.service_token_service import (
+    OwnServiceTokenSigner,
+    ServiceTokenService,
+)
 from auth_api.application.signing_keys import (
     SigningKeySet,
     load_service_signing_key_set,
@@ -67,7 +70,10 @@ from auth_api.application.signing_keys import (
 )
 from auth_api.application.temporary_password_service import TemporaryPasswordService
 from auth_api.application.token_service import JwtTokenService
-from auth_api.infrastructure.clients import build_users_api_user_directory
+from auth_api.infrastructure.clients import (
+    OwnServiceTokenProvider,
+    build_users_api_user_directory,
+)
 from auth_api.infrastructure.clients.aws_secrets_manager_reader import (
     AwsSecretsManagerReader,
 )
@@ -124,6 +130,11 @@ _signing_key_set_lock = RLock()
 _service_signing_key_set: SigningKeySet | None = None
 _service_signing_key_set_config: tuple[object, ...] | None = None
 _service_signing_key_set_lock = RLock()
+# Token de servico da propria Auth API para o Servico de Usuarios (DEC-118 q1), um por
+# conjunto de chaves de servico, para guardar o token entre as requisicoes.
+_own_service_tokens: OwnServiceTokenProvider | None = None
+_own_service_tokens_config: tuple[str, str] | None = None
+_own_service_tokens_lock = RLock()
 _service_client_registry: ServiceClientRegistry | None = None
 _service_client_registry_config: tuple[str, str] | None = None
 _service_client_registry_lock = RLock()
@@ -244,6 +255,28 @@ def _get_or_create_service_signing_key_set(settings: AuthSettings) -> SigningKey
             _service_signing_key_set_config = config
 
         return _service_signing_key_set
+
+
+def _get_or_create_own_service_tokens(settings: AuthSettings) -> OwnServiceTokenProvider:
+    """Token que a Auth API assina para si ao chamar o Servico de Usuarios (DEC-118 q1).
+
+    Usa a chave dos tokens de servico, sem o cadastro dos segredos dos outros servicos. Um
+    conjunto de chaves novo (outro `kid`) refaz o provedor e descarta o token guardado.
+    """
+
+    global _own_service_tokens, _own_service_tokens_config
+
+    signing_keys = _get_or_create_service_signing_key_set(settings)
+    config = (signing_keys.kid, settings.jwt_issuer)
+
+    with _own_service_tokens_lock:
+        if _own_service_tokens is None or _own_service_tokens_config != config:
+            _own_service_tokens = OwnServiceTokenProvider(
+                OwnServiceTokenSigner(signing_keys=signing_keys, issuer=settings.jwt_issuer)
+            )
+            _own_service_tokens_config = config
+
+        return _own_service_tokens
 
 
 def get_service_client_registry() -> ServiceClientRegistry:
@@ -771,7 +804,9 @@ def _build_user_repository(
     """E-mail e situacao sempre do Servico de Usuarios; o backend escolhe so a credencial."""
 
     return DirectoryUserRepository(
-        build_users_api_user_directory(settings),
+        build_users_api_user_directory(
+            settings, service_tokens=_get_or_create_own_service_tokens(settings)
+        ),
         _build_credential_repository(settings, password_service),
     )
 
@@ -843,7 +878,9 @@ def get_authorization_service() -> AuthorizationService:
     with _authorization_service_lock:
         if _authorization_service is None or _authorization_service_config != config:
             _authorization_service = AuthorizationService(
-                source=build_users_api_user_directory(settings),
+                source=build_users_api_user_directory(
+                    settings, service_tokens=_get_or_create_own_service_tokens(settings)
+                ),
                 cache=_build_authorization_cache(settings),
             )
             _authorization_service_config = config
