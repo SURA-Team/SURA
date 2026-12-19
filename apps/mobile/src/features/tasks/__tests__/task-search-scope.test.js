@@ -258,6 +258,24 @@ describe("quando a equipe não pode ser consultada", () => {
     expect(titles()).toEqual(["Cortina do gestor"]);
   });
 
+  it("a falha de Minhas não aparece em Equipe, que ainda vai buscar", async () => {
+    await createTask({ title: "Cortina do gestor" }, MANAGER);
+    const spy = jest
+      .spyOn(tasksService, "searchTasks")
+      .mockRejectedValue(apiError(503, "SERVICE_UNAVAILABLE"));
+    await render(MANAGER, [SEARCH]);
+    await search("cortina");
+    expect(texts()).toContain("Não foi possível buscar agora");
+
+    spy.mockRestore();
+    await press(pressable("Equipe"));
+
+    expect(texts()).not.toContain("Não foi possível buscar agora");
+    expect(texts()).toContain("Buscando…");
+    await waitSearch();
+    expect(texts()).toContain("Nenhuma tarefa encontrada");
+  });
+
   it("quem deixa de ser gestor volta a Minhas, sem o filtro e sem aviso de acesso negado", async () => {
     await createTask({ title: "Cortina do gestor" }, MANAGER);
     const real = tasksService.searchTasks;

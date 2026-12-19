@@ -323,6 +323,9 @@ describe("quando algo muda com a busca aberta", () => {
     spy.mockClear();
     await reachEnd();
     expect(spy).not.toHaveBeenCalled();
+    // O aviso também está no fim, para quem voltou no meio da lista.
+    const footer = screen().findByType(FlatList).props.ListFooterComponent;
+    expect(footer.props.children.props.message).toBe("Não foi possível atualizar a busca.");
 
     await press(buttonLabeled("Tentar novamente"));
     await waitSearch();

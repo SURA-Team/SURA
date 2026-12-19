@@ -197,8 +197,9 @@ export default function TaskSearchScreen() {
     online,
     onFailure: handleFailure,
   });
-  // A recusa da equipe não é falta de permissão: a busca já volta a "Minhas".
-  const searchError = isNotManager(search.error) ? null : search.error;
+  // A recusa da equipe não é falta de permissão: a busca já volta a "Minhas". E a
+  // falha do pedido anterior não vale para o que ainda espera para sair.
+  const searchError = isNotManager(search.error) || search.isWaiting ? null : search.error;
   const isForbidden =
     (isPermissionsReady && !canRead) ||
     (searchError !== null && taskFailureOf(searchError) === TASK_FAILURE.FORBIDDEN);
@@ -398,7 +399,12 @@ export default function TaskSearchScreen() {
         />
       );
     }
-    if (search.hasMore) return null;
+    if (search.hasMore) {
+      // Depois da recarga que falhou, a página seguinte só vem com a nova tentativa.
+      return searchError ? (
+        <TaskFailureNotice message={TEXTS.reloadError} onRetry={retry} />
+      ) : null;
+    }
     if (isTeam) return <TaskNote icon="eye" isInfo message={TEXTS.teamNote} />;
     if (!searchedText) return null;
 
