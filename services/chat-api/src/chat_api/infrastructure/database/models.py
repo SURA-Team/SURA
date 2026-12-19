@@ -21,13 +21,15 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from chat_api.infrastructure.database.base import Base
 
@@ -40,7 +42,9 @@ class ChatMemberModel(Base):
 
     __tablename__ = "chat_members"
     __table_args__ = (
-        CheckConstraint("status IN ('active', 'inactive')", name="ck_chat_members_status"),
+        CheckConstraint(
+            "status IN ('active', 'inactive')", name="ck_chat_members_status"
+        ),
         # O inativo nao tem lotacao vigente no Chat (contrato, `MemberSyncInput`).
         CheckConstraint(
             "status = 'active' OR property_id IS NULL",
@@ -51,8 +55,12 @@ class ChatMemberModel(Base):
     user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     property_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class ConversationModel(Base):
@@ -118,8 +126,12 @@ class ConversationModel(Base):
     name: Mapped[str | None] = mapped_column(Text, nullable=True)
     direct_key: Mapped[str | None] = mapped_column(String(129), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    last_activity_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     last_message_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -155,14 +167,16 @@ class ConversationParticipantModel(Base):
             name="ck_participants_removed_by",
         ),
         CheckConstraint(
-            "left_at IS NULL OR left_at >= joined_at", name="ck_participants_period_order"
+            "left_at IS NULL OR left_at >= joined_at",
+            name="ck_participants_period_order",
         ),
         # Limites do periodo por `seq` (SPEC-026, pesquisa R1; migracao chat_s026).
         CheckConstraint(
             "(left_at IS NULL) = (left_seq IS NULL)", name="ck_participants_left_seq"
         ),
         CheckConstraint(
-            "left_seq IS NULL OR left_seq >= joined_seq", name="ck_participants_seq_order"
+            "left_seq IS NULL OR left_seq >= joined_seq",
+            name="ck_participants_seq_order",
         ),
         Index(
             "uq_participants_current_period",
@@ -204,7 +218,9 @@ class ConversationParticipantModel(Base):
     role: Mapped[str] = mapped_column(String(16), nullable=False)
     can_publish: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    left_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     left_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     removed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9): so avanca.
@@ -264,7 +280,9 @@ class ConversationMuteModel(Base):
         primary_key=True,
     )
     duration: Mapped[str] = mapped_column(String(16), nullable=False)
-    muted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    muted_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     muted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
@@ -289,7 +307,9 @@ class NotificationOutboxModel(Base):
     )
     # So o codigo do erro, sem conteudo.
     last_error: Mapped[str | None] = mapped_column(String(64))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class MessageModel(Base):
@@ -303,7 +323,9 @@ class MessageModel(Base):
         ),
         CheckConstraint("seq >= 1", name="ck_messages_seq_positive"),
         # SPEC-031 (migracao `chat031`): `kind: text` sempre tem texto.
-        CheckConstraint("kind <> 'text' OR body IS NOT NULL", name="ck_messages_text_has_body"),
+        CheckConstraint(
+            "kind <> 'text' OR body IS NOT NULL", name="ck_messages_text_has_body"
+        ),
         # SPEC-031 (T054): exclusao logica, com as tres colunas preenchidas juntas.
         CheckConstraint(
             "(deleted_at IS NULL) = (deleted_by_user_id IS NULL)"
@@ -319,7 +341,12 @@ class MessageModel(Base):
             name="ck_messages_author_deletion_by_author",
         ),
         Index("uq_messages_conversation_seq", "conversation_id", "seq", unique=True),
-        Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
+        Index(
+            "uq_messages_author_client_id",
+            "author_user_id",
+            "client_message_id",
+            unique=True,
+        ),
         # Lotes do expurgo (SPEC-026, pesquisa R7).
         Index("ix_messages_created_at", "created_at"),
         # SPEC-030 (migracao `chat030`): citar e responder em thread sao excludentes (N6).
@@ -338,7 +365,9 @@ class MessageModel(Base):
             " AND (kind <> 'taskCreated' OR body IS NULL)",
             name="ck_messages_task_notice",
         ),
-        CheckConstraint("mentions IS NULL OR kind = 'text'", name="ck_messages_mentions_text"),
+        CheckConstraint(
+            "mentions IS NULL OR kind = 'text'", name="ck_messages_mentions_text"
+        ),
         Index(
             "ix_messages_thread",
             "conversation_id",
@@ -376,15 +405,21 @@ class MessageModel(Base):
     author_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
     client_message_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     body: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     # Tipo da mensagem (SPEC-031, `MessageKind`), sem `CHECK` da lista (plano, N12).
     kind: Mapped[str] = mapped_column(
         String(32), nullable=False, default="text", server_default=text("'text'")
     )
     # SPEC-031 (T033): hora da ultima edicao, pelo relogio do banco.
-    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    edited_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # SPEC-031 (T054): exclusao logica. `deleted_by_user_id` fica so no banco e na auditoria.
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     deleted_by_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     deletion_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # SPEC-030 (modelo de dados, "Colunas novas em `messages`"). Citacao e thread sem chave
@@ -402,6 +437,15 @@ class MessageModel(Base):
     # SPEC-033: `body` sem formatacao, sem acento e sem caixa (`search_document`); nulo sem
     # texto e na mensagem ainda nao preenchida pela rotina `backfill_search_text`.
     search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # SPEC-029: os anexos, na ordem do envio. So leitura: a gravacao e do repositorio dos
+    # anexos. `selectin` carrega os anexos de todas as mensagens de uma consulta numa
+    # segunda instrucao, para a lista, a busca, as fixadas e os eventos os terem sem
+    # consulta por mensagem.
+    attachments: Mapped[list[MessageAttachmentModel]] = relationship(
+        viewonly=True,
+        lazy="selectin",
+        order_by="MessageAttachmentModel.position",
+    )
 
 
 class RealtimeTicketModel(Base):
@@ -416,8 +460,12 @@ class RealtimeTicketModel(Base):
     connection_expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class ConversationHistoryModel(Base):
@@ -458,7 +506,9 @@ class ConversationHistoryModel(Base):
     actor_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     subject_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     # Propriedade de destino da transferencia (SPEC-026, pesquisa R5).
     target_property_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -474,10 +524,12 @@ class PinnedMessageModel(Base):
     __tablename__ = "pinned_messages"
     __table_args__ = (
         CheckConstraint(
-            "duration IN ('oneDay', 'sevenDays', 'always')", name="ck_pinned_messages_duration"
+            "duration IN ('oneDay', 'sevenDays', 'always')",
+            name="ck_pinned_messages_duration",
         ),
         CheckConstraint(
-            "(duration = 'always') = (expires_at IS NULL)", name="ck_pinned_messages_expiry"
+            "(duration = 'always') = (expires_at IS NULL)",
+            name="ck_pinned_messages_expiry",
         ),
         Index(
             "ix_pinned_messages_conversation_pinned_at",
@@ -495,7 +547,9 @@ class PinnedMessageModel(Base):
     pinned_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
     duration: Mapped[str] = mapped_column(String(16), nullable=False)
     pinned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class FavoriteMessageModel(Base):
@@ -509,7 +563,9 @@ class FavoriteMessageModel(Base):
         Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
     )
     conversation_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class MessageCategoryModel(Base):
@@ -518,10 +574,14 @@ class MessageCategoryModel(Base):
     __tablename__ = "message_categories"
     __table_args__ = (
         CheckConstraint(
-            "char_length(name) BETWEEN 1 AND 40", name="ck_message_categories_name_length"
+            "char_length(name) BETWEEN 1 AND 40",
+            name="ck_message_categories_name_length",
         ),
         Index(
-            "uq_message_categories_owner_name_key", "owner_user_id", "name_key", unique=True
+            "uq_message_categories_owner_name_key",
+            "owner_user_id",
+            "name_key",
+            unique=True,
         ),
     )
 
@@ -529,8 +589,12 @@ class MessageCategoryModel(Base):
     owner_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     name_key: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class MessageCategoryMarkModel(Base):
@@ -556,7 +620,9 @@ class MessageCategoryMarkModel(Base):
     )
     owner_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
     conversation_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class LinkPreviewModel(Base):
@@ -564,7 +630,9 @@ class LinkPreviewModel(Base):
 
     __tablename__ = "link_previews"
     __table_args__ = (
-        CheckConstraint("status IN ('ready', 'unavailable')", name="ck_link_previews_status"),
+        CheckConstraint(
+            "status IN ('ready', 'unavailable')", name="ck_link_previews_status"
+        ),
         CheckConstraint(
             "status <> 'ready' OR title IS NOT NULL OR description IS NOT NULL"
             " OR image_source_url IS NOT NULL",
@@ -581,7 +649,9 @@ class LinkPreviewModel(Base):
             unique=True,
             postgresql_where=text("message_id IS NOT NULL"),
         ),
-        Index("ix_link_previews_requester_created", "requested_by_user_id", "created_at"),
+        Index(
+            "ix_link_previews_requester_created", "requested_by_user_id", "created_at"
+        ),
         Index(
             "ix_link_previews_expires_unattached",
             "expires_at",
@@ -598,8 +668,12 @@ class LinkPreviewModel(Base):
     site_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Endereco da imagem na origem: nunca sai do servidor.
     image_source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     message_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=True
     )
@@ -621,7 +695,11 @@ class LinkPreviewImageFetchModel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     requested_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 class MessageVersionModel(Base):
     """Versao anterior da mensagem editada (modelo de dados da SPEC-031,
     `message_versions`; ADR-059). So inclusao para a aplicacao: nenhuma rota le."""
@@ -629,7 +707,9 @@ class MessageVersionModel(Base):
     __tablename__ = "message_versions"
     __table_args__ = (
         CheckConstraint("version >= 1", name="ck_message_versions_version_positive"),
-        Index("uq_message_versions_message_version", "message_id", "version", unique=True),
+        Index(
+            "uq_message_versions_message_version", "message_id", "version", unique=True
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -640,7 +720,9 @@ class MessageVersionModel(Base):
     # 1 para o texto original, 2 para o da primeira edicao, e assim por diante.
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    replaced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    replaced_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     edited_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
@@ -670,8 +752,12 @@ class MessageReceiptModel(Base):
     conversation_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("conversations.id"), nullable=False
     )
-    delivered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    delivered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class MessageReactionModel(Base):
@@ -681,7 +767,8 @@ class MessageReactionModel(Base):
     __tablename__ = "message_reactions"
     __table_args__ = (
         CheckConstraint(
-            "char_length(emoji) BETWEEN 1 AND 16", name="ck_message_reactions_emoji_length"
+            "char_length(emoji) BETWEEN 1 AND 16",
+            name="ck_message_reactions_emoji_length",
         ),
         Index("ix_message_reactions_message_emoji", "message_id", "emoji"),
         Index(
@@ -697,7 +784,9 @@ class MessageReactionModel(Base):
     )
     user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     emoji: Mapped[str] = mapped_column(String(32), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class TaskNoticeModel(Base):
@@ -712,4 +801,89 @@ class TaskNoticeModel(Base):
     message_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class MessageAttachmentModel(Base):
+    """Anexo de uma mensagem (SPEC-029, `message_attachments`). O arquivo e do Servico de
+    Arquivos; aqui so o `fileId` e o que a mensagem mostra. O expurgo da mensagem leva o
+    anexo (`ON DELETE CASCADE`; ADR-059, item 3)."""
+
+    __tablename__ = "message_attachments"
+    __table_args__ = (
+        UniqueConstraint(
+            "message_id", "position", name="uq_message_attachments_message_position"
+        ),
+        UniqueConstraint(
+            "message_id", "file_id", name="uq_message_attachments_message_file"
+        ),
+        CheckConstraint(
+            "position BETWEEN 0 AND 9", name="ck_message_attachments_position"
+        ),
+        CheckConstraint(
+            "type IN ('image', 'document', 'audio')", name="ck_message_attachments_type"
+        ),
+        CheckConstraint(
+            "status IN ('verifying', 'available', 'rejected')",
+            name="ck_message_attachments_status",
+        ),
+        CheckConstraint("size_bytes > 0", name="ck_message_attachments_size"),
+        CheckConstraint(
+            "name IS NULL OR type = 'document'", name="ck_message_attachments_name"
+        ),
+        CheckConstraint(
+            "(type = 'audio') = (duration_seconds IS NOT NULL)"
+            " AND (duration_seconds IS NULL OR duration_seconds BETWEEN 1 AND 300)",
+            name="ck_message_attachments_duration",
+        ),
+        # A rotina `verify_attachments` le so os anexos em verificacao (pesquisa R4).
+        Index(
+            "ix_message_attachments_verifying",
+            "status_changed_at",
+            postgresql_where=text("status = 'verifying'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
+    )
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    file_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    type: Mapped[str] = mapped_column(String(16), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    status_changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class PendingFileUnlinkModel(Base):
+    """Desvinculo que o Chat ainda precisa pedir ao Servico de Arquivos (SPEC-029,
+    `pending_file_unlinks`; ADR-059, item 4). Sem chave estrangeira para `messages`: a
+    mensagem pode ja ter sido expurgada. Nao guarda nome, conteudo nem pessoa."""
+
+    __tablename__ = "pending_file_unlinks"
+    __table_args__ = (
+        CheckConstraint("attempts >= 0", name="ck_pending_file_unlinks_attempts"),
+    )
+
+    file_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    message_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    last_attempt_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

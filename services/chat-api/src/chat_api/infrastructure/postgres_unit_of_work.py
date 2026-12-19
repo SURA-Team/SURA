@@ -8,6 +8,9 @@ from contextlib import contextmanager
 from sqlalchemy.orm import Session, sessionmaker
 
 from chat_api.application.ports.repositories import Repositories
+from chat_api.infrastructure.postgres_attachment_repository import (
+    PostgresAttachmentRepository,
+)
 from chat_api.infrastructure.postgres_conversation_repository import (
     PostgresConversationRepository,
 )
@@ -86,4 +89,6 @@ class PostgresUnitOfWork:
                 notification_outbox=PostgresNotificationOutboxWriter(session),
                 # SPEC-030: o aviso de tarefa criada, na transacao da mensagem.
                 task_notices=PostgresTaskNoticeRepository(session),
+                # SPEC-029: anexos e desvinculos pendentes.
+                attachments=PostgresAttachmentRepository(session),
             )

@@ -126,3 +126,8 @@ class MessageCategoryNameTakenError(Exception):
 
 class MessageCategoryLimitReachedError(Exception):
     """O colaborador ja tem 20 categorias (HTTP 409 `MESSAGE_CATEGORY_LIMIT_REACHED`)."""
+
+
+class AttachmentInQuarantineError(Exception):
+    """O anexo ainda esta em verificacao (HTTP 409 `FILE_IN_QUARANTINE`; SPEC-029, R5;
+    ADR-023): nenhuma URL de leitura e emitida antes da liberacao."""

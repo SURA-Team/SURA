@@ -1449,7 +1449,7 @@ paths:
       tags: [Mensagens]
       summary: Obter o acesso temporário ao conteúdo de um anexo
       operationId: getMessageAttachmentUrl
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e poder ler a mensagem
       description: |
         Devolve uma URL assinada de leitura do anexo, válida por 15 minutos (ADR-015), a

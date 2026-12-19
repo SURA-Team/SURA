@@ -30,6 +30,7 @@ from chat_api.infrastructure.database.models import (
     MessageModel,
     PinnedMessageModel,
 )
+from chat_api.infrastructure.postgres_attachment_repository import attachments_of
 
 
 def _is_current() -> ColumnElement[bool]:
@@ -57,13 +58,17 @@ class PostgresPinnedMessageRepository:
                 _is_current(),
                 MessageModel.deleted_at.is_(None),
             )
-            .order_by(PinnedMessageModel.pinned_at.desc(), PinnedMessageModel.message_id)
+            .order_by(
+                PinnedMessageModel.pinned_at.desc(), PinnedMessageModel.message_id
+            )
             # A fixacao pode ter sido trocada nesta transacao por `save`, fora do ORM.
             .execution_options(populate_existing=True)
         ).all()
         return [_to_record(pin, message) for pin, message in rows]
 
-    def get_current(self, conversation_id: str, message_id: str) -> PinnedMessageRecord | None:
+    def get_current(
+        self, conversation_id: str, message_id: str
+    ) -> PinnedMessageRecord | None:
         conversation_uuid = _parse_uuid(conversation_id)
         message_uuid = _parse_uuid(message_id)
         if conversation_uuid is None or message_uuid is None:
@@ -103,7 +108,10 @@ class PostgresPinnedMessageRepository:
             self._session.execute(
                 select(func.count())
                 .select_from(PinnedMessageModel)
-                .where(PinnedMessageModel.conversation_id == conversation_uuid, _is_current())
+                .where(
+                    PinnedMessageModel.conversation_id == conversation_uuid,
+                    _is_current(),
+                )
             ).scalar_one()
         )
 
@@ -114,7 +122,9 @@ class PostgresPinnedMessageRepository:
         pinned_by_user_id: str,
         duration: PinDuration,
     ) -> PinnedMessageRecord:
-        pinned_at: datetime = self._session.execute(select(func.clock_timestamp())).scalar_one()
+        pinned_at: datetime = self._session.execute(
+            select(func.clock_timestamp())
+        ).scalar_one()
         expires_at = pin_expires_at(duration, pinned_at)
         values = {
             "pinned_by_user_id": pinned_by_user_id,
@@ -164,8 +174,10 @@ class PostgresPinnedMessageRepository:
         if conversation_uuid is None or not user_ids:
             return {}
         rows = self._session.execute(
-            select(ConversationParticipantModel.user_id, ConversationParticipantModel.joined_at)
-            .where(
+            select(
+                ConversationParticipantModel.user_id,
+                ConversationParticipantModel.joined_at,
+            ).where(
                 and_(
                     ConversationParticipantModel.conversation_id == conversation_uuid,
                     ConversationParticipantModel.user_id.in_(list(user_ids)),
@@ -191,6 +203,8 @@ def _to_record(pin: PinnedMessageModel, message: MessageModel) -> PinnedMessageR
             edited_at=message.edited_at,
             # SPEC-030 (T061): a figurinha fixada ou salva continua com o id.
             sticker_id=message.sticker_id,
+            # SPEC-029 (R7): a fixada com anexo continua com eles.
+            attachments=attachments_of(message),
         ),
         duration=PinDuration(pin.duration),
         pinned_at=pin.pinned_at,

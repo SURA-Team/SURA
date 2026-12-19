@@ -17,6 +17,12 @@ from typing import Any, Protocol
 from chat_api.application.ports.link_preview import LinkPreviewRepository
 from chat_api.application.ports.notifications import NotificationOutboxWriter
 from chat_api.application.ports.realtime import RealtimeNotifier
+from chat_api.domain.attachment import (
+    Attachment,
+    AttachmentStatus,
+    AttachmentType,
+    NewAttachment,
+)
 from chat_api.domain.conversation import (
     Conversation,
     ConversationShape,
@@ -93,7 +99,9 @@ class ConversationRepository(Protocol):
 
     def get_property_channel(self, property_id: str) -> Conversation | None: ...
 
-    def get_or_create_property_channel(self, property_id: str, at: datetime) -> Conversation:
+    def get_or_create_property_channel(
+        self, property_id: str, at: datetime
+    ) -> Conversation:
         """Cria o canal da propriedade na primeira vez, sem duplicar sob concorrencia."""
         ...
 
@@ -105,14 +113,17 @@ class ConversationRepository(Protocol):
         """Cria a conversa do par sem duplicar; devolve a conversa e se foi criada agora."""
         ...
 
-    def create(self, shape: ConversationShape, created_by: str | None, at: datetime) -> Conversation:
-        ...
+    def create(
+        self, shape: ConversationShape, created_by: str | None, at: datetime
+    ) -> Conversation: ...
 
     def list_participations(self, conversation_id: str) -> list[Participation]:
         """Todos os periodos da conversa, vigentes e encerrados."""
         ...
 
-    def list_current_participations(self, conversation_id: str) -> list[Participation]: ...
+    def list_current_participations(
+        self, conversation_id: str
+    ) -> list[Participation]: ...
 
     def list_user_participations(
         self, conversation_id: str, user_id: str
@@ -165,7 +176,9 @@ class ConversationRepository(Protocol):
         """Serializa as mudancas de participacao da conversa ate o fim da transacao."""
         ...
 
-    def open_participation(self, conversation_id: str, participation: Participation) -> bool:
+    def open_participation(
+        self, conversation_id: str, participation: Participation
+    ) -> bool:
         """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente.
 
         Grava `joined_seq` com o `last_seq` da conversa: exige `lock_conversation` antes,
@@ -212,7 +225,9 @@ class ConversationRepository(Protocol):
         periodo vigente; devolve False se nao havia um."""
         ...
 
-    def authorize_continuation(self, conversation_id: str, user_id: str, at: datetime) -> bool:
+    def authorize_continuation(
+        self, conversation_id: str, user_id: str, at: datetime
+    ) -> bool:
         """Preenche `continuation_authorized_at` do periodo vigente, se ainda vazio.
 
         Devolve True so quando preencheu agora; uma vez preenchida, nao muda (R8).
@@ -283,8 +298,9 @@ class ReadAdvance:
 class MessageRepository(Protocol):
     """Mensagens (`messages`) e o ultimo `seq` visto (`last_read_seq`) - SPEC-024."""
 
-    def find_by_client_id(self, author_user_id: str, client_message_id: str) -> Message | None:
-        ...
+    def find_by_client_id(
+        self, author_user_id: str, client_message_id: str
+    ) -> Message | None: ...
 
     def append(
         self,
@@ -301,8 +317,12 @@ class MessageRepository(Protocol):
         search_text: str | None = None,
         task_id: str | None = None,
         task_title: str | None = None,
+        message_id: str | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
+
+        `message_id` (SPEC-029, A2) e o identificador gerado antes da gravacao, ja usado
+        no vinculo dos anexos; ausente, o repositorio gera um.
 
         `search_text` (SPEC-033) e o texto buscavel, calculado por `search_document` na
         camada de aplicacao e gravado na mesma instrucao; nulo, a mensagem so e achada
@@ -462,7 +482,12 @@ class MessageVersionRepository(Protocol):
     """
 
     def append(
-        self, message_id: str, body: str, *, replaced_at: datetime, edited_by_user_id: str
+        self,
+        message_id: str,
+        body: str,
+        *,
+        replaced_at: datetime,
+        edited_by_user_id: str,
     ) -> None:
         """Grava o texto substituido com o proximo numero de versao da mensagem (1 para o
         texto original). Quem chama ja tem a linha da mensagem travada
@@ -474,7 +499,9 @@ class MessageVersionRepository(Protocol):
 class RealtimeRepository(Protocol):
     """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""
 
-    def save_ticket(self, ticket: IssuedTicket, user_id: str, session_id: str) -> None: ...
+    def save_ticket(
+        self, ticket: IssuedTicket, user_id: str, session_id: str
+    ) -> None: ...
 
     def use_ticket(self, ticket_hash: str) -> TicketGrant | None:
         """Usa o ticket de forma atomica: so uma vez e dentro da validade."""
@@ -589,7 +616,9 @@ class ReceiptRepository(Protocol):
         """Contagens do status resumido de cada mensagem, numa consulta so (uma pagina)."""
         ...
 
-    def message_receipts(self, conversation_id: str, message_id: str) -> MessageReceipts:
+    def message_receipts(
+        self, conversation_id: str, message_id: str
+    ) -> MessageReceipts:
         """Periodos da conversa e recibos de uma mensagem."""
         ...
 
@@ -641,7 +670,9 @@ class MuteRepository(Protocol):
         """Os silêncios que valem agora nos períodos vigentes de `user_id`, por conversa."""
         ...
 
-    def unread_counts(self, user_id: str, conversation_ids: Sequence[str]) -> dict[str, int]:
+    def unread_counts(
+        self, user_id: str, conversation_ids: Sequence[str]
+    ) -> dict[str, int]:
         """As não lidas dos períodos vigentes de `user_id`, por conversa: `last_seq -
         last_read_seq` sem as respostas em thread (SPEC-030, N7)."""
         ...
@@ -655,6 +686,66 @@ class MuteRepository(Protocol):
         """Os participantes vigentes da conversa, com as não lidas e se o silêncio vale
         agora, para o aviso da mensagem nova (SPEC-028, pesquisa R5)."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class VerifyingAttachment:
+    """Anexo em verificacao, para a rotina `verify_attachments` (SPEC-029, R4)."""
+
+    id: str
+    message_id: str
+    conversation_id: str
+    file_id: str
+    type: AttachmentType
+    status_changed_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PendingUnlink:
+    """Desvinculo pendente (`pending_file_unlinks`; SPEC-029, R6)."""
+
+    file_id: str
+    message_id: str
+
+
+class AttachmentRepository(Protocol):
+    """Anexos das mensagens e desvinculos pendentes (SPEC-029, data-model.md)."""
+
+    def add(
+        self, message_id: str, attachments: Sequence[NewAttachment]
+    ) -> tuple[Attachment, ...]: ...
+
+    def now(self) -> datetime:
+        """O relogio do banco."""
+        ...
+
+    def lock_verifying_batch(
+        self, limit: int, after: tuple[datetime, str] | None = None
+    ) -> list[VerifyingAttachment]:
+        """Os `verifying` mais antigos depois de `after` (`status_changed_at`, `id`),
+        travados com `SKIP LOCKED`."""
+        ...
+
+    def finish_verification(
+        self,
+        attachment_id: str,
+        status: AttachmentStatus,
+        *,
+        content_type: str | None = None,
+        size_bytes: int | None = None,
+    ) -> bool:
+        """Estado final do anexo ainda `verifying`; `False` se outro ja o mudou."""
+        ...
+
+    def queue_unlinks(self, items: Sequence[PendingUnlink]) -> None: ...
+
+    def queue_unlinks_for_messages(self, message_ids: Sequence[str]) -> int: ...
+
+    def pending_unlinks(self, limit: int) -> list[PendingUnlink]: ...
+
+    def remove_pending_unlink(self, item: PendingUnlink) -> None: ...
+
+    def record_unlink_failure(self, item: PendingUnlink) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -687,6 +778,8 @@ class Repositories:
     notification_outbox: NotificationOutboxWriter
     # SPEC-030 (T075): um aviso "criou a tarefa" por tarefa e conversa (N9).
     task_notices: TaskNoticeRepository
+    # SPEC-029: anexos das mensagens e desvinculos pendentes.
+    attachments: AttachmentRepository
 
 
 class UnitOfWork(Protocol):
@@ -719,8 +812,9 @@ class PinnedMessageRepository(Protocol):
         """Vigentes da conversa, de `pinned_at` mais recente para o mais antigo."""
         ...
 
-    def get_current(self, conversation_id: str, message_id: str) -> PinnedMessageRecord | None:
-        ...
+    def get_current(
+        self, conversation_id: str, message_id: str
+    ) -> PinnedMessageRecord | None: ...
 
     def delete_expired(self, conversation_id: str) -> int:
         """Apaga as vencidas da conversa; chamado sob a trava da conversa, ao fixar."""
@@ -770,7 +864,9 @@ class SavedMessagePageRecord:
 class MarksReader(Protocol):
     """Marcacoes pessoais de uma pessoa nas mensagens de uma pagina (`viewerMarks`)."""
 
-    def marks_for(self, user_id: str, message_ids: Sequence[str]) -> dict[str, ViewerMarks]:
+    def marks_for(
+        self, user_id: str, message_ids: Sequence[str]
+    ) -> dict[str, ViewerMarks]:
         """Por mensagem marcada; a mensagem sem marcacao fica fora do dicionario."""
         ...
 
@@ -801,7 +897,9 @@ class SavedMessageRepository(MarksReader, Protocol):
         """Da mais antiga para a mais nova."""
         ...
 
-    def get_category(self, user_id: str, category_id: str) -> MessageCategoryRecord | None:
+    def get_category(
+        self, user_id: str, category_id: str
+    ) -> MessageCategoryRecord | None:
         """A categoria da pessoa; a de outra pessoa responde como inexistente."""
         ...
 

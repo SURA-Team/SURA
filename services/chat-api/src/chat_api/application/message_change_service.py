@@ -199,7 +199,9 @@ class MessageChangeService:
                     publish_refusal=publish_refusal,
                 )
             )
-            current_preview = repos.link_previews.for_messages([message.id]).get(message.id)
+            current_preview = repos.link_previews.for_messages([message.id]).get(
+                message.id
+            )
             if message.body == body:
                 # Repeticao sem mudanca (N8): nada gravado, nem aviso, nem auditoria; a
                 # previa e as mencoes (SPEC-030) ficam como estao, sem olhar
@@ -219,7 +221,11 @@ class MessageChangeService:
                 author_can_publish=True,
             )
             edited = self._save_edit(
-                repos, message, body, editor_user_id=user_id, mentions=mention_facts.stored
+                repos,
+                message,
+                body,
+                editor_user_id=user_id,
+                mentions=mention_facts.stored,
             )
             link_preview = self._apply_link_preview(
                 repos,
@@ -266,7 +272,9 @@ class MessageChangeService:
         """
 
         edited_at = repos.messages.database_now()
-        assert message.body is not None  # `kind: text`, o unico editavel, sempre tem texto
+        assert (
+            message.body is not None
+        )  # `kind: text`, o unico editavel, sempre tem texto
         repos.message_versions.append(
             message.id,
             message.body,
@@ -275,7 +283,11 @@ class MessageChangeService:
         )
         # SPEC-033 (T009): o texto buscavel do novo texto, na mesma transacao.
         repos.messages.save_edit(
-            message.id, body, edited_at, mentions=mentions, search_text=search_document(body)
+            message.id,
+            body,
+            edited_at,
+            mentions=mentions,
+            search_text=search_document(body),
         )
         return replace(message, body=body, edited_at=edited_at, mentions=mentions)
 
@@ -391,7 +403,9 @@ class MessageChangeService:
                 else:
                     # Mensagem de outra pessoa: a moderacao, a qualquer tempo (T069).
                     _raise_delete_refusal(
-                        self._moderation_refusal(repos, principal, conversation_id, participation)
+                        self._moderation_refusal(
+                            repos, principal, conversation_id, participation
+                        )
                     )
                     reason = DeletionReason.MODERATION
                 deleted = self._save_deletion(
@@ -434,7 +448,9 @@ class MessageChangeService:
         context = ViewerContext(
             role=participation.role,
             participant_can_publish=participation.can_publish,
-            has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
+            has_general_channel_publish=principal.has_unrestricted(
+                GENERAL_CHANNEL_PUBLISH
+            ),
             has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
             has_messages_moderate=principal.has_unrestricted(MESSAGES_MODERATE),
         )
@@ -477,7 +493,9 @@ class MessageChangeService:
         (`pinnedMessages`, entregue depois do commit, como o `messageUpdated`)."""
 
         if repos.pinned_messages.delete(message.conversation_id, message.id):
-            repos.notifier.notify_pinned_messages(message.conversation_id, correlation_id)
+            repos.notifier.notify_pinned_messages(
+                message.conversation_id, correlation_id
+            )
         repos.saved_messages.delete_marks_for_message(message.id)
 
     def _audit_deletion(
@@ -568,7 +586,9 @@ def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
     if refusal is EditRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
     if refusal is EditRefusal.KIND_NOT_EDITABLE:
-        # SPEC-030 (T062): figurinha e aviso de tarefa nao tem texto a editar.
+        # SPEC-030 (T062): figurinha e aviso de tarefa nao tem texto a editar. SPEC-029
+        # (T054; A6): imagem, documento e audio tambem nao; a legenda da imagem nao e
+        # editavel no MVP, e o anexo nunca e trocado (`EDITABLE_KINDS`).
         raise KindNotEditableError
     # Outra pessoa ou sem poder escrever.
     raise ConversationActionNotAllowedError
@@ -589,4 +609,3 @@ def _user_id(principal: Principal) -> str:
     # `get_principal` ja recusa o token sem `sub` com 401.
     assert principal.user_id is not None
     return principal.user_id
-

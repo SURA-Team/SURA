@@ -60,9 +60,10 @@ def _indexes(engine: Engine) -> set[str]:
     return {index["name"] for index in inspect(engine).get_indexes("messages")}
 
 
-def test_vem_sobre_a_030_e_e_a_cabeca() -> None:
+def test_vem_sobre_a_030() -> None:
+    # Deixou de ser a cabeca com a `20261217_chat029` (SPEC-029), que vem sobre ela.
     script = ScriptDirectory.from_config(_config())
-    assert script.get_heads() == [REVISION]
+    assert len(script.get_heads()) == 1
     assert script.get_revision(REVISION).down_revision == BEFORE
 
 

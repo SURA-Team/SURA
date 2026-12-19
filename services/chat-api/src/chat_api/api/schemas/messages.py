@@ -39,6 +39,7 @@ from chat_api.application.profile_resolver import ChatProfile
 from chat_api.application.realtime_connection_service import RealtimeTicketView
 from chat_api.application.receipt_fanout import ReceiptItem
 from chat_api.application.receipt_service import MessageInfoView, MessageRecipientView
+from chat_api.domain.attachment import Attachment, AttachmentInput, visible_attachments
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.mention import (
     MENTION_MIN_LENGTH,
@@ -80,7 +81,40 @@ class MessageMentionInput(StrictModel):
 MentionList = Annotated[list[MessageMentionInput], Field(max_length=MENTIONS_MAX_ITEMS)]
 
 
-def mention_inputs_of(items: list[MessageMentionInput] | None) -> tuple[MentionInput, ...]:
+def mention_inputs_of(
+    items: list[MessageMentionInput] | None,
+) -> tuple[MentionInput, ...]:
+    return tuple(item.to_domain() for item in items) if items else ()
+
+
+class SendMessageAttachmentInput(StrictModel):
+    """`SendMessageAttachmentInput` (SPEC-029): o arquivo ja enviado ao Servico de
+    Arquivos e, no audio, a duracao. As regras por `kind` ficam no dominio."""
+
+    fileId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    durationSeconds: int | None = Field(default=None, ge=1, le=300)
+
+    @field_validator("durationSeconds", mode="before")
+    @classmethod
+    def _duration_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("durationSeconds nao aceita null.")
+        return value
+
+    def to_domain(self) -> AttachmentInput:
+        return AttachmentInput(
+            file_id=self.fileId, duration_seconds=self.durationSeconds
+        )
+
+
+AttachmentList = Annotated[
+    list[SendMessageAttachmentInput], Field(min_length=1, max_length=10)
+]
+
+
+def attachment_inputs_of(
+    items: list[SendMessageAttachmentInput] | None,
+) -> tuple[AttachmentInput, ...]:
     return tuple(item.to_domain() for item in items) if items else ()
 
 
@@ -90,7 +124,10 @@ class SendMessageInput(StrictModel):
     clientMessageId: uuid.UUID
     # SPEC-031: `kind` opcional (ausente vale `text`) e `body` obrigatorio so em `text`,
     # conferido no dominio (`validate_send_input`).
-    body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)] | None = None
+    body: (
+        Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)]
+        | None
+    ) = None
     kind: MessageKind | None = None
     # SPEC-032: opcional, mas sem `null` (o contrato nao o aceita no envio).
     linkPreviewId: uuid.UUID | None = None
@@ -101,6 +138,8 @@ class SendMessageInput(StrictModel):
     threadRootId: uuid.UUID | None = None
     # SPEC-030 (T061): figurinha da lista fechada, conferida no dominio; sem `null`.
     stickerId: Annotated[str, StringConstraints(max_length=16)] | None = None
+    # SPEC-029: os anexos de `image`, `document` e `audio`; sem `null`.
+    attachments: AttachmentList | None = None
 
     @field_validator(
         "linkPreviewId",
@@ -108,6 +147,7 @@ class SendMessageInput(StrictModel):
         "replyToMessageId",
         "threadRootId",
         "stickerId",
+        "attachments",
         mode="before",
     )
     @classmethod
@@ -142,7 +182,13 @@ class MessagesQuery(StrictModel):
             )
         except WindowFieldError as exc:
             raise RequestValidationError(
-                [{"loc": ("query", exc.field), "msg": "Modo recusado.", "type": "value_error"}]
+                [
+                    {
+                        "loc": ("query", exc.field),
+                        "msg": "Modo recusado.",
+                        "type": "value_error",
+                    }
+                ]
             ) from exc
 
 
@@ -340,6 +386,14 @@ def _message_body(
     # `body` so existe com texto (contrato: figurinha e aviso de tarefa vem sem ele).
     if message.body is not None:
         body["body"] = message.body
+    # SPEC-029 (T012; R1 e R4): os anexos na ordem do envio, sem URL e sem `fileId`; o
+    # reprovado so para o autor. Sem nenhum visivel, o campo fica ausente (`minItems: 1`).
+    if message.attachments:
+        attachments = visible_attachments(
+            message.attachments, for_author=with_client_message_id
+        )
+        if attachments:
+            body["attachments"] = [present_attachment(item) for item in attachments]
     if with_client_message_id:
         body["clientMessageId"] = message.client_message_id
     if link_preview is not None:
@@ -364,7 +418,9 @@ def _message_body(
         body["thread"] = present_thread(thread)
     body.update(
         change_fields(
-            message, for_author=with_client_message_id, edit_window_seconds=edit_window_seconds
+            message,
+            for_author=with_client_message_id,
+            edit_window_seconds=edit_window_seconds,
         )
     )
     if delivery_status is not None and with_client_message_id:
@@ -465,3 +521,21 @@ class EditMessageInput(StrictModel):
     @property
     def link_preview_id_sent(self) -> bool:
         return "linkPreviewId" in self.model_fields_set
+
+
+def present_attachment(attachment: Attachment) -> dict[str, Any]:
+    """`MessageAttachment` (SPEC-029): sem URL nem `fileId`; `name` so no documento e
+    `durationSeconds` so no audio."""
+
+    body: dict[str, Any] = {
+        "id": attachment.id,
+        "type": attachment.type.value,
+        "status": attachment.status.value,
+        "contentType": attachment.content_type,
+        "sizeBytes": attachment.size_bytes,
+    }
+    if attachment.name is not None:
+        body["name"] = attachment.name
+    if attachment.duration_seconds is not None:
+        body["durationSeconds"] = attachment.duration_seconds
+    return body

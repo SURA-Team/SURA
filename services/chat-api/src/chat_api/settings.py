@@ -42,6 +42,11 @@ DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
 # meses, contado do envio, e tamanho de cada lote apagado numa transacao.
 DEFAULT_MESSAGE_RETENTION_MONTHS = 60
 DEFAULT_MESSAGE_PURGE_BATCH_SIZE = 500
+# Verificacao dos anexos (SPEC-029, pesquisa R4): intervalo da rotina, prazo sem resposta
+# ate a reprovacao e tamanho do lote de cada transacao.
+DEFAULT_ATTACHMENT_VERIFY_INTERVAL_SECONDS = 5
+DEFAULT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS = 1800
+DEFAULT_ATTACHMENT_VERIFY_BATCH_SIZE = 50
 # Previa de links (SPEC-032, ADR-051; pesquisa R6 e R9). Os padroes sao os do modelo de
 # dados da spec. `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` libera nomes internos para a busca
 # nos testes de integracao e so e aceita nos mesmos ambientes sem token de servico (N14).
@@ -120,6 +125,9 @@ class ChatSettings:
     realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
     message_retention_months: int = DEFAULT_MESSAGE_RETENTION_MONTHS
     message_purge_batch_size: int = DEFAULT_MESSAGE_PURGE_BATCH_SIZE
+    attachment_verify_interval_seconds: int = DEFAULT_ATTACHMENT_VERIFY_INTERVAL_SECONDS
+    attachment_verify_timeout_seconds: int = DEFAULT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS
+    attachment_verify_batch_size: int = DEFAULT_ATTACHMENT_VERIFY_BATCH_SIZE
     link_preview: LinkPreviewSettings = LinkPreviewSettings()
     message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
     notifications_api_url: str = DEFAULT_NOTIFICATIONS_API_URL
@@ -133,7 +141,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
     sura_env = _read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower()
     service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
     if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
-        raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
+        raise ValueError(
+            "SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031)."
+        )
     link_preview = _read_link_preview(source, sura_env)
 
     return ChatSettings(
@@ -157,7 +167,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             source, "CHAT_REALTIME_PUBLIC_URL", DEFAULT_REALTIME_PUBLIC_URL
         ),
         realtime_fanout_concurrency=_read_positive_int(
-            source, "CHAT_REALTIME_FANOUT_CONCURRENCY", DEFAULT_REALTIME_FANOUT_CONCURRENCY
+            source,
+            "CHAT_REALTIME_FANOUT_CONCURRENCY",
+            DEFAULT_REALTIME_FANOUT_CONCURRENCY,
         ),
         realtime_fanout_timeout_seconds=_read_positive_float(
             source,
@@ -165,7 +177,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS,
         ),
         realtime_expiry_check_seconds=_read_positive_int(
-            source, "CHAT_REALTIME_EXPIRY_CHECK_SECONDS", DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+            source,
+            "CHAT_REALTIME_EXPIRY_CHECK_SECONDS",
+            DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS,
         ),
         # Valor invalido (zero, negativo ou texto) impede a carga e, com ela, a rotina de
         # expurgo de comecar, sem apagar nada (pesquisa R7).
@@ -175,8 +189,25 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         message_purge_batch_size=_read_positive_int(
             source, "CHAT_MESSAGE_PURGE_BATCH_SIZE", DEFAULT_MESSAGE_PURGE_BATCH_SIZE
         ),
+        attachment_verify_interval_seconds=_read_positive_int(
+            source,
+            "CHAT_ATTACHMENT_VERIFY_INTERVAL_SECONDS",
+            DEFAULT_ATTACHMENT_VERIFY_INTERVAL_SECONDS,
+        ),
+        attachment_verify_timeout_seconds=_read_positive_int(
+            source,
+            "CHAT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS",
+            DEFAULT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS,
+        ),
+        attachment_verify_batch_size=_read_positive_int(
+            source,
+            "CHAT_ATTACHMENT_VERIFY_BATCH_SIZE",
+            DEFAULT_ATTACHMENT_VERIFY_BATCH_SIZE,
+        ),
         message_edit_window_seconds=_read_positive_int(
-            source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
+            source,
+            "CHAT_MESSAGE_EDIT_WINDOW_SECONDS",
+            DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
         ),
         link_preview=link_preview,
         notifications_api_url=_read_string(
@@ -194,12 +225,16 @@ def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewS
             "CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS so e aceita em local e test (SPEC-032, N14)."
         )
     return LinkPreviewSettings(
-        enabled=_read_bool(source, "CHAT_LINK_PREVIEW_ENABLED", DEFAULT_LINK_PREVIEW_ENABLED),
+        enabled=_read_bool(
+            source, "CHAT_LINK_PREVIEW_ENABLED", DEFAULT_LINK_PREVIEW_ENABLED
+        ),
         ttl_seconds=_read_positive_int(
             source, "CHAT_LINK_PREVIEW_TTL_SECONDS", DEFAULT_LINK_PREVIEW_TTL_SECONDS
         ),
         max_per_minute=_read_positive_int(
-            source, "CHAT_LINK_PREVIEW_MAX_PER_MINUTE", DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE
+            source,
+            "CHAT_LINK_PREVIEW_MAX_PER_MINUTE",
+            DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE,
         ),
         image_max_per_minute=_read_positive_int(
             source,
@@ -212,7 +247,9 @@ def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewS
             DEFAULT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS,
         ),
         page_max_bytes=_read_positive_int(
-            source, "CHAT_LINK_PREVIEW_PAGE_MAX_BYTES", DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES
+            source,
+            "CHAT_LINK_PREVIEW_PAGE_MAX_BYTES",
+            DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES,
         ),
         image_timeout_seconds=_read_positive_float(
             source,
@@ -220,10 +257,14 @@ def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewS
             DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS,
         ),
         image_max_bytes=_read_positive_int(
-            source, "CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES", DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES
+            source,
+            "CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES",
+            DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES,
         ),
         max_redirects=_read_non_negative_int(
-            source, "CHAT_LINK_PREVIEW_MAX_REDIRECTS", DEFAULT_LINK_PREVIEW_MAX_REDIRECTS
+            source,
+            "CHAT_LINK_PREVIEW_MAX_REDIRECTS",
+            DEFAULT_LINK_PREVIEW_MAX_REDIRECTS,
         ),
         blocked_hosts=_read_host_list(source, "CHAT_LINK_PREVIEW_BLOCKED_HOSTS"),
         test_allowed_hosts=test_allowed_hosts,
@@ -240,9 +281,13 @@ def _read_dependency(
         timeout_seconds=_read_positive_float(
             source, f"{prefix}_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS
         ),
-        max_retries=_read_non_negative_int(source, f"{prefix}_MAX_RETRIES", DEFAULT_MAX_RETRIES),
+        max_retries=_read_non_negative_int(
+            source, f"{prefix}_MAX_RETRIES", DEFAULT_MAX_RETRIES
+        ),
         circuit_failure_threshold=_read_positive_int(
-            source, f"{prefix}_CIRCUIT_FAILURE_THRESHOLD", DEFAULT_CIRCUIT_FAILURE_THRESHOLD
+            source,
+            f"{prefix}_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_CIRCUIT_FAILURE_THRESHOLD,
         ),
         circuit_reset_seconds=_read_positive_float(
             source, f"{prefix}_CIRCUIT_RESET_SECONDS", DEFAULT_CIRCUIT_RESET_SECONDS

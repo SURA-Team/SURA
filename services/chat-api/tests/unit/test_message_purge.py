@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from chat_api.application.attachment_purge import AttachmentPurgeExtension
 from chat_api.application.message_purge import MessagePurge, PurgeReport
 from chat_api.jobs import purge_expired_messages as job
 from chat_api.settings import ChatSettings, load_chat_settings
@@ -314,5 +315,6 @@ def test_rotina_com_prazo_invalido_nao_comeca_e_sai_com_1(
     assert "CHAT_MESSAGE_RETENTION_MONTHS" in line["reason"]
 
 
-def test_rotina_monta_o_caso_de_uso_com_a_lista_de_extensoes_vazia() -> None:
-    assert job.EXTENSIONS == ()
+def test_rotina_monta_o_caso_de_uso_com_a_extensao_dos_anexos() -> None:
+    # Vazia na SPEC-026; a SPEC-029 (T027) registra o desvinculo dos anexos.
+    assert [type(item) for item in job.EXTENSIONS] == [AttachmentPurgeExtension]
