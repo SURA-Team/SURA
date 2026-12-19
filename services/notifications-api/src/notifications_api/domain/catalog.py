@@ -38,6 +38,7 @@ SCREEN_NOTIFICATION_CENTER = "notificationCenter"
 SCREEN_FILE = "file"
 SCREEN_REJECTED_FILE = "rejectedFile"
 SCREEN_PROFILE_PHOTO = "profilePhoto"
+SCREEN_TASK_DETAIL = "taskDetail"
 SCREEN_EMERGENCY_ACCESS = "emergencyAccess"
 # SPEC-028: a conversa do Chat, com `conversationId`.
 SCREEN_CONVERSATION = "conversation"
@@ -354,6 +355,164 @@ _FILE_REJECTED_PUSH = PushText("Arquivo recusado", "Um arquivo que você enviou 
 PHOTO_REJECTED = "profile.photoRejected"
 _PHOTO_REJECTED_PUSH = PushText("Foto de perfil recusada", "Envie outra foto no seu perfil.")
 
+# --- tasks.* (SPEC-037) ----------------------------------------------------------------
+#
+# Publicados pelo Servico de Tarefas, sem `params` (SPEC-037, D2): o push le so o nome de
+# quem agiu e a quantidade do grupo, nunca o titulo nem a descricao da tarefa (FR-007).
+# Os textos do push sao os do frame TAR 37.10. O resumo da central e a frase com o autor,
+# nos avisos de mudanca, e o texto do push, nos de prazo (SPEC-037, D11).
+
+TASK_ASSIGNED = "tasks.taskAssigned"
+TASK_COMPLETED = "tasks.taskCompleted"
+TASK_RETURNED = "tasks.taskReturned"
+TASK_REASSIGNED = "tasks.taskReassigned"
+TASK_DUE_DATE_CHANGED = "tasks.dueDateChanged"
+TASK_DUE_EVE = "tasks.dueEve"
+TASK_DUE_TODAY = "tasks.dueToday"
+TASK_OVERDUE = "tasks.taskOverdue"
+
+TASK_CHANGE_TYPES = (
+    TASK_ASSIGNED,
+    TASK_COMPLETED,
+    TASK_RETURNED,
+    TASK_REASSIGNED,
+    TASK_DUE_DATE_CHANGED,
+)
+TASK_DEADLINE_TYPES = (TASK_DUE_EVE, TASK_DUE_TODAY, TASK_OVERDUE)
+# Texto do push agrupado de prazo (TAR 37.03).
+_TASKS_GROUPED_BODY = "Toque para ver em Minhas tarefas."
+
+
+def _task_target(item_id: str, params: Mapping[str, str]) -> Target:
+    del params
+    return Target(SCREEN_TASK_DETAIL, MappingProxyType({"taskId": item_id}))
+
+
+def _task_change_entry(
+    notification_type: str,
+    *,
+    title: str,
+    push_title: Callable[[str], str],
+    push_body: str,
+    summary: Callable[[str], str],
+    summary_without_actor: str,
+) -> CatalogEntry:
+    """Aviso do que muda na tarefa (historia 2): um por vez, porque cada um tem autor.
+
+    Sem o nome de quem agiu (a transferencia feita pelo sistema ou a pessoa fora do
+    diretorio), o push usa o titulo do tipo e o resumo, a frase sem autor.
+    """
+
+    def push(context: PushContext) -> PushText:
+        if context.actor_name:
+            return PushText(push_title(context.actor_name), push_body)
+        return PushText(title, push_body)
+
+    def grouped(context: GroupContext) -> PushText:
+        # Sem `groupKey`, o grupo e o tipo com o item: o texto continua o de um aviso.
+        return push(PushContext(context.actor_name, MappingProxyType({})))
+
+    return CatalogEntry(
+        type=notification_type,
+        module="tasks",
+        in_center=True,
+        title=title,
+        summary=lambda params, actor: summary(actor) if actor else summary_without_actor,
+        push=push,
+        push_grouped=grouped,
+        target=_task_target,
+    )
+
+
+def _task_deadline_entry(
+    notification_type: str,
+    *,
+    title: str,
+    body: str,
+    grouped_title: Callable[[int], str],
+) -> CatalogEntry:
+    """Aviso de prazo (historia 1): os do mesmo tipo e horario saem num push so (D10)."""
+
+    single = PushText(title, body)
+
+    def grouped(context: GroupContext) -> PushText:
+        if context.count <= 1:
+            return single
+        return PushText(grouped_title(context.count), _TASKS_GROUPED_BODY)
+
+    return CatalogEntry(
+        type=notification_type,
+        module="tasks",
+        in_center=True,
+        title=title,
+        summary=lambda params, actor: body,
+        push=_fixed_push(title, body),
+        push_grouped=grouped,
+        target=_task_target,
+    )
+
+
+TASK_ENTRIES: tuple[CatalogEntry, ...] = (
+    _task_change_entry(
+        TASK_ASSIGNED,
+        title="Nova tarefa",
+        push_title=lambda actor: f"{actor} te enviou uma tarefa",
+        push_body="Toque para ver os detalhes.",
+        summary=lambda actor: f"{actor} te enviou uma tarefa.",
+        summary_without_actor="Uma tarefa foi passada para você.",
+    ),
+    _task_change_entry(
+        TASK_COMPLETED,
+        title="Tarefa concluída",
+        push_title=lambda actor: f"{actor} concluiu uma tarefa",
+        push_body="Uma tarefa que você enviou foi concluída.",
+        summary=lambda actor: f"{actor} concluiu uma tarefa que você enviou.",
+        summary_without_actor="Uma tarefa que você enviou foi concluída.",
+    ),
+    _task_change_entry(
+        TASK_RETURNED,
+        title="Tarefa devolvida",
+        push_title=lambda actor: f"{actor} devolveu uma tarefa",
+        push_body="Toque para ver o motivo.",
+        summary=lambda actor: f"{actor} devolveu uma tarefa que você enviou.",
+        summary_without_actor="Uma tarefa que você enviou foi devolvida.",
+    ),
+    _task_change_entry(
+        TASK_REASSIGNED,
+        title="Tarefa passada a outra pessoa",
+        push_title=lambda actor: f"{actor} passou uma tarefa para outra pessoa",
+        push_body="Essa tarefa não está mais com você.",
+        summary=lambda actor: f"{actor} passou uma tarefa sua para outra pessoa.",
+        summary_without_actor="Uma tarefa sua foi passada para outra pessoa.",
+    ),
+    _task_change_entry(
+        TASK_DUE_DATE_CHANGED,
+        title="Prazo alterado",
+        push_title=lambda actor: f"{actor} mudou o prazo de uma tarefa",
+        push_body="Toque para ver o novo prazo.",
+        summary=lambda actor: f"{actor} mudou o prazo de uma tarefa sua.",
+        summary_without_actor="O prazo de uma tarefa sua mudou.",
+    ),
+    _task_deadline_entry(
+        TASK_DUE_EVE,
+        title="Prazo amanhã",
+        body="Você tem uma tarefa com prazo para amanhã.",
+        grouped_title=lambda count: f"{count} tarefas com prazo amanhã",
+    ),
+    _task_deadline_entry(
+        TASK_DUE_TODAY,
+        title="Prazo hoje",
+        body="Uma tarefa sua vence hoje.",
+        grouped_title=lambda count: f"{count} tarefas com prazo hoje",
+    ),
+    _task_deadline_entry(
+        TASK_OVERDUE,
+        title="Tarefa atrasada",
+        body="O prazo de uma tarefa sua venceu.",
+        grouped_title=lambda count: f"{count} tarefas atrasadas",
+    ),
+)
+
 
 # --- files.emergencyAccessOpened -------------------------------------------------------
 
@@ -566,6 +725,7 @@ ENTRIES: tuple[CatalogEntry, ...] = (
         push_grouped=lambda context: _PHOTO_REJECTED_PUSH,
         target=lambda item_id, params: Target(SCREEN_PROFILE_PHOTO, MappingProxyType({})),
     ),
+    *TASK_ENTRIES,
     CatalogEntry(
         type=EMERGENCY_ACCESS_OPENED,
         module="files",

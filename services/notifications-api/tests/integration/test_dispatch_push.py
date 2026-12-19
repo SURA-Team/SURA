@@ -22,7 +22,11 @@ from notifications_database import requires_postgres
 from sqlalchemy import select
 from stubs import TEST_CATALOG, TEST_CHAT_TYPE, TEST_TASKS_TYPE
 
-from notifications_api.domain.catalog import GROUPED_TARGET
+from notifications_api.domain.catalog import (
+    GROUPED_TARGET,
+    TASK_CHANGE_TYPES,
+    TASK_DEADLINE_TYPES,
+)
 from notifications_api.domain.notification import CARD_KEY_MAX_BYTES
 from notifications_api.infrastructure.database import NotificationModel
 
@@ -74,6 +78,15 @@ CASES: dict[str, dict[str, Any]] = {
         "item": "task-1",
         "actor": ACTOR,
         "params": {"taskTitle": "Trocar lâmpada do quarto 12"},
+    },
+    # SPEC-037: os avisos de mudanca tem autor; os de prazo, nao (D2 e D9).
+    **{
+        notification_type: {"item": "task-37", "actor": ACTOR, "params": {}}
+        for notification_type in TASK_CHANGE_TYPES
+    },
+    **{
+        notification_type: {"item": "task-37", "params": {}}
+        for notification_type in TASK_DEADLINE_TYPES
     },
 }
 

@@ -2,6 +2,12 @@ import { ApiRequestError } from "../http/errors";
 import { mockLatency } from "../mocks/mock-latency";
 import { buildInitialChatMembers } from "../mocks/fixtures/chat-fixtures";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
+import { addMockNotification } from "../notifications/notifications-service.mock";
+import {
+  NOTIFICATION_MODULES,
+  NOTIFICATION_SCREENS,
+  NOTIFICATION_TYPES,
+} from "../notifications/notification-types";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import {
   ASSIGNEE_OPTIONS_PAGE_SIZE,
@@ -39,6 +45,11 @@ import {
 //
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
+//
+// Avisos (SPEC-037, história 2): criar para um colega, trocar o responsável,
+// concluir, devolver e mudar o prazo põem o aviso na central do mock de
+// Notificações, com as regras e os textos do servidor. Os avisos de prazo
+// (história 1) não são simulados: dependem da rotina do servidor.
 
 const INPUT_FIELDS = new Set(["title", "description", "assigneeId", "dueDate", "dueTime", "source"]);
 const SOURCE_FIELDS = new Set(["type", "conversationId", "messageId"]);
@@ -54,6 +65,7 @@ const DUE_GROUP_ORDER = Object.values(TASK_DUE_GROUPS);
 let tasks;
 let tasksByKey;
 let sequence;
+let noticeSequence = 0;
 let members;
 let scenario;
 
@@ -425,6 +437,49 @@ function save(task, changes) {
   return next;
 }
 
+// --- Avisos (SPEC-037) ----------------------------------------------------------
+
+// Título, resumo com quem agiu e resumo sem ele, como no catálogo do Serviço de
+// Notificações (TAR 37.10).
+const NOTICE_TEXTS = Object.freeze({
+  [NOTIFICATION_TYPES.TASK_ASSIGNED]: ["Nova tarefa", (name) => `${name} te enviou uma tarefa.`],
+  [NOTIFICATION_TYPES.TASK_COMPLETED]: [
+    "Tarefa concluída",
+    (name) => `${name} concluiu uma tarefa que você enviou.`,
+  ],
+  [NOTIFICATION_TYPES.TASK_RETURNED]: [
+    "Tarefa devolvida",
+    (name) => `${name} devolveu uma tarefa que você enviou.`,
+  ],
+  [NOTIFICATION_TYPES.TASK_REASSIGNED]: [
+    "Tarefa passada a outra pessoa",
+    (name) => `${name} passou uma tarefa sua para outra pessoa.`,
+  ],
+  [NOTIFICATION_TYPES.TASK_DUE_DATE_CHANGED]: [
+    "Prazo alterado",
+    (name) => `${name} mudou o prazo de uma tarefa sua.`,
+  ],
+});
+
+/** Põe o aviso na central de quem recebe; quem agiu não é avisado (FR-005). */
+function notify(type, task, recipientId, actorId) {
+  if (!recipientId || recipientId === actorId) return;
+  const [title, summary] = NOTICE_TEXTS[type];
+  const actor = personOf(actorId);
+  noticeSequence += 1;
+  addMockNotification(recipientId, {
+    id: `aviso-tarefa-${noticeSequence}`,
+    type,
+    module: NOTIFICATION_MODULES.TASKS,
+    title,
+    summary: summary(actor?.name ?? "Um colega"),
+    ...(actor ? { actor } : {}),
+    occurredAt: new Date().toISOString(),
+    itemId: task.id,
+    target: { screen: NOTIFICATION_SCREENS.TASK_DETAIL, params: { taskId: task.id } },
+  });
+}
+
 // --- Operações ----------------------------------------------------------------
 
 export async function createTask(input = {}, idempotencyKey, context = {}) {
@@ -454,6 +509,7 @@ export async function createTask(input = {}, idempotencyKey, context = {}) {
   };
   tasks.set(task.id, task);
   tasksByKey.set(key, task.id);
+  notify(NOTIFICATION_TYPES.TASK_ASSIGNED, task, task.assigneeId, context.userId);
 
   return present(task);
 }
@@ -581,7 +637,15 @@ export async function updateTask(taskId, changes, version, context = {}) {
   if ([...UPDATE_FIELDS].every((name) => next[name] === task[name])) return present(task);
   requireCurrentVersion(task, version);
 
-  return present(save(task, next));
+  const saved = save(task, next);
+  if (saved.assigneeId !== task.assigneeId) {
+    notify(NOTIFICATION_TYPES.TASK_ASSIGNED, saved, saved.assigneeId, context.userId);
+    notify(NOTIFICATION_TYPES.TASK_REASSIGNED, saved, task.assigneeId, context.userId);
+  } else if (saved.dueDate !== task.dueDate || saved.dueTime !== task.dueTime) {
+    notify(NOTIFICATION_TYPES.TASK_DUE_DATE_CHANGED, saved, saved.assigneeId, context.userId);
+  }
+
+  return present(saved);
 }
 
 /** Se quem pede pode levar a tarefa ao status, pela tabela da D7. */
@@ -607,12 +671,16 @@ export async function changeTaskStatus(taskId, status, version, context = {}) {
   if (!canChangeStatus(task, status, context.userId)) throw actionNotAllowed();
   requireCurrentVersion(task, version);
 
-  return present(
-    save(task, {
-      status,
-      completedAt: status === TASK_STATUS.DONE ? new Date().toISOString() : undefined,
-    }),
-  );
+  const saved = save(task, {
+    status,
+    completedAt: status === TASK_STATUS.DONE ? new Date().toISOString() : undefined,
+  });
+  // Só concluir avisa; andamento e reabertura, não (cenário 2.7).
+  if (status === TASK_STATUS.DONE) {
+    notify(NOTIFICATION_TYPES.TASK_COMPLETED, saved, saved.createdById, context.userId);
+  }
+
+  return present(saved);
 }
 
 /** `returnTask`: só o responsável, na tarefa aberta que outra pessoa criou (D5). */
@@ -635,7 +703,7 @@ export async function returnTask(taskId, reason, version, context = {}) {
   requireVersion(version);
   requireCurrentVersion(task, version);
 
-  save(task, {
+  const saved = save(task, {
     assigneeId: undefined,
     status: TASK_STATUS.TODO,
     returnInfo: {
@@ -644,6 +712,8 @@ export async function returnTask(taskId, reason, version, context = {}) {
       reason: trimmed,
     },
   });
+  // Sem o motivo no aviso (D2).
+  notify(NOTIFICATION_TYPES.TASK_RETURNED, saved, saved.createdById, context.userId);
 }
 
 /** `deleteTask`: exclusão lógica, só do lembrete de quem pede (D9). */

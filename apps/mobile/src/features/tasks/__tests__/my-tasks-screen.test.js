@@ -12,16 +12,20 @@ jest.setTimeout(20000);
 
 const mockSession = { user: null };
 const mockPermissions = { granted: [], isLoading: false, hasError: false, reload: jest.fn() };
-const mockFocus = { effect: null };
+const mockFocus = { effects: new Set() };
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
 
   return {
     router: { back: jest.fn(), push: jest.fn(), replace: jest.fn(), canGoBack: () => false },
-    // Guarda o efeito para o teste simular a volta à tela.
+    // Guarda os efeitos da tela montada para o teste simular a volta a ela. A tela
+    // tem mais de um: o da lista e o das novidades (SPEC-037).
     useFocusEffect: (effect) => {
-      mockFocus.effect = effect;
+      useEffect(() => {
+        mockFocus.effects.add(effect);
+        return () => mockFocus.effects.delete(effect);
+      }, [effect]);
       useEffect(effect, [effect]);
     },
   };
@@ -151,7 +155,7 @@ async function openTab(label) {
 
 async function focusAgain() {
   await act(async () => {
-    mockFocus.effect();
+    for (const effect of [...mockFocus.effects]) effect();
   });
 }
 

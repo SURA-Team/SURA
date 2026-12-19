@@ -793,6 +793,10 @@ services:
       USERS_API_BASE_URL: ${TASKS_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       ORG_API_BASE_URL: ${TASKS_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
       FILES_API_BASE_URL: ${TASKS_FILES_API_BASE_URL:-http://files-api:8030/api/v1}
+      # Notificações: avisos de tarefa publicados logo depois da alteração e repetidos pelo
+      # laço tasks-notifications (SPEC-037, D3). Para o mock pelo Toxiproxy, veja
+      # NOTIFICATIONS_API_BASE_URL no .env.
+      NOTIFICATIONS_API_BASE_URL: ${NOTIFICATIONS_API_BASE_URL:-http://notifications-api:8060/api/v1}
     depends_on:
       postgres:
         condition: service_healthy
@@ -846,6 +850,48 @@ services:
         condition: service_healthy
       org-api:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Pedido de envio dos avisos de Tarefas (SPEC-037, D3), como o files-notifications: repete
+  # o que não foi aceito logo depois da alteração.
+  tasks-notifications:
+    init: true
+    build: *tasks-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m tasks_api.jobs.publish_notifications; sleep \"$${TASKS_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *tasks-api-environment
+      DATABASE_URL: postgresql+psycopg://sura_tarefas_app:${TAREFAS_APP_DB_PASSWORD:?Defina TAREFAS_APP_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      TASKS_NOTIFICATIONS_INTERVAL_SECONDS: ${TASKS_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      tasks-api:
+        condition: service_healthy
+      notifications-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Avisos de prazo (SPEC-037, D4): uma passagem a cada 60 segundos sobre o estado vigente
+  # das tarefas abertas com prazo, no fuso TASKS_TIME_ZONE (padrão America/Sao_Paulo).
+  tasks-deadline-notices:
+    init: true
+    build: *tasks-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m tasks_api.jobs.publish_deadline_notices; sleep \"$${TASKS_DEADLINE_NOTICES_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *tasks-api-environment
+      DATABASE_URL: postgresql+psycopg://sura_tarefas_app:${TAREFAS_APP_DB_PASSWORD:?Defina TAREFAS_APP_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      TASKS_DEADLINE_NOTICES_INTERVAL_SECONDS: ${TASKS_DEADLINE_NOTICES_INTERVAL_SECONDS:-60}
+    depends_on:
+      tasks-api:
+        condition: service_healthy
+      notifications-api:
+        condition: service_started
     restart: unless-stopped
 
   # Registro do catálogo de permissões de Tarefas no Serviço de Usuários real (ADR-007 e

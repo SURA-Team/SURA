@@ -24,6 +24,7 @@ from notifications_api.domain.catalog import (
     INVITATION_REASONS,
     PHOTO_REJECTED,
     SUMMARY_MAX_LENGTH,
+    TASK_ENTRIES,
     Catalog,
     CatalogEntry,
     GroupContext,
@@ -54,9 +55,11 @@ def _texts(push: PushText) -> str:
 
 def test_os_quatro_tipos_desta_spec_estao_no_catalogo() -> None:
     spec040 = {INVITATION_CANCELLED, FILE_RELEASED, FILE_REJECTED, PHOTO_REJECTED}
-    # Os demais sao o de Arquivos (SPEC-002) e os quatro do Chat (`test_chat_catalog.py`).
+    # Os demais sao o de Arquivos (SPEC-002), os oito de Tarefas, da SPEC-037
+    # (`test_task_push.py`), e os quatro do Chat, da SPEC-028 (`test_chat_catalog.py`).
+    tasks = {entry.type for entry in TASK_ENTRIES}
     com_arquivos = spec040 | {EMERGENCY_ACCESS_OPENED}
-    assert {t for t in CATALOG.types if not t.startswith("chat.")} == com_arquivos
+    assert {t for t in CATALOG.types - tasks if not t.startswith("chat.")} == com_arquivos
     entries = [CATALOG.get(t) for t in com_arquivos]
     assert all(entry.in_center for entry in entries)
     # Nenhum tipo desta spec deixa o push ler `params` (D6).

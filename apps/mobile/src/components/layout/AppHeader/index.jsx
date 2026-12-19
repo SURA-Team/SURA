@@ -18,6 +18,8 @@ import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import Logo from "@/components/ui/Logo";
 import NotificationBell from "@/features/notifications/components/NotificationBell";
+import { formatBellCount } from "@/features/notifications/notification-list-model";
+import { useTasksNewsCount } from "@/features/tasks/useTasksNews";
 import { colors, fontVariants, typography } from "@/theme";
 
 const HEADER_ELEMENT_HEIGHT = 52;
@@ -83,7 +85,31 @@ const AVAILABLE_SCREENS = [
   // Sem permissão: a lista de conversas exige só a autenticação, e todo
   // colaborador ativo participa ao menos do canal geral (SPEC-022).
   { key: "chat", label: "Chat", icon: "chat", path: "/chat" },
+  // Tarefas (SPEC-037, TAR 37.07 e 37.08): Minhas tarefas, sem ícone, com o
+  // contador das tarefas com aviso não lido.
+  {
+    key: "tasks",
+    label: "Tarefas",
+    icon: "task",
+    children: [
+      {
+        key: "my-tasks",
+        label: "Minhas tarefas",
+        path: "/tasks",
+        permission: "tasks.tasks.read",
+        counter: "tasksNews",
+      },
+    ],
+  },
 ];
+
+/** Leitura da entrada com o contador; o número na tela pode ser "99+". */
+function counterAccessibilityLabel(label, count) {
+  if (!count) return label;
+  return count === 1
+    ? `${label}, 1 tarefa com novidade`
+    : `${label}, ${count} tarefas com novidade`;
+}
 
 /** A seção abre expandida quando contém a tela atual. */
 function isInsideSection(screen, pathname) {
@@ -233,6 +259,8 @@ export default function AppHeader({ user, permissions, onLogout }) {
   };
   const [expansion] = useState(() => new Animated.Value(0));
   const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const tasksNewsCount = useTasksNewsCount({ isVisible: isMenuVisible });
+  const counters = { tasksNews: tasksNewsCount };
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
@@ -441,8 +469,11 @@ export default function AppHeader({ user, permissions, onLogout }) {
                           <View style={styles.submenu}>
                             {screen.children.map((child) => {
                               const isChildActive = pathname.startsWith(child.path);
+                              const count = child.counter ? counters[child.counter] : 0;
+                              const countText = formatBellCount(count);
                               return (
                                 <Pressable
+                                  accessibilityLabel={counterAccessibilityLabel(child.label, count)}
                                   accessibilityRole="button"
                                   accessibilityState={{
                                     selected: isChildActive,
@@ -455,15 +486,17 @@ export default function AppHeader({ user, permissions, onLogout }) {
                                     pressed && styles.buttonPressed,
                                   ]}
                                 >
-                                  <Icon
-                                    name={child.icon}
-                                    size={20}
-                                    color={
-                                      isChildActive
-                                        ? colors.text.onBrand
-                                        : colors.text.onBrandSubitem
-                                    }
-                                  />
+                                  {child.icon ? (
+                                    <Icon
+                                      name={child.icon}
+                                      size={20}
+                                      color={
+                                        isChildActive
+                                          ? colors.text.onBrand
+                                          : colors.text.onBrandSubitem
+                                      }
+                                    />
+                                  ) : null}
                                   <Text
                                     style={[
                                       styles.submenuLabel,
@@ -472,7 +505,16 @@ export default function AppHeader({ user, permissions, onLogout }) {
                                   >
                                     {child.label}
                                   </Text>
-                                  {isChildActive && (
+                                  {countText ? (
+                                    <View
+                                      accessible={false}
+                                      style={styles.submenuCounter}
+                                      testID={`menu-counter-${child.key}`}
+                                    >
+                                      <Text style={styles.submenuCounterText}>{countText}</Text>
+                                    </View>
+                                  ) : null}
+                                  {isChildActive && !countText && (
                                     <View style={styles.activeDot} />
                                   )}
                                 </Pressable>
@@ -623,6 +665,19 @@ const styles = StyleSheet.create({
   },
   submenuLabelActive: {
     ...fontVariants.inter.semiBold,
+    color: colors.text.onBrand,
+  },
+  // "Contador" da entrada de Minhas tarefas (TAR 37.07).
+  submenuCounter: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: colors.palette.red[700],
+  },
+  submenuCounterText: {
+    ...fontVariants.inter.bold,
+    fontSize: 11,
+    lineHeight: 16,
     color: colors.text.onBrand,
   },
   activeDot: {
