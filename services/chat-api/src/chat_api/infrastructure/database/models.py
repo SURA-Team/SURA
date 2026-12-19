@@ -346,6 +346,14 @@ class MessageModel(Base):
             "seq",
             postgresql_where=text("thread_root_id IS NOT NULL"),
         ),
+        # SPEC-028 com a SPEC-030 (N7): as respostas em thread que saem do contador de
+        # nao lidas, por faixa de `seq` da conversa (migracao `chat_s028_thread`).
+        Index(
+            "ix_messages_thread_seq",
+            "conversation_id",
+            "seq",
+            postgresql_where=text("thread_root_id IS NOT NULL"),
+        ),
         # SPEC-033 (migracao `chat033`): texto buscavel sem espacos nas pontas e o indice
         # GIN parcial de texto completo, sem a excluida (data-model.md; pesquisa R1).
         CheckConstraint(

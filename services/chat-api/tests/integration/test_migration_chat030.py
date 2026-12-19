@@ -75,7 +75,8 @@ def _message(engine: Engine) -> tuple[str, str]:
 
 def test_vem_sobre_a_034_e_e_a_cabeca() -> None:
     script = ScriptDirectory.from_config(_config())
-    assert script.get_heads() == [REVISION]
+    # A `chat_s028_thread` (SPEC-028 com a 030) veio depois, com uma cabeca so.
+    assert len(script.get_heads()) == 1
     assert script.get_revision(REVISION).down_revision == BEFORE
 
 

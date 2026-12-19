@@ -35,13 +35,6 @@ class NotificationState:
     unread_total: int
 
 
-def unread_count(last_seq: int, last_read_seq: int) -> int:
-    """`unreadCount` do período vigente: `lastSeq` menos o último `seq` visto, nunca
-    negativo (pesquisa R2)."""
-
-    return max(last_seq - last_read_seq, 0)
-
-
 def load_notification_state(
     repos: Repositories, user_id: str, conversation_id: str
 ) -> NotificationState | None:
@@ -57,7 +50,8 @@ def load_notification_state(
         return None
     return NotificationState(
         conversation_id=conversation.id,
-        unread_count=unread_count(conversation.last_seq, participation.last_read_seq),
+        # `lastSeq` menos o último `seq` visto, sem as respostas em thread (R2; SPEC-030, N7).
+        unread_count=repos.mutes.unread_counts(user_id, [conversation.id]).get(conversation.id, 0),
         last_read_seq=participation.last_read_seq,
         mute=repos.mutes.current_for(user_id, [conversation.id]).get(conversation.id),
         unread_total=repos.mutes.unread_total(user_id),
