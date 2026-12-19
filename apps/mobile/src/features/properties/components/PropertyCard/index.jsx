@@ -3,7 +3,6 @@ import AvatarStack from "@/components/ui/AvatarStack";
 import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
-  COLLABORATORS_UNAVAILABLE,
   describePrimaryManager,
   formatCollaboratorsCount,
   formatDocument,
@@ -12,11 +11,8 @@ import {
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// O contrato não diz quem são os colaboradores na listagem, só quantos: os
-// avatares do PROP 01 ficam como marcação visual, sem iniciais.
-function decorativePeople(count) {
-  return Array.from({ length: Math.min(count, 2) }, (_, index) => ({ id: index }));
-}
+// Texto do card sem o Serviço de Usuários (PROP 11.03).
+const CARD_UNAVAILABLE_LABEL = "Colaboradores indisponíveis";
 
 /**
  * Cartão de uma propriedade na listagem (PROP 01, TASK-ORG-029). Tocar no
@@ -32,9 +28,8 @@ function decorativePeople(count) {
 export default function PropertyCard({ property, onPress }) {
   const status = getPropertyStatusPresentation(property.status);
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
-  const collaboratorsLabel =
-    formatCollaboratorsCount(property.collaboratorsCount) ?? COLLABORATORS_UNAVAILABLE;
-  const count = property.collaboratorsCount ?? 0;
+  const countLabel = formatCollaboratorsCount(property.collaboratorsCount);
+  const collaboratorsLabel = countLabel ?? CARD_UNAVAILABLE_LABEL;
   const primaryManagerLine = describePrimaryManager(property);
 
   return (
@@ -72,8 +67,15 @@ export default function PropertyCard({ property, onPress }) {
 
       <View style={styles.footer}>
         <View style={[styles.team, isInactive && styles.faded]}>
-          <AvatarStack people={decorativePeople(count)} />
-          <Text style={styles.teamText}>{collaboratorsLabel}</Text>
+          {countLabel ? (
+            // Só quem pode consultar os usuários recebe as prévias (FR-017).
+            <AvatarStack colored max={3} people={property.collaboratorPreviews} size={32} />
+          ) : (
+            <Icon color={colors.status.warningText} name="alert-circle" size={16} />
+          )}
+          <Text style={[styles.teamText, !countLabel && styles.teamUnavailable]}>
+            {collaboratorsLabel}
+          </Text>
         </View>
         <StatusBadge background={status.background} color={status.color} label={status.label} />
       </View>
@@ -131,4 +133,5 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.palette.grey[800],
   },
+  teamUnavailable: { color: colors.status.warningText },
 });

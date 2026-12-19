@@ -418,7 +418,13 @@ setor e sua versão, a partir dos setores que as fixtures de cargos indicam. Um
 mesmo cargo pode estar em vários setores (RN-ORG-201). O detalhe do setor mostra
 a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-018).
 
-- `getSectorJobTitles(id)`: `{ sectorId, jobTitles, etag }`.
+- `getSectorJobTitles(id)`: `{ sectorId, jobTitles, etag }`, cada cargo com
+  `collaboratorsCount`, contado nos usuários do mock.
+- `listSectorPropertyManagement(id, { page, pageSize, search, filters })`: as
+  propriedades dos tipos do setor, com o responsável principal e a equipe do
+  mock do setor na propriedade.
+- Com `setMockUsersServiceAvailable(false)`, os números de colaboradores vêm
+  `null`, e os nomes dos responsáveis, ausentes (SPEC-011).
 - `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`: substitui a
   lista completa, de uma vez. Repetidos contam uma vez.
 

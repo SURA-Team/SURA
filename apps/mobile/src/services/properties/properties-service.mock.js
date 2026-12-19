@@ -1,3 +1,4 @@
+import { isMockUsersServiceAvailable } from "../mocks/fixtures/sectors-fixtures";
 import { ApiRequestError } from "../http/errors";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
@@ -12,7 +13,7 @@ import {
 import { propertyHistoryOf } from "../mocks/history-store";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
-import { countPropertyLinks } from "../users/users-service.mock";
+import { countPropertyLinks, previewPropertyLinks } from "../users/users-service.mock";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -168,7 +169,10 @@ function present(property) {
     ...rest,
     ...presentManagers(property),
     // Contado dos usuários do mock, como a lista de usuários da propriedade.
-    collaboratorsCount: countPropertyLinks(property.id).linkedUsersCount,
+    // Nulo com o Serviço de Usuários fora (SPEC-011, FR-010).
+    collaboratorsCount: isMockUsersServiceAvailable()
+      ? countPropertyLinks(property.id).linkedUsersCount
+      : null,
     sectors: sectorRefsOfType(property.type),
     ...(photoFileId ? { photoFileId, photoUrl } : {}),
   };
@@ -236,7 +240,10 @@ export async function listProperties({
     // A listagem pode omitir `sectors`.
     items: filtered.slice(start, start + pageSize).map((property) => {
       const { sectors, ...item } = present(property);
-      return item;
+      const collaboratorPreviews = item.collaboratorsCount
+        ? previewPropertyLinks(property.id)
+        : [];
+      return collaboratorPreviews.length > 0 ? { ...item, collaboratorPreviews } : item;
     }),
     pagination: { page: safePage, pageSize, totalItems, totalPages },
   };

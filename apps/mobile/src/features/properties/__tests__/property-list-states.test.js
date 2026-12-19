@@ -128,6 +128,18 @@ describe("estados da lista de propriedades", () => {
     expect(findLoadMore()).toBeUndefined();
   });
 
+  it("sem o Serviço de Usuários, avisa acima da lista (PROP 11.03; SPEC-011, FR-010)", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockResolvedValue(page([{ ...PROPERTY, collaboratorsCount: null }]));
+
+    await render();
+
+    expect(
+      hasText("Não foi possível mostrar os colaboradores agora. O resto da lista funciona normalmente."),
+    ).toBe(true);
+    expect(hasText("Colaboradores indisponíveis")).toBe(true);
+  });
+
   it("vazio: bloco com o botão de adicionar dentro, sem o botão do topo", async () => {
     useUserPermissionsState.mockReturnValue(permissionsState(MANAGER));
     listProperties.mockResolvedValue(page([]));

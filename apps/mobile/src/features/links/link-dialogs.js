@@ -65,16 +65,24 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
 }
 
 /**
- * Aviso de alcance antes de gravar os setores do tipo (VINC 08.08), sem a
- * quantidade de propriedades (FR-017). Não se fecha sozinho: `onSave` decide
+ * Aviso de alcance antes de gravar os setores do tipo, com a quantidade de
+ * propriedades (VINC 11.02) ou, sem o número, sem ela (VINC 11.04; SPEC-011,
+ * DEC-067 q2). Não se fecha sozinho: `onSave` decide
  * entre fechar e trocar pelo pop-up da recusa. "Voltar" fecha sem gravar e
  * mantém a seleção.
  */
-export function typeSectorsReachDialog(typeLabel, onSave) {
+export function typeSectorsReachDialog(typeLabel, onSave, propertiesCount) {
+  // Com 0 ou sem o número, o texto sem quantidade.
+  const reach = !propertiesCount
+    ? "em todas as propriedades"
+    : propertiesCount === 1
+      ? "na única propriedade"
+      : `nas ${propertiesCount} propriedades`;
+
   return {
     iconName: "alert",
     title: "A mudança vale para todas as propriedades deste tipo",
-    description: `Os setores marcados passam a valer em todas as propriedades do tipo ${typeLabel}.`,
+    description: `Os setores marcados passam a valer ${reach} do tipo ${typeLabel}.`,
     primaryAction: { label: "Salvar alterações", onPress: onSave, closeOnPress: false },
     secondaryAction: { label: "Voltar" },
   };

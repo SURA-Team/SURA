@@ -38,6 +38,7 @@ export default function LinkPropertyTypesScreen() {
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canEdit = canEditLinkType(permissions, LINK_TYPES.PROPERTIES);
   const [sectorCounts, setSectorCounts] = useState(null);
+  const [propertyCounts, setPropertyCounts] = useState({});
   const [loadState, setLoadState] = useState("loading");
 
   const load = useCallback(() => {
@@ -50,6 +51,9 @@ export default function LinkPropertyTypesScreen() {
       .then((results) => {
         if (!isMounted) return;
         setSectorCounts(Object.fromEntries(results.map((item) => [item.type, item.sectors.length])));
+        setPropertyCounts(
+          Object.fromEntries(results.map((item) => [item.type, item.propertiesCount])),
+        );
         setLoadState("ready");
       })
       .catch((error) => {
@@ -91,13 +95,20 @@ export default function LinkPropertyTypesScreen() {
     return (
       <View style={styles.list}>
         {PROPERTY_TYPES.map((type) => (
-          // VINC 03.1: ícone do prédio, "N setores" no rodapé e o selo à
-          // direita, sem a quantidade de propriedades (FR-017).
+          // VINC 11.01: "N propriedades · N setores"; sem o número, só os
+          // setores (SPEC-011, DEC-067 q2).
           <LinkCard
             badges={[propertyTypeEditabilityBadge(canEdit)]}
             icon="building"
             key={type}
-            meta={countLabel(sectorCounts[type], "setor", "setores")}
+            meta={[
+              typeof propertyCounts[type] === "number"
+                ? countLabel(propertyCounts[type], "propriedade", "propriedades")
+                : null,
+              countLabel(sectorCounts[type], "setor", "setores"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             onPress={() => router.push(`/links/properties/${type}`)}
             title={getPropertyTypeLinkLabel(type)}
           />

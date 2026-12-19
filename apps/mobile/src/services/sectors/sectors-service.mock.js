@@ -43,8 +43,10 @@ import {
 } from "../mocks/sectors-store";
 import {
   cancelSectorPendingInvitations,
+  countSectorJobTitleLinks,
   countSectorPendingInvitations,
 } from "../users/users-service.mock";
+import { getPropertySector } from "../property-sectors/property-sectors-service.mock";
 
 // Mock de cliente (ADR-021) das operações de setores, dos cargos do setor e dos
 // setores do tipo de propriedade do contrato
@@ -306,7 +308,13 @@ export async function getPropertyTypeSectors(type) {
 
   assertPropertyType(type);
 
-  return { type, sectors: sectorRefsOfType(type), etag: sectorsEtagOfType(type) };
+  return {
+    type,
+    sectors: sectorRefsOfType(type),
+    // Ativas e inativas (DEC-067 q1); o mock conta as das fixtures.
+    propertiesCount: MOCK_PROPERTIES.filter((property) => property.type === type).length,
+    etag: sectorsEtagOfType(type),
+  };
 }
 
 /**
@@ -712,8 +720,70 @@ export async function getSectorJobTitles(id) {
 
   return {
     sectorId: sector.id,
-    jobTitles: jobTitlesOfSector(sector.id),
+    jobTitles: jobTitlesOfSector(sector.id).map((jobTitle) => ({
+      ...jobTitle,
+      collaboratorsCount: isMockUsersServiceAvailable()
+        ? countSectorJobTitleLinks(sector.id, jobTitle.id)
+        : null,
+    })),
     etag: sectorJobTitlesEtagOf(sector.id),
+  };
+}
+
+/** `listSectorPropertyManagement` (SPEC-011). */
+export async function listSectorPropertyManagement(
+  sectorId,
+  { page = 1, pageSize = 20, search = "", filters = {} } = {},
+) {
+  await mockLatency();
+
+  const sector = findSectorOrThrow(sectorId);
+  const types = propertyTypesOfSector(sector.id);
+  const available = isMockUsersServiceAvailable();
+  const term = normalizeSearchValue(search);
+
+  const units = await Promise.all(
+    MOCK_PROPERTIES.filter(
+      (property) =>
+        types.includes(property.type) &&
+        (!filters.status || property.status === filters.status) &&
+        (!filters.region || property.region === filters.region),
+    )
+      .sort(compareByName)
+      .map(async (property) => {
+        const detail = await getPropertySector(property.id, sector.id);
+        const primary = detail.managers.find((manager) => manager.primary);
+
+        return {
+          property: {
+            id: property.id,
+            name: property.name,
+            status: property.status,
+            region: property.region,
+          },
+          ...(primary
+            ? {
+                primaryManager: available
+                  ? { id: primary.id, name: primary.name }
+                  : { id: primary.id },
+              }
+            : {}),
+          teamCount: available ? detail.collaboratorsCount : null,
+        };
+      }),
+  );
+  const found = units.filter(
+    (unit) =>
+      !term ||
+      normalizeSearchValue(unit.property.name).includes(term) ||
+      normalizeSearchValue(unit.primaryManager?.name ?? "").includes(term),
+  );
+  const totalPages = Math.ceil(found.length / pageSize);
+  const safePage = Math.min(Math.max(page, 1), Math.max(1, totalPages));
+
+  return {
+    items: found.slice((safePage - 1) * pageSize, safePage * pageSize),
+    pagination: { page: safePage, pageSize, totalItems: found.length, totalPages },
   };
 }
 

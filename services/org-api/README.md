@@ -46,6 +46,7 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `activateSector` | `POST /api/v1/sectors/{id}/activate` |
 | `listSectorHistory` | `GET /api/v1/sectors/{id}/history` |
 | `getSectorJobTitles` | `GET /api/v1/sectors/{id}/job-titles` |
+| `listSectorPropertyManagement` | `GET /api/v1/sectors/{id}/property-management` |
 | `replaceSectorJobTitles` | `PUT /api/v1/sectors/{id}/job-titles` |
 | `exportSectorsReport` | `GET /api/v1/sectors/report` |
 | `getPropertyTypeSectors` | `GET /api/v1/property-types/{type}/sectors` |
@@ -128,7 +129,7 @@ Ajustado pela [TASK-ORG-056](https://github.com/SURA-Team/docs-sura/blob/main/do
 
 - **`sectors`:** o detalhe e as demais respostas de uma propriedade (cadastro, edição, inativação e reativação) trazem `sectors`, os setores do tipo da propriedade como `SectorRef` (`id` e `name`), na mesma lista e ordem de `GET /property-types/{type}/sectors`, inclusive o setor vinculado que ficou inativo (ADR-017). A listagem não traz `sectors`, como o schema `Property` permite.
 - **`managerName`:** o detalhe e as demais respostas de uma propriedade com `managerId` trazem o nome do responsável, tirado da mesma lista da conferência do responsável: `listPropertyManagerCandidates` sem `query`, com `limit=50`, procurando o `managerId`. A escrita que já consultou a lista a reaproveita, sem segunda chamada. O nome fica ausente quando o responsável não está entre os 50 primeiros candidatos, quando deixou de ser candidato (por exemplo, bloqueado ou sem `structures.properties.manage`) e quando o Serviço de Usuários não responde; a propriedade é devolvida mesmo assim. A listagem não traz `managerName`. PENDENTE: o contrato de Usuários não tem consulta de usuário por identificador para este serviço.
-- **`collaboratorsCount`:** com o Serviço de Usuários disponível, o detalhe e a listagem sempre trazem o campo, 0 para a propriedade sem colaboradores. Sem resposta dele, o campo continua ausente: o comportamento nessa situação é PENDENTE (TASK-DOC-065).
+- **`collaboratorsCount`:** o detalhe e a listagem sempre trazem o campo: 0 para a propriedade sem colaboradores e `null` sem resposta do Serviço de Usuários (SPEC-011).
 - **`managerId` obrigatório na edição:** `PUT /properties/{id}` sem `managerId`, com `null` ou vazio responde HTTP 400 com `VALIDATION_ERROR` em `details.field: managerId`, como o `PropertyUpdateInput` do contrato, sem alterar a propriedade. A exceção é a propriedade inativa, que fica sem responsável (`RN-ORG-21`): nela, `managerId` ausente ou `null` é aceito, por decisão de Eduardo Kipper de 2026-11-05 (vazio continua recusado). Um `managerId` informado na propriedade inativa responde HTTP 400 com `VALIDATION_ERROR` em `details.field: managerId`, sem consultar o Serviço de Usuários nem alterar a propriedade: para definir um responsável, a propriedade é reativada (`activateProperty`), por decisão de Eduardo Kipper de 2026-11-06.
 - **Colaboradores vinculados:** `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`) exige `structures.properties.read` e aceita só `page` e `pageSize` (até 100, padrão 20). A fonte é `GET /users/links` (`listPropertyUserLinks`, ADR-016), que define quem é colaborador, a ordem e a paginação; a página vem como o Serviço de Usuários a devolve, sem cache, porque os itens trazem o e-mail. O setor de cada item (`sector`) vem do cadastro de setores. `name` fica ausente para quem não concluiu o autocadastro. `email` só existe no item para quem tem `users.personalData.read` sem escopo; sem ela, o campo não existe no objeto. O item não tem `cpf`: por decisão de Eduardo Kipper de 2026-11-05, o campo sai do `LinkedUser`, porque o `UserLink` de `listPropertyUserLinks` não traz o CPF. Propriedade inexistente responde HTTP 404 `PROPERTY_NOT_FOUND` sem consultar o Serviço de Usuários; Serviço de Usuários fora do ar, ou um vínculo com setor que este serviço não conhece, responde HTTP 503 `SERVICE_UNAVAILABLE`.
 
@@ -205,6 +206,19 @@ A permissão (403), o corpo inválido (400) e a propriedade inexistente (404) re
 - **Auditoria:** cada exportação gera o evento `SectorsReportExported`, da categoria Segurança (retida por 5 anos, ADR-008), com o usuário, o instante, os filtros e o número de linhas em `metadata`.
 - **Colunas de contagem:** `Colaboradores` traz o mesmo `collaboratorsCount` da listagem (TASK-ORG-026, veja "Colaboradores e ranking de presença dos setores") e sai vazia quando o Serviço de Usuários não responde. `Propriedades` continua vazia enquanto o vínculo de setores a propriedade (TASK-ORG-002) não alimenta o relatório. O contrato ainda não define colunas de data ou decimal, então a formatação pt-BR dessas células existe em `csv_report.py`, mas nenhuma coluna a usa.
 - **Pendência do contrato:** a autenticação do download acionado diretamente pelo navegador (sem `Authorization`) e a codificação para abertura direta no Excel continuam em aberto no contrato (`x-sura-pendencia`). A rota exige o token no cabeçalho.
+
+## Contadores e dados agregados das telas (SPEC-011)
+
+Os números que dependem de quem ocupa cada vínculo vêm do Serviço de Usuários (ADR-016), em nome de quem faz a requisição e sem cache. Três situações têm representações diferentes, montadas em `application/aggregates.py`: o número calculado (inclusive 0); `null`, quando o Serviço de Usuários não responde; e o campo ausente, quando ele recusa por falta de alcance (ADR-007). Nunca vira zero nem total parcial.
+
+| Resposta | O que ganha |
+| --- | --- |
+| `listJobTitles` | `indicators` (cargos ativos, total, inativos e colaboradores, com a mesma busca e os mesmos filtros) e `collaboratorsCount` por item |
+| `getJobTitle` | `collaboratorsCount`, `propertiesCount` e `linkedUsers`, a prévia de até três pessoas com o nome da propriedade |
+| `getSectorJobTitles` | `collaboratorsCount` de cada cargo no setor |
+| `listSectorPropertyManagement` | as propriedades do setor (todas as situações, com `status`, `region`, `search`, `page` e `pageSize`), cada uma com `primaryManager` e `teamCount`; a busca vale para o nome da propriedade e o do responsável principal |
+| `listProperties` | `collaboratorPreviews`, até três pessoas, só nas propriedades que quem consulta pode ver |
+| `getPropertyTypeSectors` | `propertiesCount` do tipo, com as inativas (DEC-067 q1); não vem do Serviço de Usuários |
 
 ## Cargos do setor
 

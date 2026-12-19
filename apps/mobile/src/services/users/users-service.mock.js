@@ -253,6 +253,30 @@ export function countPropertyLinks(propertyId) {
   };
 }
 
+/** Até três colaboradores da propriedade, por nome, para os avatares (SPEC-011). */
+export function previewPropertyLinks(propertyId) {
+  return users
+    .filter(
+      (user) =>
+        user.officialLink?.property.id === propertyId &&
+        LINKED_STATUSES.includes(user.status) &&
+        user.name,
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    .slice(0, 3)
+    .map(({ id, name }) => ({ id, name }));
+}
+
+/** Colaboradores do cargo no setor, somados nas propriedades (SPEC-011). */
+export function countSectorJobTitleLinks(sectorId, jobTitleId) {
+  return users.filter(
+    (user) =>
+      user.officialLink?.sector.id === sectorId &&
+      user.officialLink?.jobTitle?.id === jobTitleId &&
+      LINKED_STATUSES.includes(user.status),
+  ).length;
+}
+
 function pendingInvitationsOfSector(sectorId) {
   return users.filter(
     (user) =>

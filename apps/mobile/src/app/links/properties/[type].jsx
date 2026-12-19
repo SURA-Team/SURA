@@ -107,6 +107,7 @@ export default function LinkPropertyTypeSectorsScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [choices, setChoices] = useState([]);
   const [saved, setSaved] = useState({ sectors: [], etag: null });
+  const [propertiesCount, setPropertiesCount] = useState(undefined);
   const [selectedIds, setSelectedIds] = useState([]);
   const [createdIds, setCreatedIds] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -140,6 +141,7 @@ export default function LinkPropertyTypeSectorsScreen() {
         if (!isMounted) return;
         setChoices(buildChoices({ available, current: current.sectors }));
         setSaved({ sectors: current.sectors, etag: current.etag });
+        setPropertiesCount(current.propertiesCount);
         setSelectedIds(current.sectors.map((sector) => sector.id));
         setCreatedIds([]);
         setLoadState("ready");
@@ -305,7 +307,7 @@ export default function LinkPropertyTypeSectorsScreen() {
       return;
     }
 
-    setDialog(typeSectorsReachDialog(typeLabel, saveToType));
+    setDialog(typeSectorsReachDialog(typeLabel, saveToType, propertiesCount));
   }
 
   function renderSaveFailure() {

@@ -545,7 +545,8 @@ As edições e o autocadastro não usam o rascunho (FR-008, FR-015).
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
   `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
   `getSector`, `createSector`, `updateSector`, `inactivateSector`,
-  `activateSector`), dos cargos
+  `activateSector`), da gestão por unidade (`listSectorPropertyManagement`,
+  SPEC-011), dos cargos
   do setor (`getSectorJobTitles`, `replaceSectorJobTitles`) e dos setores do
   tipo de propriedade (`getPropertyTypeSectors`, `replacePropertyTypeSectors`),
   com a API do contrato e o mock (TASK-ORG-006, TASK-ORG-013 e TASK-ORG-018).
