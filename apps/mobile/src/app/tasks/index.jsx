@@ -1,15 +1,17 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
-import InlineNotice from "@/components/ui/InlineNotice";
+import { StyleSheet, Text, View } from "react-native";
 import SegmentedControl, { SEGMENTED_CONTROL_APPEARANCES } from "@/components/ui/SegmentedControl";
-import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import { ActionBar, ListLoadingCaption, OfflineBanner } from "@/features/chat/components/ChatParts";
+import { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
+import TaskGroupList, {
+  TaskFailureNotice,
+  TaskLoadingCaption,
+} from "@/features/tasks/components/TaskGroupList";
 import TaskListItem from "@/features/tasks/components/TaskListItem";
-import TaskListSkeleton, { TaskSkeletonCard } from "@/features/tasks/components/TaskListSkeleton";
-import { groupsOf, hasMorePages, isBoxEmpty } from "@/features/tasks/my-tasks-model";
+import TaskListSkeleton from "@/features/tasks/components/TaskListSkeleton";
+import TaskStateCard from "@/features/tasks/components/TaskStateCard";
+import { isBoxEmpty } from "@/features/tasks/my-tasks-model";
 import { taskButtonStyles } from "@/features/tasks/task-button-styles";
 import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
 import { TASK_FAILURE, taskFailureOf } from "@/features/tasks/task-form-model";
@@ -36,15 +38,9 @@ const TEXTS = Object.freeze({
   errorTitle: "Não foi possível carregar suas tarefas",
   errorDescription: "Confira sua internet e tente novamente.",
   retry: "Tentar novamente",
-  completed: (count) => `Concluídas · ${count}`,
-  completedHint: "Últimos 30 dias · toque para ver",
-  completedHeading: "CONCLUÍDAS · ÚLTIMOS 30 DIAS",
-  collapse: "Recolher",
-  // PENDENTE (UX/UI): a falha ao atualizar, ao buscar a página seguinte ou ao
-  // abrir as concluídas, com tarefas já na tela, não está nos frames.
+  // PENDENTE (UX/UI): a falha ao atualizar, com tarefas já na tela, não está nos
+  // frames.
   reloadError: "Não foi possível atualizar suas tarefas.",
-  moreError: "Não foi possível carregar mais tarefas.",
-  completedError: "Não foi possível carregar as concluídas.",
   // PENDENTE (UX/UI): o acesso negado à lista não está nos frames.
   forbiddenTitle: "Você não pode ver tarefas",
   forbiddenDescription:
@@ -83,87 +79,8 @@ const EMPTY_STATES = Object.freeze({
   },
 });
 
-const COMPLETED_KEY = "completed";
 /** Distância entre o aviso flutuante e a barra de ação, ou a base da tela (TAR 36.10). */
 const NOTICE_GAP = 16;
-
-function GroupHeading({ title, isOverdue = false, onCollapse }) {
-  const titleText = (
-    <Text
-      accessibilityRole={onCollapse ? undefined : "header"}
-      style={[styles.groupTitle, isOverdue && styles.groupTitleOverdue]}
-    >
-      {title}
-    </Text>
-  );
-  if (!onCollapse) return <View style={styles.groupHeading}>{titleText}</View>;
-
-  // Com "Recolher", a linha inteira, de 44, é a área de toque (TAR 36.04).
-  return (
-    <Pressable
-      accessibilityLabel="Recolher concluídas"
-      accessibilityRole="button"
-      accessibilityState={{ expanded: true }}
-      onPress={onCollapse}
-      style={({ pressed }) => [
-        styles.groupHeading,
-        styles.groupHeadingPressable,
-        pressed && styles.pressed,
-      ]}
-      testID="completed-collapse"
-    >
-      {titleText}
-      <Text style={styles.collapseLabel}>{TEXTS.collapse}</Text>
-    </Pressable>
-  );
-}
-
-/** Concluídas recolhido (TAR 36.01): a seção só é pedida ao abrir (D16). */
-function CompletedCard({ count, onPress }) {
-  return (
-    <Pressable
-      accessibilityLabel={`${TEXTS.completed(count)}, últimos 30 dias`}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: false }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.completedCard, pressed && styles.pressed]}
-    >
-      <Icon color={colors.tasks.done} name="check-circle" size={20} />
-      <View style={styles.completedTexts}>
-        <Text style={styles.completedTitle}>{TEXTS.completed(count)}</Text>
-        <Text style={styles.completedHint}>{TEXTS.completedHint}</Text>
-      </View>
-      <Icon color={colors.palette.grey[500]} name="chevron-right" size={20} />
-    </Pressable>
-  );
-}
-
-function FailureNotice({ message, onRetry }) {
-  return (
-    <View style={styles.failure}>
-      <InlineNotice message={message} />
-      <Button
-        buttonStyle={BUTTON_STYLES.CLEAR}
-        label={TEXTS.retry}
-        onPress={onRetry}
-        size={BUTTON_SIZES.SMALL}
-        style={styles.failureRetry}
-      />
-    </View>
-  );
-}
-
-/**
- * Cartão dos estados sem lista, com as medidas dos TAR 36.06 a 36.08: o
- * `variant="frame"` dá 32 em cima e embaixo, ícone de 32, título 18/26, frase
- * 14/20 e botão de borda 1,5, raio 12 e texto 16/20; aqui, o botão de 48 com
- * recuo de 28 (20 + 8 do texto).
- */
-function TaskStateCard({ action, ...props }) {
-  return (
-    <StateCard action={action && { ...action, style: styles.stateAction }} variant="frame" {...props} />
-  );
-}
 
 /**
  * Minhas tarefas (SPEC-036, história 1; frames TAR 36.01 a 36.09): Lembretes,
@@ -199,22 +116,13 @@ export default function MyTasksScreen() {
     },
     [markOffline],
   );
-  const {
-    open,
-    completed,
-    counts,
-    isExpanded,
-    setExpanded,
-    reload,
-    markStale,
-    changeItem,
-    loadMore,
-  } = useMyTasks({
+  const list = useMyTasks({
     box,
     context,
     enabled: isPermissionsReady && canRead,
     onFailure: handleFailure,
   });
+  const { open, counts, reload, markStale, changeItem } = list;
 
   // Marca de novo dos itens com aviso não lido (SPEC-037, TAR 37.09).
   const news = useTasksNews({ enabled: isPermissionsReady && canRead });
@@ -245,53 +153,18 @@ export default function MyTasksScreen() {
     router.push("/tasks/new");
   }
 
-  function buildSections() {
-    if (!hasList) return [];
-
-    const sections = groupsOf(open.items, counts);
-    // Concluídas fecha a lista: só aparece depois da última página das abertas.
-    if (counts.completed > 0 && !hasMorePages(open)) {
-      // A recém-concluída fica no lugar até o aviso sair: não aparece duas vezes.
-      const openIds = new Set(open.items.map((item) => item.id));
-      const done = (completed.items ?? []).filter((item) => !openIds.has(item.id));
-      sections.push({ key: COMPLETED_KEY, data: isExpanded ? done : [] });
-    }
-
-    return sections;
-  }
-
-  function renderSectionHeader({ section }) {
-    if (section.key !== COMPLETED_KEY) {
-      return <GroupHeading isOverdue={section.isOverdue} title={section.title} />;
-    }
-    if (!isExpanded) {
-      return <CompletedCard count={counts.completed} onPress={() => setExpanded(true)} />;
-    }
-
-    return <GroupHeading onCollapse={() => setExpanded(false)} title={TEXTS.completedHeading} />;
-  }
-
-  function renderItem({ item, index, section }) {
+  function renderTask(item, { isCompleted }) {
     return (
-      <View
-        style={[
-          styles.cardRow,
-          index === 0 && styles.cardTop,
-          index === section.data.length - 1 && styles.cardBottom,
-        ]}
-      >
-        {index === 0 ? null : <View style={styles.divider} />}
-        <TaskListItem
-          box={box}
-          isCompleting={isCompleting(item.id)}
-          isJustCompleted={section.key !== COMPLETED_KEY && item.status === TASK_STATUS.DONE}
-          isNew={news.isNew(item.id)}
-          isOffline={isOffline}
-          item={item}
-          onComplete={canUpdate ? (task) => complete(task, box) : undefined}
-          onPress={openTask}
-        />
-      </View>
+      <TaskListItem
+        box={box}
+        isCompleting={isCompleting(item.id)}
+        isJustCompleted={!isCompleted && item.status === TASK_STATUS.DONE}
+        isNew={news.isNew(item.id)}
+        isOffline={isOffline}
+        item={item}
+        onComplete={canUpdate ? (task) => complete(task, box) : undefined}
+        onPress={openTask}
+      />
     );
   }
 
@@ -338,35 +211,16 @@ export default function MyTasksScreen() {
     return (
       <>
         <TaskListSkeleton />
-        <ListLoadingCaption label={TEXTS.loading} style={styles.loadingCaption} />
+        <TaskLoadingCaption label={TEXTS.loading} />
       </>
     );
   }
 
-  function renderFooter() {
-    if (!hasList) return null;
-    if (open.isLoadingMore || completed.isLoadingMore) {
-      return <ListLoadingCaption label={TEXTS.loading} style={styles.loadingCaption} />;
-    }
-    if (open.moreError || (isExpanded && completed.moreError)) {
-      return <FailureNotice message={TEXTS.moreError} onRetry={() => loadMore({ retry: true })} />;
-    }
-    if (isExpanded && completed.error) {
-      return <FailureNotice message={TEXTS.completedError} onRetry={reload} />;
-    }
-    if (isExpanded && completed.items === null) return <TaskSkeletonCard rows={2} />;
-
-    return null;
-  }
-
   return (
     <View style={styles.screen}>
-      <SectionList
-        contentContainerStyle={styles.content}
-        keyExtractor={(item) => item.id}
-        ListEmptyComponent={<View style={styles.state}>{renderState()}</View>}
-        ListFooterComponent={<View style={styles.footer}>{renderFooter()}</View>}
-        ListHeaderComponent={
+      <TaskGroupList
+        hasList={hasList}
+        header={
           <View style={styles.header}>
             <View style={styles.heading}>
               <Text accessibilityRole="header" style={styles.title}>
@@ -393,17 +247,15 @@ export default function MyTasksScreen() {
               />
             ) : null}
             {hasList && !isOffline && open.error ? (
-              <FailureNotice message={TEXTS.reloadError} onRetry={reload} />
+              <TaskFailureNotice message={TEXTS.reloadError} onRetry={reload} />
             ) : null}
           </View>
         }
-        onEndReached={isOffline ? undefined : () => loadMore()}
-        onEndReachedThreshold={0.5}
-        renderItem={renderItem}
-        renderSectionHeader={renderSectionHeader}
-        sections={buildSections()}
-        showsVerticalScrollIndicator={false}
-        stickySectionHeadersEnabled={false}
+        isOffline={isOffline}
+        list={list}
+        loadingLabel={TEXTS.loading}
+        renderTask={renderTask}
+        state={renderState()}
       />
       {hasActionBar ? (
         <View onLayout={(event) => setActionBarHeight(event.nativeEvent.layout.height)}>
@@ -421,19 +273,9 @@ export default function MyTasksScreen() {
   );
 }
 
-const GAP = 16;
-const CARD_BORDER = colors.palette.grey[200];
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 24,
-  },
-  header: { gap: GAP },
+  header: { gap: 16 },
   heading: { gap: 4 },
   title: {
     ...fontVariants.inter.bold,
@@ -447,83 +289,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.palette.grey[500],
   },
-  state: { marginTop: GAP, gap: GAP },
-  footer: { marginTop: GAP },
-  groupHeading: {
-    marginVertical: GAP,
-    paddingTop: 4,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  groupTitle: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.grey[600],
-  },
-  groupTitleOverdue: { color: colors.tasks.overdue },
-  // A linha de 44 ocupa o mesmo espaço do cabeçalho sem toque: 16 + 4 + 19 + 16
-  // (TAR 36.04).
-  groupHeadingPressable: { minHeight: 44, marginVertical: 5.5 },
-  collapseLabel: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.brand.primary,
-  },
-  // O cartão do grupo é feito das linhas: a lista só monta as que aparecem.
-  cardRow: {
-    paddingHorizontal: 16,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: CARD_BORDER,
-    backgroundColor: colors.surface.default,
-  },
-  cardTop: {
-    paddingTop: 4,
-    borderTopWidth: 1,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-  },
-  cardBottom: {
-    paddingBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
-  },
-  divider: { height: 1, backgroundColor: CARD_BORDER },
-  completedCard: {
-    marginTop: GAP,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: CARD_BORDER,
-    borderRadius: 16,
-    backgroundColor: colors.surface.default,
-  },
-  completedTexts: { flex: 1, minWidth: 0 },
-  completedTitle: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.palette.grey[900],
-  },
-  completedHint: {
-    ...fontVariants.inter.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.palette.grey[500],
-  },
-  failure: { gap: 8 },
-  failureRetry: { alignSelf: "flex-start" },
-  stateAction: { height: 48, paddingHorizontal: 28 },
-  // "Carregando suas tarefas…" em 13/19, cinza 500 (TAR 36.05).
-  loadingCaption: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
-  pressed: { opacity: 0.72 },
 });

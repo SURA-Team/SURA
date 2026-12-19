@@ -24,8 +24,11 @@ import { listMyTasks, TASK_SECTIONS } from "@/services/tasks/tasks-service";
  * @param {string} box aba aberta, um de `TASK_BOXES`.
  * @param {boolean} enabled `false` enquanto não se sabe se há permissão.
  * @param {(error: Error) => void} onFailure chamado a cada falha de carga.
+ * @param {(params: object, context: object) => Promise<object>} [listPage] outra
+ * operação com o formato de `listMyTasks`, como `listTeamMemberTasks` (SPEC-038).
+ * A referência não pode mudar a cada render.
  */
-export default function useMyTasks({ box, context, enabled, onFailure }) {
+export default function useMyTasks({ box, context, enabled, onFailure, listPage }) {
   const [state, dispatch] = useReducer(myTasksReducer, undefined, createMyTasksState);
   const requestRef = useRef(0);
   const { open, completed, counts, isExpanded, wantsMore } = state[box];
@@ -39,7 +42,9 @@ export default function useMyTasks({ box, context, enabled, onFailure }) {
         // As páginas que já estavam na tela, uma a uma, enquanto existirem.
         const results = [];
         do {
-          results.push(await listMyTasks({ box, section, page: results.length + 1 }, context));
+          results.push(
+            await (listPage ?? listMyTasks)({ box, section, page: results.length + 1 }, context),
+          );
         } while (results.length < Math.min(pages, results.at(-1).pagination.totalPages));
         dispatch({ type: ACTIONS.LOAD_SUCCEEDED, ...target, results });
       } catch (error) {
@@ -47,7 +52,7 @@ export default function useMyTasks({ box, context, enabled, onFailure }) {
         onFailure(error);
       }
     },
-    [box, context, onFailure],
+    [box, context, listPage, onFailure],
   );
 
   const shouldLoadOpen = enabled && needsLoad(open);
@@ -103,14 +108,17 @@ export default function useMyTasks({ box, context, enabled, onFailure }) {
       const target = { box, section, request: requestRef.current };
       dispatch({ type: ACTIONS.MORE_STARTED, ...target });
       try {
-        const result = await listMyTasks({ box, section, page: current.page + 1 }, context);
+        const result = await (listPage ?? listMyTasks)(
+          { box, section, page: current.page + 1 },
+          context,
+        );
         dispatch({ type: ACTIONS.MORE_SUCCEEDED, ...target, result });
       } catch (error) {
         dispatch({ type: ACTIONS.MORE_FAILED, ...target, error });
         onFailure(error);
       }
     },
-    [box, completed, context, isExpanded, onFailure, open],
+    [box, completed, context, isExpanded, listPage, onFailure, open],
   );
 
   // Com falha na recarga, a página continua esperando, até a nova tentativa dar certo.

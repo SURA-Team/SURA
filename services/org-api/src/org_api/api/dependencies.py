@@ -946,10 +946,23 @@ def get_files_structure_queries(
 
 def get_organizational_manager_queries(
     properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
 ) -> OrganizationalManagerQueries:
-    """Gestor organizacional, para o Servico de Gerenciamento de Tarefas (SPEC-035)."""
+    """Gestor organizacional e unidades do gestor, para o Servico de Gerenciamento de
+    Tarefas (SPEC-035 e SPEC-038)."""
 
-    return OrganizationalManagerQueries(properties=properties)
+    return OrganizationalManagerQueries(
+        properties=properties,
+        sector_managers=sector_managers,
+        type_sectors=type_sectors,
+        sectors=sectors,
+    )
 
 
 def get_sector_collaborator_counter(

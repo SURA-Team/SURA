@@ -19,6 +19,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import sessionmaker
 from stubs import (
     FakeJobTitles,
+    FakeManagedUnits,
     FakeManagers,
     FakeNotificationPublisher,
     FakePhotoUrls,
@@ -28,6 +29,7 @@ from stubs import (
 from tasks_api.api.dependencies import (
     get_audit_trail,
     get_job_titles,
+    get_managed_units,
     get_notification_publisher,
     get_permission_resolver,
     get_photo_urls,
@@ -90,6 +92,7 @@ class TasksTestApp:
     photos: FakePhotoUrls
     managers: FakeManagers
     audit: InMemoryAuditTrail
+    managed_units: FakeManagedUnits
     session_factory: sessionmaker
     notifications: FakeNotificationPublisher
 
@@ -106,6 +109,8 @@ def build_tasks_app(engine: Engine) -> TasksTestApp:
     app.dependency_overrides[get_user_directory] = lambda: users
     app.dependency_overrides[get_job_titles] = lambda: job_titles
     app.dependency_overrides[get_photo_urls] = lambda: photos
+    managed_units = FakeManagedUnits()
+    app.dependency_overrides[get_managed_units] = lambda: managed_units
     notifications = FakeNotificationPublisher()
     app.dependency_overrides[get_notification_publisher] = lambda: notifications
     return TasksTestApp(
@@ -116,6 +121,7 @@ def build_tasks_app(engine: Engine) -> TasksTestApp:
         photos=photos,
         managers=FakeManagers(),
         audit=audit,
+        managed_units=managed_units,
         session_factory=session_factory,
         notifications=notifications,
     )
