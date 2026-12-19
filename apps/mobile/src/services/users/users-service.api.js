@@ -151,7 +151,7 @@ export async function uploadProfilePhoto({ uri, fileName, mimeType } = {}) {
  * setores; o adaptador devolve as listas planas do painel e a árvore.
  */
 export async function getUserFilterOptions() {
-  const { data } = await apiRequest("/users/filter-options", { authenticated: true });
+  const data = await apiRequest("/users/filter-options", { authenticated: true });
 
   return toFilterOptions(data);
 }
@@ -162,7 +162,7 @@ export async function getUserFilterOptions() {
  * escopo trava em `scope`.
  */
 export async function getInvitationOptions() {
-  const { data } = await apiRequest("/users/invitation-options", { authenticated: true });
+  const data = await apiRequest("/users/invitation-options", { authenticated: true });
 
   return toInvitationOptions(data);
 }
@@ -200,7 +200,7 @@ export async function transferUser(
  * adaptador comum (`scope`, `properties` e `current`).
  */
 export async function getTransferOptions(userId) {
-  const { data } = await apiRequest(`/users/${encodeURIComponent(userId)}/transfer-options`, {
+  const data = await apiRequest(`/users/${encodeURIComponent(userId)}/transfer-options`, {
     authenticated: true,
   });
 

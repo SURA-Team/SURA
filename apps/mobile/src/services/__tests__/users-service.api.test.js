@@ -196,7 +196,8 @@ describe("users-service.api", () => {
   ];
 
   it("pede as opções do filtro numa só chamada e devolve as listas planas e a árvore", async () => {
-    apiRequest.mockResolvedValue({ data: { properties: TREE, fixed: null } });
+    // O `apiRequest` já devolve o `data` do envelope (`http/client.js`).
+    apiRequest.mockResolvedValue({ properties: TREE, fixed: null });
 
     const options = await api.getUserFilterOptions({ roles: ["manager"] });
 
@@ -217,7 +218,8 @@ describe("users-service.api", () => {
 
   it("pede as opções do convite numa só chamada, com o escopo travado em `scope`", async () => {
     apiRequest.mockResolvedValue({
-      data: { properties: [TREE[1]], fixed: { propertyId: "p1", sectorId: null } },
+      properties: [TREE[1]],
+      fixed: { propertyId: "p1", sectorId: null },
     });
 
     await expect(api.getInvitationOptions({ roles: ["manager"] })).resolves.toEqual({
@@ -229,10 +231,20 @@ describe("users-service.api", () => {
 
   it("pede as opções da transferência numa só chamada", async () => {
     apiRequest.mockResolvedValue({
-      data: { properties: [TREE[1]], fixed: null, currentLink: null },
+      properties: [TREE[1]],
+      fixed: { propertyId: "p1", sectorId: null },
+      currentLink: {
+        property: { id: "p1", name: "Hotel Curitiba" },
+        sector: { id: "s1", name: "Recepção" },
+        jobTitle: { id: "j2", name: "Recepcionista" },
+      },
     });
 
-    await api.getTransferOptions("user-1");
+    const options = await api.getTransferOptions("user-1");
+
+    expect(options.scope).toEqual({ propertyId: "p1" });
+    expect(options.properties).toEqual([TREE[1]]);
+    expect(options.current.property).toEqual({ id: "p1", name: "Hotel Curitiba" });
 
     expect(apiRequest.mock.calls).toEqual([
       ["/users/user-1/transfer-options", { authenticated: true }],
