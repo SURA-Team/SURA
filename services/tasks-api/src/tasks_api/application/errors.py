@@ -25,6 +25,11 @@ class TaskActionNotAllowedError(Exception):
     (HTTP 409 `TASK_ACTION_NOT_ALLOWED`, SPEC-036, D8)."""
 
 
+class TeamNotManagerError(Exception):
+    """Quem pede o painel ou as tarefas de uma pessoa nao e gestor organizacional de ninguem
+    (HTTP 403 `TASK_TEAM_NOT_MANAGER`, ADR-061, item 4; SPEC-038, D6)."""
+
+
 class PreconditionRequiredError(Exception):
     """A operacao exige o header `If-Match` (HTTP 428 `PRECONDITION_REQUIRED`, ADR-017)."""
 

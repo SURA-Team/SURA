@@ -24,6 +24,7 @@ import { colors, fontVariants, typography } from "@/theme";
 // Textos dos frames TAR 35.01 a 35.05 e 36.17 a 36.20.
 const TEXTS = Object.freeze({
   titlePlaceholder: "Ex.: Conferir o estoque de xampu e sabonete",
+  titlePlaceholderFromTeam: "Ex.: Trocar as cortinas do 305",
   descriptionPlaceholder: "Ex.: A lâmpada do banheiro queimou",
   self: "Eu (lembrete)",
   selfDetail: "Só você vê",
@@ -74,6 +75,9 @@ function WarningText({ message, icon = "alert", isFrame = false }) {
  * @param {string} [titleHint] dica abaixo do título.
  * @param {string} [pastDueText] aviso do prazo que já passou; sem ele, não aparece.
  * @param {string} [assigneeWarning] aviso no lugar da dica do responsável (TAR 36.20).
+ * @param {boolean} [isFromTeam] criação pelo Painel da equipe (TAR 38.15): a aparência
+ * da edição, com o exemplo do título, as alturas e a cor da hora desse frame, e sem a
+ * dica do prazo sem hora.
  * @param {boolean} [isEditing] segue os frames da edição (TAR 36.17 a 36.20):
  * os campos na aparência `frame`, "Opcional", os ícones do prazo, a caixa do
  * responsável, o avatar colorido e os campos cinza ao salvar. A criação fica como
@@ -89,14 +93,17 @@ export default function TaskFormFields({
   pastDueText,
   assigneeWarning,
   isSubmitting = false,
-  isEditing = false,
+  isFromTeam = false,
+  isEditing = isFromTeam,
 }) {
   const { assignee } = form;
   const hasNoAssignee = isUnassigned(assignee);
   let assigneeName = TEXTS.self;
   if (hasNoAssignee) assigneeName = TEXTS.unassigned;
   else if (assignee) assigneeName = assignee.name ?? PERSON_NAME_UNAVAILABLE;
-  const assigneeDetail = assignee ? assignee.jobTitleName : TEXTS.selfDetail;
+  const assigneeDetail = assignee
+    ? (assignee.detail ?? assignee.jobTitleName)
+    : TEXTS.selfDetail;
   const isLocked = isEditing && isSubmitting;
   const dueError = errors.dueDate ?? errors.dueTime;
   // Edição (TAR 36.17 a 36.19): campos, rótulos e dicas da aparência `frame`. O
@@ -127,11 +134,12 @@ export default function TaskFormFields({
         disabled={isLocked}
         editable={!isSubmitting}
         error={TASK_FORM_ERROR_MESSAGES[errors.title]}
+        highlightOnFocus
         hint={titleHint}
         label="TÍTULO"
         maxLength={TASK_TITLE_MAX_LENGTH}
         onChangeText={(value) => onChange("title", singleLineTitle(value))}
-        placeholder={TEXTS.titlePlaceholder}
+        placeholder={isFromTeam ? TEXTS.titlePlaceholderFromTeam : TEXTS.titlePlaceholder}
         value={form.title}
       />
       <TextField
@@ -139,6 +147,8 @@ export default function TaskFormFields({
         disabled={isLocked}
         editable={!isSubmitting}
         error={TASK_FORM_ERROR_MESSAGES[errors.description]}
+        frameInputStyle={isFromTeam ? styles.descriptionFromTeam : undefined}
+        highlightOnFocus
         label="DESCRIÇÃO"
         labelAside={optionalAside}
         maxLength={TASK_DESCRIPTION_MAX_LENGTH}
@@ -155,6 +165,7 @@ export default function TaskFormFields({
           style={[
             styles.assignee,
             isEditing && styles.assigneeFrame,
+            isFromTeam && styles.assigneeFromTeam,
             errors.assignee && styles.assigneeError,
             isLocked && styles.assigneeLocked,
           ]}
@@ -205,6 +216,7 @@ export default function TaskFormFields({
             disabled={isLocked}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueDate]}
+            highlightOnFocus
             icon={isEditing ? "calendar" : undefined}
             keyboardType="number-pad"
             label="PRAZO"
@@ -221,19 +233,21 @@ export default function TaskFormFields({
             disabled={isLocked || !form.dueDate}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueTime]}
+            highlightOnFocus
             icon={isEditing ? "clock-outline" : undefined}
             keyboardType="number-pad"
             label=" "
             labelAside={optionalAside}
             onChangeText={(value) => onChange("dueTime", maskTime(value))}
             placeholder={TEXTS.timePlaceholder}
+            placeholderTextColor={colors.palette.grey[isFromTeam ? 600 : 500]}
             style={styles.dueTime}
             value={form.dueTime}
           />
         </View>
         {dueError ? null : pastDueText && isPastDue(form) ? (
           <WarningText message={pastDueText} />
-        ) : (
+        ) : isFromTeam ? null : (
           <Text style={hintStyle}>{TEXTS.dueHint}</Text>
         )}
       </View>
@@ -251,6 +265,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   field: { gap: 6 },
+  // Duas linhas em 72, no TAR 38.15. O `auto` desfaz, na web, a altura fixa do campo.
+  descriptionFromTeam: { height: "auto", minHeight: 72, paddingBottom: 11 },
   assignee: {
     minHeight: 64,
     flexDirection: "row",
@@ -264,6 +280,7 @@ const styles = StyleSheet.create({
   },
   // Caixa do responsável da edição (TAR 36.17 a 36.20).
   assigneeFrame: { gap: 8, paddingHorizontal: 14, borderRadius: 12 },
+  assigneeFromTeam: { minHeight: 70 },
   assigneeError: { borderColor: colors.wireframe.errorStrong },
   assigneeLocked: { backgroundColor: colors.palette.grey[100] },
   assigneeTexts: { flex: 1, minWidth: 0 },

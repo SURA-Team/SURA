@@ -8,7 +8,8 @@ import { taskActionsOf } from "@/features/tasks/task-actions-model";
 import { TASK_STATUS } from "@/services/tasks/tasks-service";
 
 // Modelo do detalhe da tarefa (SPEC-036, histórias 3 a 5; frames TAR 36.11 a 36.16 e
-// 36.24): os textos que a tela monta com o que o servidor manda.
+// 36.24; pelo Painel da equipe, SPEC-038, TAR 38.13 e 38.14): os textos que a tela monta
+// com o que o servidor manda.
 
 // PENDENTE (UX/UI): a pessoa sem nome, com o Serviço de Usuários fora do ar, não
 // está nos frames das tarefas; o texto é o dos responsáveis da propriedade.
@@ -22,9 +23,36 @@ export function detailBadgeOf(task) {
   return task.status === TASK_STATUS.IN_PROGRESS ? TASK_BADGES.IN_PROGRESS : TASK_BADGES.TODO;
 }
 
-/** De que aba a tarefa é, para quem está vendo. */
-export function boxLabelOf(task, userId) {
+/**
+ * Se quem vê a tarefa é o gestor do responsável, sem papel nela (SPEC-038, cenário 2.3).
+ * O servidor só mostra a tarefa a quem criou, ao responsável e ao gestor dele.
+ */
+export const isManagerView = (task, userId) =>
+  task.createdById !== userId && task.assigneeId !== userId;
+
+/**
+ * Os selos do detalhe. Pelo Painel da equipe, a atrasada mostra também "Atrasada" (TAR
+ * 38.13 e 38.14); em Minhas tarefas, o atraso só aparece no prazo.
+ */
+export function detailBadgesOf(task, { isTeam = false } = {}) {
+  const badge = detailBadgeOf(task);
+
+  return isTeam && task.overdue && badge !== TASK_BADGES.DONE
+    ? [badge, TASK_BADGES.OVERDUE]
+    : [badge];
+}
+
+/**
+ * De que aba a tarefa é, para quem está vendo, ou de quem da equipe, pelo painel (TAR
+ * 38.13 e 38.14).
+ *
+ * @param {boolean} [options.isTeam] aberta pelo Painel da equipe, ou vista só como
+ * gestor.
+ */
+export function boxLabelOf(task, userId, { isTeam = false } = {}) {
   if (task.reminder) return "Lembrete · só você vê";
+  if (isTeam && task.createdById === userId) return "Equipe · criada por você";
+  if (isTeam) return task.assignee ? `Equipe · ${task.assignee.name}` : "Equipe";
 
   return task.assigneeId === userId ? "Recebida" : "Enviada";
 }
@@ -85,10 +113,15 @@ function eventLabelOf(verb, timestamp, now) {
   return `${verb} ${day} às ${timeLabelOf(date)}`;
 }
 
-/** "Criada em 01/12 às 14:30 · Devolvida ontem às 17:40 · Concluída hoje às 09:00". */
+/**
+ * "Criada em 01/12 às 14:30 · Devolvida ontem às 17:40 · Concluída hoje às 09:00", ou
+ * "Criada hoje às 07:30" (TAR 38.14).
+ */
 export function datesLabelOf(task, now = new Date()) {
   const created = new Date(task.createdAt);
-  const labels = [`Criada em ${shortDate(created, now)} às ${timeLabelOf(created)}`];
+  const isToday = relativeDayOf(created, now) === relativeDayOf(now, now);
+  const createdDay = isToday ? "hoje" : `em ${shortDate(created, now)}`;
+  const labels = [`Criada ${createdDay} às ${timeLabelOf(created)}`];
   if (task.returned && task.returnInfo) {
     labels.push(eventLabelOf("Devolvida", task.returnInfo.returnedAt, now));
   }

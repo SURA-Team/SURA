@@ -138,6 +138,37 @@ class MemoryTasks:
             completed=sum(_completed_since(task, completed_since) for task in in_box),
         )
 
+    # Equipe (SPEC-038): a mesma regra da consulta do repositorio, em memoria.
+
+    def team_open_counts(
+        self, member_ids, *, today: date, now_time: time
+    ) -> dict[str, tuple[int, int]]:
+        counts: dict[str, tuple[int, int]] = {}
+        for task in self._assigned_to_team(member_ids):
+            if task.status is TaskStatus.DONE:
+                continue
+            opened, overdue = counts.get(task.assignee_id, (0, 0))
+            late = _group(task, today, now_time) is DueGroup.OVERDUE
+            counts[task.assignee_id] = (opened + 1, overdue + int(late))
+        return counts
+
+    def team_completed_since(self, member_ids, since: datetime):
+        return [
+            (task.due_date, task.due_time, task.completed_at)
+            for task in self._assigned_to_team(member_ids)
+            if _completed_since(task, since)
+        ]
+
+    def _assigned_to_team(self, member_ids) -> list[Task]:
+        wanted = set(member_ids)
+        return [
+            task
+            for task in self.rows.values()
+            if task.deleted_at is None
+            and task.assignee_id in wanted
+            and task.created_by != task.assignee_id
+        ]
+
     def _in_box(self, actor_id: str, box: TaskBox) -> list[Task]:
         mine = {
             TaskBox.REMINDERS: lambda t: t.created_by == actor_id and t.assignee_id == actor_id,

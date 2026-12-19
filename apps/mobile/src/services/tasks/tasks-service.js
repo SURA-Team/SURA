@@ -3,8 +3,9 @@ import * as apiImplementation from "./tasks-service.api";
 import * as mockImplementation from "./tasks-service.mock";
 
 // Fachada do Serviço de Gerenciamento de Tarefas: `createTask`, `getTask` e
-// `listAssigneeOptions` (SPEC-035) e `listMyTasks`, `updateTask`,
-// `changeTaskStatus`, `returnTask` e `deleteTask` (SPEC-036) do contrato
+// `listAssigneeOptions` (SPEC-035), `listMyTasks`, `updateTask`,
+// `changeTaskStatus`, `returnTask` e `deleteTask` (SPEC-036) e `getTeamAccess`,
+// `getTeamPanel` e `listTeamMemberTasks` (SPEC-038) do contrato
 // `gerenciamento-de-tarefas.openapi.yaml`, pela API ou pelo mock de cliente
 // (ADR-021).
 //
@@ -78,6 +79,29 @@ export async function deleteTask(taskId, version, context = {}) {
   return implementation().deleteTask(taskId, version, context);
 }
 
+/** `getTeamAccess` (SPEC-038): `{ isManager }`, só para mostrar a entrada do painel. */
+export async function getTeamAccess(context = {}) {
+  return implementation().getTeamAccess(context);
+}
+
+/**
+ * `getTeamPanel` (SPEC-038): indicadores, unidades e pessoas da equipe de quem
+ * pede, com o filtro opcional `{ propertyId, sectorId }`. Quem não é gestor de
+ * ninguém recebe `TASK_TEAM_NOT_MANAGER` (403).
+ */
+export async function getTeamPanel(params = {}, context = {}) {
+  return implementation().getTeamPanel(params, context);
+}
+
+/**
+ * `listTeamMemberTasks` (SPEC-038): as tarefas atribuídas a uma pessoa da
+ * equipe, no formato de `listMyTasks`, só para leitura. A pessoa que não é da
+ * equipe recebe `TASK_NOT_FOUND`.
+ */
+export async function listTeamMemberTasks(userId, params = {}, context = {}) {
+  return implementation().listTeamMemberTasks(userId, params, context);
+}
+
 export {
   ASSIGNEE_OPTIONS_PAGE_SIZE,
   ASSIGNEE_SEARCH_MAX_LENGTH,
@@ -92,4 +116,5 @@ export {
   TASK_STATUS,
   TASK_TITLE_MAX_LENGTH,
   TASK_VALIDATION_REASONS,
+  TEAM_MEMBER_TASKS_PAGE_SIZE,
 } from "./tasks-types";

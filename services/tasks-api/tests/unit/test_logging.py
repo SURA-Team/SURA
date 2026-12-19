@@ -17,6 +17,7 @@ from sura_common.logging import install_access_log_filter, redact_query_values
 from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 
 from tasks_api.application.errors import DependencyUnavailableError
+from tasks_api.application.ports.team_log import TeamLogEntry
 from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from tasks_api.infrastructure.clients.dependency_failure_log import (
     HTTP_STATUS,
@@ -26,6 +27,7 @@ from tasks_api.infrastructure.clients.dependency_failure_log import (
 )
 from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
 from tasks_api.infrastructure.json_logging import json_stdout_logger
+from tasks_api.infrastructure.team_log import StructuredTeamLog
 
 TOKEN = "eyJhbGciOiJSUzI1NiJ9.segredo.assinatura"
 NAME = "Ana Souza"
@@ -396,3 +398,30 @@ def _assert_without_personal_data(record: dict[str, Any]) -> None:
         assert value not in text
     for field_name in ("title", "description", "name", "returnReason", "reason"):
         assert field_name not in record
+
+
+# Log do Painel da equipe (SPEC-038, T019; D12)
+
+
+def test_d12_o_log_do_painel_leva_contagens_e_latencias_sem_nomes() -> None:
+    capture = Capture()
+    logger = logging.getLogger("tests.tasks.team_log")
+    logger.handlers = [capture]
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+    StructuredTeamLog(env="test", logger=logger).record(
+        TeamLogEntry(
+            operation="getTeamPanel",
+            units=2,
+            members=7,
+            correlation_id="corr-7",
+            latencies_ms={"org-api": 12, "users-api": 30, "database": 4},
+        )
+    )
+
+    (record,) = capture.records
+    assert record["eventType"] == "tasks_team_panel"
+    assert (record["units"], record["members"], record["correlationId"]) == (2, 7, "corr-7")
+    assert record["latencyMs"] == {"org-api": 12, "users-api": 30, "database": 4}
+    assert not {"name", "names", "title", "titles"} & set(record)

@@ -30,6 +30,8 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `exportPropertySectorHistory` | `GET /api/v1/properties/{id}/sectors/{sectorId}/history/export` |
 | `checkUserPropertyManagerChange` | `POST /api/v1/property-managers/user-changes/check` (consumo interno do Serviço de Usuários) |
 | `applyUserPropertyManagerChange` | `PUT /api/v1/property-managers/user-changes/{operationId}` (consumo interno do Serviço de Usuários) |
+| `resolveOrganizationalManager` | `GET /api/v1/organizational-managers/resolve` (consumo interno do Serviço de Gerenciamento de Tarefas) |
+| `getOrganizationalManagerUnits` | `GET /api/v1/organizational-managers/managed-units` (consumo interno do Serviço de Gerenciamento de Tarefas, SPEC-038) |
 | `getUnitManagers` | `GET /api/v1/unit-managers` (consumo interno do Serviço de Arquivos, SPEC-002) |
 | `getUserManagedUnits` | `GET /api/v1/managed-units/{userId}` (consumo interno do Serviço de Arquivos, SPEC-002) |
 | `listPropertyDirectory` | `GET /api/v1/properties/directory` (consumo interno do Serviço de Arquivos, SPEC-002) |
@@ -308,6 +310,10 @@ A propriedade tem de 1 a 5 responsáveis, com um principal, na tabela `property_
 A resposta traz `managers`, com o principal primeiro, e mantém `managerId` e `managerName`, obsoletos, com o principal. A escrita só aceita `managers`; `managerId` é recusado com 400.
 
 As operações internas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` calculam e aplicam o efeito da transferência e da inativação de usuário sobre os responsáveis (`domain/user_manager_change.py`). O `apply` é idempotente pela chave da operação, guardada em `property_manager_changes`. As duas verificam o token de serviço do ADR-031 fora de `local` e `test` (`api/internal_auth.py`, variável `JWT_ISSUER`); token ausente ou inválido responde 401 `AUTH_ACCESS_TOKEN_FAILED`, e outro serviço, 403 `FORBIDDEN`. Até a TASK-USER-034, o Serviço de Usuários as chama sem o token, como as demais chamadas internas.
+
+### Gestor organizacional
+
+`resolveOrganizationalManager` e `getOrganizationalManagerUnits` seguem a mesma regra, em `application/organizational_manager_queries.py` ([ADR-061 — Avisos de tarefa e Painel da equipe](../../docs/02-arquitetura/adrs/ADR-061-avisos-de-tarefa-e-painel-da-equipe.md), `RN-ORG-113` a `RN-ORG-116`): o gestor de uma unidade (propriedade, setor) é o responsável principal do setor, quando ele tem um (fonte `sector`), e, senão, o principal da propriedade (fonte `property`). O principal do setor não é gestor de si mesmo: o gestor dele é o principal da propriedade (DEC-093), e por isso `resolveOrganizationalManager` aceita `userId`, de quem se procura o gestor. Os responsáveis adicionais não são gestores, e a propriedade ou o setor inativos ficam fora. `getOrganizationalManagerUnits` devolve todas as unidades de uma pessoa (`units`) e, à parte, os principais de setor que respondem a ela (`sectorManagers`), em ordem de nome da propriedade e do setor, sem acento nem diferença de maiúsculas; as duas listas vazias dizem que ela não é gestor de ninguém. As duas são lidas pelo `tasks-api` com o token de serviço (`api/internal_auth.py`).
 
 Toda mudança na lista gera o evento de auditoria `PropertyManagersChanged`, com a origem e, nas operações internas, a chave da operação. A mesma mudança grava o item `managersChanged` no histórico da propriedade, na mesma transação (veja "Histórico da estrutura").
 

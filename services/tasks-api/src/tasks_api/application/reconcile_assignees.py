@@ -59,7 +59,8 @@ from tasks_api.domain.reassignment import (
 from tasks_api.domain.task import Task
 from tasks_api.domain.task_notices import system_assignment_notices
 
-ManagerKey = tuple[str, str | None]
+# Propriedade e setor guardados, e de quem se procura o gestor (DEC-093).
+ManagerKey = tuple[str, str | None, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,14 +168,16 @@ class ReconcileAssignees:
             if task.reminder or assignee is None or assignee.active or creator is None:
                 continue
             if task.assignee_property_id is not None:
-                keys.append((task.assignee_property_id, task.assignee_sector_id))
+                keys.append(
+                    (task.assignee_property_id, task.assignee_sector_id, task.assignee_id)
+                )
             # DEC-035: o gestor de quem criou so quando os dois estao inativos.
             if not creator.active:
                 keys.extend(_creator_key(task))
 
         resolutions: dict[ManagerKey, str | None] = {}
         for key in dict.fromkeys(keys):
-            resolutions[key] = self._managers.resolve(key[0], key[1], correlation_id).manager_id
+            resolutions[key] = self._managers.resolve(*key, correlation_id).manager_id
         return resolutions
 
     def _decide(
@@ -191,7 +194,11 @@ class ReconcileAssignees:
 
         creator = people[task.created_by]
         creator_manager = _manager(
-            resolutions, people, task.created_by_property_id, task.created_by_sector_id
+            resolutions,
+            people,
+            task.created_by_property_id,
+            task.created_by_sector_id,
+            task.created_by,
         )
         if task.assignee_id is None:
             return decide_returned(
@@ -202,7 +209,11 @@ class ReconcileAssignees:
             assignee=people[task.assignee_id],
             creator=creator,
             assignee_manager=_manager(
-                resolutions, people, task.assignee_property_id, task.assignee_sector_id
+                resolutions,
+                people,
+                task.assignee_property_id,
+                task.assignee_sector_id,
+                task.assignee_id,
             ),
             creator_manager=creator_manager,
             now=self._now(),
@@ -263,7 +274,7 @@ def _creator_key(task: Task) -> list[ManagerKey]:
 
     if task.created_by_property_id is None:
         return []
-    return [(task.created_by_property_id, task.created_by_sector_id)]
+    return [(task.created_by_property_id, task.created_by_sector_id, task.created_by)]
 
 
 def _manager(
@@ -271,10 +282,11 @@ def _manager(
     people: dict[str, Person],
     property_id: str | None,
     sector_id: str | None,
+    user_id: str,
 ) -> Person | None:
     if property_id is None:
         return None
-    manager_id = resolutions.get((property_id, sector_id))
+    manager_id = resolutions.get((property_id, sector_id, user_id))
     if manager_id is None:
         return None
     # Gestor sem cadastro em Usuarios: tratado como inativo.
