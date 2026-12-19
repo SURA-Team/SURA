@@ -15,8 +15,19 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * `subtitle` troca a linha de baixo, como o "Sem conexão" enquanto o tempo
  * real está fora (SPEC-024, CHAT 24.09).
+ *
+ * SPEC-028 (T021; CHAT 28.06 e 28.07): `muted` põe o sino cortado ao lado do
+ * nome. Com `onOpenMenu`, o "⋮" abre o menu da conversa, também na conversa 1
+ * pra 1; o nome continua abrindo o detalhe.
  */
-export default function ConversationHeader({ conversation, onBack, onOpenDetails, subtitle: override }) {
+export default function ConversationHeader({
+  conversation,
+  onBack,
+  onOpenDetails,
+  onOpenMenu,
+  muted = false,
+  subtitle: override,
+}) {
   const presentation = describeConversation(conversation);
   const subtitle = override ?? headerSubtitleOf(conversation);
 
@@ -24,9 +35,12 @@ export default function ConversationHeader({ conversation, onBack, onOpenDetails
     <>
       <ConversationIcon presentation={presentation} size={40} />
       <View style={styles.texts}>
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-          {presentation.title}
-        </Text>
+        <View style={styles.titleLine}>
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+            {presentation.title}
+          </Text>
+          {muted ? <Icon accessibilityLabel="Silenciada" color={colors.icon.muted} name="bell-off" size={16} /> : null}
+        </View>
         {subtitle ? (
           <Text numberOfLines={1} style={styles.subtitle}>
             {subtitle}
@@ -35,6 +49,18 @@ export default function ConversationHeader({ conversation, onBack, onOpenDetails
       </View>
     </>
   );
+
+  const menuButton = onOpenMenu ? (
+    <Pressable
+      accessibilityLabel="Mais opções"
+      accessibilityRole="button"
+      hitSlop={10}
+      onPress={onOpenMenu}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Icon color={colors.icon.default} name="dots-vertical" size={22} />
+    </Pressable>
+  ) : null;
 
   return (
     <View style={styles.header}>
@@ -50,27 +76,32 @@ export default function ConversationHeader({ conversation, onBack, onOpenDetails
           >
             {identity}
           </Pressable>
-          <Pressable
-            accessibilityLabel="Mais opções"
-            accessibilityRole="button"
-            hitSlop={10}
-            onPress={onOpenDetails}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-          >
-            <Icon color={colors.icon.default} name="dots-vertical" size={22} />
-          </Pressable>
+          {menuButton ?? (
+            <Pressable
+              accessibilityLabel="Mais opções"
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={onOpenDetails}
+              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            >
+              <Icon color={colors.icon.default} name="dots-vertical" size={22} />
+            </Pressable>
+          )}
         </>
       ) : (
-        <View style={styles.identity}>{identity}</View>
+        <>
+          <View style={styles.identity}>{identity}</View>
+          {menuButton}
+        </>
       )}
     </View>
   );
 }
 
-function BackArrow({ onBack }) {
+function BackArrow({ onBack, label = "Voltar às conversas" }) {
   return (
     <Pressable
-      accessibilityLabel="Voltar às conversas"
+      accessibilityLabel={label}
       accessibilityRole="button"
       hitSlop={10}
       onPress={onBack}
@@ -78,6 +109,36 @@ function BackArrow({ onBack }) {
     >
       <Icon color={colors.icon.default} name="arrow-left" size={22} />
     </Pressable>
+  );
+}
+
+/**
+ * Cabeçalho da thread (SPEC-030, T054; CHAT 30.12 a 30.14): voltar, o ícone
+ * de thread, "Tópico" e, abaixo, "em {nome da conversa}". O "⋮" do frame não
+ * tem ações definidas e fica fora até a resposta da UX/UI.
+ *
+ * @param {{ conversation?: object, onBack: () => void }} props
+ */
+export function ThreadHeader({ conversation, onBack }) {
+  const conversationTitle = conversation ? describeConversation(conversation).title : null;
+
+  return (
+    <View style={styles.header}>
+      <BackArrow label="Voltar à conversa" onBack={onBack} />
+      <View style={styles.identity}>
+        <ConversationIcon presentation={{ icon: "thread", avatar: null }} size={40} />
+        <View style={styles.texts}>
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+            Tópico
+          </Text>
+          {conversationTitle ? (
+            <Text numberOfLines={1} style={styles.subtitle}>
+              {`em ${conversationTitle}`}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -111,7 +172,9 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.72 },
   identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
+  titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: {
+    flexShrink: 1,
     ...typography.p,
     ...fontVariants.inter.bold,
     color: colors.text.heading,

@@ -13,6 +13,9 @@ entrada do despacho de `MessageFanout.on_notice`. Aqui:
   `clientMessageId` e `editableUntil`, os demais nao; a excluida vai so com o aviso;
 - a mensagem editada leva a previa de link como ficou (SPEC-032, N12); a excluida, nenhuma,
   porque a montagem dela usa a lista fechada da SPEC-031;
+- SPEC-030 (T051): a mensagem que abre thread leva `thread` com todas as respostas nao
+  excluidas (pesquisa R5: a contagem do evento nao filtra pelo periodo de quem recebe); a
+  que cita leva `replyTo` pelos periodos de cada destinatario;
 - registra o log `chat_realtime_fanout` com o tipo do aviso, sem o texto.
 
 O aviso so chega depois do commit e na ordem dos commits (pesquisa da SPEC-024, R2): as
@@ -25,7 +28,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.member_sync_service import utc_now
@@ -33,17 +36,34 @@ from chat_api.application.message_service import profile_or_unavailable
 from chat_api.application.ports.realtime import ConnectionRegistry, RealtimeLogPort
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
+from chat_api.application.reply_views import (
+    WHOLE_CONVERSATION,
+    quote_author_ids,
+    quotes_by_recipient,
+)
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import Message
+from chat_api.domain.reply import ReplyQuote, ThreadSummary
 
 NOTICE_MESSAGE_UPDATED = "messageUpdated"
 PROFILE_UNAVAILABLE = "profileUnavailable"
 
-# Monta o evento `message.updated`; o booleano diz se e para as conexoes do autor, e o
-# ultimo argumento e a previa de link ligada a mensagem (SPEC-032), ou nenhuma.
-MessageUpdatedEventBuilder = Callable[
-    [Message, ChatProfile, bool, AttachedLinkPreview | None], dict[str, Any]
-]
+class MessageUpdatedEventBuilder(Protocol):
+    """Monta o evento `message.updated`; o booleano diz se e para as conexoes do autor, o
+    quarto argumento e a previa de link ligada a mensagem (SPEC-032), ou nenhuma, e os
+    nomeados sao a citacao e o resumo da thread (SPEC-030)."""
+
+    def __call__(
+        self,
+        message: Message,
+        author: ChatProfile,
+        with_client_message_id: bool,
+        link_preview: AttachedLinkPreview | None = None,
+        *,
+        reply_to: ReplyQuote | None = None,
+        reply_to_author: ChatProfile | None = None,
+        thread: ThreadSummary | None = None,
+    ) -> dict[str, Any]: ...
 
 
 class MessageUpdatedFanout:
@@ -87,14 +107,18 @@ class MessageUpdatedFanout:
         loaded = await asyncio.to_thread(self._load, conversation_id, message_id, online)
         if loaded is None:
             return
-        message, recipients, link_preview = loaded
+        message, recipients, link_preview, quotes, thread = loaded
         if not recipients:
             return
 
         try:
             profiles = await asyncio.to_thread(
                 self._profiles.resolve,
-                [message.author_user_id],
+                list(
+                    dict.fromkeys(
+                        [message.author_user_id, *quote_author_ids(quotes.values())]
+                    )
+                ),
                 access_token=None,
                 correlation_id=correlation_id,
             )
@@ -109,12 +133,30 @@ class MessageUpdatedFanout:
         author = profile_or_unavailable(message.author_user_id, profiles)
 
         connections = self._registry.open_connections_for(sorted(recipients), self._clock())
-        for_author = self._build_event(message, author, True, link_preview)
-        for_others = self._build_event(message, author, False, link_preview)
-        deliveries = [
-            (connection, for_author if connection.user_id == message.author_user_id else for_others)
-            for connection in connections
-        ]
+        # Um evento por forma (autor ou nao; citacao visivel, indisponivel ou nenhuma).
+        events: dict[tuple[bool, bool | None], dict[str, Any]] = {}
+
+        def event_for(user_id: str) -> dict[str, Any]:
+            is_author = user_id == message.author_user_id
+            quote = quotes.get(user_id)
+            key = (is_author, quote.unavailable if quote is not None else None)
+            if key not in events:
+                events[key] = self._build_event(
+                    message,
+                    author,
+                    is_author,
+                    link_preview,
+                    reply_to=quote,
+                    reply_to_author=(
+                        profile_or_unavailable(quote.author_user_id, profiles)
+                        if quote is not None and quote.author_user_id is not None
+                        else None
+                    ),
+                    thread=thread,
+                )
+            return events[key]
+
+        deliveries = [(connection, event_for(connection.user_id)) for connection in connections]
         result = await self._registry.deliver(deliveries)
         self._log.fanout(
             correlation_id=correlation_id,
@@ -126,7 +168,16 @@ class MessageUpdatedFanout:
 
     def _load(
         self, conversation_id: str, message_id: str, online: set[str]
-    ) -> tuple[Message, set[str], AttachedLinkPreview | None] | None:
+    ) -> (
+        tuple[
+            Message,
+            set[str],
+            AttachedLinkPreview | None,
+            dict[str, ReplyQuote],
+            ThreadSummary | None,
+        ]
+        | None
+    ):
         with self._unit_of_work() as repos:
             message = repos.messages.get(message_id)
             if message is None or message.conversation_id != conversation_id:
@@ -139,4 +190,10 @@ class MessageUpdatedFanout:
                 if recipients and not message.is_deleted
                 else None
             )
-        return message, recipients, link_preview
+            quotes = quotes_by_recipient(repos, message, recipients)[1] if recipients else {}
+            thread = None
+            if recipients and message.thread_root_id is None:
+                thread = repos.messages.thread_summaries(
+                    conversation_id, [message.id], WHOLE_CONVERSATION
+                ).get(message.id)
+        return message, recipients, link_preview, quotes, thread

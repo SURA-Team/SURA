@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
@@ -7,7 +7,12 @@ import PageHeading from "@/components/ui/PageHeading";
 import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
+import {
+  HANDOFF_KINDS,
+  LINKS_ORIGIN,
+  handoffItem,
+  offerItemHandoff,
+} from "@/features/links/item-handoff";
 import SectorDataFields from "@/features/sectors/components/SectorDataFields";
 import {
   sectorCreatedDialog,
@@ -28,22 +33,36 @@ import {
 import { createSector, getSectorFormOptions } from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
 
+/** "Etapa X de 2 · cerca de 2 min", acima do indicador (seção 4.5). */
+function formatSectorStepProgress(stepIndex, totalSteps) {
+  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 2 min`;
+}
+
 /**
  * Cadastro de setor (TASK-ORG-013; SET 02.1, 02.3 e 02.5 a 02.8).
  *
  * Nome e tipo obrigatórios (RN-ORG-200); o código interno é gerado pelo
  * servidor e não aparece (RN-ORG-66). O cadastro não pede cargos: a etapa
  * "Cargos" do SET 02.2 sai com o menu Vínculos (TASK-DOC-043).
+ *
+ * Aberto pela seleção dos setores do tipo, em Vínculos (`origin=links`,
+ * DEC-045), ao concluir oferece o setor à seleção e volta para ela, sem a
+ * confirmação de cadastro concluído (FR-018 e D6 da SPEC-008). Sem o parâmetro, nada muda.
  */
 export default function NewSectorScreen() {
+  const params = useLocalSearchParams();
+  const origin = Array.isArray(params?.origin) ? params.origin[0] : params?.origin;
+  const fromLinks = origin === LINKS_ORIGIN;
   const { user } = useAuth();
   const roles = user?.roles;
   const [permissions, setPermissions] = useState(null);
   const [options, setOptions] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [isDirty, setIsDirty] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // Trocar a chave remonta o formulário vazio, para "Cadastrar outro setor"
+  // (SET 02.8), como no cadastro de propriedade.
+  const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -71,9 +90,10 @@ export default function NewSectorScreen() {
     else router.replace("/sectors");
   }
 
+  // DEC-099 q2: Cancelar sai sem pop-up de descarte e sem guardar rascunho,
+  // com ou sem campos preenchidos.
   function handleCancel() {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
-    else leaveForm();
+    leaveForm();
   }
 
   async function handleSubmit(values) {
@@ -91,11 +111,18 @@ export default function NewSectorScreen() {
       throw error;
     }
 
-    setIsDirty(false);
+    if (fromLinks) {
+      offerItemHandoff(HANDOFF_KINDS.CREATED_SECTOR, handoffItem(sector));
+      leaveForm();
+      return;
+    }
+
     setDialog(
       sectorCreatedDialog(sector.name, {
+        // Vínculos → Propriedades, onde se escolhe o tipo (SPEC-006, D12).
+        onLinkProperties: () => router.replace("/links/properties"),
         onShowSector: () => router.replace(`/sectors/${sector.id}`),
-        onBackToList: leaveForm,
+        onCreateAnother: () => setFormKey((key) => key + 1),
       }),
     );
   }
@@ -135,34 +162,35 @@ export default function NewSectorScreen() {
 
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={24}
-        showsVerticalScrollIndicator={false}
-      >
-        {canShowForm ? (
-          <ReviewStepForm
-            describeReview={describeSectorReview}
-            initialValues={INITIAL_SECTOR_FORM_VALUES}
-            onCancel={handleCancel}
-            onDirtyChange={setIsDirty}
-            onSubmit={handleSubmit}
-            readSubmitError={readSectorSubmitError}
-            renderDataStep={(stepProps) => (
-              <SectorDataFields {...stepProps} typeOptions={options.types} />
-            )}
-            reviewDescription="Confira os dados do setor antes de cadastrar."
-            submitLabel="Cadastrar setor"
-            title="Cadastrar novo setor"
-            validate={validateSectorForm}
-          />
-        ) : (
-          <>
-            <PageHeading onBack={leaveForm} title="Cadastrar novo setor" />
-            {renderBlocked()}
-          </>
-        )}
-      </KeyboardAwareScrollView>
+      {canShowForm ? (
+        // O formulário rola sozinho, com a barra de ação fixa (SPEC-006, D12).
+        <ReviewStepForm
+          key={formKey}
+          describeReview={describeSectorReview}
+          fixedActionBar
+          formatProgress={formatSectorStepProgress}
+          initialValues={INITIAL_SECTOR_FORM_VALUES}
+          onCancel={handleCancel}
+          onSubmit={handleSubmit}
+          readSubmitError={readSectorSubmitError}
+          renderDataStep={(stepProps) => (
+            <SectorDataFields {...stepProps} typeOptions={options.types} />
+          )}
+          reviewDescription="Confira os dados do setor antes de cadastrar."
+          submitLabel="Cadastrar setor"
+          title="Cadastrar novo setor"
+          validate={validateSectorForm}
+        />
+      ) : (
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <PageHeading onBack={leaveForm} title="Cadastrar novo setor" />
+          {renderBlocked()}
+        </KeyboardAwareScrollView>
+      )}
 
       <AppModal
         {...(dialog ?? {})}

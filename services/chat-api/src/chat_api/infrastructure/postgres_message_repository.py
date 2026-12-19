@@ -48,6 +48,7 @@ from chat_api.domain.message_window import (
     assemble,
 )
 from chat_api.domain.participation import SeqRange
+from chat_api.domain.reply import ThreadSummary
 from chat_api.infrastructure.database.models import ConversationModel, MessageModel
 
 CLIENT_ID_UNIQUE_INDEX = "uq_messages_author_client_id"
@@ -79,6 +80,13 @@ class PostgresMessageRepository:
         body: str | None,
         *,
         kind: MessageKind = MessageKind.TEXT,
+        mentions: tuple[dict[str, object], ...] | None = None,
+        reply_to_message_id: str | None = None,
+        thread_root_id: str | None = None,
+        sticker_id: str | None = None,
+        search_text: str | None = None,
+        task_id: str | None = None,
+        task_title: str | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -105,6 +113,18 @@ class PostgresMessageRepository:
                         client_message_id=uuid.UUID(client_message_id),
                         body=body,
                         kind=kind.value,
+                        # SPEC-030 (T036): as mencoes ja conferidas, na ordem do texto.
+                        mentions=list(mentions) if mentions is not None else None,
+                        # SPEC-030 (T050): citacao e thread, ja conferidas pelo caso de uso.
+                        reply_to_message_id=_uuid_or_none(reply_to_message_id),
+                        thread_root_id=_uuid_or_none(thread_root_id),
+                        # SPEC-030 (T061): o id ja conferido contra a lista fechada.
+                        sticker_id=sticker_id,
+                        # SPEC-033: o texto buscavel entra na mesma instrucao.
+                        search_text=search_text,
+                        # SPEC-030 (T076): a tarefa do aviso, com o titulo daquele momento.
+                        task_id=task_id,
+                        task_title=task_title,
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -135,6 +155,12 @@ class PostgresMessageRepository:
                 body=body,
                 created_at=created_at,
                 kind=kind,
+                mentions=mentions,
+                reply_to_message_id=reply_to_message_id,
+                thread_root_id=thread_root_id,
+                sticker_id=sticker_id,
+                task_id=task_id,
+                task_title=task_title,
             ),
             True,
         )
@@ -145,6 +171,82 @@ class PostgresMessageRepository:
             return None
         model = self._session.get(MessageModel, parsed)
         return _to_message(model) if model is not None else None
+
+    # --- SPEC-030 (T050 a T052): citacao e thread ---------------------------------------
+
+    def get_many(self, message_ids: Sequence[str]) -> dict[str, Message]:
+        parsed = [item for item in (_parse_uuid(value) for value in message_ids) if item]
+        if not parsed:
+            return {}
+        models = self._session.execute(
+            select(MessageModel).where(MessageModel.id.in_(parsed))
+        ).scalars()
+        return {str(model.id): _to_message(model) for model in models}
+
+    def thread_summaries(
+        self, conversation_id: str, root_ids: Sequence[str], ranges: Sequence[SeqRange]
+    ) -> dict[str, ThreadSummary]:
+        conversation_uuid = _parse_uuid(conversation_id)
+        roots = [item for item in (_parse_uuid(value) for value in root_ids) if item]
+        if conversation_uuid is None or not roots or not ranges:
+            return {}
+        rows = self._session.execute(
+            select(
+                MessageModel.thread_root_id,
+                func.count(),
+                func.max(MessageModel.created_at),
+            )
+            .where(
+                MessageModel.conversation_id == conversation_uuid,
+                MessageModel.thread_root_id.in_(roots),
+                MessageModel.deleted_at.is_(None),
+                _within(ranges),
+            )
+            .group_by(MessageModel.thread_root_id)
+        ).all()
+        return {
+            str(root): ThreadSummary(reply_count=int(count), last_reply_at=last)
+            for root, count, last in rows
+        }
+
+    def thread_reply_author_ids(self, root_id: str) -> list[str]:
+        parsed = _parse_uuid(root_id)
+        if parsed is None:
+            return []
+        rows = self._session.execute(
+            select(MessageModel.author_user_id, func.min(MessageModel.seq).label("first"))
+            .where(MessageModel.thread_root_id == parsed)
+            .group_by(MessageModel.author_user_id)
+            .order_by("first")
+        ).all()
+        return [author for author, _ in rows]
+
+    def list_thread(
+        self,
+        conversation_id: str,
+        root_id: str,
+        ranges: Sequence[SeqRange],
+        after_seq: int,
+        limit: int,
+    ) -> tuple[list[Message], bool]:
+        conversation_uuid = _parse_uuid(conversation_id)
+        root_uuid = _parse_uuid(root_id)
+        if conversation_uuid is None or root_uuid is None or not ranges:
+            return [], False
+        models = list(
+            self._session.execute(
+                select(MessageModel)
+                .where(
+                    MessageModel.conversation_id == conversation_uuid,
+                    MessageModel.thread_root_id == root_uuid,
+                    MessageModel.seq > after_seq,
+                    _within(ranges),
+                )
+                .order_by(MessageModel.seq.asc())
+                .limit(limit + 1)
+            ).scalars()
+        )
+        return [_to_message(model) for model in models[:limit]], len(models) > limit
 
     def list_window(
         self,
@@ -159,7 +261,11 @@ class PostgresMessageRepository:
         if parsed is None or not ranges:
             return assemble(query, [], [])
         visible = select(MessageModel).where(
-            MessageModel.conversation_id == parsed, _within(ranges)
+            MessageModel.conversation_id == parsed,
+            _within(ranges),
+            # SPEC-030 (N6 e N7): a resposta em thread fica fora da lista principal e sai
+            # so em `listThreadMessages`.
+            MessageModel.thread_root_id.is_(None),
         )
         split = query.split
 
@@ -226,6 +332,8 @@ class PostgresMessageRepository:
                         WHERE l.conversation_id = v.conversation_id
                           AND l.seq > v.after_seq
                           AND (v.up_to_seq IS NULL OR l.seq <= v.up_to_seq)
+                          -- SPEC-030 (N7): a resposta em thread nao e a previa.
+                          AND l.thread_root_id IS NULL
                         ORDER BY l.seq DESC
                         LIMIT 1
                     ) AS m ON TRUE
@@ -239,6 +347,8 @@ class PostgresMessageRepository:
                                    WHERE u.conversation_id = v.conversation_id
                                      AND u.seq > GREATEST(v.after_seq, v.last_read_seq)
                                      AND u.author_user_id <> :user_id
+                                     -- SPEC-030 (N7): nem conta como nao lida.
+                                     AND u.thread_root_id IS NULL
                                )
                            ) AS has_unread
                     FROM v
@@ -398,12 +508,27 @@ class PostgresMessageRepository:
         ).scalar_one_or_none()
         return _to_message(model) if model is not None else None
 
-    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
-        # So o texto e `edited_at` (T033): `seq` e as datas da conversa nao mudam (R5).
+    def save_edit(
+        self,
+        message_id: str,
+        body: str,
+        edited_at: datetime,
+        mentions: tuple[dict[str, object], ...] | None = None,
+        *,
+        search_text: str | None = None,
+    ) -> None:
+        # So o texto, as mencoes do texto novo (SPEC-030, T036) e `edited_at` (T033):
+        # `seq` e as datas da conversa nao mudam (R5). SPEC-033: `search_text` sempre
+        # regravado, para o texto anterior sair do indice.
         self._session.execute(
             update(MessageModel)
             .where(MessageModel.id == uuid.UUID(message_id))
-            .values(body=body, edited_at=edited_at)
+            .values(
+                body=body,
+                edited_at=edited_at,
+                mentions=list(mentions) if mentions is not None else None,
+                search_text=search_text,
+            )
             .execution_options(synchronize_session=False)
         )
 
@@ -472,7 +597,29 @@ def _to_message(model: MessageModel) -> Message:
         deleted_at=model.deleted_at,
         deleted_by_user_id=model.deleted_by_user_id,
         deletion_reason=_deletion_reason(model.deletion_reason),
+        **message_extra_fields(model),
     )
+
+
+def message_extra_fields(model: MessageModel) -> dict[str, object]:
+    """Colunas da SPEC-030 (modelo de dados, "Colunas novas em `messages`")."""
+
+    return {
+        "mentions": tuple(model.mentions) if model.mentions is not None else None,
+        "reply_to_message_id": _optional_str(model.reply_to_message_id),
+        "thread_root_id": _optional_str(model.thread_root_id),
+        "sticker_id": model.sticker_id,
+        "task_id": model.task_id,
+        "task_title": model.task_title,
+    }
+
+
+def _uuid_or_none(value: str | None) -> uuid.UUID | None:
+    return uuid.UUID(value) if value is not None else None
+
+
+def _optional_str(value: uuid.UUID | None) -> str | None:
+    return str(value) if value is not None else None
 
 
 def _deletion_reason(value: str | None) -> DeletionReason | None:

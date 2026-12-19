@@ -5,7 +5,8 @@ ficam escritos no teste: uma mudanca no contrato ou nas rotas que nao seja feita
 lados quebra este teste.
 
 As operacoes ainda sem rota estao em `NOT_IMPLEMENTED` e sao esperadas de falhar
-(`xfail` estrito): cada tarefa que criar a rota retira a operacao da lista (T040 e T059).
+(`xfail` estrito): cada tarefa que criar a rota retira a operacao da lista. As cinco da
+SPEC-036 (contrato 0.2.0) entraram na T002 dela.
 """
 
 from __future__ import annotations
@@ -31,9 +32,33 @@ EXPECTED = {
         "/tasks/assignee-options",
         {"200", "400", "401", "403", "503"},
     ),
+    # SPEC-036
+    "listMyTasks": ("get", "/tasks", {"200", "400", "401", "403", "503"}),
+    "updateTask": (
+        "patch",
+        "/tasks/{taskId}",
+        {"200", "400", "401", "403", "404", "409", "412", "428", "503"},
+    ),
+    "deleteTask": (
+        "delete",
+        "/tasks/{taskId}",
+        {"204", "400", "401", "403", "404", "409", "412", "428", "503"},
+    ),
+    "changeTaskStatus": (
+        "put",
+        "/tasks/{taskId}/status",
+        {"200", "400", "401", "403", "404", "409", "412", "428", "503"},
+    ),
+    "returnTask": (
+        "post",
+        "/tasks/{taskId}/return",
+        {"204", "400", "401", "403", "404", "409", "412", "428", "503"},
+    ),
+    # SPEC-030: operacao interna, so para o Chat (contrato 0.3.0).
+    "getTaskSummary": ("get", "/tasks/{taskId}/summary", {"200", "401", "403", "404", "503"}),
 }
 
-# Todas as rotas existem: createTask e getTask vieram na T040, listAssigneeOptions na T059.
+# Vazio: as nove operacoes do contrato 0.3.0 tem rota.
 NOT_IMPLEMENTED: set[str] = set()
 
 

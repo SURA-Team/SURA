@@ -8,9 +8,11 @@ from files_api.domain.file import FilePurpose
 from files_api.domain.permissions import (
     FILES_CHAT_ATTACHMENTS_CREATE,
     FILES_CREATE,
+    FILES_FOLDERS_READ_ALL,
     FILES_READ,
     PERMISSION_CATALOG,
     PERMISSION_DESCRIPTIONS,
+    PERMISSIONS_EXCLUDED_FROM_ADMIN,
     create_permission_for,
 )
 
@@ -28,6 +30,17 @@ def test_DemaisFinalidadesExigemFilesCreate(purpose: FilePurpose) -> None:
     assert create_permission_for(purpose) == FILES_CREATE
 
 
-def test_CatalogoTemAsTresPermissoesComDescricao() -> None:
-    assert set(PERMISSION_CATALOG) == {FILES_CREATE, FILES_READ, FILES_CHAT_ATTACHMENTS_CREATE}
+def test_CatalogoTemAsQuatroPermissoesComDescricao() -> None:
+    assert set(PERMISSION_CATALOG) == {
+        FILES_CREATE,
+        FILES_READ,
+        FILES_CHAT_ATTACHMENTS_CREATE,
+        FILES_FOLDERS_READ_ALL,
+    }
     assert all(PERMISSION_DESCRIPTIONS[code] for code in PERMISSION_CATALOG)
+
+
+def test_PermissaoDaDiretoriaNaoVemNoAcessoImplicitoDoAdmin() -> None:
+    # SPEC-002, FR-004 e US4-c2: o `admin` nao recebe `files.folders.readAll` (ADR-054, item 5).
+    assert FILES_FOLDERS_READ_ALL == "files.folders.readAll"
+    assert PERMISSIONS_EXCLUDED_FROM_ADMIN == frozenset({FILES_FOLDERS_READ_ALL})

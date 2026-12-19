@@ -129,40 +129,6 @@ export function describePrimaryManager(property) {
   return primary?.name ? `Responsável: ${primary.name}` : null;
 }
 
-/**
- * Bloqueio da inativação (`PROPERTY_HAS_LINKED_USERS`, PROP 05.23): o texto com
- * os colaboradores de `details.linkedUsersCount` e a caixa com a quantidade a
- * transferir ou inativar e, separados, os convites pendentes de
- * `details.effects.pendingInvitationsCount`, como no contrato (SPEC-005, D9).
- * Sem `details.effects`, como antes da SPEC-010, só os colaboradores. Devolve
- * `{ description, impacts }`.
- */
-export function describeInactivationBlock(name, details = {}) {
-  const users = details.linkedUsersCount ?? 0;
-  const invitations = details.effects?.pendingInvitationsCount ?? 0;
-  const description =
-    users === 1
-      ? `${name} ainda tem 1 colaborador ativo. Transfira ou inative essa pessoa antes.`
-      : `${name} ainda tem ${users} colaboradores ativos. Transfira ou inative essas pessoas antes.`;
-  const impacts = [
-    users === 1
-      ? "1 colaborador para transferir ou inativar"
-      : `${users} colaboradores para transferir ou inativar`,
-  ];
-
-  // Os convites não bloqueiam: são os que a inativação cancelaria, e o item só
-  // aparece com algum (DOC-066).
-  if (invitations > 0) {
-    impacts.push(
-      invitations === 1
-        ? "Além disso, 1 convite pendente será cancelado na inativação"
-        : `Além disso, ${invitations} convites pendentes serão cancelados na inativação`,
-    );
-  }
-
-  return { description, impacts };
-}
-
 // Valor vazio em "Ver alterações" (PROP 05.40), que o frame não desenha.
 export const EMPTY_CHANGE_VALUE = "(vazio)";
 

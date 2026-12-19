@@ -3,15 +3,20 @@ import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { PROPERTY_STATUS } from "./property-status";
 import { mockLatency } from "../mocks/mock-latency";
+import { assertNotBlocked, completedEffects, operationImpact } from "../mocks/operation-impact";
 import { findMockUploadedFileUri } from "../files/files-service.mock";
 import {
   MOCK_PHOTO_URL_SCHEME,
   MOCK_PROPERTIES,
   PROPERTIES_PAGE_SIZE,
 } from "../mocks/fixtures/properties-fixtures";
+import { propertyHistoryOf } from "../mocks/history-store";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
-import { countPropertyLinks } from "../users/users-service.mock";
+import {
+  cancelPropertyPendingInvitations,
+  countPropertyLinks,
+} from "../users/users-service.mock";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -38,6 +43,8 @@ import {
 
 // Limite de responsáveis por propriedade (FR-011).
 const PROPERTY_MANAGERS_LIMIT = 5;
+// `history` do detalhe (SPEC-012): `maxItems: 5` no contrato.
+const RECENT_HISTORY_LIMIT = 5;
 const NO_MANAGERS = Object.freeze([]);
 
 // Propriedades criadas e editadas na execução atual. As fixtures são congeladas
@@ -171,19 +178,9 @@ function present(property) {
   };
 }
 
-/** Uma entrada de histórico para cada descrição, a mais recente primeiro. */
-function saveProperty(current, changes, ...historyDescriptions) {
-  const occurredAt = new Date().toISOString();
-  const property = Object.freeze({
-    ...current,
-    ...changes,
-    history: Object.freeze([
-      ...historyDescriptions.map((description) =>
-        Object.freeze({ occurredAt, description }),
-      ),
-      ...current.history,
-    ]),
-  });
+/** Grava a versão nova. O histórico do mock não ganha item (`history-store`). */
+function saveProperty(current, changes) {
+  const property = Object.freeze({ ...current, ...changes });
 
   propertyOverrides.set(property.id, property);
   versions.set(property.id, versionOf(property.id) + 1);
@@ -240,22 +237,27 @@ export async function listProperties({
   const start = (safePage - 1) * pageSize;
 
   return {
-    // A listagem pode omitir `history` e `sectors`.
+    // A listagem pode omitir `sectors`.
     items: filtered.slice(start, start + pageSize).map((property) => {
-      const { history, sectors, ...item } = present(property);
+      const { sectors, ...item } = present(property);
       return item;
     }),
     pagination: { page: safePage, pageSize, totalItems, totalPages },
   };
 }
 
-/** `getProperty`, com o `ETag` da versão atual. */
+/**
+ * `getProperty`, com o `ETag` da versão atual. É a única resposta com `history`,
+ * os 5 itens mais recentes (SPEC-012, FR-006). O servidor o omite sem
+ * `structures.history.read`; o mock não recebe os papéis aqui e sempre o devolve.
+ */
 export async function getProperty(id) {
   await mockLatency();
 
   const property = findPropertyOrThrow(id);
+  const history = propertyHistoryOf(property).slice(0, RECENT_HISTORY_LIMIT);
 
-  return { property: present(property), etag: etagOf(property.id) };
+  return { property: { ...present(property), history }, etag: etagOf(property.id) };
 }
 
 export async function getPropertyFormOptions() {
@@ -412,12 +414,6 @@ function readInactiveManagersInput(managers) {
   return NO_MANAGERS;
 }
 
-function managersKey(managers) {
-  return managersOf({ managers })
-    .map((manager) => `${manager.id}:${manager.primary ? 1 : 0}`)
-    .join("|");
-}
-
 /**
  * Validação de `PropertyInput` e `PropertyUpdateInput`, com as recusas do
  * ADR-011: campo desconhecido, ausente ou inválido vira `VALIDATION_ERROR` com
@@ -557,12 +553,6 @@ export async function createProperty(input = {}, context = {}) {
     jobTitlesCount: 0,
     // A propriedade nasce com os setores do seu tipo (ADR-017); `present` os lê
     // do estado vigente.
-    history: Object.freeze([
-      Object.freeze({
-        occurredAt: new Date().toISOString(),
-        description: "Propriedade cadastrada no S.U.R.A.",
-      }),
-    ]),
   });
 
   createdProperties.unshift(property);
@@ -598,21 +588,53 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document, current.id);
 
-  const managersChanged = managersKey(values.managers) !== managersKey(managersOf(current));
-  const property = saveProperty(
-    current,
-    toPropertyRecord(values),
-    ...(managersChanged ? ["Responsáveis atualizados"] : []),
-    "Dados cadastrais atualizados",
-  );
+  const property = saveProperty(current, toPropertyRecord(values));
 
   return { property: present(property), etag: etagOf(property.id) };
 }
 
+function assertPropertyNotInactive(property) {
+  if (property.status !== PROPERTY_STATUS.INACTIVE) return;
+
+  throw new ApiRequestError("Esta propriedade já está inativa.", {
+    status: 409,
+    code: "PROPERTY_ALREADY_INACTIVE",
+  });
+}
+
+/**
+ * O que impede a inativação e o que ela cancelaria, para a recusa e para a
+ * consulta prévia (SPEC-010, D6). Só os usuários com vínculo ativo bloqueiam
+ * (RN-ORG-13); os convites pendentes vão à parte, em `details.effects`
+ * (ADR-052; SPEC-005, D9). As duas contagens vêm dos usuários do mock, como
+ * "Ver colaboradores".
+ */
+function assessInactivation(property) {
+  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(property.id);
+
+  return operationImpact({
+    blocked: linkedUsersCount > 0,
+    code: "PROPERTY_HAS_LINKED_USERS",
+    details: { linkedUsersCount, effects: { pendingInvitationsCount } },
+  });
+}
+
+/** `getPropertyInactivationImpact`: só leitura, com a permissão da ação (FR-017). */
+export async function getPropertyInactivationImpact(id, { roles } = {}) {
+  await mockLatency();
+
+  const current = findPropertyOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
+  assertPropertyNotInactive(current);
+
+  return assessInactivation(current);
+}
+
 /**
  * `inactivateProperty`. Bloqueada só por usuários com vínculo ativo
- * (RN-ORG-13); os convites pendentes não impedem e são informados à parte
- * (DOC-066; SPEC-005, D9).
+ * (RN-ORG-13). Concluída, cancela os convites pendentes da propriedade e
+ * devolve a quantidade em `effects` (ADR-052; SPEC-010, D19).
  */
 export async function inactivateProperty(id, { etag, roles } = {}) {
   await mockLatency();
@@ -622,34 +644,25 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
   assertCurrentVersion(current, etag);
 
-  if (current.status === PROPERTY_STATUS.INACTIVE) {
-    throw new ApiRequestError("Esta propriedade já está inativa.", {
-      status: 409,
-      code: "PROPERTY_ALREADY_INACTIVE",
-    });
-  }
-
-  // As duas contagens vêm dos usuários do mock, como "Ver colaboradores".
-  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(current.id);
-
-  // Só os usuários bloqueiam; os convites pendentes seriam cancelados e vão
-  // em `details.effects`, como no contrato (FEAT-ORG-001; SPEC-005, D9).
-  if (linkedUsersCount > 0) {
-    throw new ApiRequestError("A propriedade possui usuários com vínculo ativo.", {
-      status: 409,
-      code: "PROPERTY_HAS_LINKED_USERS",
-      details: { linkedUsersCount, effects: { pendingInvitationsCount } },
-    });
-  }
-
-  // A inativação encerra todos os responsáveis (RN-ORG-21 e RN-ORG-40).
-  const property = saveProperty(
-    current,
-    { status: PROPERTY_STATUS.INACTIVE, managers: NO_MANAGERS },
-    "Propriedade inativada",
+  assertPropertyNotInactive(current);
+  assertNotBlocked(
+    assessInactivation(current),
+    "A propriedade possui usuários com vínculo ativo.",
   );
 
-  return { property: present(property), etag: etagOf(property.id) };
+  const cancelledInvitationsCount = cancelPropertyPendingInvitations(current.id);
+
+  // A inativação encerra todos os responsáveis (RN-ORG-21 e RN-ORG-40).
+  const property = saveProperty(current, {
+    status: PROPERTY_STATUS.INACTIVE,
+    managers: NO_MANAGERS,
+  });
+
+  return {
+    property: present(property),
+    etag: etagOf(property.id),
+    effects: completedEffects(cancelledInvitationsCount),
+  };
 }
 
 /**
@@ -676,11 +689,10 @@ export async function activateProperty(id, { managers } = {}, { etag, roles } = 
     });
   }
 
-  const property = saveProperty(
-    current,
-    { status: PROPERTY_STATUS.ACTIVE, managers: readManagersInput(managers) },
-    "Propriedade reativada",
-  );
+  const property = saveProperty(current, {
+    status: PROPERTY_STATUS.ACTIVE,
+    managers: readManagersInput(managers),
+  });
 
   return { property: present(property), etag: etagOf(property.id) };
 }
@@ -827,7 +839,7 @@ export function checkUserPropertyManagerChange(change) {
 
 /**
  * Mock de `applyUserPropertyManagerChange`: confere de novo e aplica o efeito.
- * Cada propriedade alterada ganha uma versão nova e uma entrada no histórico.
+ * Cada propriedade alterada ganha uma versão nova.
  */
 export function applyUserPropertyManagerChange(change) {
   const plan = planUserManagerChange(change);
@@ -848,7 +860,7 @@ export function applyUserPropertyManagerChange(change) {
       ),
     );
 
-    saveProperty(property, { managers }, "Responsáveis atualizados");
+    saveProperty(property, { managers });
   });
 
   return describeEffects(plan);

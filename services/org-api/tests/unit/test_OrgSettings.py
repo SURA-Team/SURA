@@ -55,9 +55,55 @@ def test_LoadOrgSettingsLeAValidadeDoCacheDaContagem() -> None:
     assert settings.users_api_link_count_cache_ttl_seconds == 15.5
 
 
+def test_LoadOrgSettingsUsaQuinzeSegundosNoCancelamentoPorPadrao() -> None:
+    assert load_org_settings({}).users_api_cancellation_timeout_seconds == 15
+
+
+def test_LoadOrgSettingsLeOTimeoutDoCancelamento() -> None:
+    settings = load_org_settings({"USERS_API_CANCELLATION_TIMEOUT_SECONDS": "7.5"})
+
+    assert settings.users_api_cancellation_timeout_seconds == 7.5
+
+
+def test_LoadOrgSettingsLeOSegredoDoServicoSemMostraLo() -> None:
+    settings = load_org_settings({"SERVICE_CLIENT_SECRET": "segredo-de-teste"})
+
+    assert load_org_settings({}).service_client_secret == ""
+    assert settings.service_client_secret == "segredo-de-teste"
+    assert "segredo-de-teste" not in repr(settings)
+
+
+@pytest.mark.parametrize("env", ["development", "staging", "production", " Production "])
+@pytest.mark.parametrize("secret", [{}, {"SERVICE_CLIENT_SECRET": "  "}], ids=["ausente", "vazio"])
+def test_ForaDeLocalETestOSegredoEObrigatorio(env: str, secret: dict[str, str]) -> None:
+    # SPEC-010, plano, D29. A mensagem diz o que falta, sem mostrar valor de configuracao.
+    with pytest.raises(ValueError) as error:
+        load_org_settings(
+            {"SURA_ENV": env, "DATABASE_URL": "postgresql://u:senha-do-banco@db/org"} | secret
+        )
+
+    assert str(error.value) == (
+        "SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031)."
+    )
+
+
+@pytest.mark.parametrize("env", ["development", "staging", "production"])
+def test_ForaDeLocalETestComOSegredoAConfiguracaoCarrega(env: str) -> None:
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
+
+    assert (settings.sura_env, settings.service_client_secret) == (env, "segredo-de-teste")
+
+
+@pytest.mark.parametrize("env", ["local", "test", "LOCAL"])
+def test_EmLocalETestOSegredoEOpcional(env: str) -> None:
+    assert load_org_settings({"SURA_ENV": env}).service_client_secret == ""
+
+
 @pytest.mark.parametrize(
     "env",
     [
+        {"USERS_API_CANCELLATION_TIMEOUT_SECONDS": "0"},
+        {"USERS_API_CANCELLATION_TIMEOUT_SECONDS": "abc"},
         {"USERS_API_LINK_COUNT_CACHE_TTL_SECONDS": "-1"},
         {"USERS_API_LINK_COUNT_CACHE_TTL_SECONDS": "abc"},
         {"USERS_API_TIMEOUT_SECONDS": "0"},
@@ -189,7 +235,10 @@ def test_LoadOrgSettingsRecusaValoresInvalidosDoViaCep(env: dict[str, str]) -> N
 
 def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
     assert load_org_settings({}).sura_env == "local"
-    assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"
+    settings = load_org_settings(
+        {"SURA_ENV": " Development ", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
+    assert settings.sura_env == "development"
 
 
 def test_LoadOrgSettingsNormalizaAUrlDoPostgres() -> None:
@@ -230,3 +279,20 @@ def test_LoadOrgSettingsLeOEmissorDoTokenDeServico() -> None:
     # Token de servico das rotas internas (ADR-031; SPEC-013, T055).
     assert load_org_settings({}).jwt_issuer == "sura-auth-api"
     assert load_org_settings({"JWT_ISSUER": "outro"}).jwt_issuer == "outro"
+
+
+def test_LoadOrgSettingsLeOLimiteDaConsultaDeNomesDoHistorico() -> None:
+    assert load_org_settings({}).history_names_timeout_seconds == 1
+
+    settings = load_org_settings({"HISTORY_NAMES_TIMEOUT_SECONDS": "0.3"})
+
+    assert settings.history_names_timeout_seconds == 0.3
+    with pytest.raises(ValueError, match="HISTORY_NAMES_TIMEOUT_SECONDS"):
+        load_org_settings({"HISTORY_NAMES_TIMEOUT_SECONDS": "0"})
+
+
+def test_LoadOrgSettingsLeOTetoDaExportacaoDoHistorico() -> None:
+    assert load_org_settings({}).history_export_max_items == 50_000
+    assert load_org_settings({"HISTORY_EXPORT_MAX_ITEMS": "10"}).history_export_max_items == 10
+    with pytest.raises(ValueError, match="HISTORY_EXPORT_MAX_ITEMS"):
+        load_org_settings({"HISTORY_EXPORT_MAX_ITEMS": "0"})

@@ -9,8 +9,10 @@ from threading import Barrier, Thread
 import pytest
 
 from org_api.application.errors import PreconditionFailedError, UnknownSectorsError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.property_type_sector_inspector import (
     NoPropertyTypeSectorInspector,
+    SectorRemovalLinks,
 )
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.domain.property import PropertyType
@@ -33,7 +35,7 @@ def test_TipoSemVinculoDevolveListaVaziaNaVersaoUm() -> None:
 def test_SubstituirComAVersaoAtualGravaESobeAVersao() -> None:
     repository = InMemoryPropertyTypeSectorRepository()
 
-    replaced = repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1)
+    replaced = repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1, history=NO_HISTORY)
 
     assert (replaced.sector_ids, replaced.version) == (("a", "b"), 2)
     assert repository.get(PropertyType.HOTEL) == replaced
@@ -41,17 +43,17 @@ def test_SubstituirComAVersaoAtualGravaESobeAVersao() -> None:
 
 def test_SubstituirComVersaoDesatualizadaFalhaENadaMuda() -> None:
     repository = InMemoryPropertyTypeSectorRepository()
-    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1, history=NO_HISTORY)
 
     with pytest.raises(PreconditionFailedError):
-        repository.replace(PropertyType.HOTEL, ("b",), expected_version=1)
+        repository.replace(PropertyType.HOTEL, ("b",), expected_version=1, history=NO_HISTORY)
 
     assert repository.get(PropertyType.HOTEL).sector_ids == ("a",)
 
 
 def test_CadaTipoTemASuaListaEASuaVersao() -> None:
     repository = InMemoryPropertyTypeSectorRepository()
-    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1, history=NO_HISTORY)
 
     assert repository.get(PropertyType.HEADQUARTERS).version == 1
     assert repository.get(PropertyType.HEADQUARTERS).sector_ids == ()
@@ -60,15 +62,15 @@ def test_CadaTipoTemASuaListaEASuaVersao() -> None:
 def test_RepetidosViramConjunto() -> None:
     repository = InMemoryPropertyTypeSectorRepository()
 
-    replaced = repository.replace(PropertyType.HOTEL, ("a", "a", "b"), expected_version=1)
+    replaced = repository.replace(PropertyType.HOTEL, ("a", "a", "b"), expected_version=1, history=NO_HISTORY)
 
     assert replaced.sector_ids == ("a", "b")
 
 
 def test_PresencaDoSetorSaiDosTiposAosQuaisEleEstaVinculado() -> None:
     repository = InMemoryPropertyTypeSectorRepository()
-    repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1)
-    repository.replace(PropertyType.HEADQUARTERS, ("b",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1, history=NO_HISTORY)
+    repository.replace(PropertyType.HEADQUARTERS, ("b",), expected_version=1, history=NO_HISTORY)
 
     assert repository.types_of_sector("a") == (PropertyType.HOTEL,)
     assert set(repository.types_of_sector("b")) == {PropertyType.HOTEL, PropertyType.HEADQUARTERS}
@@ -76,8 +78,8 @@ def test_PresencaDoSetorSaiDosTiposAosQuaisEleEstaVinculado() -> None:
 
 def test_RetiradoOUltimoVinculoOTipoSaiDaPresenca() -> None:
     repository = InMemoryPropertyTypeSectorRepository()
-    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1)
-    repository.replace(PropertyType.HOTEL, (), expected_version=2)
+    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1, history=NO_HISTORY)
+    repository.replace(PropertyType.HOTEL, (), expected_version=2, history=NO_HISTORY)
 
     assert repository.types_of_sector("a") == ()
 
@@ -93,7 +95,7 @@ def test_DuasSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassa() -> None:
     def write(number: int) -> str:
         barrier.wait()
         try:
-            repository.replace(PropertyType.HOTEL, (f"s{number}",), expected_version=1)
+            repository.replace(PropertyType.HOTEL, (f"s{number}",), expected_version=1, history=NO_HISTORY)
         except PreconditionFailedError:
             return "412"
         return "ok"
@@ -115,7 +117,9 @@ def test_CatalogoEmMemoriaDevolveSoOsQueExistem() -> None:
 
 
 def test_InspetorPadraoNaoBloqueiaRetirada() -> None:
-    assert NoPropertyTypeSectorInspector().inspect_removal(PropertyType.HOTEL, ["a"]) == ()
+    links = NoPropertyTypeSectorInspector().inspect_removal(PropertyType.HOTEL, ["a"])
+
+    assert links == SectorRemovalLinks()
 
 
 def test_ComOCadastroDeSetoresAGravacaoRecusaSetorInativoOuInexistente() -> None:
@@ -127,10 +131,10 @@ def test_ComOCadastroDeSetoresAGravacaoRecusaSetorInativoOuInexistente() -> None
 
     for sector_ids in (("ativo", "inativo"), ("ativo", "nao-existe")):
         with pytest.raises(UnknownSectorsError):
-            repository.replace(PropertyType.HOTEL, sector_ids, expected_version=1)
+            repository.replace(PropertyType.HOTEL, sector_ids, expected_version=1, history=NO_HISTORY)
 
     assert repository.get(PropertyType.HOTEL).sector_ids == ()
-    assert repository.replace(PropertyType.HOTEL, ("ativo",), 1).sector_ids == ("ativo",)
+    assert repository.replace(PropertyType.HOTEL, ("ativo",), 1, NO_HISTORY).sector_ids == ("ativo",)
 
 
 def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
@@ -147,7 +151,7 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
 
     def vincular() -> None:
         try:
-            repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+            repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1, history=NO_HISTORY)
             resultado.append("vinculado")
         except UnknownSectorsError:
             resultado.append("recusado")
@@ -160,7 +164,7 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
         assert vinculo.is_alive()
         assert repository.types_of_sector("recepcao") == ()
 
-    sectors.save(setor.inactivated(NOW), check=conferir_vinculos)
+    sectors.inactivate(setor.inactivated(NOW), NO_HISTORY, before_commit=conferir_vinculos)
     vinculo.join()
 
     assert resultado == ["recusado"]

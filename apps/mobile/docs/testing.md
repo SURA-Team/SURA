@@ -22,6 +22,20 @@ O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow
 Para o que não é automatizado, toda entrega deve executar o checklist manual
 deste documento e registrar plataforma e resultado no pull request.
 
+### Rascunho dos formulários (SPEC-014)
+
+Os testes ficam em `src/features/drafts/__tests__/` (gancho, cinco tipos,
+validade e telas sem rascunho) e em `src/services/__tests__/` (`draft-*`,
+`auth-draft-cleanup`, `fresh-install-drafts` e `draft-sweep`). Eles usam o
+formulário de teste `src/features/drafts/__fixtures__/DraftTestForm.jsx` e o
+ambiente simulado `draft-test-env.js` (armazenamento seguro e arquivos em
+memória, relógio simulado). Nenhum cadastro real usa o rascunho ainda.
+
+A verificação manual em Android e iOS segue o
+[quickstart da SPEC-014](../../../specs/014-rascunho-de-formularios/quickstart.md),
+com a medição das metas de desempenho do plano. Registre plataforma e resultado
+no pull request.
+
 ### Validação da home — 18/09/2026
 
 - `npm test -- --runInBand`: 28 suítes e 411 testes aprovados.
@@ -56,7 +70,7 @@ Cobertos hoje em `src/services/__tests__`:
   inativas por padrão, filtro de situação, busca pelo CNPJ com e sem máscara,
   campos obrigatórios (RN-ORG-198), situação do cadastro (RN-ORG-199), campos
   desconhecidos, `FORBIDDEN`, `ETag` com 428 e 412, foto por `photoFileId` e a
-  inativação bloqueada por usuários e convites;
+  inativação bloqueada só por usuários, com os convites à parte;
 - chamadas da API real de propriedades: caminho, método, corpo e `If-Match`;
 - conversão do formulário para o contrato, mensagens de campo e leitura das
   recusas do servidor;
@@ -68,6 +82,10 @@ Cobertos hoje em `src/services/__tests__`:
   modo API: o detalhe (`property-sector-screen.test.js`), "Ver todos" e os
   setores do detalhe da propriedade (`property-sector-collaborators.test.js`) e
   a troca dos responsáveis (`property-sector-managers-screen.test.js`);
+- histórico da estrutura (SPEC-012): a API real
+  (`history-service.api.test.js`), o mock no formato do contrato
+  (`history-service.test.js`) e os textos, o principal dos responsáveis, os
+  filtros e o período (`history-models.test.js`);
 - mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
   presença em lista, com setor nos dois tipos e setor sem vínculo com lista
   vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
@@ -91,7 +109,15 @@ Cobertos hoje em `src/services/__tests__`:
   cadastro sem setor, que aparece na busca por trecho; nome repetido; campos
   inválidos, inclusive `parentJobTitleId`, recusado no cadastro e na edição;
   edição sem `If-Match`, que mantém o cargo superior;
-  inativação livre e bloqueada por ocupantes, convites e cargos inferiores;
+  inativação livre e bloqueada só por ocupantes;
+- consultas prévias e convites cancelados (SPEC-010), das cinco operações de
+  inativação e de retirada: `withEffects` no cliente HTTP, sozinho, com
+  `withEtag` e sem o campo na resposta (`http-client-effects.test.js`); caminho e
+  query das consultas, 503 e `effects` nas cinco ações no modo API
+  (`operation-impact.api.test.js`); e, no mock, a consulta com o mesmo `code` e
+  `details` da recusa, os convites cancelados, a herança do cargo superior, a
+  lista de cargos esvaziada, 400, 403 e o registro já inativo
+  (`operation-impact.mock.test.js`);
 - cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
   `Authorization` no cabeçalho, bytes crus com o BOM, nome de
   `Content-Disposition` e erro no envelope JSON;
@@ -188,9 +214,30 @@ código fora do catálogo, repetido, `admin`, 503 e 403) e as chamadas reais.
 `updateJobTitleParent`: só o cargo superior muda, e o próprio cargo, o cargo
 inativo e o ciclo são recusados.
 
-`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre os
-textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
-400 e 403 e os pop-ups de alcance e de bloqueio.
+`src/features/links/__tests__/link-blocked-removal.test.js` cobre os textos das
+retiradas bloqueadas de Vínculos (VINC 08.20 e 08.41): o bloqueio com até 3
+propriedades, os cargos com as pessoas ativas, a nota dos convites e as
+mensagens de 400, 403 e 503. `item-handoff.test.js` e `selection-actions.test.js`
+cobrem a volta do item cadastrado e a barra de ação das seleções;
+`link-toast.test.js`, o aviso "Alterações salvas." e a ação do `InlineAlert`; e
+`job-title-tree.test.js`, a montagem da árvore de cargos.
+
+`src/features/history/__tests__/history-screens.test.js` (SPEC-012, T037) abre o
+histórico da propriedade, do setor e do cargo: itens, filtros, período inválido
+sem consulta, "Mostrar mais" sem repetir item, descarte da resposta antiga, sem
+permissão sem consulta e os demais estados.
+`property-sector-history-screen.test.js` (T038) cobre o setor na propriedade: os
+30 dias iniciais, a exportação (toque duplo, falha, limite e sem conexão) e o
+acesso no detalhe só com a permissão naquela propriedade.
+`recent-history.test.js` (T054) cobre o bloco "Histórico recente": até 5 itens,
+datas, vazio, carregando e erro; o bloco no detalhe da propriedade, com e sem a
+permissão, está em `property-details-screen.test.js`.
+
+`src/features/properties/__tests__/property-edit-conflict.test.js` (SPEC-012,
+T063) provoca o 412 com outra pessoa salvando pelo mesmo mock: a comparação
+depois de várias edições, sem autor nem data, a falha ao ler a versão atual, o
+descarte com confirmação, a revisão com os campos destacados e o `ETag` atual e
+um segundo 412 durante a revisão, sem perder o que foi digitado.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
@@ -276,13 +323,14 @@ tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos 
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de
 Vínculos sobre o mock pelos critérios de aceite da TASK-ORG-018: o item do menu
 por permissão, os tipos com "Pode editar" ou "Só consulta", o aviso de
-administrador único, o aviso de alcance antes de gravar, a seleção vazia, as
-retiradas bloqueadas de setor e de cargo, o conflito (412) com "Recarregar", as
-seleções só para consulta, o `admin` fora dos cargos, o cargo sem perfil, o
-seletor de cargo superior sem o próprio cargo e sem os descendentes diretos e
-indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
-próprio cargo como superior, as duas gravações independentes de
-Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
+administrador único, as seleções só para consulta, o `admin` fora dos cargos, o
+cargo sem perfil, o seletor de cargo superior sem o próprio cargo e sem os
+descendentes diretos e indiretos (TASK-ORG-067), o `admin` sem edição em Perfis
+e os escopos aceitos. Os cenários de aceite da SPEC-008 ficam em
+`link-property-type-sectors.test.js` (setores do tipo),
+`link-sector-job-titles.test.js` (lista de setores e cargos do setor),
+`link-job-title-parent.test.js` (lista de cargos e cargo superior) e
+`link-created-item.test.js` (o "Adicionar" e a volta com o item marcado).
 
 `src/features/users/__tests__/user-list-screen.test.js` abre a lista de usuários
 (SPEC-015, história 1): abertura, "Mostrar mais" e a falha dele, filtros, ordem,
@@ -451,13 +499,13 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
       depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
       (PROP 04.5).
-- [ ] Salvar com o nome `conflito` mostra "Edição em conflito", e "Recarregar
-      versão atual" traz os valores gravados (PROP 04.6).
+- [ ] Salvar com o nome `conflito` mostra "Outra pessoa salvou antes de você", e
+      "Carregar a versão mais nova" traz os valores gravados (PROP 05.39).
 - [ ] Remover a foto pede confirmação (PROP 04.7); sem foto, a seção mostra
       "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
 - [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
 - [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
-      possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
+      possível inativar" com os colaboradores e, à parte, os convites (PROP 05.23);
       uma propriedade recém-cadastrada é inativada.
 - [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 09.03), sem
       "Inativar" nem "Exportar dados", com a contagem dos cargos ativos, sem a
@@ -492,25 +540,40 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 
 ### Vínculos
 
-Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames da seção VÍNCULOS do
-Figma (Especificação de UX/UI — Vínculos, seção 7):
+Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames VINC 08.01 a 08.61 do
+Figma, apontados no `spec.md` da SPEC-008; o menu, os tipos de vínculo e Perfis
+seguem os da Especificação de UX/UI — Vínculos, seção 7. O roteiro completo está
+no [quickstart da SPEC-008](../../../specs/008-vinculos/quickstart.md):
 
 - [ ] "Vínculos" aparece no menu abaixo de "Estruturas" para todas as contas de
       teste com leitura de setores, cargos ou perfis.
 - [ ] Com `admin`, a tela mostra os quatro tipos com "Pode editar" e, no topo, o
       aviso fixo "Só existe um administrador" (VINC 08); com `manager`, só
       Propriedades e Setores, com "Só consulta" (VINC 02.1).
-- [ ] Em Propriedades → Hotéis, marcar Qualidade e salvar pede "Alterar o tipo
-      Hotéis?" e, com "Aplicar a todas", mostra "Alterações salvas" (VINC 14 e
-      09.1).
-- [ ] Desmarcar Recepção e aplicar mostra "Não é possível remover", com até 3
-      propriedades nomeadas e "e mais N propriedades" (VINC 12.1).
-- [ ] Desmarcar todos e salvar mostra "Selecione ao menos um setor para o
-      tipo.", sem pop-up.
-- [ ] Numa sede, marcar Qualidade e aplicar mostra "Esta lista foi alterada" e
-      "Recarregar", que traz Qualidade marcada e diz o que mudou (VINC 11.1).
+- [ ] Em Propriedades → Hotéis, marcar Qualidade mostra o selo "Adicionado" e
+      "Salvar alterações (1)" na barra fixa; salvar pede "A mudança vale para
+      todas as propriedades deste tipo" e, com "Salvar alterações", mostra
+      "Alterações salvas." no aviso da tela, e o selo some (VINC 08.07 a 08.10).
+- [ ] Desmarcar Recepção e salvar mostra "Não é possível retirar o setor", com
+      até 3 propriedades e as pessoas ativas de cada uma, "E mais N
+      propriedades.", a nota dos convites e só "Entendi" (VINC 08.20).
+- [ ] "Limpar seleção" desmarca todos, e "+ Adicionar setor", no fim da lista,
+      abre o cadastro e volta com o setor novo marcado, com "Adicionado" e
+      "Novo", sem gravar (VINC 08.13).
+- [ ] Desmarcar todos e salvar mostra "Marque pelo menos um setor para
+      salvar.", sem pop-up (VINC 08.11).
+- [ ] Numa sede, marcar Qualidade e salvar mostra "Esta lista foi alterada" e
+      "Atualizar e revisar", que traz Qualidade marcada e diz o que mudou
+      (VINC 08.19).
 - [ ] Em Setores → Recepção, desmarcar Recepcionista e salvar mostra "Não é
-      possível retirar o cargo" com as contagens (VINC 12.2).
+      possível retirar o cargo" com as pessoas ativas e só "Entendi"
+      (VINC 08.41).
+- [ ] Num setor, desmarcar todos os cargos e salvar mostra "O setor vai ficar
+      sem cargos"; "Voltar" mantém a seleção, sem gravar (VINC 08.31).
+- [ ] Em Cargos → Concierge, a tela "Cargo superior — Concierge" mostra a
+      "Árvore de cargos", o campo "Cargo superior", que abre a folha "Escolha
+      quem fica acima", a barra fixa e, abaixo, o bloco de perfis com "Cancelar"
+      e "Salvar perfil" (VINC 08.50 e 08.51; DEC-033 q3).
 - [ ] Em Cargos, o Agente de Reservas aparece "Sem perfil" e abre com o aviso
       de cargo sem perfil e "Salvar perfil" bloqueado; o "Perfil do cargo"
       aceita um único perfil.
@@ -532,8 +595,11 @@ Figma (Especificação de UX/UI — Vínculos, seção 7):
 Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
 `src/features/files/__tests__/` cobrem os estados das telas sobre o mock: a
 lista e a pré-visualização em `file-screens.test.js`, o envio em
-`file-upload-flow.test.js` e o resultado em `file-upload-result.test.js`; o
-checklist confere o que eles não alcançam.
+`file-upload-flow.test.js`, o resultado em `file-upload-result.test.js`, as
+pastas em `folder-screens.test.js`, o acesso em `folder-access-screens.test.js`,
+o acesso por pessoa em `individual-grant-screens.test.js` e o acesso de
+emergência em `emergency-access-screens.test.js`; o checklist confere o que eles
+não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
@@ -554,6 +620,14 @@ checklist confere o que eles não alcançam.
 - [ ] Um arquivo com `falha-envio` no nome mostra "Não foi possível enviar o
       arquivo" e "Tentar novamente", com o nome preenchido mantido.
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
+- [ ] Pastas (SPEC-002), com as contas de [mocks.md](mocks.md#pastas-spec-002):
+      com `rh@sura.test`, "Dar acesso" abre a folha e as abas Perfil, Unidade e
+      Pessoa trocam pelo toque, no Android e no iOS; o aviso "Acesso de … salvo."
+      não cobre a barra de ações.
+- [ ] Com `gestor@sura.test`, "Quem pode acessar" de Contratos fica só para
+      leitura, sem rodapé (ARQ 02.21).
+- [ ] Com `admin@sura.test`, o acesso de emergência mostra o aviso com o horário
+      do fim, e a tela não mostra as ações da pasta (ARQ 02.40).
 - [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
       o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido

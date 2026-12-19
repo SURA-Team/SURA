@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import BackButton from "@/components/ui/BackButton";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import StatusBadge from "@/components/ui/StatusBadge";
 import FileInfoCard from "@/features/files/components/FileInfoCard";
@@ -23,8 +24,10 @@ import {
   getFileDisplayName,
 } from "@/features/files/file-presentation";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
+import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { getFile, getFilePreviewUrl } from "@/services/files/files-service";
+import { NOTIFICATION_MODULES } from "@/services/notifications/notification-types";
 import { colors, fontVariants } from "@/theme";
 
 const BACK_TO_FILES = "Voltar para arquivos";
@@ -61,9 +64,12 @@ const FULL_SCREEN_STATES = Object.freeze({
  * 01.31). Nenhum estado oferece baixar (FR-019).
  */
 export default function FilePreviewScreen() {
-  const { id } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  const { id } = params;
   const fileId = Array.isArray(id) ? id[0] : id;
   const context = useFileServiceContext();
+  // O aviso do arquivo liberado fica lido com o arquivo aberto (SPEC-040, D11).
+  useOpenNotificationItem(NOTIFICATION_MODULES.FILES, fileId ? [fileId] : []);
   const [file, setFile] = useState(null);
   const [state, setState] = useState(PREVIEW_STATE.LOADING);
   // O acesso de leitura vive só em memória e sai ao expirar (ADR-015).
@@ -211,6 +217,28 @@ export default function FilePreviewScreen() {
           ]}
           title="Informações"
         />
+
+        {/* Arquivo numa pasta: quem pode acessar, seguindo a pasta ou com acesso
+            próprio (SPEC-002, ARQ 02.27 e 02.28). O ponto de entrada não tem frame. */}
+        {file.folderId ? (
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label="Quem pode acessar"
+            onPress={() =>
+              router.push({
+                pathname: "/files/folders/[id]/files/[fileId]/access",
+                params: {
+                  id: file.folderId,
+                  fileId: file.id,
+                  fileName: getFileDisplayName(file),
+                  ...(params.folderName ? { folderName: String(params.folderName) } : {}),
+                },
+              })
+            }
+            size={BUTTON_SIZES.LARGE}
+            style={styles.accessButton}
+          />
+        ) : null}
       </>
     );
   }
@@ -296,6 +324,7 @@ const styles = StyleSheet.create({
     lineHeight: 32,
     color: colors.palette.grey[900],
   },
+  accessButton: { borderRadius: 12 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   metaText: {
     ...fontVariants.inter.regular,

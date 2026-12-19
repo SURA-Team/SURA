@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from org_api.application.errors import JobTitleInUseError, UnknownJobTitlesError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_repository import JobTitleQuery, JobTitleSortBy
 from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
 from org_api.domain.sector import Sector, SectorAlreadyInactiveError, SectorType
@@ -65,13 +66,13 @@ def _repositorio(engine) -> PostgresSectorJobTitleRepository:
     session_factory = create_session_factory(engine)
     sectors = PostgresSectorRepository(session_factory)
     for sector_id in ("s1", "s2"):
-        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"))
-    sectors.save(sectors.get_by_id("s2").inactivated(NOW))
+        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"), NO_HISTORY)
+    sectors.save(sectors.get_by_id("s2").inactivated(NOW), NO_HISTORY)
 
     job_titles = PostgresJobTitleRepository(session_factory)
     for number, job_title_id in enumerate(("a", "b"), start=1):
         job_titles.save(
-            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW)
+            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW), NO_HISTORY
         )
 
     return PostgresSectorJobTitleRepository(session_factory)
@@ -80,7 +81,7 @@ def _repositorio(engine) -> PostgresSectorJobTitleRepository:
 def test_SubstituicaoGravaAListaESobeAVersao(banco) -> None:
     repository = _repositorio(banco)
 
-    repository.replace("s1", ("b", "a"), expected_version=1)
+    repository.replace("s1", ("b", "a"), expected_version=1, history=NO_HISTORY)
 
     stored = repository.get("s1")
     assert (stored.job_title_ids, stored.version) == (("b", "a"), 2)
@@ -91,16 +92,16 @@ def test_SetorInativoECargoInexistenteSaoRecusadosNaGravacao(banco) -> None:
     repository = _repositorio(banco)
 
     with pytest.raises(SectorAlreadyInactiveError):
-        repository.replace("s2", ("a",), expected_version=1)
+        repository.replace("s2", ("a",), expected_version=1, history=NO_HISTORY)
     with pytest.raises(UnknownJobTitlesError):
-        repository.replace("s1", ("a", "nao-existe"), expected_version=1)
+        repository.replace("s1", ("a", "nao-existe"), expected_version=1, history=NO_HISTORY)
 
     assert repository.get("s1").job_title_ids == ()
 
 
 def test_BancoNaoApagaCargoQueConstaDaListaDeUmSetor(banco) -> None:
     repository = _repositorio(banco)
-    repository.replace("s1", ("a",), expected_version=1)
+    repository.replace("s1", ("a",), expected_version=1, history=NO_HISTORY)
 
     with pytest.raises(IntegrityError), banco.begin() as connection:
         connection.execute(text("delete from job_titles where id = 'a'"))
@@ -121,13 +122,13 @@ def test_BancoRecusaVinculoComCargoQueNaoExiste(banco) -> None:
 def test_ExclusaoQuePerdeACorridaParaUmVinculoRespondeCargoEmUso(banco) -> None:
     """O servico conferiu o uso antes; o cargo entrou numa lista no intervalo."""
 
-    _repositorio(banco).replace("s1", ("a",), expected_version=1)
+    _repositorio(banco).replace("s1", ("a",), expected_version=1, history=NO_HISTORY)
     job_titles = PostgresJobTitleRepository(create_session_factory(banco))
 
     with pytest.raises(JobTitleInUseError) as error:
-        job_titles.delete("a")
+        job_titles.delete("a", updated_at=NOW, history=NO_HISTORY)
 
-    assert (error.value.sectors_count, error.value.linked_users_count) == (1, 0)
+    assert error.value.details == {"sectorsCount": 1, "linkedUsersCount": 0}
     assert job_titles.get_by_id("a") is not None
 
 
@@ -136,16 +137,16 @@ def test_CargosDoTipoDeSetorSoDeSetoresAtivosEFiltroNaListagem(banco) -> None:
 
     session_factory = create_session_factory(banco)
     sectors = PostgresSectorRepository(session_factory)
-    sectors.save(Sector.new("s-op", "Recepcao", SectorType.OPERATIONAL, NOW, code="SET-s-op"))
-    sectors.save(Sector.new("s-adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW, code="SET-s-adm"))
+    sectors.save(Sector.new("s-op", "Recepcao", SectorType.OPERATIONAL, NOW, code="SET-s-op"), NO_HISTORY)
+    sectors.save(Sector.new("s-adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW, code="SET-s-adm"), NO_HISTORY)
     job_titles = PostgresJobTitleRepository(session_factory)
     for number, job_title_id in enumerate(("a", "b", "c", "d"), start=1):
         job_titles.save(
-            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW)
+            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW), NO_HISTORY
         )
     repository = PostgresSectorJobTitleRepository(session_factory)
-    repository.replace("s-op", ("a", "b"), expected_version=1)
-    repository.replace("s-adm", ("b", "c"), expected_version=1)
+    repository.replace("s-op", ("a", "b"), expected_version=1, history=NO_HISTORY)
+    repository.replace("s-adm", ("b", "c"), expected_version=1, history=NO_HISTORY)
 
     assert repository.job_titles_of_sector_type(SectorType.OPERATIONAL) == {"a", "b"}
     assert repository.job_titles_of_sector_type(SectorType.ADMINISTRATIVE) == {"b", "c"}
@@ -153,7 +154,7 @@ def test_CargosDoTipoDeSetorSoDeSetoresAtivosEFiltroNaListagem(banco) -> None:
 
     page = job_titles.list_page(
         JobTitleQuery(
-            status=JobTitleStatus.ACTIVE,
+            statuses=frozenset({JobTitleStatus.ACTIVE}),
             search=None,
             sort_by=JobTitleSortBy.NAME,
             descending=False,
@@ -164,5 +165,5 @@ def test_CargosDoTipoDeSetorSoDeSetoresAtivosEFiltroNaListagem(banco) -> None:
     )
     assert ([item.job_title_id for item in page.items], page.total_items) == (["a"], 2)
 
-    sectors.save(sectors.get_by_id("s-adm").inactivated(NOW))
+    sectors.save(sectors.get_by_id("s-adm").inactivated(NOW), NO_HISTORY)
     assert repository.job_titles_of_sector_type(SectorType.ADMINISTRATIVE) == frozenset()

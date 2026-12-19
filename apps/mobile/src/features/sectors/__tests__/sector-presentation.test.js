@@ -1,5 +1,9 @@
 import {
   SECTOR_WITHOUT_PRESENCE_LABEL,
+  describeBlockingPropertyTypes,
+  getBlockingPropertyTypeLabels,
+  getBlockingPropertyTypeNames,
+  getJobTitleInitials,
   formatCollaboratorsCount,
   formatSectorPropertiesCount,
   getSectorPresenceLabel,
@@ -60,11 +64,88 @@ describe("isHeadquartersOnly", () => {
 describe("rótulos", () => {
   it("traduz o tipo, com um texto para o que não se conhece", () => {
     expect(getSectorTypeLabel("administrative")).toBe("Administrativo");
+    // O mesmo rótulo do contrato (getSectorFormOptions) e do relatório.
+    expect(getSectorTypeLabel("support")).toBe("Suporte");
     expect(getSectorTypeLabel("x")).toBe("Não informado");
   });
 
   it("trata status desconhecido como inativo", () => {
     expect(getSectorStatusPresentation("active").label).toBe("Ativo");
     expect(getSectorStatusPresentation("x").label).toBe("Inativo");
+  });
+});
+
+// SPEC-006, história 4 (D16); seção 5 de
+// specs/006-setores/contracts/regras-do-aplicativo.md.
+describe("edição: troca de nome e comparação de versões", () => {
+  const {
+    describeSectorVersionChanges,
+    hasSectorNameChanged,
+  } = require("../sector-presentation");
+
+  it("só o tipo mudou: sem pop-up", () => {
+    expect(hasSectorNameChanged("Recepção", "Recepção")).toBe(false);
+  });
+
+  it("nome com espaço a mais nas pontas: sem pop-up", () => {
+    expect(hasSectorNameChanged("Recepção", "  Recepção ")).toBe(false);
+  });
+
+  it("nome novo: pop-up", () => {
+    expect(hasSectorNameChanged("Recepção", "Recepção Central")).toBe(true);
+  });
+
+  it("lista só os campos que diferem, com o valor anterior e o novo", () => {
+    expect(
+      describeSectorVersionChanges(
+        { name: "Recepção", type: "operational" },
+        { name: "Recepção", type: "support" },
+      ),
+    ).toEqual([
+      {
+        field: "type",
+        label: "Tipo",
+        before: getSectorTypeLabel("operational"),
+        after: getSectorTypeLabel("support"),
+      },
+    ]);
+    expect(
+      describeSectorVersionChanges(
+        { name: "Recepção", type: "operational" },
+        { name: "Recepção Central", type: "operational" },
+      ),
+    ).toEqual([{ field: "name", label: "Nome", before: "Recepção", after: "Recepção Central" }]);
+  });
+
+  it("sem diferença, ou sem a versão atual, nenhum campo", () => {
+    const sector = { name: "Recepção", type: "operational" };
+
+    expect(describeSectorVersionChanges(sector, { ...sector })).toEqual([]);
+    expect(describeSectorVersionChanges(sector, null)).toEqual([]);
+  });
+});
+
+describe("inativação (SPEC-006, história 3; regras do aplicativo, seção 3)", () => {
+  it("bloqueio com `[hotel]`, `[headquarters]` e `[hotel, headquarters]`", () => {
+    expect(describeBlockingPropertyTypes(["hotel"])).toBe("Hotel");
+    expect(describeBlockingPropertyTypes(["headquarters"])).toBe("Sede");
+    expect(describeBlockingPropertyTypes(["headquarters", "hotel"])).toBe("Hotel e Sede");
+    expect(getBlockingPropertyTypeLabels(["hotel", "headquarters"])).toEqual(["Hotel", "Sede"]);
+    expect(getBlockingPropertyTypeLabels(undefined)).toEqual([]);
+  });
+
+  it("nomes dos tipos no bloqueio do SET 10.03, na ordem Hotéis e Sede", () => {
+    expect(getBlockingPropertyTypeNames(["headquarters", "hotel"])).toEqual(["Hotéis", "Sede"]);
+    expect(getBlockingPropertyTypeNames(["hotel"])).toEqual(["Hotéis"]);
+    expect(getBlockingPropertyTypeNames(undefined)).toEqual([]);
+  });
+
+  it("sigla do cargo a partir do nome, como no SET 06.32", () => {
+    expect(getJobTitleInitials("Gerente de Recepção")).toBe("GR");
+    expect(getJobTitleInitials("Recepcionista Sênior")).toBe("RS");
+    expect(getJobTitleInitials("Recepcionista")).toBe("RE");
+    expect(getJobTitleInitials("Concierge")).toBe("CO");
+    expect(getJobTitleInitials("  auxiliar   noturno ")).toBe("AN");
+    expect(getJobTitleInitials("")).toBe("?");
   });
 });

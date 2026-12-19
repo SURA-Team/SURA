@@ -78,8 +78,8 @@ def test_VinculosCoerentesComOsExemplosDoContrato(factory) -> None:
 
     counts = PostgresUserLinkRepository(factory).count_by_properties(["property-1", "property-2"])
 
-    # user-1, user-4 e user-7; a property-2 so tem convites.
-    assert counts == {"property-1": 3, "property-2": 0}
+    # user-1, user-4 e user-7, e o convite do user-3; a property-2 so tem o do user-5.
+    assert counts == {"property-1": (3, 1), "property-2": (0, 1)}
     assert LOCAL_LINKS[0] == ("user-1", "property-1", "sector-reception", "job-title-receptionist")
 
 
@@ -254,7 +254,7 @@ def test_SemOCatalogoDeTarefasAvisaUmaVezSo(factory, capsys) -> None:
     assert capsys.readouterr().out.count(MISSING_TASKS_PERMISSION_MESSAGE) == 1
 
 
-def test_ComOCatalogoDeTarefasTodosOsPerfisLocaisRecebemAsDuasSemDuplicar(
+def test_ComOCatalogoDeTarefasTodosOsPerfisLocaisRecebemAsTresSemDuplicar(
     factory, capsys
 ) -> None:
     _register_tasks_permissions(factory)
@@ -262,6 +262,7 @@ def test_ComOCatalogoDeTarefasTodosOsPerfisLocaisRecebemAsDuasSemDuplicar(
     seed_local_users(LOCAL, factory)
     seed_local_users(LOCAL, factory)
 
+    assert TASKS_PERMISSIONS == ("tasks.tasks.create", "tasks.tasks.read", "tasks.tasks.update")
     assert MISSING_TASKS_PERMISSION_MESSAGE not in capsys.readouterr().out
     with factory() as session:
         grants = session.execute(

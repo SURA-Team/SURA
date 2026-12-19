@@ -106,3 +106,87 @@ export function formatSectorPropertiesCount(count, presence) {
 export function formatCollaboratorsCount(count) {
   return pluralize(count, "colaborador", "colaboradores");
 }
+
+/**
+ * Se o nome mudou, comparando sem os espaços nas pontas: só a troca de nome
+ * abre "Antes de confirmar" (SPEC-006, D16). A unicidade continua no servidor.
+ */
+export function hasSectorNameChanged(savedName, typedName) {
+  return String(savedName ?? "").trim() !== String(typedName ?? "").trim();
+}
+
+/**
+ * Campos em que a versão aberta difere da atual, relida depois do HTTP 412:
+ * `{ field, label, before, after }` para nome e tipo (SPEC-006, D16).
+ */
+export function describeSectorVersionChanges(opened, current) {
+  if (!opened || !current) return [];
+
+  const changes = [];
+  if (opened.name !== current.name) {
+    changes.push({ field: "name", label: "Nome", before: opened.name, after: current.name });
+  }
+  if (opened.type !== current.type) {
+    changes.push({
+      field: "type",
+      label: "Tipo",
+      before: getSectorTypeLabel(opened.type),
+      after: getSectorTypeLabel(current.type),
+    });
+  }
+
+  return changes;
+}
+
+// Palavras de ligação que a sigla pula, como no SET 06.32 ("Gerente de
+// Recepção" é GR).
+const INITIALS_SKIPPED_WORDS = new Set(["de", "da", "do", "das", "dos", "e"]);
+
+/**
+ * Sigla do cargo em "Cargos do setor" (SET 06.32; SPEC-006, D14): a primeira
+ * letra das duas primeiras palavras, sem as de ligação, ou as duas primeiras
+ * letras de um nome de uma palavra só ("Recepcionista" é RE). As iniciais do
+ * avatar de usuários (`getInitials`) não servem: dariam "GD" e "R".
+ */
+export function getJobTitleInitials(name) {
+  const words = String(name ?? "")
+    .split(/\s+/)
+    .filter((word) => word && !INITIALS_SKIPPED_WORDS.has(word.toLowerCase()));
+  const initials =
+    words.length === 1
+      ? words[0].slice(0, 2)
+      : words
+          .slice(0, 2)
+          .map((word) => word[0])
+          .join("");
+
+  return initials.toUpperCase() || "?";
+}
+
+const BLOCKING_TYPE_LABELS = Object.freeze({ hotel: "Hotel", headquarters: "Sede" });
+
+/** Rótulos dos tipos de `details.propertyTypes`, na ordem Hotel e Sede. */
+export function getBlockingPropertyTypeLabels(propertyTypes) {
+  const types = Array.isArray(propertyTypes) ? propertyTypes : [];
+
+  return Object.keys(BLOCKING_TYPE_LABELS)
+    .filter((type) => types.includes(type))
+    .map((type) => BLOCKING_TYPE_LABELS[type]);
+}
+
+// Nomes dos tipos no bloqueio do SET 10.03 ("Hotéis" e "Sede").
+const BLOCKING_TYPE_NAMES = Object.freeze({ hotel: "Hotéis", headquarters: "Sede" });
+
+/** Nomes de `details.propertyTypes` no SET 10.03, na ordem Hotéis e Sede. */
+export function getBlockingPropertyTypeNames(propertyTypes) {
+  const types = Array.isArray(propertyTypes) ? propertyTypes : [];
+
+  return Object.keys(BLOCKING_TYPE_NAMES)
+    .filter((type) => types.includes(type))
+    .map((type) => BLOCKING_TYPE_NAMES[type]);
+}
+
+/** "Hotel", "Sede" ou "Hotel e Sede" (contracts/regras-do-aplicativo.md, seção 3). */
+export function describeBlockingPropertyTypes(propertyTypes) {
+  return getBlockingPropertyTypeLabels(propertyTypes).join(" e ");
+}

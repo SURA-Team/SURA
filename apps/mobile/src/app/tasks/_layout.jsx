@@ -6,9 +6,10 @@ import AppHeader from "@/components/layout/AppHeader";
 import useAuth from "@/hooks/useAuth";
 import { colors } from "@/theme";
 
-// Tarefas (SPEC-035). Por enquanto só a criação, aberta pela rota `/tasks/new`:
-// onde o módulo entra no app ainda é decisão da UX/UI (plan.md, "Pendências"),
-// e Minhas tarefas é da SPEC-036.
+// Tarefas: Minhas tarefas, em `/tasks`, o detalhe e a edição (SPEC-036), a
+// criação, em `/tasks/new` (SPEC-035), e a tarefa indisponível aberta pelo aviso,
+// em `/tasks/unavailable` (SPEC-037). Onde o módulo entra no app ainda é decisão
+// da UX/UI (plan.md da SPEC-035, "Pendências").
 export default function TasksLayout() {
   const { signOut, user } = useAuth();
   const insets = useSafeAreaInsets();
@@ -24,7 +25,11 @@ export default function TasksLayout() {
       <AppHeader onLogout={handleLogout} user={user} />
       <View style={[styles.content, { paddingBottom: insets.bottom }]}>
         <Stack screenOptions={{ contentStyle: styles.screen, headerShown: false }}>
+          <Stack.Screen name="index" />
           <Stack.Screen name="new" />
+          <Stack.Screen name="unavailable" />
+          <Stack.Screen name="[id]/index" />
+          <Stack.Screen name="[id]/edit" />
         </Stack>
       </View>
     </View>

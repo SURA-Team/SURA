@@ -17,7 +17,9 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from users_api.domain.user import UserIdentity, UserStatus
@@ -86,8 +88,9 @@ class UserOfficialLinkModel(Base):
 
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id"), primary_key=True)
     property_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    sector_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    job_title_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Indices da contagem e do cancelamento por setor e por cargo (SPEC-010, D12).
+    sector_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    job_title_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
 
 
 class UserOfficialLinkHistoryModel(Base):
@@ -157,15 +160,32 @@ class InvitationEventModel(Base):
 class InvitationCancellationModel(Base):
     """Cancelamento do convite (TASK-USER-005). Sem `revoked_at`, a Auth API ainda nao
     confirmou a revogacao da senha temporaria, e o `id` e a chave idempotente da repeticao,
-    como na inativacao (TASK-USER-002)."""
+    como na inativacao (TASK-USER-002).
+
+    `operation_key`, `reason` e a origem so existem no cancelamento em lote, pedido por
+    Estrutura Organizacional (SPEC-010, D12); no individual, ficam nulos. A chave aparece
+    uma vez por usuario, para a retomada nao duplicar o registro."""
 
     __tablename__ = "invitation_cancellations"
+    __table_args__ = (
+        Index(
+            "ix_invitation_cancellations_operation_key_user_id",
+            "operation_key",
+            "user_id",
+            unique=True,
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     requested_by: Mapped[str | None] = mapped_column(String(64))
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    operation_key: Mapped[str | None] = mapped_column(String(64))
+    reason: Mapped[str | None] = mapped_column(String(64))
+    origin_operation: Mapped[str | None] = mapped_column(String(64))
+    origin_resource_type: Mapped[str | None] = mapped_column(String(32))
+    origin_resource_id: Mapped[str | None] = mapped_column(String(255))
 
 
 class RoleModel(Base):
@@ -191,6 +211,11 @@ class PermissionModel(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     allowed_scopes: Mapped[list[Any]] = mapped_column(JSON, nullable=False)
     discontinued: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # `includedInAdmin`: falso deixa a permissao fora do acesso implicito do `admin`
+    # (SPEC-002, ADR-054, item 5).
+    included_in_admin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
 
 
 class RolePermissionModel(Base):
@@ -229,3 +254,30 @@ class JobTitleRoleModel(Base):
 
     job_title_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     role_code: Mapped[str] = mapped_column(ForeignKey("roles.code"), primary_key=True)
+
+class NotificationOutboxModel(Base):
+    """Pedido de envio de aviso ao Servico de Notificacoes (SPEC-040, D3).
+
+    Gravado na transacao do fato e apagado quando o 202 chega. Guarda dado pessoal (o
+    e-mail do convidado) so enquanto o pedido nao e aceito; o que tem mais de 30 dias e
+    apagado pela rotina.
+    """
+
+    __tablename__ = "notification_outbox"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    # A mesma em toda repeticao: o Servico de Notificacoes devolve `duplicate`.
+    event_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    # O `NotificationEvent` pronto, conforme o contrato de Notificacoes.
+    event: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    # So o codigo do erro, sem conteudo.
+    last_error: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

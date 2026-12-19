@@ -61,6 +61,7 @@ def truncate_all(engine: Engine) -> None:
     """Limpa os dados entre testes; o historico primeiro, pela chave estrangeira."""
 
     with engine.begin() as connection:
+        connection.execute(text("DELETE FROM notification_outbox"))
         connection.execute(text("DELETE FROM task_history"))
         connection.execute(text("DELETE FROM tasks"))
 

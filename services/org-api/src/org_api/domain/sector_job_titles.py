@@ -35,3 +35,10 @@ class SectorJobTitles:
             job_title_ids=unique_in_order(job_title_ids),
             version=self.version + 1,
         )
+
+    def removed_in(self, job_title_ids: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+        """Cargos que a lista atual tem e a nova lista retira."""
+
+        kept = set(job_title_ids)
+
+        return tuple(item for item in self.job_title_ids if item not in kept)

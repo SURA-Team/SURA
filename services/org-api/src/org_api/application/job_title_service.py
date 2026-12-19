@@ -3,43 +3,65 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
-    JobTitleHasActiveSubordinatesError,
     JobTitleHasLinkedUsersError,
     JobTitleInUseError,
     JobTitleNotFoundError,
     PermissionDeniedError,
+    raise_forbidden_from,
+)
+from org_api.application.history_recorder import HistoryRecorder
+from org_api.application.invitation_cancellation import (
+    INACTIVATE_JOB_TITLE,
+    InvitationCancellations,
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.history_repository import HistoryWriter
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import (
     JobTitleQuery,
+    JobTitleRemoval,
     JobTitleRepository,
     JobTitleSortBy,
 )
 from org_api.application.ports.job_title_usage_inspector import (
+    JobTitleUsage,
     JobTitleUsageInspector,
     NoJobTitleUsageInspector,
 )
 from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
 )
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCountUnavailableError,
+)
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.history import (
+    HistoryEntry,
+    job_title_deletion_entries,
+    job_title_entries,
+    job_title_inactivation_entries,
+    job_title_parent_entries,
+)
 from org_api.domain.job_title import (
     JobTitle,
+    JobTitleAlreadyInactiveError,
     JobTitleData,
     JobTitleStatus,
     format_job_title_code,
     normalize_job_title_name,
 )
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
@@ -48,6 +70,7 @@ from org_api.domain.permissions import (
     Principal,
 )
 from org_api.domain.sector import SectorType
+from org_api.domain.status_filter import StatusFilter, selected_statuses
 
 JOB_TITLE_RESOURCE_TYPE = "job_title"
 
@@ -61,6 +84,14 @@ class JobTitleListResult:
     page_size: int
     total_items: int
     total_pages: int
+
+
+@dataclass(frozen=True, slots=True)
+class JobTitleInactivation:
+    """Cargo inativado e a quantidade de convites cancelados com ele (SPEC-010, D19)."""
+
+    job_title: JobTitle
+    cancelled_invitations_count: int
 
 
 def _new_job_title_id() -> str:
@@ -83,6 +114,8 @@ class JobTitleService:
         repository: JobTitleRepository,
         code_sequence: CodeSequence,
         audit_trail: AuditTrail,
+        cancellations: InvitationCancellations,
+        history_recorder: HistoryRecorder,
         usage_inspector: JobTitleUsageInspector | None = None,
         sector_job_titles: SectorJobTitleRepository | None = None,
         job_title_id_factory: Callable[[], str] = _new_job_title_id,
@@ -92,6 +125,8 @@ class JobTitleService:
         self._repository = repository
         self._code_sequence = code_sequence
         self._audit_trail = audit_trail
+        self._cancellations = cancellations
+        self._history_recorder = history_recorder
         self._usage_inspector = usage_inspector or NoJobTitleUsageInspector()
         self._sector_job_titles = sector_job_titles
         self._job_title_id_factory = job_title_id_factory
@@ -121,7 +156,7 @@ class JobTitleService:
             data=data,
             created_at=self._clock(),
         )
-        self._repository.save(job_title)
+        self._repository.save(job_title, self._history_of(principal, job_title.updated_at))
         self._audit(AuditAction.JOB_TITLE_CREATED, job_title, principal, correlation_id)
 
         return job_title
@@ -162,7 +197,7 @@ class JobTitleService:
         principal: Principal,
         page: int,
         page_size: int,
-        status: JobTitleStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         sort_by: JobTitleSortBy = JobTitleSortBy.NAME,
         descending: bool = False,
@@ -171,8 +206,8 @@ class JobTitleService:
     ) -> JobTitleListResult:
         """Lista o catalogo, paginado e ordenado por nome, ascendente, por padrao.
 
-        Sem `status`, so os cargos ativos aparecem; com `inactive`, so os inativos
-        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca e por trecho do nome, sem
+        Sem `status`, so os cargos ativos aparecem; com `inactive`, so os inativos; com
+        `all`, ativos e inativos (`RN-ORG-167`, `RN-ORG-168`, `RN-ORG-170` e DEC-012). A busca e por trecho do nome, sem
         diferenciar caixa. Pagina alem da ultima devolve a ultima, como o parametro
         `page` do contrato.
 
@@ -189,7 +224,7 @@ class JobTitleService:
         _require(principal, JOB_TITLES_READ)
 
         query = JobTitleQuery(
-            status=status or JobTitleStatus.ACTIVE,
+            statuses=selected_statuses(status, JobTitleStatus),
             search=search.strip() if search and search.strip() else None,
             sort_by=sort_by,
             descending=descending,
@@ -208,7 +243,7 @@ class JobTitleService:
             effective_page = total_pages
             result = self._repository.list_page(
                 JobTitleQuery(
-                    status=query.status,
+                    statuses=query.statuses,
                     search=query.search,
                     sort_by=query.sort_by,
                     descending=query.descending,
@@ -267,10 +302,16 @@ class JobTitleService:
             if parent_job_title_id == job_title_id or parent is None or not parent.is_active:
                 raise InvalidJobTitleParentError
 
+        now = self._clock()
         updated = self._repository.update_parent(
             job_title_id,
             parent_job_title_id,
-            updated_at=self._clock(),
+            updated_at=now,
+            history=self._history_recorder.prepare(
+                job_title_parent_entries,
+                actor_id=principal.user_id or "",
+                occurred_at=now,
+            ),
         )
         self._audit(
             AuditAction.JOB_TITLE_PARENT_UPDATED,
@@ -304,8 +345,10 @@ class JobTitleService:
         if owner is not None and owner.job_title_id != current.job_title_id:
             raise JobTitleAlreadyExistsError
 
-        updated = current.with_data(data, updated_at=self._clock())
-        self._repository.save(updated)
+        now = self._clock()
+        updated = self._repository.update_data(
+            job_title_id, data, updated_at=now, history=self._history_of(principal, now)
+        )
         self._audit(AuditAction.JOB_TITLE_UPDATED, updated, principal, correlation_id)
 
         return updated
@@ -320,8 +363,10 @@ class JobTitleService:
 
         _require(principal, JOB_TITLES_UPDATE)
 
-        activated = self._get_existing(job_title_id).activate(updated_at=self._clock())
-        self._repository.save(activated)
+        now = self._clock()
+        activated = self._repository.activate(
+            job_title_id, updated_at=now, history=self._history_of(principal, now)
+        )
         self._audit(AuditAction.JOB_TITLE_ACTIVATED, activated, principal, correlation_id)
 
         return activated
@@ -331,12 +376,13 @@ class JobTitleService:
         principal: Principal,
         job_title_id: str,
         correlation_id: str | None = None,
-    ) -> JobTitle:
-        """Inativa o cargo sem ocupantes ativos nem convites pendentes (`RN-ORG-84` e `RN-ORG-100`)
-        e sem cargos inferiores ativos na arvore (ADR-030).
+    ) -> JobTitleInactivation:
+        """Inativa o cargo sem ocupantes ativos (`RN-ORG-84`).
 
-        Os cargos inferiores contam em qualquer nivel, como no filtro `descendantOf`. A
-        conferencia local vem antes da consulta ao Servico de Usuarios.
+        Os convites pendentes e os cargos inferiores nao bloqueiam e vem em
+        `details.effects` da recusa (ADR-052); sem impedimento, os convites sao cancelados
+        antes da confirmacao (SPEC-010, D1). Os cargos diretamente abaixo passam ao superior
+        do inativado, ou ao topo (D7).
 
         O cargo inativo continua nas listas de cargos dos setores, mas deixa de poder
         ser escolhido (`RN-ORG-98` e `RN-ORG-99`).
@@ -344,24 +390,39 @@ class JobTitleService:
 
         _require(principal, JOB_TITLES_UPDATE)
 
-        current = self._get_existing(job_title_id)
-        inactive = current.inactivate(updated_at=self._clock())
+        now = self._clock()
+        # Recusa antes de travar a arvore; o repositorio le o cargo de novo sob a trava.
+        self._get_existing(job_title_id).inactivate(updated_at=now)
+        cancellation = self._cancellations.start(
+            INACTIVATE_JOB_TITLE, job_title_id, principal, correlation_id
+        )
 
-        subordinates_count = self._active_subordinates_count(job_title_id)
-        if subordinates_count > 0:
-            raise JobTitleHasActiveSubordinatesError(subordinates_count)
+        def before_commit() -> None:
+            # Na transacao so a contagem do Servico de Usuarios; os cargos abaixo so sao lidos
+            # para a resposta da recusa.
+            usage = self._inspect_usage(job_title_id)
+            if usage.linked_users_count > 0:
+                raise JobTitleHasLinkedUsersError(
+                    self._inactivation_impact(job_title_id, usage).details
+                )
+            cancellation.cancel((CancellationTarget(job_title_id=job_title_id),))
 
-        usage = self._usage_inspector.inspect(job_title_id)
-        if usage.linked_users_count > 0 or usage.pending_invitations_count > 0:
-            raise JobTitleHasLinkedUsersError(
-                usage.linked_users_count,
-                usage.pending_invitations_count,
+        with cancellation.guard():
+            removal = self._repository.inactivate(
+                job_title_id,
+                updated_at=now,
+                history=self._history_of(principal, now, job_title_inactivation_entries),
+                before_commit=before_commit,
             )
+        self._audit(
+            AuditAction.JOB_TITLE_INACTIVATED,
+            removal.job_title,
+            principal,
+            correlation_id,
+            metadata=_inheritance_metadata(removal) | cancellation.audit_metadata(),
+        )
 
-        self._repository.save(inactive)
-        self._audit(AuditAction.JOB_TITLE_INACTIVATED, inactive, principal, correlation_id)
-
-        return inactive
+        return JobTitleInactivation(removal.job_title, cancellation.cancelled_count)
 
     def delete(
         self,
@@ -374,18 +435,107 @@ class JobTitleService:
         A exclusao e recusada quando o cargo consta da lista de algum setor ou tem
         ocupantes; para tira-lo de uso, inativa-se o cargo. Regra decidida em
         2026-10-06 e registrada no contrato; diverge da `RN-ORG-96`, que esta em revisao.
+
+        Os cargos diretamente abaixo nao impedem e passam ao superior do excluido, ou ao topo
+        (SPEC-010, D7).
         """
 
         _require(principal, JOB_TITLES_DELETE)
 
-        current = self._get_existing(job_title_id)
+        self._get_existing(job_title_id)
 
-        usage = self._usage_inspector.inspect(job_title_id)
-        if usage.is_in_use:
-            raise JobTitleInUseError(usage.sectors_count, usage.linked_users_count)
+        impact = self.assess_deletion(job_title_id)
+        if impact.blocked:
+            raise JobTitleInUseError(impact.details)
 
-        self._repository.delete(job_title_id)
-        self._audit(AuditAction.JOB_TITLE_DELETED, current, principal, correlation_id)
+        now = self._clock()
+        removal = self._repository.delete(
+            job_title_id,
+            updated_at=now,
+            history=self._history_of(principal, now, job_title_deletion_entries),
+        )
+        self._audit(
+            AuditAction.JOB_TITLE_DELETED,
+            removal.job_title,
+            principal,
+            correlation_id,
+            metadata=_inheritance_metadata(removal),
+        )
+
+    def preview_inactivation(self, principal: Principal, job_title_id: str) -> OperationImpact:
+        """Consulta previa de `inactivate` (`getJobTitleInactivationImpact`, SPEC-010, D6).
+
+        So leitura e sem trava: a mesma permissao, as mesmas recusas do registro e a mesma
+        avaliacao da inativacao, sem cancelar convites nem auditar.
+        """
+
+        _require(principal, JOB_TITLES_UPDATE)
+
+        if not self._get_existing(job_title_id).is_active:
+            raise JobTitleAlreadyInactiveError
+
+        return self.assess_inactivation(job_title_id)
+
+    def assess_inactivation(self, job_title_id: str) -> OperationImpact:
+        """O que impede a inativacao e o que ela cancelaria ou reorganizaria (SPEC-010, D6).
+
+        So os ocupantes ativos impedem (ADR-052). `subordinatesCount` conta os cargos
+        diretamente abaixo, ativos ou inativos: os que mudariam de superior (D7). Usada pela
+        recusa e pela consulta previa, que conferem antes a permissao, o registro e a
+        situacao dele. Sem resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
+        return self._inactivation_impact(job_title_id, self._inspect_usage(job_title_id))
+
+    def _inactivation_impact(self, job_title_id: str, usage: JobTitleUsage) -> OperationImpact:
+        return OperationImpact.assess(
+            code=JobTitleHasLinkedUsersError.code,
+            blocked=usage.linked_users_count > 0,
+            blocking={"linkedUsersCount": usage.linked_users_count},
+            effects={
+                "pendingInvitationsCount": usage.pending_invitations_count,
+                "subordinatesCount": len(self._repository.child_ids(job_title_id)),
+            },
+        )
+
+    def assess_deletion(self, job_title_id: str) -> OperationImpact:
+        """O que impede a exclusao: a lista de algum setor ou os ocupantes (SPEC-010, D9).
+
+        Nao informa efeitos: o convite exige o cargo na lista de um setor, que ja impede.
+        Sem resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
+        usage = self._inspect_usage(job_title_id)
+
+        return OperationImpact.assess(
+            code=JobTitleInUseError.code,
+            blocked=usage.is_in_use,
+            blocking={
+                "sectorsCount": usage.sectors_count,
+                "linkedUsersCount": usage.linked_users_count,
+            },
+        )
+
+    def _inspect_usage(self, job_title_id: str) -> JobTitleUsage:
+        """Uso do cargo; sem resposta do Servico de Usuarios, a operacao e impedida (503)."""
+
+        try:
+            return self._usage_inspector.inspect(job_title_id)
+        except StructureLinkCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
+
+    def _history_of(
+        self,
+        principal: Principal,
+        occurred_at: datetime,
+        entries: Callable[..., Iterable[HistoryEntry]] = job_title_entries,
+    ) -> HistoryWriter:
+        """Historico da gravacao do cargo, com o instante gravado nela (SPEC-012, D3 e D5)."""
+
+        return self._history_recorder.prepare(
+            entries, actor_id=principal.user_id or "", occurred_at=occurred_at
+        )
 
     def _get_existing(self, job_title_id: str) -> JobTitle:
         job_title = self._repository.get_by_id(job_title_id)
@@ -394,14 +544,6 @@ class JobTitleService:
             raise JobTitleNotFoundError
 
         return job_title
-
-    def _active_subordinates_count(self, job_title_id: str) -> int:
-        descendant_ids = self._repository.descendant_ids(job_title_id)
-        if not descendant_ids:
-            return 0
-
-        descendants = self._repository.get_by_ids(tuple(sorted(descendant_ids)))
-        return sum(1 for job_title in descendants.values() if job_title.is_active)
 
     def _audit(
         self,
@@ -425,6 +567,15 @@ class JobTitleService:
                 created_at=self._clock(),
             )
         )
+
+
+def _inheritance_metadata(removal: JobTitleRemoval) -> dict[str, Any]:
+    """Cargos religados e o superior que herdaram, null no topo (SPEC-010, D13)."""
+
+    return {
+        "relinkedJobTitleIds": list(removal.relinked_job_title_ids),
+        "inheritedParentJobTitleId": removal.job_title.parent_job_title_id,
+    }
 
 
 def _require(principal: Principal, permission: str) -> None:

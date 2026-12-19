@@ -8,7 +8,8 @@ Repetir nao muda nada. Termina com codigo de saida 1 quando o registro falha.
 Com `SERVICE_CLIENT_SECRET`, o pedido leva o token de servico para `usuarios` em
 `Authorization` (ADR-031), como no Chat; sem ele, so `local` e `test` aceitam o registro.
 
-As duas permissoes vao com `allowedScopes: []`: nenhuma aceita escopo (D3).
+As tres permissoes vao com `allowedScopes: []`: nenhuma aceita escopo (D3 da SPEC-035 e D2
+da SPEC-036).
 """
 
 from __future__ import annotations

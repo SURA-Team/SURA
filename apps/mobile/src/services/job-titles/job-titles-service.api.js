@@ -7,7 +7,12 @@ import { toQueryString } from "../http/query-string";
 // (ADR-020). `context` só existe na assinatura para o mock. A edição e a
 // inativação de cargo não têm controle otimista (TASK-DOC-042).
 
-/** `listJobTitles`: sem `status`, o servidor não devolve os inativos. */
+/**
+ * `listJobTitles`: `status` vai só quando quem chama o informa, sem valor
+ * padrão aqui. A lista de cargos sempre o envia, `all` na opção "Todas"; sem
+ * ele, como em Vínculos, o servidor não devolve os inativos (SPEC-007, D1).
+ * `search` vazio não vai na query.
+ */
 export async function listJobTitles({
   page = 1,
   pageSize,
@@ -15,12 +20,14 @@ export async function listJobTitles({
   status,
   sectorType,
   descendantOf,
+  sortBy,
   sortOrder,
 } = {}) {
   return apiRequest(
     `/job-titles${toQueryString({
       page,
       pageSize,
+      sortBy,
       sortOrder,
       descendantOf,
       status,
@@ -63,10 +70,22 @@ export async function updateJobTitleParent(id, { parentJobTitleId }) {
   });
 }
 
-/** `inactivateJobTitle`: sem corpo. */
+/**
+ * `inactivateJobTitle`: sem corpo. Devolve o cargo com o campo `effects`, os
+ * convites cancelados (SPEC-010, D19 e D25).
+ */
 export async function inactivateJobTitle(id) {
-  return apiRequest(`/job-titles/${encodeURIComponent(id)}/inactivate`, {
-    method: "POST",
+  const { data, effects } = await apiRequest(
+    `/job-titles/${encodeURIComponent(id)}/inactivate`,
+    { method: "POST", authenticated: true, withEffects: true },
+  );
+
+  return { ...data, effects };
+}
+
+/** `getJobTitleInactivationImpact`: `{ blocked, code, details }` (SPEC-010, FR-017). */
+export async function getJobTitleInactivationImpact(id) {
+  return apiRequest(`/job-titles/${encodeURIComponent(id)}/inactivation-impact`, {
     authenticated: true,
   });
 }

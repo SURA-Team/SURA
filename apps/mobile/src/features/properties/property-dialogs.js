@@ -3,6 +3,16 @@
 // `visible` nem `onRequestClose`, que ficam com a tela.
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
+import {
+  activePeopleText,
+  destructiveAction,
+  IMPACT_ICON_STYLES,
+  IMPACT_ICONS,
+  impactUnavailableDialog,
+  invitationsEffectRows,
+  toCount,
+  wouldCancelInvitationsText,
+} from "@/features/impact/impact-messages";
 import { colors } from "@/theme";
 
 /** PROP 05.27 e 05.42: o servidor recusou com `FORBIDDEN`. */
@@ -15,67 +25,78 @@ export function forbiddenDialog(action) {
   };
 }
 
-/** Itens fixos da caixa do PROP 05.20, mostrados por `InactivationImpacts`. */
-export const INACTIVATION_IMPACTS = Object.freeze({
-  NO_ACTIVE_COLLABORATORS: "Nenhum colaborador ativo nela",
-  HISTORY_KEPT: "Histórico mantido · dá para reativar depois",
-});
-
 /**
- * PROP 05.20, com "Inativando…" no botão durante o envio (PROP 05.22). A
- * confirmação não se fecha sozinha: `onConfirm` decide entre fechar e trocar
- * pelo pop-up da recusa. Sem a contagem de convites antes da ação (o contrato
- * ainda não tem a consulta prévia), o PROP 05.21 não é usado (SPEC-005).
- *
- * "Nenhum colaborador ativo nela" só aparece quando a contagem de
- * colaboradores é zero: com colaboradores, ou sem a contagem (Serviço de
- * Usuários fora), o app não sabe se a frase é verdadeira, e quem decide é o
- * servidor, com o bloqueio do PROP 05.23.
+ * PROP 10.01 e 10.02, no lugar do PROP 05.20 e do 05.21: a caixa de efeitos traz,
+ * só com convites pendentes, a quantidade que a consulta prévia informou, e
+ * sempre o histórico mantido (SPEC-010, D16). "Inativando…" no botão durante o
+ * envio (PROP 05.22). A confirmação não se fecha sozinha: `onConfirm` decide
+ * entre fechar e trocar pelo pop-up da recusa.
  */
-export function inactivationConfirmDialog(name, onConfirm, { collaboratorsCount } = {}) {
+export function inactivationConfirmDialog(name, onConfirm, { pendingInvitationsCount } = {}) {
   return {
-    iconName: "alert",
+    ...IMPACT_ICON_STYLES.WARNING,
     title: `Inativar ${name}?`,
-    description: "Ela sai das listas e não recebe novas pessoas nem setores.",
-    impacts: [
-      ...(collaboratorsCount === 0 ? [INACTIVATION_IMPACTS.NO_ACTIVE_COLLABORATORS] : []),
-      INACTIVATION_IMPACTS.HISTORY_KEPT,
+    description: "A propriedade sai das listas e não recebe novas pessoas nem setores.",
+    sections: [
+      {
+        rows: [
+          ...invitationsEffectRows(pendingInvitationsCount),
+          { icon: IMPACT_ICONS.HISTORY, text: HISTORY_KEPT_TEXT },
+        ],
+      },
     ],
-    primaryAction: {
-      label: "Sim, inativar propriedade",
-      loadingLabel: "Inativando…",
-      buttonStyle: BUTTON_STYLES.DANGER,
-      onPress: onConfirm,
-      closeOnPress: false,
-    },
+    primaryAction: destructiveAction("Sim, inativar propriedade", onConfirm),
     secondaryAction: { label: "Manter ativa" },
   };
 }
 
+export const HISTORY_KEPT_TEXT = "Histórico mantido · dá para reativar depois.";
+
 /**
- * PROP 05.23. O texto e a caixa vêm de `describeInactivationBlock`. "Ver
- * colaboradores" abre a tela de usuários filtrada pela propriedade, e
- * "Entendi" fecha (DOC-066, a12 e a13; SPEC-005, D9).
+ * PROP 10.03, no lugar do PROP 05.23 e do 03.2: "O que impede" traz só os
+ * usuários ativos (`details.linkedUsersCount`) e, à parte, "Ao inativar,
+ * também" traz os convites que seriam cancelados
+ * (`details.effects.pendingInvitationsCount`), que não impedem. Com zero
+ * convites, a segunda caixa não aparece. "Ver colaboradores" abre a tela de
+ * usuários filtrada pela propriedade, e "Entendi" fecha (DOC-066, a12 e a13;
+ * SPEC-005, D9).
  */
-export function inactivationBlockedDialog(
-  { description, impacts },
-  { onShowCollaborators } = {},
-) {
+export function inactivationBlockedDialog(name, details = {}, { onShowCollaborators } = {}) {
+  const invitations = toCount(details.effects?.pendingInvitationsCount);
+
   return {
-    iconName: "alert",
+    ...IMPACT_ICON_STYLES.BLOCKED,
     title: "Não é possível inativar",
-    description,
-    impacts,
+    description: `A ${name} ainda tem pessoas ativas. Transfira ou inative essas pessoas antes.`,
+    sections: [
+      {
+        title: "O que impede",
+        rows: [
+          {
+            icon: IMPACT_ICONS.USERS,
+            iconColor: colors.frames.error,
+            text: activePeopleText(toCount(details.linkedUsersCount)),
+          },
+        ],
+      },
+      {
+        title: "Ao inativar, também",
+        rows:
+          invitations > 0
+            ? [{ icon: IMPACT_ICONS.INVITATIONS, text: wouldCancelInvitationsText(invitations) }]
+            : [],
+      },
+    ],
     primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
     secondaryAction: { label: "Entendi" },
   };
 }
 
 /**
- * PROP 05.24: inativação concluída (SPEC-005, história 3, cenário 6), sem o
- * número de convites cancelados até a SPEC-010 entregá-lo (DEC-061 q1). "Ver
- * propriedades" volta à lista; fechar mantém o detalhe, já com a situação
- * inativa.
+ * PROP 05.24: inativação concluída (SPEC-005, história 3, cenário 6), quando
+ * nenhum convite foi cancelado. Com convites cancelados vale o aviso flutuante
+ * do PROP 10.04 (SPEC-010, D19). "Ver propriedades" volta à lista; fechar
+ * mantém o detalhe, já com a situação inativa.
  */
 export function inactivatedDialog(name, { onShowProperties } = {}) {
   return {
@@ -106,33 +127,47 @@ export const INACTIVATION_CONFLICT_DIALOG = Object.freeze({
 });
 
 /**
- * PROP 05.28: o serviço não respondeu. Nada foi alterado; "Tentar novamente"
- * repete a inativação (`onRetry` decide o pop-up seguinte).
+ * PROP 10.05, no lugar do PROP 05.28: o serviço não respondeu na ação ou na
+ * consulta prévia. Nada foi alterado e nenhum convite foi cancelado; "Tentar
+ * novamente" repete a ação ou a consulta (`onRetry` decide o pop-up seguinte).
  */
 export function inactivationUnavailableDialog(onRetry) {
-  return {
-    iconName: "error",
-    title: "Não foi possível inativar agora",
-    description: "O sistema não respondeu. Nada foi alterado. Tente novamente em alguns instantes.",
-    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
-    secondaryAction: { label: "Cancelar" },
-  };
+  return impactUnavailableDialog(onRetry);
 }
 
 /**
  * PROP 05.39: HTTP 412 `PRECONDITION_FAILED` na edição (ADR-017). Nada foi
- * salvo, e a tela já recarregou a versão atual antes de abrir o pop-up:
- * "Carregar a versão mais nova" só o fecha. "Ver alterações" abre a tela do
- * PROP 05.40.
+ * salvo, e o formulário continua como estava até a escolha, que lê a versão
+ * atual: "Ver alterações" abre a comparação (HIST 12.22), e "Carregar a versão
+ * mais nova" recomeça o formulário a partir dela.
  */
-export function propertyEditConflictDialog({ onShowChanges }) {
+export function propertyEditConflictDialog({ onShowChanges, onLoadLatest }) {
   return {
     iconName: "alert",
     title: "Outra pessoa salvou antes de você",
     description:
       "Outra pessoa mudou esta propriedade enquanto você editava. Suas mudanças ainda não foram salvas.",
     primaryAction: { label: "Ver alterações", onPress: onShowChanges },
-    secondaryAction: { label: "Carregar a versão mais nova" },
+    secondaryAction: { label: "Carregar a versão mais nova", onPress: onLoadLatest },
+  };
+}
+
+/**
+ * HIST 12.24: "Descartar minhas alterações" em "Ver alterações". `onDiscard`
+ * fecha a edição, e o detalhe mostra a versão atual.
+ */
+export function propertyEditDiscardDraftDialog(onDiscard) {
+  return {
+    iconName: "alert",
+    title: "Descartar suas alterações?",
+    description:
+      "A edição será fechada e você verá a versão atual da propriedade. O que você mudou será perdido.",
+    primaryAction: {
+      label: "Sim, descartar",
+      buttonStyle: BUTTON_STYLES.DANGER,
+      onPress: onDiscard,
+    },
+    secondaryAction: { label: "Voltar" },
   };
 }
 
@@ -161,7 +196,7 @@ export function conflictDialog({ onShowChanges, subject = "esta propriedade" }) 
 /**
  * "O que mudou" no conflito da reativação: os campos que a outra pessoa mudou,
  * com o valor anterior e o novo (`describePropertyChanges`). Na edição, a
- * mesma lista é a tela "Ver alterações" (PROP 05.40; `PropertyChangesView`).
+ * mesma lista é a tela "Ver alterações" (HIST 12.22; `PropertyChangesView`).
  */
 export function changesDialog(changes) {
   const lines = changes.map((change) =>
@@ -175,30 +210,6 @@ export function changesDialog(changes) {
   return {
     iconName: "alert",
     title: "O que mudou",
-    description,
-    primaryAction: { label: "Entendi" },
-  };
-}
-
-/**
- * PROP 06.1: aviso de alcance antes de salvar. Não se fecha sozinho: `onApply`
- * decide entre fechar e trocar pelo pop-up da recusa.
- */
-export function typeSectorsReachDialog(typeLabel, onApply) {
-  return {
-    iconName: "alert",
-    title: `Alterar o tipo ${typeLabel}?`,
-    description: `Os setores marcados valem para todas as propriedades do tipo ${typeLabel}. Setores desmarcados deixam de ser oferecidos nelas.`,
-    primaryAction: { label: "Aplicar a todas", onPress: onApply, closeOnPress: false },
-    secondaryAction: { label: "Cancelar" },
-  };
-}
-
-/** PROP 06.2: `SECTOR_HAS_LINKED_USERS`. */
-export function sectorRemovalBlockedDialog(description) {
-  return {
-    iconName: "alert",
-    title: "Não é possível remover",
     description,
     primaryAction: { label: "Entendi" },
   };

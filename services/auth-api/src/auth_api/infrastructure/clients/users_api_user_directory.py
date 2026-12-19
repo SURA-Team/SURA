@@ -3,17 +3,21 @@
 `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` do contrato de
 Usuarios, com timeout, retentativa so de leitura e circuit breaker (HLD 5.4). A
 retentativa cobre queda de conexao e HTTP 5xx; um timeout nao e repetido, para a consulta
-terminar no tempo configurado. A autenticacao entre servicos esta PENDENTE e depende de
-ADR proprio.
+terminar no tempo configurado.
+
+As tres consultas levam em `Authorization` o token de servico de `autenticacao-e-acessos`,
+que a propria Auth API assina (ADR-031; DEC-118 q1; TASK-USER-034). Um HTTP 401 descarta o
+token e repete a consulta uma vez, com um token novo.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import quote
 
 import httpx
+from sura_common.service_auth import ServiceTokenUnavailableError
 from sura_common.tracing import CORRELATION_ID_HEADER
 
 from auth_api.application.ports.authorization import (
@@ -40,6 +44,16 @@ IDENTITY_BY_ID_PATH = "users/{user_id}/identity"
 AUTHORIZATION_PATH = "users/{user_id}/authorization"
 USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
+# Destino (`aud`) do token de servico: o identificador do Servico de Usuarios.
+USERS_AUDIENCE = "usuarios"
+
+
+class ServiceTokens(Protocol):
+    """Fonte do token de servico: `OwnServiceTokenProvider` na Auth API."""
+
+    def token_for(self, audience: str, correlation_id: str | None = None) -> str: ...
+
+    def invalidate(self, audience: str) -> None: ...
 
 
 class UsersApiUserDirectory:
@@ -54,10 +68,12 @@ class UsersApiUserDirectory:
         client: httpx.Client,
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
+        service_tokens: ServiceTokens | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
         self._max_retries = max_retries
+        self._service_tokens = service_tokens
 
     def find_by_email(
         self,
@@ -85,8 +101,9 @@ class UsersApiUserDirectory:
     ) -> UserAuthorization:
         """`getUserAuthorization`: perfis e permissoes do usuario (TASK-AUTH-018, ADR-007).
 
-        Enquanto a autenticacao entre servicos estiver PENDENTE, o access token do usuario
-        e repassado, como o org-api faz nas consultas ao Servico de Usuarios.
+        Com o token de servico, o access token do usuario nao sai da Auth API: a rota nao o
+        usa (contrato de Usuarios). Sem ele, so nos testes que montam o cliente assim, o
+        token do usuario vai em `Authorization`, como antes do ADR-031.
         """
 
         path = AUTHORIZATION_PATH.format(user_id=quote(user_id, safe=""))
@@ -178,9 +195,30 @@ class UsersApiUserDirectory:
     ) -> httpx.Response:
         headers = {CORRELATION_ID_HEADER: correlation_id} if correlation_id else {}
 
-        if access_token:
+        tokens = self._service_tokens
+
+        if tokens is not None:
+            headers["Authorization"] = f"Bearer {_service_token(tokens, correlation_id)}"
+        elif access_token:
             headers["Authorization"] = f"Bearer {access_token}"
 
+        response = self._send_with_retry(path, params, headers, correlation_id)
+
+        if response.status_code == httpx.codes.UNAUTHORIZED and tokens is not None:
+            # Token vencido, de chave trocada ou recusado: um novo, e uma tentativa so.
+            tokens.invalidate(USERS_AUDIENCE)
+            headers["Authorization"] = f"Bearer {_service_token(tokens, correlation_id)}"
+            response = self._send_with_retry(path, params, headers, correlation_id)
+
+        return response
+
+    def _send_with_retry(
+        self,
+        path: str,
+        params: dict[str, str] | None,
+        headers: dict[str, str],
+        correlation_id: str | None,
+    ) -> httpx.Response:
         for attempt in range(self._max_retries + 1):
             try:
                 response = self._client.get(path, params=params, headers=headers)
@@ -209,8 +247,12 @@ class UsersApiUserDirectory:
         raise AssertionError("inalcancavel")  # pragma: no cover
 
 
-def build_users_api_user_directory(settings: AuthSettings) -> UsersApiUserDirectory:
-    """Monta o cliente a partir de USERS_API_* (TASK-AUTH-029)."""
+def build_users_api_user_directory(
+    settings: AuthSettings,
+    *,
+    service_tokens: ServiceTokens | None = None,
+) -> UsersApiUserDirectory:
+    """Monta o cliente a partir de USERS_API_* (TASK-AUTH-029), com o token de servico."""
 
     return UsersApiUserDirectory(
         client=httpx.Client(
@@ -222,7 +264,18 @@ def build_users_api_user_directory(settings: AuthSettings) -> UsersApiUserDirect
             reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
         ),
         max_retries=settings.users_api_max_retries,
+        service_tokens=service_tokens,
     )
+
+
+def _service_token(tokens: ServiceTokens, correlation_id: str | None) -> str:
+    """Token de servico para Usuarios; a falha vira indisponibilidade, sem chamar o servico."""
+
+    try:
+        return tokens.token_for(USERS_AUDIENCE, correlation_id)
+    except ServiceTokenUnavailableError as exc:
+        _log_failure("service_token_unavailable", correlation_id, error_type=exc.error_type)
+        raise UserDirectoryUnavailableError from exc
 
 
 def _is_user_not_found(response: httpx.Response) -> bool:

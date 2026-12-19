@@ -47,6 +47,12 @@ class AuditAction(str, Enum):
     PROPERTY_TYPE_SECTORS_REPLACED = "PropertyTypeSectorsReplaced"
     SECTOR_JOB_TITLES_REPLACED = "SectorJobTitlesReplaced"
     SECTORS_REPORT_EXPORTED = "SectorsReportExported"
+    # Convites cancelados, ou talvez cancelados, sem a estrutura mudar (SPEC-010, D13 e D22).
+    INVITATION_CANCELLATION_WITHOUT_STRUCTURE_CHANGE = (
+        "InvitationCancellationWithoutStructureChange"
+    )
+    # Historico do setor na propriedade em CSV (SPEC-012, D9).
+    PROPERTY_SECTOR_HISTORY_EXPORTED = "PropertySectorHistoryExported"
     # Acesso negado, na categoria `security`: o 401 e o 403 sao eventos distintos
     # (`RN-AUTH-28`, `RN-AUTH-29`, TASK-AUTH-028).
     ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"

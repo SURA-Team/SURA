@@ -122,6 +122,8 @@ export const REALTIME_EVENT = Object.freeze({
   MESSAGE_CREATED: "message.created",
   // SPEC-025: recibo de entrega e leitura, só às conexões do autor.
   RECEIPT_UPDATED: "receipt.updated",
+  // SPEC-028: contador e silêncio de uma conversa, só às conexões da própria pessoa.
+  NOTIFICATION_STATE_UPDATED: "notificationState.updated",
   CONNECTION_CLOSING: "connection.closing",
   PONG: "pong",
 });
@@ -152,6 +154,15 @@ export const LINK_PREVIEW_STATUS = Object.freeze({
   UNAVAILABLE: "unavailable",
 });
 
+// --- SPEC-028: notificações e silenciar conversa --------------------------------
+
+/** `MuteDuration`: 8 horas, 1 semana ou até tirar o silêncio (DEC-006 q3; CHAT 28.05). */
+export const MUTE_DURATION = Object.freeze({
+  EIGHT_HOURS: "eightHours",
+  ONE_WEEK: "oneWeek",
+  ALWAYS: "always",
+});
+
 // --- SPEC-034: mensagens fixadas, favoritas e categorias ----------------------
 
 /** `PinDuration`: 24 horas, 7 dias ou até alguém desafixar (DEC-018 q3). */
@@ -176,4 +187,32 @@ export const SAVED_MESSAGES_ERROR_CODES = Object.freeze({
 /** Evento do Contrato WebSocket do Chat 0.3.0 que esta spec acrescenta. */
 export const SAVED_MESSAGES_REALTIME_EVENT = Object.freeze({
   PINNED_MESSAGES_UPDATED: "conversation.pinnedMessagesUpdated",
+});
+
+// --- SPEC-030: reações -------------------------------------------------------
+
+/** Evento do Contrato WebSocket do Chat que a SPEC-030 acrescenta para as reações (pesquisa, R2). */
+export const REACTIONS_REALTIME_EVENT = Object.freeze({
+  REACTIONS_UPDATED: "message.reactionsUpdated",
+});
+
+/** Tamanho máximo do emoji de `SetReactionInput`, em pontos de código (pesquisa, R1). */
+export const REACTION_EMOJI_MAX_CODE_POINTS = 16;
+
+// --- SPEC-033: busca no histórico ---------------------------------------------
+
+/** Tamanho do parâmetro `q` de `searchMessages` (FR-001; decisão da PO de 2026-11-26). */
+export const SEARCH_QUERY_MIN_LENGTH = 2;
+export const SEARCH_QUERY_MAX_LENGTH = 100;
+
+/** Tamanho máximo de `MessageSearchResult.excerpt`, cortado pelo servidor. */
+export const SEARCH_EXCERPT_MAX_LENGTH = 160;
+
+/**
+ * `MessageSearchResult.requestStatus`: presente só na mensagem de uma
+ * solicitação ainda não aceita (FR-001a). A excluída não aparece na busca.
+ */
+export const SEARCH_REQUEST_STATUS = Object.freeze({
+  PENDING: "pending",
+  ARCHIVED: "archived",
 });

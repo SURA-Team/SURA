@@ -9,6 +9,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
+from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import (
     CORRELATION_ID_HEADER,
     generate_correlation_id,
@@ -17,6 +18,10 @@ from sura_common.tracing import (
 
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
+from org_api.application.files_structure_queries import FilesStructureQueries
+from org_api.application.history_recorder import HistoryRecorder
+from org_api.application.history_service import HistoryService
+from org_api.application.invitation_cancellation import InvitationCancellations
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.official_link_names import OfficialLinkNameResolver
 from org_api.application.organizational_manager_queries import (
@@ -25,6 +30,7 @@ from org_api.application.organizational_manager_queries import (
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
+from org_api.application.ports.history_repository import HistoryReader
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.permission_resolver import (
@@ -63,6 +69,7 @@ from org_api.application.ports.sector_job_title_repository import (
 from org_api.application.ports.sector_link_counter import SectorLinkCounter
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.ports.structure_link_counter import StructureLinkCounter
 from org_api.application.ports.user_lookup import UserLookup
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_sector_service import PropertySectorService
@@ -80,15 +87,26 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
+    UsersApiInvitationCancellationClient,
     UsersApiLinkCountClient,
     UsersApiOfficialLinkClient,
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
+    UsersApiStructureLinkCounter,
     UsersApiUserLookupClient,
     ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from org_api.infrastructure.clients.invitation_cancellation_log import (
+    StructuredCancellationFailureLog,
+)
+from org_api.infrastructure.clients.service_token import (
+    FILES_AUDIENCE,
+    USERS_AUDIENCE,
+    build_service_token_provider,
+    service_token_for,
+)
 from org_api.infrastructure.database import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
     PROPERTY_CODE_SEQUENCE_NAME,
@@ -98,6 +116,7 @@ from org_api.infrastructure.database import (
 )
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryHistoryRepository,
     InMemoryJobTitleRepository,
     InMemoryPropertyManagerChangeRepository,
     InMemoryPropertyRepository,
@@ -106,6 +125,7 @@ from org_api.infrastructure.repositories import (
     InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
     PostgresCodeSequence,
+    PostgresHistoryRepository,
     PostgresJobTitleRepository,
     PostgresPropertyManagerChangeRepository,
     PostgresPropertyRepository,
@@ -128,6 +148,24 @@ def get_org_settings() -> OrgSettings:
 @lru_cache
 def get_session_factory() -> sessionmaker[Session]:
     return create_session_factory(create_database_engine(get_org_settings().database_url))
+
+
+@lru_cache
+def get_in_memory_history_repository() -> InMemoryHistoryRepository:
+    """Historico unico do processo, dividido pelos repositorios em memoria (SPEC-012). No
+    PostgreSQL, cada repositorio grava os itens na propria transacao."""
+
+    return InMemoryHistoryRepository()
+
+
+@lru_cache
+def get_history_reader() -> HistoryReader:
+    """Leitura do historico gravado pelos repositorios (SPEC-012, D8 e D9)."""
+
+    if get_org_settings().repository_backend == "postgres":
+        return PostgresHistoryRepository(get_session_factory())
+
+    return get_in_memory_history_repository()
 
 
 @lru_cache
@@ -179,7 +217,8 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
     return InMemoryPropertyRepository(
         sector_managers=sector_managers
         if isinstance(sector_managers, InMemoryPropertySectorManagerRepository)
-        else None
+        else None,
+        history=get_in_memory_history_repository(),
     )
 
 
@@ -229,7 +268,7 @@ def build_job_title_repository(settings: OrgSettings) -> JobTitleRepository:
     if settings.repository_backend == "postgres":
         return PostgresJobTitleRepository(get_session_factory())
 
-    return InMemoryJobTitleRepository()
+    return InMemoryJobTitleRepository(history=get_in_memory_history_repository())
 
 
 def build_job_title_code_sequence(settings: OrgSettings) -> CodeSequence:
@@ -265,6 +304,7 @@ def build_property_type_sector_repository(
         sector_managers=sector_managers
         if isinstance(sector_managers, InMemoryPropertySectorManagerRepository)
         else None,
+        history=get_in_memory_history_repository(),
     )
 
 
@@ -282,7 +322,7 @@ def build_property_sector_manager_repository(
     if settings.repository_backend == "postgres":
         return PostgresPropertySectorManagerRepository(get_session_factory())
 
-    return InMemoryPropertySectorManagerRepository()
+    return InMemoryPropertySectorManagerRepository(get_in_memory_history_repository())
 
 
 @lru_cache
@@ -296,7 +336,7 @@ def build_sector_repository(settings: OrgSettings) -> SectorRepository:
     if settings.repository_backend == "postgres":
         return PostgresSectorRepository(get_session_factory())
 
-    return InMemorySectorRepository()
+    return InMemorySectorRepository(history=get_in_memory_history_repository())
 
 
 @lru_cache
@@ -324,17 +364,8 @@ def build_sector_job_title_repository(
     return InMemorySectorJobTitleRepository(
         sectors if isinstance(sectors, InMemorySectorRepository) else None,
         job_titles if isinstance(job_titles, InMemoryJobTitleRepository) else None,
+        history=get_in_memory_history_repository(),
     )
-
-
-def get_sector_link_inspector(
-    property_type_sectors: Annotated[
-        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
-    ],
-) -> SectorLinkInspector:
-    # So o vinculo ao tipo de propriedade tem fonte (TASK-ORG-015). As contagens por setor
-    # do Servico de Usuarios ficam com a TASK-ORG-005.
-    return PropertyTypeSectorLinkInspector(property_type_sectors)
 
 
 @lru_cache
@@ -360,8 +391,36 @@ def get_users_api_client() -> UsersApiLinkCountClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
         cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
+    )
+
+
+@lru_cache
+def get_invitation_cancellation_client() -> UsersApiInvitationCancellationClient:
+    """Cliente de `cancelPendingInvitations`, com timeout e circuito proprios (SPEC-010, D10).
+
+    So a resposta usa o timeout longo, o tempo de revogar as senhas temporarias. A conexao e a
+    espera por uma livre seguem o das contagens, para nao alongar a transacao aberta (D18).
+    """
+
+    settings = get_org_settings()
+
+    return UsersApiInvitationCancellationClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=httpx.Timeout(
+                settings.users_api_timeout_seconds,
+                read=settings.users_api_cancellation_timeout_seconds,
+            ),
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
     )
 
 
@@ -376,8 +435,16 @@ def get_property_manager_client() -> UsersApiPropertyManagerClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
+
+
+@lru_cache
+def get_service_token_provider() -> ServiceTokenProvider | None:
+    """Um provedor do token de servico para todo o org-api (ADR-031; TASK-USER-034)."""
+
+    return build_service_token_provider(get_org_settings())
 
 
 @lru_cache
@@ -403,6 +470,7 @@ def get_files_api_client() -> FilesApiReadUrlClient:
         ),
         circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), FILES_AUDIENCE),
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
 
@@ -418,6 +486,7 @@ def get_files_api_links_client() -> FilesApiPhotoFileLinksClient:
         ),
         circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), FILES_AUDIENCE),
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
 
@@ -462,6 +531,30 @@ def get_collaborator_counter(
     return client.for_request(access_token, correlation_id)
 
 
+def get_structure_link_counter(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> StructureLinkCounter:
+    """`countStructureUserLinks`: usuarios e convites por setor e por cargo (SPEC-010, D4)."""
+
+    return UsersApiStructureLinkCounter(client, access_token, correlation_id)
+
+
+def get_sector_link_inspector(
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    sector_job_titles: Annotated[
+        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
+    ],
+) -> SectorLinkInspector:
+    return PropertyTypeSectorLinkInspector(
+        property_type_sectors, link_counter, sector_job_titles
+    )
+
+
 def get_photo_url_resolver(
     client: Annotated[FilesApiReadUrlClient, Depends(get_files_api_client)],
     access_token: Annotated[str, Depends(get_access_token)],
@@ -502,6 +595,23 @@ def get_property_user_links(
     return client.user_links_for_request(access_token, correlation_id)
 
 
+def get_invitation_cancellations(
+    client: Annotated[
+        UsersApiInvitationCancellationClient, Depends(get_invitation_cancellation_client)
+    ],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> InvitationCancellations:
+    """Cancelamento dos convites ao concluir uma inativacao ou uma retirada (SPEC-010, D1)."""
+
+    return InvitationCancellations(
+        canceller=client.for_request(access_token, correlation_id),
+        audit_trail=audit_trail,
+        failure_log=StructuredCancellationFailureLog(env=get_org_settings().sura_env),
+    )
+
+
 def get_sector_link_counter(
     client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
     access_token: Annotated[str, Depends(get_access_token)],
@@ -517,6 +627,7 @@ def get_property_service(
     code_sequence: Annotated[CodeSequence, Depends(get_property_code_sequence)],
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     photo_url_resolver: Annotated[PhotoUrlResolver, Depends(get_photo_url_resolver)],
     photo_file_links: Annotated[PhotoFileLinks, Depends(get_photo_file_links)],
     job_titles_reader: Annotated[
@@ -530,13 +641,18 @@ def get_property_service(
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     user_links: Annotated[PropertyUserLinks, Depends(get_property_user_links)],
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
     sector_link_counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
         code_sequence=code_sequence,
         collaborator_counter=collaborator_counter,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         photo_url_resolver=photo_url_resolver,
         photo_file_links=photo_file_links,
         job_titles_reader=job_titles_reader,
@@ -546,7 +662,9 @@ def get_property_service(
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
         official_links=official_links,
+        cancellations=cancellations,
         sector_link_counter=sector_link_counter,
+        sector_managers=sector_managers,
     )
 
 
@@ -561,6 +679,7 @@ def get_official_link_client() -> UsersApiOfficialLinkClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
@@ -575,6 +694,31 @@ def get_official_link_reader(
     """
 
     return client.for_request(correlation_id)
+
+
+def get_history_service(
+    history: Annotated[HistoryReader, Depends(get_history_reader)],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> HistoryService:
+    """Consulta e exportacao do historico (SPEC-012)."""
+
+    return HistoryService(
+        history=history,
+        properties=properties,
+        sectors=sectors,
+        type_sectors=type_sectors,
+        job_titles=job_titles,
+        official_links=official_links,
+        audit_trail=audit_trail,
+        export_max_items=get_org_settings().history_export_max_items,
+    )
 
 
 def get_property_manager_directory(
@@ -597,6 +741,7 @@ def get_user_lookup_client() -> UsersApiUserLookupClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
@@ -610,6 +755,40 @@ def get_user_lookup(
     """
 
     return client.for_request(correlation_id)
+
+
+@lru_cache
+def get_history_names_client() -> UsersApiUserLookupClient:
+    """`lookupUsersByIds` para os nomes gravados no historico (SPEC-012, D3).
+
+    Uma tentativa, com limite proprio e circuit breaker proprio: com o do Servico de
+    Usuarios, as demoras do historico abririam o circuito, e a troca de responsaveis, que
+    depende daquela resposta, passaria a responder 503.
+    """
+
+    settings = get_org_settings()
+
+    return UsersApiUserLookupClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.history_names_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        max_retries=0,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+    )
+
+
+def get_history_recorder(
+    client: Annotated[UsersApiUserLookupClient, Depends(get_history_names_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> HistoryRecorder:
+    """Registrador do historico, com a consulta de nomes ligada a correlacao (SPEC-012)."""
+
+    return HistoryRecorder(client.for_request(correlation_id))
 
 
 @lru_cache
@@ -695,6 +874,7 @@ def get_user_manager_change_service(
         PropertyManagerChangeRepository, Depends(get_property_manager_change_repository)
     ],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     sector_managers: Annotated[
         PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
     ],
@@ -706,6 +886,7 @@ def get_user_manager_change_service(
         properties=properties,
         changes=changes,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         sector_managers=sector_managers,
     )
 
@@ -714,18 +895,23 @@ def get_job_title_service(
     repository: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_job_title_code_sequence)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     sector_job_titles: Annotated[
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> JobTitleService:
-    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010). Ocupantes e
-    # convites pendentes ficam com a TASK-ORG-005.
+    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010) e, para os ocupantes
+    # e os convites pendentes, do Servico de Usuarios (SPEC-010).
     return JobTitleService(
         repository=repository,
         code_sequence=code_sequence,
         audit_trail=audit_trail,
-        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
+        history_recorder=history_recorder,
+        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles, link_counter),
         sector_job_titles=sector_job_titles,
+        cancellations=cancellations,
     )
 
 
@@ -736,6 +922,26 @@ def get_structure_lookup_queries(
     """Consultas internas por identificador, para o Servico de Chat (SPEC-022)."""
 
     return StructureLookupQueries(properties=properties, job_titles=job_titles)
+
+
+def get_files_structure_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
+) -> FilesStructureQueries:
+    """Consultas internas do Servico de Arquivos para o acesso as pastas (SPEC-002)."""
+
+    return FilesStructureQueries(
+        properties=properties,
+        sectors=sectors,
+        type_sectors=type_sectors,
+        sector_managers=sector_managers,
+    )
 
 
 def get_organizational_manager_queries(
@@ -764,6 +970,7 @@ def get_sector_collaborator_counter(
 def get_sector_service(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     link_inspector: Annotated[SectorLinkInspector, Depends(get_sector_link_inspector)],
     property_type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
@@ -774,15 +981,18 @@ def get_sector_service(
     collaborator_counter: Annotated[
         SectorCollaboratorCounter, Depends(get_sector_collaborator_counter)
     ],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
         property_counter=property_counter,
         code_sequence=code_sequence,
         collaborator_counter=collaborator_counter,
+        cancellations=cancellations,
     )
 
 
@@ -813,15 +1023,19 @@ def get_property_type_sector_service(
     ],
     sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     inspector: Annotated[
         PropertyTypeSectorInspector, Depends(get_property_type_sector_inspector)
     ],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> PropertyTypeSectorService:
     return PropertyTypeSectorService(
         repository=repository,
         sector_catalog=sector_catalog,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         inspector=inspector,
+        cancellations=cancellations,
     )
 
 
@@ -839,6 +1053,7 @@ def get_property_sector_service(
     ],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
     link_counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
     user_lookup: Annotated[UserLookup, Depends(get_user_lookup)],
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
@@ -853,6 +1068,7 @@ def get_property_sector_service(
         sector_job_titles=sector_job_titles,
         job_titles=job_titles,
         audit_trail=audit_trail,
+        history_recorder=history_recorder,
         link_counter=link_counter,
         user_lookup=user_lookup,
         official_links=official_links,
@@ -864,12 +1080,18 @@ def get_sector_job_title_service(
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
+    history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
 ) -> SectorJobTitleService:
     return SectorJobTitleService(
         repository=repository,
         sectors=sectors,
         job_titles=job_titles,
         audit_trail=audit_trail,
+        link_counter=link_counter,
+        cancellations=cancellations,
+        history_recorder=history_recorder,
     )
 
 

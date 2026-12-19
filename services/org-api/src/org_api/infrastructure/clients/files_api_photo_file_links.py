@@ -1,12 +1,14 @@
 """Vinculo da foto da propriedade por `linkFile` e `unlinkFile` (TASK-ORG-022, ADR-015).
 
 Timeout, retentativa e circuit breaker como no cliente de `issueFileReadUrl` (HLD 5.4).
-As duas operacoes sao idempotentes, entao a retentativa e segura. Repassa o token do
-usuario enquanto a autenticacao entre servicos esta PENDENTE no contrato de Arquivos.
+As duas operacoes sao idempotentes, entao a retentativa e segura. Fora de `local` e
+`test`, leva o token de servico do ADR-031 em `Authorization` e o do usuario em
+`X-Forwarded-Authorization` (TASK-USER-034).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from urllib.parse import quote
 
 import httpx
@@ -27,11 +29,12 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 LINK_PATH = "files/{file_id}/links/{resource_type}/{resource_id}"
 PROPERTY_RESOURCE_TYPE = "property"
 
-# 400 recusa o `photoFileId` guardado como recebido, e 401 recusa o token repassado:
+# 400 recusa o `photoFileId` guardado como recebido, e 401 recusa o token enviado:
 # o servico respondeu, entao nao contam como indisponibilidade no circuito.
 INVALID_FILE_ID = "invalid_file_id"
 REQUEST_REJECTED = "request_rejected"
@@ -46,9 +49,11 @@ class FilesApiPhotoFileLinksClient:
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
         failure_log: DependencyFailureLog | None = None,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("files-api")
 
@@ -129,7 +134,7 @@ class FilesApiPhotoFileLinksClient:
             self._failure_log.record(CIRCUIT_OPEN, correlation_id)
             raise PhotoFileLinkError(FILES_API_UNAVAILABLE) from exc
 
-        headers = {"Authorization": f"Bearer {access_token}"}
+        headers = internal_call_headers(access_token, self._service_token)
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
         path = LINK_PATH.format(

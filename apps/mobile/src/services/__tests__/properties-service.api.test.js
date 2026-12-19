@@ -116,6 +116,7 @@ describe("properties-service.api", () => {
       authenticated: true,
       headers: { "If-Match": '"v2"' },
       withEtag: true,
+      withEffects: true,
     });
   });
 });
