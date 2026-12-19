@@ -1,5 +1,6 @@
 import { getConversation } from "../chat/chat-service";
 import { getFile } from "../files/files-service";
+import { getFolderEmergencyAccess } from "../files/folders-service";
 import { getMyProfile } from "../users/users-service";
 import { NOTIFICATION_ROUTES } from "./notification-routes";
 import { NOTIFICATION_SCREENS } from "./notification-types";
@@ -56,6 +57,16 @@ const TARGETS = {
     return fileId
       ? { pathname: NOTIFICATION_ROUTES.REJECTED_FILE, params: { fileId } }
       : { pathname: NOTIFICATION_ROUTES.REJECTED_FILE };
+  },
+
+  // Aviso aos responsáveis (SPEC-002, FR-018; ARQ 02.43 e 02.44).
+  [NOTIFICATION_SCREENS.EMERGENCY_ACCESS]: async ({ params }, context) => {
+    const { folderId, emergencyAccessId } = params ?? {};
+    if (!folderId || !emergencyAccessId) return UNAVAILABLE;
+    return checked(
+      { pathname: NOTIFICATION_ROUTES.EMERGENCY_ACCESS, params: { id: folderId, emergencyAccessId } },
+      () => getFolderEmergencyAccess(folderId, emergencyAccessId, context),
+    );
   },
 
   // A foto do aviso precisa ser a recusada que está no perfil; a foto já

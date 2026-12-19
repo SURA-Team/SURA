@@ -5,7 +5,7 @@ identificador: ADR-054
 decisao: aceito
 modulo: arquivos
 area: arquitetura
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-19
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,7 +22,7 @@ tags:
 | Data | 2026-12-09 |
 | Decisores | Tech Lead |
 | Decisão no Suricato | Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082) e de 2026-12-09 (planejamento da SPEC-001 e da SPEC-002); escopo da SPEC-002 na `DEC-066`; regras de criação e de acesso próprio na `DEC-080`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
-| Revisão | Revisa o [ADR-030](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (o `admin` deixa de receber a permissão da Diretoria e o conteúdo das pastas) e o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) (categoria "Acesso excepcional a arquivos"). Revisão de 2026-12-09, no planejamento da SPEC-002 (PR #190): unidade dona da subpasta, quem cria pasta e concessões iniciais do arquivo com acesso próprio (`DEC-080`), nos itens 2, 3 e 4. Revisão de 2026-12-10, no planejamento do Chat (brecha T13 da SPEC-029): o vínculo do anexo do Chat confere a finalidade e quem enviou o arquivo, no item 11. Revisão de 2026-12-13, na implementação da SPEC-002 (PR #190), decidida pelo Tech Lead: o acesso de emergência alcança as subpastas, nos itens 2 e 5 |
+| Revisão | Revisa o [ADR-030](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (o `admin` deixa de receber a permissão da Diretoria e o conteúdo das pastas) e o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) (categoria "Acesso excepcional a arquivos"). Revisão de 2026-12-09, no planejamento da SPEC-002 (PR #190): unidade dona da subpasta, quem cria pasta e concessões iniciais do arquivo com acesso próprio (`DEC-080`), nos itens 2, 3 e 4. Revisão de 2026-12-10, no planejamento do Chat (brecha T13 da SPEC-029): o vínculo do anexo do Chat confere a finalidade e quem enviou o arquivo, no item 11. Revisão de 2026-12-13, na implementação da SPEC-002 (PR #190), decidida pelo Tech Lead: o acesso de emergência alcança as subpastas, nos itens 2 e 5. Revisão de 2026-12-19, na implementação da SPEC-002 (PR #190), decidida pelo Tech Lead com a aprovação da UX/UI e do PO: o `admin` vê o nome das pastas da raiz, no item 5 |
 
 ## Contexto
 
@@ -54,6 +54,8 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
    - validade de 1 hora, sem prorrogação: para continuar, abre outro acesso, com novo motivo;
    - aviso aos responsáveis da unidade dona;
    - registro na auditoria da abertura, do fim e de cada arquivo acessado.
+
+   Para escolher onde abrir a emergência, o `admin` vê o nome e a unidade dona das pastas da raiz que não acessa, marcadas como trancadas, sem o conteúdo, a contagem nem as subpastas (revisão de 2026-12-19).
 6. **Arquivos fora das pastas.**
    - Os arquivos vinculados a um recurso (foto da propriedade, foto de perfil e anexo do Chat, que ganha um `ResourceType` próprio) ficam fora das pastas e seguem a autorização do serviço dono do recurso.
    - O arquivo `general` sem pasta, seja anterior à SPEC-002 ou enviado fora de uma pasta, aparece em "Arquivos fora de pastas" (`DEC-066` q2 e q3) e mantém a regra atual: quem tem `files.files.read` o vê.
@@ -72,11 +74,12 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 - O catálogo de permissões precisa marcar a permissão fora do acesso implícito do `admin`. Isso muda o registro de catálogo do Serviço de Usuários, no plano da SPEC-002.
 - No MVP o único perfil é o `admin`, que não vê o conteúdo das pastas. As pastas só têm uso quando houver outro perfil (`DEC-066` q1).
 - Listar e buscar passam a depender de Estrutura Organizacional e de Usuários. Com um deles fora, só não aparece o que dependia dele. O plano mede a latência dessas consultas.
-- O aviso do acesso de emergência usa a notificação do aplicativo, que sai do Chat para uma spec própria (`DEC-060`, pendente). Até ela existir, o aviso não é entregue, e a abertura fica só na auditoria.
+- O aviso do acesso de emergência usa a notificação do aplicativo (SPEC-040), que entra na SPEC-002. Se a Estrutura Organizacional não responder com os responsáveis, a abertura é recusada, para não haver emergência sem aviso.
 - Quem tem `files.files.read` continua vendo os arquivos fora de pastas. Para restringi-los, eles precisam ser movidos para uma pasta.
 - Desde a revisão de 2026-12-09, quem não é responsável da unidade dona deixa de criar pasta e pede a um responsável. A tela só mostra a criação a quem pode criar (UX/UI). Para desfazer a revisão, a criação volta a exigir só `files.files.create`, e é preciso decidir de novo que acesso tem quem cria sem ser responsável.
 - O `chat` entra no `x-sura-consumidor` do `linkFile` e do `unlinkFile`, e o parâmetro do item 11 entra no contrato de Arquivos, no `plan.md` da SPEC-029. Os consumidores atuais, Estrutura Organizacional e Usuários, não mudam: o parâmetro só vale para `chatMessage`.
 - Desde a revisão de 2026-12-13, uma abertura numa pasta da raiz dá ao `admin` todo o conteúdo abaixo dela por 1 hora. O que limita isso é o prazo, o motivo e o registro de cada arquivo acessado, com a pasta dele. A subpasta é da mesma unidade dona (item 2), então os responsáveis a avisar são os mesmos. Para desfazer a revisão, o alcance volta a ser só a pasta aberta, sem mudar dados.
+- Desde a revisão de 2026-12-19, o `admin` conhece o nome e a unidade dona de toda pasta da raiz, inclusive das confidenciais. O conteúdo segue negado. Sem isso, o acesso de emergência não tinha por onde ser aberto no aplicativo, porque a listagem só traz o que a pessoa acessa. Para desfazer, `listFolders` deixa de devolver essas pastas, sem mudar dados.
 - Para desfazer, volta-se à regra atual de leitura. As tabelas novas podem ficar sem uso, mas os acessos já concedidos e a auditoria permanecem.
 
 ## Alternativas consideradas
@@ -93,6 +96,8 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 | Na revisão de 2026-12-09: criação aberta a quem tem `files.files.create`, sem acesso automático | Quem cria e não é responsável perde a pasta que acabou de criar |
 | Na revisão de 2026-12-09: a pasta nascer com uma concessão ao setor de quem a cria | Abriria a pasta confidencial ao setor inteiro, e a subpasta criada por alguém de TI numa pasta do Financeiro nasceria aberta à TI |
 | Na revisão de 2026-12-09: o arquivo com acesso próprio começar sem concessões | Quem acessava pela pasta perderia o acesso só pela troca |
+| Na revisão de 2026-12-19: o `admin` abrir a emergência só por um link recebido | Não há de onde o link vir: quem precisa da manutenção teria de copiar o identificador da pasta |
+| Na revisão de 2026-12-19: o `admin` ver a árvore inteira de nomes | Expõe mais do que o necessário: a emergência na pasta da raiz já alcança as subpastas |
 | Na revisão de 2026-12-13: manter um acesso de emergência por subpasta | A manutenção de uma pasta inclui o que está dentro dela. Exigiria uma abertura, com motivo e aviso, para cada subpasta |
 
 ## Referências

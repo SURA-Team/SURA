@@ -1,8 +1,11 @@
-"""getUserAuthorization e registerPermissionCatalog do contrato de Usuarios (TASK-USER-004)."""
+"""getUserAuthorization e registerPermissionCatalog do contrato de Usuarios (TASK-USER-004).
+
+`includedInAdmin` no catalogo e o efeito dele em `getUserAuthorization` (SPEC-002, T014).
+"""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 
 import pytest
@@ -15,10 +18,12 @@ from users_api.api.dependencies import (
     get_audit_trail,
     get_authorization_cache_invalidator,
     get_authorization_repository,
+    get_permission_resolver,
     get_user_repository,
 )
 from users_api.application.errors import AuthorizationCacheUnavailableError
 from users_api.domain.audit import AuditAction
+from users_api.domain.permissions import ROLES_READ, GrantedPermission, Principal
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
@@ -62,9 +67,18 @@ class FakeInvalidator:
     # Numero de chamadas que ainda respondem; depois, a Auth API cai.
     successes_left: int | None = None
     calls: list[str | None] = field(default_factory=list)
+    # Invalidacoes por usuario: os identificadores e o correlation id de cada chamada.
+    user_calls: list[tuple[tuple[str, ...], str | None]] = field(default_factory=list)
 
     def invalidate_all(self, correlation_id: str | None) -> None:
         self.calls.append(correlation_id)
+        self._respond()
+
+    def invalidate_users(self, user_ids: Sequence[str], correlation_id: str | None) -> None:
+        self.user_calls.append((tuple(user_ids), correlation_id))
+        self._respond()
+
+    def _respond(self) -> None:
         if self.successes_left is not None:
             if self.successes_left == 0:
                 raise AuthorizationCacheUnavailableError
@@ -104,8 +118,13 @@ class Harness:
             session.add_all(UserRoleModel(user_id=user_id, role_code=role) for role in roles)
 
 
-def _item(code: str, scopes: list[str] | None = None) -> dict:
-    return {"code": code, "description": f"Descricao de {code}.", "allowedScopes": scopes or []}
+def _item(code: str, scopes: list[str] | None = None, **extra) -> dict:
+    return {
+        "code": code,
+        "description": f"Descricao de {code}.",
+        "allowedScopes": scopes or [],
+        **extra,
+    }
 
 
 USERS_CATALOG = [
@@ -415,3 +434,192 @@ def test_consulta_recusa_parametro_desconhecido(harness: Harness) -> None:
     response = harness.client.get("/api/v1/users/user-1/authorization", params={"x": "1"})
 
     assert response.status_code == 400
+
+
+# includedInAdmin (SPEC-002, T014; ADR-054, item 5)
+
+READ_ALL = "files.folders.readAll"
+FILES_CATALOG = [_item("files.files.read"), _item(READ_ALL, includedInAdmin=False)]
+
+
+class CatalogReader:
+    """No lugar da Auth API em `listPermissions`: quem chama tem `users.roles.read`."""
+
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        del access_token, correlation_id
+        return Principal(permissions=(GrantedPermission(ROLES_READ),), user_id="user-1")
+
+
+def _codes(harness: Harness, user_id: str) -> list[str]:
+    response = harness.client.get(f"/api/v1/users/{user_id}/authorization")
+    assert response.status_code == 200
+    return [grant["code"] for grant in response.json()["data"]["permissions"]]
+
+
+def _included_in_admin(harness: Harness, code: str) -> bool:
+    with harness.factory() as session:
+        return session.get(PermissionModel, code).included_in_admin
+
+
+def test_included_in_admin_ausente_vale_verdadeiro(harness: Harness) -> None:
+    response = harness.register([_item("files.files.read")], service="files")
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {"service": "files", "registered": 1, "discontinued": []}
+    assert _included_in_admin(harness, "files.files.read") is True
+
+
+def test_registro_grava_included_in_admin_falso(harness: Harness) -> None:
+    response = harness.register(FILES_CATALOG, service="files")
+
+    assert response.status_code == 200
+    assert _included_in_admin(harness, READ_ALL) is False
+    assert _included_in_admin(harness, "files.files.read") is True
+    # Inclusao sem mudanca de `includedInAdmin`: nada a invalidar por isso.
+    assert harness.invalidator.user_calls == []
+
+
+@pytest.mark.parametrize("value", ["false", 0, None, "nao"])
+def test_included_in_admin_fora_do_contrato_retorna_400(harness: Harness, value) -> None:
+    response = harness.register([_item(READ_ALL, includedInAdmin=value)], service="files")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert harness.active_codes() == {item["code"] for item in USERS_CATALOG}
+
+
+def test_admin_nao_recebe_a_permissao_com_included_in_admin_falso(harness: Harness) -> None:
+    harness.register(FILES_CATALOG, service="files")
+    harness.assign("user-2", "admin")
+
+    codes = _codes(harness, "user-2")
+
+    assert READ_ALL not in codes
+    assert "files.files.read" in codes
+
+
+def test_outro_perfil_com_a_permissao_a_recebe_normalmente(harness: Harness) -> None:
+    harness.register(FILES_CATALOG, service="files")
+    harness.grant("auditoria-de-arquivos", READ_ALL)
+    harness.assign("user-1", "auditoria-de-arquivos")
+
+    assert _codes(harness, "user-1") == [READ_ALL]
+
+
+def test_admin_com_outro_perfil_que_concede_a_permissao_a_recebe(harness: Harness) -> None:
+    harness.register(FILES_CATALOG, service="files")
+    harness.grant("auditoria-de-arquivos", READ_ALL)
+    harness.assign("user-2", "admin", "auditoria-de-arquivos")
+
+    data = harness.client.get("/api/v1/users/user-2/authorization").json()["data"]
+
+    assert data["roles"] == ["admin", "auditoria-de-arquivos"]
+    # Uma vez so, sem escopo, junto das permissoes implicitas do `admin`.
+    assert data["permissions"] == [
+        {"code": "files.files.read"},
+        {"code": READ_ALL},
+        {"code": "users.invitations.create"},
+        {"code": "users.roles.read"},
+        {"code": "users.users.read"},
+    ]
+
+
+def test_mudar_included_in_admin_invalida_o_cache_dos_usuarios_com_admin(
+    harness: Harness,
+) -> None:
+    harness.register(FILES_CATALOG, service="files")
+    harness.assign("user-2", "admin")
+    harness.assign("user-4", "admin")
+    # Quem nao tem o `admin` nao tem o cache invalidado.
+    harness.grant("auditoria", "users.roles.read")
+    harness.assign("user-1", "auditoria")
+
+    response = harness.register(
+        [_item("files.files.read"), _item(READ_ALL)],
+        service="files",
+        headers={"X-Correlation-ID": "corr-7"},
+    )
+
+    assert response.status_code == 200
+    assert _included_in_admin(harness, READ_ALL) is True
+    # Antes do commit e, como melhor esforco, depois dele; so os usuarios com o `admin`.
+    assert harness.invalidator.user_calls == [
+        (("user-2", "user-4"), "corr-7"),
+        (("user-2", "user-4"), "corr-7"),
+    ]
+    assert harness.invalidator.calls == []
+    assert READ_ALL in _codes(harness, "user-2")
+
+
+def test_repetir_o_mesmo_included_in_admin_nao_invalida(harness: Harness) -> None:
+    harness.register(FILES_CATALOG, service="files")
+    harness.assign("user-2", "admin")
+
+    response = harness.register(FILES_CATALOG, service="files")
+
+    assert response.status_code == 200
+    assert harness.invalidator.user_calls == []
+    assert harness.invalidator.calls == []
+
+
+def test_auth_api_indisponivel_na_mudanca_de_included_in_admin_retorna_503_e_nada_muda(
+    harness: Harness,
+) -> None:
+    harness.register([_item("files.files.read"), _item(READ_ALL)], service="files")
+    harness.assign("user-2", "admin")
+    harness.audit.events.clear()
+    harness.invalidator.available = False
+
+    response = harness.register(FILES_CATALOG, service="files")
+
+    assert response.status_code == 503
+    assert response.json() == UNAVAILABLE
+    assert _included_in_admin(harness, READ_ALL) is True
+    assert harness.audit.events == []
+
+
+def test_descontinuar_e_mudar_included_in_admin_invalida_todo_o_cache(
+    harness: Harness,
+) -> None:
+    harness.register([_item("files.files.read"), _item(READ_ALL)], service="files")
+    harness.assign("user-2", "admin")
+
+    response = harness.register([_item(READ_ALL, includedInAdmin=False)], service="files")
+
+    assert response.status_code == 200
+    assert response.json()["data"]["discontinued"] == ["files.files.read"]
+    # A invalidacao de todo o cache ja abrange os administradores.
+    assert len(harness.invalidator.calls) == 2
+    assert harness.invalidator.user_calls == []
+
+
+def test_listagem_do_catalogo_mostra_included_in_admin_so_quando_falso(
+    harness: Harness,
+) -> None:
+    harness.register(FILES_CATALOG, service="files")
+    app.dependency_overrides[get_permission_resolver] = lambda: CatalogReader()
+
+    response = harness.client.get(
+        "/api/v1/permissions",
+        params={"service": "files"},
+        headers={"Authorization": "Bearer leitor"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["items"] == [
+        {
+            "code": "files.files.read",
+            "service": "files",
+            "description": "Descricao de files.files.read.",
+            "allowedScopes": [],
+            "status": "active",
+        },
+        {
+            "code": READ_ALL,
+            "service": "files",
+            "description": f"Descricao de {READ_ALL}.",
+            "allowedScopes": [],
+            "status": "active",
+            "includedInAdmin": False,
+        },
+    ]

@@ -583,10 +583,14 @@ components:
         | `files.fileReleased` | Sim | `fileName` | — | Arquivo liberado | `groupKey`: o envio, junto com os recusados |
         | `files.fileRejected` | Sim | `fileName` | — | Arquivo recusado | `groupKey`: o envio, junto com os liberados |
         | `profile.photoRejected` | Sim | — | — | Foto de perfil recusada | Item |
+        | `files.emergencyAccessOpened` | Sim | `folderId`, `folderName`, `openedTime`, `expiresTime` | — | Acesso de emergência | Item: o acesso de emergência |
         | `chat.message` | Não | `conversationType` | `conversationName` | Remetente, ou "Remetente em Nome da conversa"; "Nova mensagem" ou "n novas mensagens" | Item: a conversa, com `pendingCount` |
         | `chat.mention` | Sim | `conversationType` | `conversationName` | Remetente mencionou você | `groupKey`: a mensagem |
         | `chat.everyoneMention` | Sim | `conversationType` | `conversationName` | Remetente em Nome da conversa; "@todos · Nova mensagem" | `groupKey`: a mensagem |
         | `chat.request` | Sim | — | — | Nova solicitação de conversa | `groupKey`: a mensagem |
+
+        O título do acesso de emergência é "Acesso de emergência em {folderName}", e o
+        resumo, o do ARQ 02.43, com os horários já no fuso de quem publica (SPEC-002).
 
         `reason` é o motivo gravado pelo Serviço de Usuários no cancelamento (SPEC-010):
         `property_inactivated`, `sector_inactivated`, `job_title_inactivated`,
@@ -625,6 +629,7 @@ components:
         - files.fileReleased
         - files.fileRejected
         - profile.photoRejected
+        - files.emergencyAccessOpened
         - chat.message
         - chat.mention
         - chat.everyoneMention
@@ -636,7 +641,7 @@ components:
         Tela que o toque abre, no aplicativo. `notificationCenter` é a própria central. O
         tipo novo que abre outra tela acrescenta o valor aqui. O cliente que não conhece o
         valor abre a central. `conversation` abre a conversa do Chat (SPEC-028).
-      enum: [notificationCenter, file, rejectedFile, profilePhoto, conversation]
+      enum: [notificationCenter, file, rejectedFile, profilePhoto, emergencyAccess, conversation]
 
     NotificationTarget:
       type: object
@@ -649,8 +654,9 @@ components:
           type: object
           description: |
             Só identificadores, nunca nome, texto ou título: `fileId` em `file` e
-            `rejectedFile`; `conversationId` em `conversation`; `groupId` em
-            `notificationCenter` quando o toque vem do push
+            `rejectedFile`; `folderId` e `emergencyAccessId` em `emergencyAccess`;
+            `conversationId` em `conversation`; `groupId` em `notificationCenter` quando o
+            toque vem do push
             agrupado de itens diferentes, para a central mostrar os avisos do grupo no topo
             (DEC-115, q2); vazio nas demais telas.
           maxProperties: 5

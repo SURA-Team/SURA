@@ -1,4 +1,5 @@
-"""Avisos do resultado da verificacao do arquivo (SPEC-040, D17 e D18).
+"""Avisos do Servico de Arquivos: a verificacao do arquivo (SPEC-040, D17 e D18) e o
+acesso de emergencia (SPEC-002, D4).
 
 O pedido de envio e gravado na transacao de `FileRepository.transition`, quando o
 arquivo sai da quarentena: liberado pela varredura, ou removido por recusa, por prazo
@@ -17,15 +18,18 @@ O motivo da recusa nunca vai no evento (SPEC-001, FR-012, e `DEC-065` q2).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from zoneinfo import ZoneInfo
 
 from sura_common.notifications import NotificationEvent, NotificationRecipient
 
+from files_api.domain.emergency_access import EmergencyAccess
 from files_api.domain.file import FilePurpose, FileRecord, FileStatus
 
 FILE_RELEASED = "files.fileReleased"
 FILE_REJECTED = "files.fileRejected"
 PHOTO_REJECTED = "profile.photoRejected"
+EMERGENCY_ACCESS_OPENED = "files.emergencyAccessOpened"
 # Limite de cada valor de `params` no contrato de Notificacoes.
 MAX_PARAM_LENGTH = 300
 
@@ -81,6 +85,43 @@ def notification_events(
             )
         ]
     return []
+
+
+def emergency_event_key(emergency_id: str) -> str:
+    return f"{emergency_id}:opened"
+
+
+def emergency_events(
+    emergency: EmergencyAccess,
+    folder_name: str,
+    manager_ids: Iterable[str],
+    time_zone: str,
+) -> list[NotificationEvent]:
+    """Aviso aos responsaveis da unidade dona (FR-018); sem responsavel, nao ha aviso.
+
+    Os horarios vao prontos, no fuso do SURA. O motivo nao vai no evento: fica no detalhe,
+    que o aplicativo consulta com o acesso de quem le (ARQ 02.44).
+    """
+
+    recipients = tuple(NotificationRecipient(user_id) for user_id in dict.fromkeys(manager_ids))
+    if not recipients:
+        return []
+    zone = ZoneInfo(time_zone)
+    return [
+        NotificationEvent(
+            event_key=emergency_event_key(emergency.emergency_id),
+            type=EMERGENCY_ACCESS_OPENED,
+            occurred_at=emergency.opened_at,
+            recipients=recipients,
+            item_id=emergency.emergency_id,
+            params={
+                "folderId": emergency.folder_id,
+                "folderName": folder_name[:MAX_PARAM_LENGTH],
+                "openedTime": emergency.opened_at.astimezone(zone).strftime("%H:%M"),
+                "expiresTime": emergency.expires_at.astimezone(zone).strftime("%H:%M"),
+            },
+        )
+    ]
 
 
 def _library_events(record: FileRecord) -> list[NotificationEvent]:

@@ -47,6 +47,15 @@ CASES: dict[str, dict[str, Any]] = {
     "files.fileReleased": {"item": "file-1", "params": {"fileName": "Planta Hotel Batel"}},
     "files.fileRejected": {"item": "file-2", "params": {"fileName": "Contrato secreto"}},
     "profile.photoRejected": {"item": "file-3", "params": {}},
+    "files.emergencyAccessOpened": {
+        "item": "emergency-1",
+        "params": {
+            "folderId": "folder-1",
+            "folderName": "Contratos",
+            "openedTime": "14:02",
+            "expiresTime": "15:02",
+        },
+    },
     # SPEC-028: o push do Chat le o nome da conversa; aqui so o tipo, que o texto nao mostra.
     "chat.message": {"item": "conversa-2", "actor": ACTOR, "params": {"conversationType": "direct"}},
     "chat.mention": {"item": "conversa-2", "actor": ACTOR, "params": {"conversationType": "direct"}},
@@ -116,8 +125,11 @@ def test_cada_tipo_gera_um_push_por_aparelho_com_o_texto_do_catalogo(
         assert message.with_sound is True
         # Conteudo minimo (FR-007 e SC-003): nenhum valor de `params` no push.
         pushed = [message.title, message.body, *message.data.values()]
-        for value in case["params"].values():
-            assert all(value not in text for text in pushed), value
+        for name, value in case["params"].items():
+            # O identificador do destino do toque vai nos dados, nunca no texto (SPEC-002).
+            is_target_id = name in entry.target_id_params
+            texts = [message.title, message.body] if is_target_id else pushed
+            assert all(value not in text for text in texts), (name, value)
 
 
 def test_o_autor_aparece_no_push_quando_o_tipo_o_usa(dispatch_app: NotificationsTestApp) -> None:
