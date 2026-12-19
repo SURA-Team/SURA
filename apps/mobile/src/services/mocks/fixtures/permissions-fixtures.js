@@ -19,6 +19,9 @@ import { ROLES } from "../../permissions/roles";
 // Os responsáveis do setor na propriedade (`structures.propertySectorManagers.update`,
 // ADR-036) ficam com quem altera os setores do tipo.
 //
+// O histórico da estrutura (`structures.history.read`) é só do administrador
+// (ADR-035; SPEC-012).
+//
 // Em Vínculos (TASK-ORG-018), só o administrador altera as permissões dos
 // perfis; o RH as consulta. O gerente e o colaborador veem Propriedades e
 // Setores só para consulta, porque têm `structures.sectors.read`.
@@ -36,12 +39,16 @@ import { ROLES } from "../../permissions/roles";
 // canais; o gerente cria canais; o colaborador comum so usa o Chat comum, que
 // exige apenas autenticacao.
 //
-// Em Tarefas (SPEC-035), todos os papeis criam lembrete e tarefa e consultam as
-// proprias tarefas, como no backend (DEC-023 q1, ADR-047).
+// Em Tarefas (SPEC-035 e SPEC-036), todos os papeis criam lembrete e tarefa e
+// consultam e alteram as proprias tarefas, como no backend (DEC-023 q1, ADR-047).
 //
 // `reativador`, `reativador-completo` e `leitor` são as pessoas da tabela de
 // casos da SPEC-016: não são papéis do sistema, e nenhuma conta de teste os tem.
-const TASKS_PERMISSIONS = Object.freeze(["tasks.tasks.create", "tasks.tasks.read"]);
+const TASKS_PERMISSIONS = Object.freeze([
+  "tasks.tasks.create",
+  "tasks.tasks.read",
+  "tasks.tasks.update",
+]);
 
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
@@ -57,6 +64,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
+    "structures.history.read",
     "users.roles.read",
     "users.roles.update",
     "users.jobTitleRoles.update",

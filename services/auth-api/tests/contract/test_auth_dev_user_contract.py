@@ -153,6 +153,9 @@ def _use_user_directory(
         [authorization] if authorization is not None else (),
     )
     monkeypatch.setenv("AUTHORIZATION_CACHE_BACKEND", "memory")
-    monkeypatch.setattr(dependencies, "build_users_api_user_directory", lambda settings: directory)
+    # A montagem tambem entrega o token de servico da propria Auth API (TASK-USER-034).
+    monkeypatch.setattr(
+        dependencies, "build_users_api_user_directory", lambda settings, **_: directory
+    )
     monkeypatch.setattr(dependencies, "_user_repository", None)
     monkeypatch.setattr(dependencies, "_authorization_service", None)

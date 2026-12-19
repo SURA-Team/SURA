@@ -4,6 +4,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from datetime import UTC, datetime
 
+from history_support import HistoryNames, history_recorder
+
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
@@ -38,8 +40,10 @@ from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryHistoryRepository,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
+    InMemoryPropertySectorManagerRepository,
 )
 
 FIXED_NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
@@ -202,6 +206,9 @@ class ServiceContext:
     links: FakePhotoFileLinks
     property_job_titles: FakePropertyJobTitles
     job_titles: InMemoryJobTitleRepository
+    sector_managers: InMemoryPropertySectorManagerRepository
+    history: InMemoryHistoryRepository
+    history_names: HistoryNames
 
 
 def principal_with(*codes: str, user_id: str = "user-1") -> Principal:
@@ -244,7 +251,10 @@ def property_update(**overrides: object) -> PropertyUpdate:
 
 def build_context(user_lookup: object | None = None) -> ServiceContext:
     audit = InMemoryAuditTrail()
-    repository = InMemoryPropertyRepository()
+    history = InMemoryHistoryRepository()
+    history_names = HistoryNames()
+    sector_managers = InMemoryPropertySectorManagerRepository(history)
+    repository = InMemoryPropertyRepository(sector_managers=sector_managers, history=history)
     counter = FakeCollaboratorCounter()
     files = FakePhotoUrlResolver()
     links = FakePhotoFileLinks()
@@ -256,11 +266,13 @@ def build_context(user_lookup: object | None = None) -> ServiceContext:
         code_sequence=InMemoryCodeSequence(),
         collaborator_counter=counter,
         audit_trail=audit,
+        history_recorder=history_recorder(history_names),
         photo_url_resolver=files,
         photo_file_links=links,
         job_titles_reader=property_job_titles,
         job_titles=job_titles,
         user_lookup=user_lookup,  # type: ignore[arg-type]
+        sector_managers=sector_managers,
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -274,6 +286,9 @@ def build_context(user_lookup: object | None = None) -> ServiceContext:
         links=links,
         property_job_titles=property_job_titles,
         job_titles=job_titles,
+        sector_managers=sector_managers,
+        history=history,
+        history_names=history_names,
     )
 
 

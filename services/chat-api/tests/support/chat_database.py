@@ -76,7 +76,12 @@ def truncate_except_general_channel(engine: Engine) -> None:
             connection.execute(text("DELETE FROM link_previews"))
             connection.execute(text("DELETE FROM link_preview_image_fetches"))
             connection.execute(text("DELETE FROM messages"))
+            # SPEC-034: fixadas e marcacoes saem com as mensagens (CASCADE); as categorias
+            # nao sao ligadas a uma mensagem.
+            connection.execute(text("DELETE FROM message_categories"))
             connection.execute(text("DELETE FROM realtime_tickets"))
+            # SPEC-028: o pedido de envio dos avisos.
+            connection.execute(text("DELETE FROM notification_outbox"))
             connection.execute(text("DELETE FROM conversation_participants"))
             connection.execute(
                 text("DELETE FROM conversations WHERE channel_kind IS DISTINCT FROM 'general'")

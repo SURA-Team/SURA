@@ -43,9 +43,12 @@ from users_api.settings import UsersSettings
 SERVICE_IDENTIFIER = "usuarios"
 _STRUCTURE = frozenset({"estrutura-organizacional"})
 _AUTH = frozenset({"autenticacao-e-acessos"})
+_FILES = frozenset({"arquivos"})
 # Arquivos mostra o nome de quem enviou o arquivo (SPEC-001, T089).
 _STRUCTURE_AND_FILES = frozenset({"estrutura-organizacional", "arquivos"})
 _CHAT_AND_TASKS = frozenset({"chat", "gerenciamento-de-tarefas"})
+# Notificacoes confere a situacao de quem recebe e o nome de quem fez a acao (SPEC-040).
+_CHAT_TASKS_AND_NOTIFICATIONS = _CHAT_AND_TASKS | {"notificacoes"}
 # Copia de `x-sura-consumidor` do contrato de Usuarios, conferida por teste de contrato.
 # `registerPermissionCatalog` e consumida por todos os servicos do SURA.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
@@ -54,14 +57,19 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "countSectorUserLinks": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
+    # O Servico de Arquivos mostra o nome de quem enviou (SPEC-001, T089) e de quem recebeu
+    # ou abriu o acesso (SPEC-002).
     "lookupUsersByIds": _STRUCTURE_AND_FILES,
-    "getUserOfficialLink": _STRUCTURE,
+    # O Servico de Arquivos resolve a unidade e os perfis de quem pede (SPEC-002, ADR-054).
+    "getUserOfficialLink": _STRUCTURE | _FILES,
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,
-    "getUserAuthorization": _AUTH,
+    "getUserAuthorization": _AUTH | _FILES,
+    # Opcoes e nomes de perfil da concessao de acesso as pastas (SPEC-002).
+    "listRoleDirectory": _FILES,
     # Diretorio de colaboradores do Chat (SPEC-022) e de Tarefas (SPEC-035).
     "listUserDirectory": _CHAT_AND_TASKS,
-    "lookupUserDirectory": _CHAT_AND_TASKS,
+    "lookupUserDirectory": _CHAT_TASKS_AND_NOTIFICATIONS,
     # O Chat (SPEC-022, T086) e Tarefas (SPEC-035) tambem registram o proprio catalogo.
     "registerPermissionCatalog": frozenset(
         {

@@ -17,6 +17,7 @@ from pydantic import (
     field_validator,
 )
 
+from chat_api.api.schemas.notifications import present_mute
 from chat_api.api.validation import StrictModel
 from chat_api.application.conversation_queries import (
     DEFAULT_LIMIT,
@@ -145,6 +146,15 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         "lastActivityAt": _datetime(view.last_activity_at),
         "viewer": _present_viewer(view),
     }
+    if view.viewer_joined_at is not None:
+        body["viewer"]["joinedAt"] = _datetime(view.viewer_joined_at)
+    if view.viewer_last_read_seq is not None:
+        body["viewer"]["lastReadSeq"] = view.viewer_last_read_seq
+    # So para quem nao participa mais (SPEC-026).
+    if view.viewer_left_at is not None:
+        body["viewer"]["leftAt"] = _datetime(view.viewer_left_at)
+    if view.viewer_left_reason is not None:
+        body["viewer"]["leftReason"] = view.viewer_left_reason
     if view.channel_kind is not None:
         body["channelKind"] = view.channel_kind.value
     if view.name is not None:
@@ -163,6 +173,15 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         body["lastMessage"] = _present_preview(view.last_message)
     body["lastSeq"] = view.last_seq
     body["hasUnread"] = view.has_unread
+    # SPEC-028: sempre o contador; o silencio so enquanto vale.
+    body["unreadCount"] = view.unread_count
+    if view.mute is not None:
+        body["mute"] = present_mute(view.mute)
+    if view.pinned_messages is not None:
+        # Importado aqui: `schemas/saved_messages.py` usa `present_profile` deste modulo.
+        from chat_api.api.schemas.saved_messages import present_pinned_messages
+
+        body["pinnedMessages"] = present_pinned_messages(view.pinned_messages)
     return body
 
 
@@ -174,6 +193,8 @@ def _present_viewer(view: ConversationView) -> dict[str, Any]:
         "canManageParticipants": viewer.can_manage_participants,
         "canLeave": viewer.can_leave,
         "canModerateMessages": viewer.can_moderate_messages,
+        # SPEC-034: sempre presente.
+        "canPinMessages": viewer.can_pin_messages,
     }
     # Campos da SPEC-023, ausentes quando nao se aplicam (contrato, `ConversationViewer`).
     if viewer.request_status is not None:
@@ -182,6 +203,9 @@ def _present_viewer(view: ConversationView) -> dict[str, Any]:
         body["publishRestriction"] = viewer.publish_restriction.value
     if viewer.can_authorize_continuation:
         body["canAuthorizeContinuation"] = True
+    # SPEC-025 (decisao D10): so verdadeiro; ausente nos demais casos.
+    if viewer.awaiting_counterpart_acceptance:
+        body["awaitingCounterpartAcceptance"] = True
     return body
 
 
@@ -268,4 +292,6 @@ def present_history_item(view: HistoryItemView) -> dict[str, Any]:
         body["subject"] = present_profile(view.subject)
     if view.reason is not None:
         body["reason"] = view.reason
+    if view.to_property is not None:
+        body["toProperty"] = _present_property(view.to_property)
     return body

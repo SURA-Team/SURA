@@ -1,10 +1,12 @@
 export class ApiRequestError extends Error {
-  constructor(message, { status = 0, code, details, cause } = {}) {
+  constructor(message, { status = 0, code, details, retryAfterSeconds, cause } = {}) {
     super(message, cause ? { cause } : undefined);
     this.name = "ApiRequestError";
     this.status = status;
     this.code = code;
     this.details = details;
+    // Cabeçalho `Retry-After` em segundos, quando a resposta o traz.
+    if (retryAfterSeconds !== undefined) this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 

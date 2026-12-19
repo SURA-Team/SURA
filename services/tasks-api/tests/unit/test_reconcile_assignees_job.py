@@ -93,6 +93,8 @@ def test_passagem_troca_exclui_e_registra(scenario: Scenario) -> None:
     assert scenario.task(2).deleted_at == NOW
     assert scenario.task(3) == _task(3, "ana", "ana")
     assert (report.checked_tasks, report.reassigned, report.deleted) == (3, 1, 1)
+    # A troca e a exclusao somam 1 a versao (SPEC-036, D4).
+    assert [scenario.task(n).version for n in (1, 2, 3)] == [2, 2, 1]
 
     entries = scenario.uow.history.entries
     assert [(e.action, e.reason, e.actor_type) for e in entries] == [
@@ -171,6 +173,38 @@ def test_tarefa_que_mudou_desde_a_leitura_fica_para_a_proxima(scenario: Scenario
     assert scenario.uow.history.entries == []
 
 
+def test_etapa_do_aviso_de_prazo_avancada_depois_da_leitura_nao_pula_a_tarefa(
+    scenario: Scenario,
+) -> None:
+    # A rotina de prazo grava a etapa sem somar a versao (SPEC-037, D7): isso nao e mudanca
+    # da tarefa, e a reconciliacao segue.
+    original = scenario.uow.tasks.get_for_update
+
+    def advanced(task_id: str) -> Task | None:
+        task = original(task_id)
+        return None if task is None else replace(task, deadline_notice_stage=2)
+
+    scenario.uow.tasks.get_for_update = advanced  # type: ignore[method-assign]
+
+    report = scenario.use_case.run_pass(None)
+
+    assert report.skipped_changed == 0
+    assert scenario.uow.history.entries != []
+
+
+def test_so_a_propriedade_e_o_setor_guardados_nao_somam_versao(scenario: Scenario) -> None:
+    # SPEC-036, D19: a pessoa que esta editando nao recebe 412 por isso.
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_task(3, "ana", "ana"))
+    scenario.users.put("ana", property_id="p-1", sector_id="s-7")
+
+    report = scenario.use_case.run_pass(None)
+
+    assert report.links_updated == 1
+    assert scenario.task(3).assignee_sector_id == "s-7"
+    assert scenario.task(3).version == 1
+
+
 def test_concluida_e_excluida_ficam_de_fora(scenario: Scenario) -> None:
     scenario.uow.tasks.rows.clear()
     scenario.add(_task(5, "ana", "bruno", status=TaskStatus.DONE))
@@ -179,6 +213,86 @@ def test_concluida_e_excluida_ficam_de_fora(scenario: Scenario) -> None:
 
     assert report.checked_tasks == 0
     assert scenario.task(5).assignee_id == "bruno"
+
+
+# --- Tarefa devolvida (SPEC-036, T055; D13 e D19) --------------------------------------------
+
+
+def _returned(number: int, created_by: str) -> Task:
+    return replace(
+        _task(number, created_by, "carla"),
+        assignee_id=None,
+        assignee_property_id=None,
+        assignee_sector_id=None,
+        returned_by="carla",
+        returned_at=CREATED,
+        return_reason="Estou de folga",
+    )
+
+
+def test_devolvida_de_quem_foi_inativado_passa_ao_gestor(scenario: Scenario) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "bruno"))
+
+    report = scenario.use_case.run_pass("c-1")
+
+    task = scenario.task(6)
+    assert (task.assignee_id, task.assignee_sector_id, task.version) == ("gestora", "s-9", 2)
+    assert (task.returned_by, task.returned_at, task.return_reason) == (None, None, None)
+    assert report.reassigned == 1
+    # Quem devolveu nao e consultado: so quem criou e, depois, o gestor dele.
+    assert scenario.users.lookups == [["bruno"], ["gestora"]]
+    [entry] = scenario.uow.history.entries
+    assert (entry.action, entry.reason, entry.actor_type) == (
+        HistoryAction.ASSIGNEE_CHANGED_BY_SYSTEM,
+        HistoryReason.CREATOR_INACTIVATED,
+        ActorType.SYSTEM,
+    )
+    assert entry.changes == ({"field": "assigneeId", "from": None, "to": "gestora"},)
+    [event] = scenario.audit.list_events()
+    assert event.action is AuditAction.TASK_ASSIGNEE_CHANGED_BY_SYSTEM
+    assert event.metadata == {
+        "reason": "creator_inactivated",
+        "previousAssigneeId": None,
+        "newAssigneeId": "gestora",
+    }
+
+
+def test_devolvida_nao_atrapalha_o_passo_do_responsavel(scenario: Scenario) -> None:
+    scenario.add(_returned(6, "ana"))
+
+    report = scenario.use_case.run_pass(None)
+
+    assert scenario.task(6) == _returned(6, "ana")
+    assert scenario.task(1).assignee_id == "gestora"
+    assert (report.checked_tasks, report.reassigned, report.unknown_people) == (4, 1, ())
+
+
+def test_devolvida_de_quem_foi_transferido_so_muda_o_vinculo_guardado(
+    scenario: Scenario,
+) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "ana"))
+    scenario.users.put("ana", property_id="p-2", sector_id="s-7")
+
+    report = scenario.use_case.run_pass(None)
+
+    assert scenario.task(6) == replace(
+        _returned(6, "ana"), created_by_property_id="p-2", created_by_sector_id="s-7"
+    )
+    assert report.links_updated == 1
+    assert scenario.managers.calls == []
+    assert scenario.uow.history.entries == [] and scenario.audit.list_events() == []
+
+
+def test_devolvida_de_quem_nao_tem_cadastro_fica_como_esta(scenario: Scenario) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "sumido"))
+
+    report = scenario.use_case.run_pass(None)
+
+    assert scenario.task(6) == _returned(6, "sumido")
+    assert report.unknown_people == ("sumido",)
 
 
 # --- Rotina ------------------------------------------------------------------------------
@@ -223,6 +337,20 @@ def test_rotina_avisa_a_tarefa_sem_dono_ativo(scenario: Scenario) -> None:
     warnings = [r for r in captured.records if r["eventType"] == "task_without_active_owner"]
     assert [w["taskId"] for w in warnings] == [scenario.task(1).id]
     assert scenario.task(1).assignee_id == "bruno"
+
+
+def test_rotina_avisa_a_devolvida_sem_gestor_ativo(scenario: Scenario) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "bruno"))
+    scenario.managers.by_property.clear()
+    logger, captured = _logger()
+
+    assert job.main(scenario.use_case, logger) == 0
+
+    warnings = [r for r in captured.records if r["eventType"] == "task_without_active_owner"]
+    assert [w["taskId"] for w in warnings] == [scenario.task(6).id]
+    assert scenario.task(6) == _returned(6, "bruno")
+    assert scenario.uow.history.entries == []
 
 
 @pytest.mark.parametrize(

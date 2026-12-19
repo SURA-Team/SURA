@@ -100,8 +100,9 @@ def create_file(
     body: CreateFileInput,
     service: ServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
-    view = service.create(principal, body.to_domain())
+    view = service.create(principal, body.to_domain(), correlation_id)
 
     return build_success_response(present_file_upload(view))
 
@@ -139,10 +140,13 @@ def get_file_read_urls(
     body: FileReadUrlsInput,
     service: ReadUrlServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
     # Sem permissao unica: cada arquivo segue a regra da finalidade, e o que a pessoa nao
     # pode receber so nao volta na lista (contrato de Arquivos).
-    return build_success_response(present_read_urls(service.issue_batch(principal, body.fileIds)))
+    items = service.issue_batch(principal, body.fileIds, correlation_id)
+
+    return build_success_response(present_read_urls(items))
 
 
 # As rotas de caminho fixo ficam acima desta: `/{fileId}` tambem casaria com elas.
@@ -161,8 +165,11 @@ def get_file_preview_url(
     file_id: FileIdPath,
     service: ReadUrlServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
-    return build_success_response(present_read_url(service.issue_preview(principal, file_id)))
+    return build_success_response(
+        present_read_url(service.issue_preview(principal, file_id, correlation_id))
+    )
 
 
 @router.post("/{fileId}/upload-url", operation_id="renewFileUploadUrl")

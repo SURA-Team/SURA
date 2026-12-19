@@ -8,6 +8,11 @@ from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.responses import Response
 from sura_common.responses import SuccessResponse, build_success_response
 
+from auth_api.api.client_origin import (
+    CLIENT_ORIGIN_STATE,
+    parse_trusted_networks,
+    resolve_client_ip,
+)
 from auth_api.api.dependencies import (
     AUTHENTICATED_ACTIVITY_RECORDER_STATE,
     AUTHENTICATED_SESSION_ID_STATE,
@@ -43,6 +48,8 @@ app = FastAPI(
 )
 # Rotas declaradas direto no app tambem recusam parametros de consulta desconhecidos (ADR-011).
 app.router.route_class = StrictQueryRoute
+# Redes dos proxies confiaveis para ler o `X-Forwarded-For` (SPEC-003, R8).
+app.state.trusted_proxy_networks = parse_trusted_networks(settings.trusted_proxy_cidrs)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_allowed_origins),
@@ -76,10 +83,18 @@ def _append_background_task(existing, task: BackgroundTask) -> BackgroundTask:
 async def remember_client_ip(request: Request, call_next) -> Response:
     """Guarda o IP de origem para os eventos de seguranca da requisicao (ADR-008).
 
-    E o IP observado diretamente pela conexao, o mesmo usado no limite de requisicoes.
+    A origem e resolvida uma vez, atras do gateway so pelo proxy confiavel (SPEC-003, R8),
+    e e a mesma usada no limite de requisicoes.
     """
 
-    token = set_client_ip(request.client.host if request.client is not None else None)
+    peer = request.client.host if request.client is not None else None
+    origin = resolve_client_ip(
+        peer,
+        request.headers.get("x-forwarded-for"),
+        getattr(request.app.state, "trusted_proxy_networks", ()),
+    )
+    setattr(request.state, CLIENT_ORIGIN_STATE, origin)
+    token = set_client_ip(origin if peer else None)
 
     try:
         return await call_next(request)

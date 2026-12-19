@@ -8,9 +8,8 @@ from users_api.application.ports.user_repository import UserRepository
 from users_api.domain.authorization import (
     ADMIN_ROLE_CODE,
     NON_SESSION_STATUSES,
-    Grant,
     UserAuthorization,
-    merge_grants,
+    resolve_permissions,
 )
 
 
@@ -34,11 +33,13 @@ class AuthorizationQueries:
             # invalida, para a Auth API negar o acesso (fail closed).
             raise UserInvalidStateError
 
-        if ADMIN_ROLE_CODE in roles:
-            # O `admin` recebe todas as permissoes registradas, sem escopo (ADR-030).
-            codes = self._authorization.list_active_permission_codes()
-            permissions = merge_grants(Grant(code) for code in codes)
-        else:
-            permissions = merge_grants(self._authorization.list_role_grants(roles))
+        # O `admin` recebe as permissoes registradas, sem escopo, menos as marcadas com
+        # `includedInAdmin: false`, que so chegam por outro perfil (ADR-030 e ADR-054).
+        active_permissions = (
+            self._authorization.list_active_permissions() if ADMIN_ROLE_CODE in roles else ()
+        )
+        permissions = resolve_permissions(
+            roles, active_permissions, self._authorization.list_role_grants(roles)
+        )
 
         return UserAuthorization(user_id=user_id, roles=roles, permissions=permissions)

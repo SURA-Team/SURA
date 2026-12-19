@@ -80,11 +80,12 @@ A divisão abaixo reproduz as operações já desenvolvidas no serviço `auth-ap
 | Encerramento da sessão autenticada | Implementada com ajustes pendentes | [FEAT-AUTH-004](features/feat-auth-004-encerramento-de-sessao.md) |
 | Identidade do usuário autenticado e janela da sessão | Implementada com ajustes pendentes | [FEAT-AUTH-005](features/feat-auth-005-identidade-do-usuario-autenticado.md) |
 | Redefinição de senha | Implementada em duas etapas; o contrato prevê três | [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md) |
-| Limite de requisições nas rotas de autenticação | Implementada com ajustes pendentes | [FEAT-AUTH-007](features/feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) |
+| Bloqueio do login por tentativas inválidas (`RF-AUTH-06`) | Implementada; definida pelo [ADR-041](../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md) | [FEAT-AUTH-001](features/feat-auth-001-login-por-email-e-senha.md) |
+| Limite de requisições nas rotas de autenticação | Implementada | [FEAT-AUTH-007](features/feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) |
 | Auditoria dos eventos de autenticação | Implementada parcialmente | [FEAT-AUTH-008](features/feat-auth-008-auditoria-dos-eventos-de-autenticacao.md) |
 | Primeiro acesso com senha temporária | Não implementada; definida pelo [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto) | [FEAT-AUTH-009](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md) |
 
-Capacidades previstas e ainda não desenvolvidas: bloqueio por tentativas inválidas (`RF-AUTH-06`), alteração de senha autenticada (`RF-AUTH-24`), notificações ao suporte (`RF-AUTH-13` e `RF-AUTH-22`) e permissões efetivas do usuário autenticado (`RF-AUTH-09`).
+Capacidades previstas e ainda não desenvolvidas: alteração de senha autenticada (`RF-AUTH-24`), notificações ao suporte (`RF-AUTH-13` e `RF-AUTH-22`) e permissões efetivas do usuário autenticado (`RF-AUTH-09`).
 
 As tasks decorrentes estão em [tasks do SURA](../../09-tasks/README.md), nas categorias `backend` e `documentacao`.
 

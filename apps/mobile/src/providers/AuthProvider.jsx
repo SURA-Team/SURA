@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { router } from "expo-router";
+import { AppState } from "react-native";
 import {
   ACCESS_STAGE,
   entryRouteFor,
@@ -16,8 +17,14 @@ import {
   changePassword as requestPasswordChange,
   login as requestLogin,
 } from "../services/auth/auth-service";
+import { clearRejectedPhotoNotices } from "../features/first-access/rejected-photo-notice";
 import { revokeServerSession } from "../services/auth/session-logout";
+import { clearTaskCache } from "../features/tasks/task-cache";
 import { resetUploadPolicyCache } from "../services/files/files-service";
+import {
+  isPushDeviceRegistered,
+  unregisterPushDevice,
+} from "../services/notifications/push-registration";
 import {
   isLocalSessionActive,
   markSessionStarted,
@@ -33,6 +40,11 @@ import {
   setAuthenticationRecoveryHandler,
   setSessionEndedHandler,
 } from "../services/http/client";
+import {
+  clearAllDrafts,
+  clearDraftsExceptUser,
+  sweepExpiredDrafts,
+} from "../services/drafts/draft-cleanup";
 import { ensureFreshInstallState } from "../services/storage/install-marker";
 import {
   clearSession,
@@ -83,6 +95,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       resetSessionActivity();
       // A política de envio é da sessão: outra pessoa pode entrar depois.
       resetUploadPolicyCache();
+      // Os últimos dados das tarefas também (SPEC-037, TAR 37.06).
+      clearTaskCache();
       applySession(null);
       setIsAuthenticated(false);
       applyAccessStage(ACCESS_STAGE.READY);
@@ -151,6 +165,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
             // restrita é apagada do aparelho e revogada, e o caminho é entrar
             // de novo (FEAT-AUTH-009).
             await clearSession().catch(() => {});
+            await clearAllDrafts();
             revokeServerSession({
               accessToken: result.session.accessToken,
               refreshToken: result.session.refreshToken,
@@ -190,6 +205,9 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
             if (isStale()) return discardStaleResume();
           }
 
+          // Renovação recusada pelo servidor: a sessão terminou, e os
+          // rascunhos saem com ela (SPEC-014, D5). Falha de rede não apaga.
+          if (result.sessionEnded) await clearAllDrafts();
           endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
           setResumeStatus(null);
           return false;
@@ -219,6 +237,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     let isMounted = true;
 
     ensureFreshInstallState()
+      // Rascunhos vencidos saem do aparelho na abertura (SPEC-014, D4).
+      .then(() => sweepExpiredDrafts())
       .then(() => restoreSession())
       .then((storedSession) => {
         if (isMounted) setHasStoredSession(Boolean(storedSession));
@@ -234,6 +254,14 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  // E também quando o app volta ao primeiro plano (SPEC-014, D4).
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") sweepExpiredDrafts();
+    });
+    return () => subscription?.remove?.();
   }, []);
 
   useEffect(() => {
@@ -263,6 +291,9 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     async (credentials) => {
       const nextSession = await requestLogin(credentials);
       await saveSession(nextSession);
+      // Troca de usuário: os rascunhos de quem usou o aparelho antes saem
+      // (SPEC-014, D5).
+      await clearDraftsExceptUser(nextSession.user?.id);
       const nextStage = await resolveAccessStage(nextSession);
       markSessionStarted();
       temporaryPasswordRef.current =
@@ -321,7 +352,15 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   const signOut = useCallback(async () => {
     cancelResume();
     const currentSession = sessionRef.current;
+    // O aparelho para de receber push antes de o token sair; a falha não
+    // prende o logout (SPEC-040, D9).
+    if (isPushDeviceRegistered()) {
+      await unregisterPushDevice({ context: { userId: currentSession?.user?.id } });
+    }
     await clearSession();
+    await clearAllDrafts();
+    // A marca de aviso de foto recusada visto sai com a conta (SPEC-017, US6).
+    await clearRejectedPhotoNotices();
     endSession(null);
     revokeServerSession({
       accessToken: currentSession?.accessToken,
@@ -336,6 +375,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       setSessionEndedHandler(async () => {
         cancelResume();
         await clearSession().catch(() => {});
+        await clearAllDrafts();
         endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
       }),
     [cancelResume, endSession],

@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from fastapi.testclient import TestClient
+from history_support import history_recorder
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
@@ -134,6 +135,7 @@ def type_contract_context() -> Iterator[TypeContractContext]:
             repository=repository,
             sector_catalog=InMemorySectorCatalog(SECTORS),
             audit_trail=audit,
+            history_recorder=history_recorder(),
             inspector=inspector,
         )
 

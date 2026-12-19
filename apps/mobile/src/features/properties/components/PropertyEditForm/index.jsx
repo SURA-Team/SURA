@@ -4,6 +4,7 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import SectionSelect from "@/components/ui/SectionSelect";
+import { HINT_TONES } from "@/components/ui/TextField";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
@@ -17,6 +18,8 @@ import {
   hasStepChanges,
   mergeStepValues,
   PROPERTY_EDIT_SECTIONS,
+  REVISION_MARKS,
+  getRevisionMarks,
   readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
@@ -37,6 +40,18 @@ const SECTION_OPTIONS = PROPERTY_EDIT_SECTIONS.map((section) => ({
   label: section.label,
   value: section.key,
 }));
+
+// Destaque dos campos ao revisar sobre a versão atual (HIST 12.25).
+const REVISION_HINTS = Object.freeze({
+  [REVISION_MARKS.CURRENT]: Object.freeze({
+    hint: "Valor atual, alterado por outra pessoa.",
+    hintTone: HINT_TONES.DEFAULT,
+  }),
+  [REVISION_MARKS.KEPT]: Object.freeze({
+    hint: "Sua alteração foi mantida.",
+    hintTone: HINT_TONES.KEPT,
+  }),
+});
 
 function findSection(key) {
   return (
@@ -64,6 +79,9 @@ function findSection(key) {
  * @param {object} [restoredDraft] valores a pôr no formulário por cima do que
  *   está gravado, como em "Revisar com a versão mais nova" depois do conflito
  *   (SPEC-005, D10). Cada objeto novo é aplicado uma vez.
+ * @param {{ values: object, marks: object }} [revision] `buildRevision`: a seção
+ *   aberta está em revisão sobre a versão atual, com os campos destacados e sem
+ *   o seletor nem o rodapé (HIST 12.25).
  * @param {React.ReactNode} [header] o que vem antes do seletor, na mesma
  *   rolagem: título, avisos e o resumo da propriedade.
  */
@@ -71,6 +89,7 @@ export default function PropertyEditForm({
   options,
   savedValues,
   restoredDraft,
+  revision = null,
   section,
   onSectionChange,
   onSubmit,
@@ -210,6 +229,13 @@ export default function PropertyEditForm({
       ? { ...errors, managers: PROPERTY_FIELD_MESSAGES.managersPrimaryRemoved }
       : errors;
 
+  const fieldHints = Object.fromEntries(
+    Object.entries(getRevisionMarks(revision, values)).map(([field, mark]) => [
+      field,
+      REVISION_HINTS[mark],
+    ]),
+  );
+
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
@@ -219,16 +245,19 @@ export default function PropertyEditForm({
       >
         {header}
 
-        <SectionSelect
-          label="O que editar"
-          onChange={handleSectionChange}
-          options={SECTION_OPTIONS}
-          value={section}
-        />
+        {revision ? null : (
+          <SectionSelect
+            label="O que editar"
+            onChange={handleSectionChange}
+            options={SECTION_OPTIONS}
+            value={section}
+          />
+        )}
 
         <StepComponent
           addressLookup={addressLookup}
           errors={shownErrors}
+          fieldHints={fieldHints}
           isEditing
           notice={getFormErrorNotice(errors, { action: "salvar" })}
           onChange={updateValue}
@@ -239,7 +268,9 @@ export default function PropertyEditForm({
 
         {submitError ? <InlineNotice message={submitError} /> : null}
 
-        <Text style={styles.footnote}>As mudanças ficam no histórico da propriedade.</Text>
+        {revision ? null : (
+          <Text style={styles.footnote}>As mudanças ficam no histórico da propriedade.</Text>
+        )}
       </KeyboardAwareScrollView>
 
       {/* Barra de ações fixa (PROP 05.29 e 13.15; FR-027). */}

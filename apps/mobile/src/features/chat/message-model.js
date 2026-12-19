@@ -149,3 +149,64 @@ export function buildTimeline({ notices = [], messages = [], pending = [] }, now
 
   return groups;
 }
+
+// --- Histórico e rolagem (SPEC-026, T028; pesquisa, R6) ----------------------
+
+/**
+ * Por onde abrir a conversa (D4 do plano): com `hasUnread` e
+ * `viewer.lastReadSeq`, a janela em volta da primeira não lida
+ * (`{ aroundSeq: lastReadSeq + 1 }`); senão, as mais recentes (`{}`).
+ */
+export function openingPointOf(conversation) {
+  const lastReadSeq = conversation?.viewer?.lastReadSeq;
+
+  if (!conversation?.hasUnread || !Number.isInteger(lastReadSeq) || lastReadSeq < 0) return {};
+
+  return { aroundSeq: lastReadSeq + 1 };
+}
+
+/**
+ * A divisão de não lidas (CHAT 26.01): `{ seq, count }`, com `seq` da primeira
+ * mensagem carregada depois de `lastReadSeq` e `count = lastSeq - lastReadSeq`,
+ * a mesma conta do contador da SPEC-028. Sem mensagem não lida carregada ou
+ * sem contagem positiva, `null`.
+ */
+export function unreadDividerOf(messages, { lastReadSeq, lastSeq } = {}) {
+  if (!Number.isInteger(lastReadSeq) || !Number.isInteger(lastSeq)) return null;
+
+  const count = lastSeq - lastReadSeq;
+  if (count <= 0) return null;
+
+  const first = messages.find((item) => item.seq > lastReadSeq);
+
+  return first ? { seq: first.seq, count } : null;
+}
+
+/**
+ * Põe a divisão de não lidas na linha do tempo de `buildTimeline`, como a
+ * entrada `{ kind: "unread", count }` logo antes da mensagem de `divider.seq`,
+ * no grupo da data dela. Sem divisão ou sem a mensagem, devolve a mesma linha.
+ */
+export function withUnreadDivider(groups, divider) {
+  if (!divider) return groups;
+
+  let placed = false;
+  const result = groups.map((group) => {
+    if (placed) return group;
+
+    const index = group.entries.findIndex(
+      (entry) => entry.kind === "message" && !entry.pending && entry.message.seq === divider.seq,
+    );
+    if (index === -1) return group;
+
+    placed = true;
+    const unread = { kind: "unread", at: group.entries[index].at, count: divider.count };
+
+    return {
+      ...group,
+      entries: [...group.entries.slice(0, index), unread, ...group.entries.slice(index)],
+    };
+  });
+
+  return placed ? result : groups;
+}

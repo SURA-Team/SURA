@@ -33,7 +33,13 @@ def test_VarreduraSimuladaEAceitaNoAmbienteLocal(env: str) -> None:
 @pytest.mark.parametrize("env", ["development", "homologacao", "hml", "production", "prd"])
 def test_VarreduraSimuladaERecusadaForaDoAmbienteLocal(env: str) -> None:
     with pytest.raises(ValueError, match="simulated"):
-        load_files_settings({"SURA_ENV": env, "FILES_SCAN_BACKEND": "simulated"})
+        load_files_settings(
+            {
+                "SURA_ENV": env,
+                "FILES_SCAN_BACKEND": "simulated",
+                "SERVICE_CLIENT_SECRET": "segredo-de-teste",
+            }
+        )
 
 
 def test_ImplantacaoNaoSelecionaAVarreduraSimulada() -> None:

@@ -1,10 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import SkeletonList from "@/components/ui/SkeletonList";
+import OptionSheet from "@/components/ui/OptionSheet";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { FloatingNotice, OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
@@ -12,12 +12,20 @@ import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
-import MessageArea from "@/features/chat/components/MessageArea";
+import { JoinedAfterStartNotice, ReadOnlyBar } from "@/features/chat/components/HistoryAccess";
+import HistoryStart from "@/features/chat/components/HistoryStart";
+import MessageArea, { LoadingBubbles } from "@/features/chat/components/MessageArea";
 import MessageActions from "@/features/chat/components/MessageActions";
 import useMessageChangeActions, {
+  CHANGE_SECTION_ID,
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
+import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
+import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
+import MuteDurationSheet from "@/features/chat/components/MuteDurationSheet";
+import MutedBanner from "@/features/chat/components/MutedBanner";
+import PinnedBanner from "@/features/chat/components/PinnedBanner";
 import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
   CANNOT_WRITE_NOTICE,
@@ -30,9 +38,22 @@ import {
   loadFailureOf,
   removedNoticeOf,
 } from "@/features/chat/conversation-presentation";
-import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
+import { CREATE_KIND } from "@/features/chat/group-model";
+import { isFormerParticipant } from "@/features/chat/history-access";
+import {
+  conversationNoticesOf,
+  departureSubtitleOf,
+  historyStartOf,
+  joinedAfterStartNoticeOf,
+  loadsHistoryOf,
+  openingOf,
+  readOnlyBarOf,
+  targetSeqOf,
+} from "@/features/chat/history-presentation";
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
-import { SEND_REFUSAL } from "@/features/chat/message-model";
+import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
+import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
+import { mutedBannerTextOf, muteSubtitleOf, muteSuccessOf, UNMUTE_SUCCESS } from "@/features/chat/mute-presentation";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import {
   ACCEPTED_NOTICE,
@@ -50,9 +71,13 @@ import {
   restrictedReadOnlyOf,
 } from "@/features/chat/request-model";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import useConversationMute from "@/features/chat/useConversationMute";
+import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
+import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
-import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
+import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
+import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
@@ -65,6 +90,7 @@ import {
   listConversationHistory,
 } from "@/services/chat/chat-service";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
+import { NOTIFICATION_MODULES } from "@/services/notifications/notification-types";
 import { colors, fontVariants, typography } from "@/theme";
 
 // Aviso de quem acabou de criar o grupo ou o canal (CHAT 22.10).
@@ -75,9 +101,12 @@ const CREATED_NOTICES = Object.freeze({
 
 // Sem conexão na conversa (cenário 3.1; CHAT 24.09): as mensagens escritas
 // esperam a internet e são enviadas sozinhas quando ela volta (DEC-111, que
-// substitui a DEC-050 q1).
+// substitui a DEC-050 q1). Sem mensagens esperando, o aviso fala dos sinais de
+// entrega e leitura (SPEC-025, CHAT 25.03; `RECEIPTS_OFFLINE_NOTICE`).
 const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
-const OFFLINE_SUBTITLE = "Aguardando conexão";
+// No cabeçalho da conversa 1 pra 1 (CHAT 24.09 e 26.12); grupo e canal
+// mantêm a linha de sempre (resposta da UX/UI à SPEC-026, 026-3).
+const OFFLINE_SUBTITLE = "Sem internet";
 
 // Edição salva (SPEC-031, CHAT 31.06).
 const EDITED_NOTICE = "Mensagem editada.";
@@ -142,7 +171,8 @@ function flushedNoticeOf(count) {
  * (`?created=group|channel`), o aviso flutuante confirma que deu certo.
  *
  * Enquanto a conexão em tempo real está fora, a faixa de sem conexão aparece
- * no topo e o cabeçalho diz "Aguardando conexão" (CHAT 24.09). Quando ela
+ * no topo e, na conversa 1 pra 1, o cabeçalho diz "Sem internet" (CHAT 24.09
+ * e 26.12). Quando ela
  * volta, as mensagens que esperavam são enviadas sozinhas, e o aviso flutuante
  * diz quantas foram (CHAT 24.10); sem mensagens esperando, o aviso é
  * "Conectado de novo.".
@@ -157,7 +187,8 @@ function flushedNoticeOf(count) {
  * bloqueadas (CHAT 23.20).
  */
 export default function ConversationScreen() {
-  const { id, created } = useLocalSearchParams();
+  const routeParams = useLocalSearchParams();
+  const { id, created } = routeParams;
   const conversationId = Array.isArray(id) ? id[0] : id;
   const createdKind = Array.isArray(created) ? created[0] : created;
   const context = useServiceContext();
@@ -179,7 +210,8 @@ export default function ConversationScreen() {
     useCallback(() => getConversation(conversationId, context), [context, conversationId]),
     { onFocus: true },
   );
-  const showsHistory = Boolean(conversation) && hasParticipantHistory(conversation);
+  // SPEC-026 (T046): também no canal da propriedade, pelos avisos 26.10 e 22.19.
+  const showsHistory = Boolean(conversation) && loadsHistoryOf(conversation);
   const { data: history } = useServiceLoad(
     useCallback(() => listConversationHistory(conversationId, {}, context), [context, conversationId]),
     { enabled: showsHistory, onFocus: true },
@@ -194,7 +226,33 @@ export default function ConversationScreen() {
     },
     [reload],
   );
-  const messages = useConversationMessages(conversationId, context, { onRefusal: handleRefusal });
+  // SPEC-026 (T030; D4 do plano): por onde a conversa abre, decidido uma vez.
+  // Da lista, vem pela rota (`hasUnread` e `viewer.lastReadSeq` do item); por
+  // outro caminho, espera `getConversation`. A conversa buscada de novo a cada
+  // foco não muda a abertura nem a divisão de não lidas.
+  const [opening, setOpening] = useState(() => ({
+    id: conversationId,
+    value: openingOf(routeParams, null),
+  }));
+  let currentOpening = opening.id === conversationId ? opening.value : null;
+  if (!currentOpening) {
+    const value = openingOf(routeParams, conversation);
+    if (value) {
+      currentOpening = value;
+      setOpening({ id: conversationId, value });
+    }
+  }
+
+  // SPEC-026 (T046): quem não participa mais só lê, sem marca de leitura;
+  // enquanto a conversa não chega, a marca espera.
+  const messages = useConversationMessages(conversationId, context, {
+    onRefusal: handleRefusal,
+    readOnly: conversation ? isFormerParticipant(conversation) : null,
+    aroundSeq: currentOpening?.aroundSeq,
+    // SPEC-034 (T036 e T051): aberta em volta da fixada ou da favorita.
+    targetSeq: currentOpening?.targetSeq,
+    enabled: Boolean(currentOpening),
+  });
   const { hideFlushed } = messages;
   const hideFlushedAndReconnected = useCallback(() => {
     hideFlushed();
@@ -243,7 +301,76 @@ export default function ConversationScreen() {
   const confirmationError = deletionConnectionErrorOf(deletion);
   const refusal = deletionRefusalOf(deletion);
   const deletionRefusal = refusal ? { ...refusal, onDismiss: deletion.cancel } : undefined;
-  const actionSections = changeActions.sectionsFor(actionsMessage);
+  // Fixadas no topo e ações desta spec no menu (SPEC-034, CHAT 34.01 a 34.05).
+  const pinned = usePinnedMessages(conversationId, context, { conversation });
+  // Silêncio da conversa (SPEC-028, T021; CHAT 28.05 a 28.07): menu do "⋮",
+  // folha do período, aviso de sucesso, faixa com "Ativar avisos" e o sino
+  // cortado no cabeçalho.
+  const mute = useConversationMute(conversationId, context, { conversation });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [muteSheetOpen, setMuteSheetOpen] = useState(false);
+  const [muteNotice, setMuteNotice] = useState(null);
+  const hideMuteNotice = useCallback(() => setMuteNotice(null), []);
+  const [isUnmuting, setIsUnmuting] = useState(false);
+  const openPinnedList = useCallback(
+    () => router.push(`/chat/${encodeURIComponent(conversationId)}/pinned`),
+    [conversationId],
+  );
+  const favorite = useFavoriteMessage(conversationId, context, messages.patchMessage);
+  const savedActions = useSavedMessageActions({
+    conversation,
+    pinned,
+    favorite,
+    onOpenPinnedList: openPinnedList,
+    patchMessage: messages.patchMessage,
+  });
+  const pinnedMessageIds = useMemo(
+    () => new Set(pinned.pinnedMessages.map((item) => item.message?.id)),
+    [pinned.pinnedMessages],
+  );
+  // Salto até a fixada (SPEC-034, T036; cenário 1.4): pela faixa, na hora; pela
+  // lista de fixadas, que volta a esta tela com `open=message&seq`. A rota da
+  // abertura já foi usada por `currentOpening`; os parâmetros saem depois, para
+  // o mesmo salto pedido de novo chegar como mudança.
+  const { goToMessage } = messages;
+  const jumpToPinned = useCallback((item) => goToMessage(item?.message?.seq), [goToMessage]);
+  const routeTargetSeq = targetSeqOf(routeParams);
+  const openedTargetRef = useRef(currentOpening?.targetSeq ?? null);
+  useEffect(() => {
+    if (routeTargetSeq === null) return;
+    if (routeTargetSeq !== openedTargetRef.current) goToMessage(routeTargetSeq);
+    openedTargetRef.current = null;
+    router.setParams({ open: undefined, seq: undefined });
+  }, [routeTargetSeq, goToMessage]);
+  // "Informações da mensagem" (SPEC-025, T047 e T053; CHAT 25.04 e 25.07):
+  // seção própria depois da SPEC-031, só nas mensagens próprias em grupo.
+  const openMessageInfo = useCallback(
+    (message) => {
+      rememberMessageForInfo(message);
+      router.push(
+        `/chat/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(message.id)}/info`,
+      );
+    },
+    [conversationId],
+  );
+  // Um menu só (SPEC-034, T070; plano, N15): as seções desta spec, as da
+  // SPEC-031 e a das informações da SPEC-025.
+  const actionSections = actionsMessage
+    ? [
+        ...savedActions.sectionsFor(actionsMessage),
+        ...changeActions.sectionsFor(actionsMessage),
+        messageInfoSectionOf(actionsMessage, {
+          conversation,
+          viewerId: context.userId,
+          onOpenInfo: openMessageInfo,
+        }),
+      ]
+    : [];
+  const changeSection = actionSections.find((section) => section.id === CHANGE_SECTION_ID);
+
+  // Avisos do Chat desta conversa: ficam lidos, e o push dela não aparece
+  // (SPEC-028, cenários 2.4 e 2.9; o item do aviso é a conversa, D7).
+  useOpenNotificationItem(NOTIFICATION_MODULES.CHAT, conversationId ? [conversationId] : []);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -261,9 +388,9 @@ export default function ConversationScreen() {
     return (
       <View style={styles.screen}>
         <ConversationHeaderPlaceholder onBack={leave} />
-        <ScrollView contentContainerStyle={styles.stateContent}>
+        <ScrollView contentContainerStyle={[styles.stateContent, isLoading && styles.stateAtEnd]}>
           {isLoading ? (
-            <SkeletonList count={3} label="Carregando conversa…" />
+            <LoadingBubbles />
           ) : (
             <ChatLoadFailure
               errorTitle="Não foi possível carregar a conversa"
@@ -278,6 +405,7 @@ export default function ConversationScreen() {
   }
 
   const isDirect = conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT;
+  const isGroup = conversationKindOf(conversation) === CONVERSATION_KIND.GROUP;
   const { canWrite, lockNotice: baseLockNotice } = composerStateOf(conversation);
   const requestActions = requestActionsOf(conversation);
   const isRestricted = isDirect && !conversation.readOnly && isRestrictedCounterpart(conversation);
@@ -290,13 +418,55 @@ export default function ConversationScreen() {
   const authorize = canAuthorize ? authorizeContinuationOf(conversation) : null;
   const lockNotice = restricted?.lock ?? baseLockNotice;
   const notices = [
-    ...(showsHistory ? historyNoticesOf(history?.items, conversation, new Date(), context.userId) : []),
+    ...(showsHistory
+      ? conversationNoticesOf(history?.items, conversation, new Date(), context.userId)
+      : []),
     ...statusNoticesOf(conversation, messages.messages, { restricted, authorize, authorizedAt }),
   ];
   // O detalhe existe para grupos e canais; a conversa 1 pra 1 não tem.
   const openDetails = isDirect
     ? undefined
     : () => router.push(`/chat/${encodeURIComponent(conversationId)}/details`);
+  // SPEC-028: o "⋮" abre o menu da conversa, com o silêncio, para quem
+  // participa; quem não participa mais não silencia e segue com o detalhe.
+  const canMute = !isFormerParticipant(conversation);
+  const menuOptions = [
+    ...(openDetails ? [{ value: "details", label: "Detalhes" }] : []),
+    { value: "mute", label: mute.isMuted ? "Ativar avisos" : "Silenciar conversa" },
+  ];
+
+  async function activateNotifications() {
+    if (isUnmuting) return;
+
+    setIsUnmuting(true);
+    try {
+      await mute.unmute();
+      setMuteNotice(UNMUTE_SUCCESS);
+    } catch {
+      // Na falha, a faixa continua, e o toque pode repetir (UX/UI, 2026-12-19).
+    } finally {
+      setIsUnmuting(false);
+    }
+  }
+
+  function selectMenuOption(option) {
+    setMenuOpen(false);
+    if (option.value === "details") openDetails?.();
+    if (option.value !== "mute") return;
+    if (mute.isMuted) activateNotifications();
+    else setMuteSheetOpen(true);
+  }
+
+  async function confirmMute(duration) {
+    const result = await mute.muteFor(duration);
+    setMuteSheetOpen(false);
+    setMuteNotice(muteSuccessOf(result));
+  }
+
+  // SPEC-026 (T046): faixa de quem só lê pela saída (CHAT 26.08 a 26.10) ou
+  // pelo canal de propriedade inativada (CHAT 22.19).
+  const readOnlyBar = readOnlyBarOf(conversation, history?.items, context.userId);
+  const joinedNotice = joinedAfterStartNoticeOf(conversation);
 
   async function runRequestAction(action, onDone) {
     setIsActing(true);
@@ -342,10 +512,12 @@ export default function ConversationScreen() {
   } else if (messages.refusal === SEND_REFUSAL.CANNOT_WRITE) {
     // O aviso neutro só quando a conversa não diz o motivo (pendente com a UX/UI).
     footerNotice = { icon: "lock", text: lockNotice ?? CANNOT_WRITE_NOTICE };
-  } else if (lockNotice) {
+  } else if (lockNotice && !isFormerParticipant(conversation)) {
+    // SPEC-026 (CHAT 26.17 e 26.21): quem não participa mais não vê o cadeado
+    // de quem não publica; a faixa, quando o frame a desenha, é `readOnlyBar`.
     footerNotice = { icon: "lock", text: lockNotice };
   }
-  const showsComposer = canWrite && !messages.refusal && !requestActions;
+  const showsComposer = canWrite && !messages.refusal && !readOnlyBar && !requestActions;
 
   // Durante o envio sozinho, o aviso de reconexão espera: no fim, vem o aviso
   // de quantas foram enviadas, que também cobre a reconexão.
@@ -355,37 +527,60 @@ export default function ConversationScreen() {
     createdNotice ??
     requestNotice ??
     editedNotice ??
+    muteNotice ??
     flushedNotice ??
     (waitsForFlush ? null : reconnectedNotice);
   let hideFloatingNotice = createdNotice ? hideCreatedNotice : hideFlushedAndReconnected;
   if (!createdNotice && editedNotice) hideFloatingNotice = hideEditedNotice;
   if (!createdNotice && requestNotice) hideFloatingNotice = hideRequestNotice;
+  if (!createdNotice && !requestNotice && !editedNotice && muteNotice) hideFloatingNotice = hideMuteNotice;
   const requestConfirmation =
     confirming === "delete"
       ? deleteConfirmationOf(conversation)
       : confirming === "archive"
         ? archiveConfirmationOf(conversation)
         : null;
-  let subtitle = isOffline ? OFFLINE_SUBTITLE : undefined;
+  // "Sem internet" só na conversa 1 pra 1 (SPEC-026, 026-3); quem não
+  // participa mais vê o motivo da saída (CHAT 26.08 a 26.10).
+  let subtitle =
+    isOffline && isDirect ? OFFLINE_SUBTITLE : (departureSubtitleOf(conversation) ?? undefined);
   if (!subtitle && isRestricted) {
     subtitle = [conversation.counterpart?.jobTitle?.name, RESTRICTED_SUBTITLE].filter(Boolean).join(DETAIL_SEPARATOR);
   }
+  // SPEC-028 (CHAT 28.06 e 28.07): "Grupo · Silenciada até hoje, 18:31".
+  if (!subtitle && mute.isMuted) subtitle = muteSubtitleOf(conversation, mute.mute);
 
   return (
     <View style={styles.screen}>
       <ConversationHeader
         conversation={conversation}
+        muted={mute.isMuted}
         onBack={leave}
         onOpenDetails={openDetails}
+        onOpenMenu={canMute ? () => setMenuOpen(true) : undefined}
         subtitle={subtitle}
       />
+      {mute.isMuted && canMute ? (
+        <MutedBanner disabled={isUnmuting} onActivate={activateNotifications} text={mutedBannerTextOf(mute.mute)} />
+      ) : null}
+      <PinnedBanner
+        onOpenList={openPinnedList}
+        onPress={jumpToPinned}
+        pinnedMessages={pinned.pinnedMessages}
+      />
       {isOffline ? (
-        <OfflineBanner message={offlineNoticeOfSection(actionSections[0]) ?? OFFLINE_NOTICE} />
+        <OfflineBanner
+          message={
+            offlineNoticeOfSection(changeSection) ??
+            (messages.isWaiting ? OFFLINE_NOTICE : RECEIPTS_OFFLINE_NOTICE)
+          }
+        />
       ) : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (
-          <ScrollView contentContainerStyle={styles.stateContent}>
+          <ScrollView contentContainerStyle={[styles.stateContent, styles.stateAtEnd]}>
             <ChatLoadFailure
+              errorDescription="Confira sua internet e tente novamente."
               errorTitle="Não foi possível carregar as mensagens"
               failure={loadFailureOf(messages.error)}
               onBack={leave}
@@ -394,28 +589,61 @@ export default function ConversationScreen() {
           </ScrollView>
         ) : (
           <MessageArea
+            // SPEC-034 (T036 e T051): a posição na mensagem do salto.
+            anchorSeq={messages.target?.seq}
             context={context}
+            deletionRefusal={deletionRefusal}
+            // SPEC-025 (T061; CHAT 25.09): o colega ainda não aceitou a conversa.
+            endNotice={awaitingAcceptanceNoticeOf(conversation)}
             empty={
               isDirect && showsComposer && !canAuthorize ? <DirectEmpty conversation={conversation} /> : undefined
+            }
+            expiredEditMessageId={edit.expired?.messageId}
+            hasMoreAfter={messages.hasMoreAfter}
+            hasMoreBefore={messages.hasMoreBefore}
+            historyStart={
+              joinedNotice ? (
+                <JoinedAfterStartNotice text={joinedNotice} />
+              ) : (
+                <HistoryStart start={historyStartOf(conversation, history?.items, context.userId)} />
+              )
             }
             isLoading={messages.isLoading}
             linkPreviewUnavailable={messages.linkPreviewUnavailable}
             messages={messages.messages}
-            deletionRefusal={deletionRefusal}
-            expiredEditMessageId={edit.expired?.messageId}
+            newCount={messages.newCount}
+            newerStatus={messages.newerStatus}
             notices={notices}
+            olderStatus={messages.olderStatus}
             onDismissExpiredEdit={edit.dismissExpired}
-            onLongPressMessage={setActionsMessage}
+            onFollowingChange={messages.setFollowing}
+            onGoToEnd={messages.goToEnd}
+            onLoadNewer={messages.loadAfter}
+            onLoadOlder={messages.loadBefore}
+            // SPEC-026: quem não participa mais só lê, sem as ações da mensagem.
+            onLongPressMessage={isFormerParticipant(conversation) ? undefined : setActionsMessage}
+            // SPEC-026: quem não participa mais também não abre as informações.
+            onOpenMessageInfo={isGroup && !isFormerParticipant(conversation) ? openMessageInfo : undefined}
             onRetry={messages.retry}
+            onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
             pending={messages.pending}
+            pinnedMessageIds={pinnedMessageIds}
             showAuthors={!isDirect}
+            // CHAT 25.08: o canal não tem indicador de entrega e leitura.
+            showDeliveryStatus={isDirect || isGroup}
+            unreadDivider={unreadDividerOf(messages.messages, currentOpening?.unread ?? {})}
             viewerId={context.userId}
           />
         )}
-        <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
+        <FloatingNotice
+          isProminent={Boolean(muteNotice) && floatingNotice === muteNotice}
+          message={floatingNotice}
+          onHide={hideFloatingNotice}
+        />
       </View>
-      {footerNotice ? (
+      <ReadOnlyBar bar={readOnlyBar} />
+      {footerNotice && !readOnlyBar ? (
         <View accessibilityLiveRegion="polite" style={styles.lock}>
           <Icon color={colors.icon.muted} name={footerNotice.icon} size={18} />
           <Text style={styles.lockText}>{footerNotice.text}</Text>
@@ -450,12 +678,29 @@ export default function ConversationScreen() {
             <MessageBubble
               context={context}
               isOwn={actionsMessage.author?.id === context.userId}
+              isPinned={pinnedMessageIds.has(actionsMessage.id)}
               message={actionsMessage}
               showAuthor={!isDirect}
             />
           ) : null
         }
         sections={actionSections}
+      />
+      {savedActions.overlays}
+      {/* SPEC-028 (T021): menu do "⋮" e folha do período (CHAT 28.05). */}
+      {menuOpen ? (
+        <OptionSheet
+          onClose={() => setMenuOpen(false)}
+          onSelect={selectMenuOption}
+          options={menuOptions}
+          title="Opções da conversa"
+          visible
+        />
+      ) : null}
+      <MuteDurationSheet
+        onClose={() => setMuteSheetOpen(false)}
+        onConfirm={confirmMute}
+        visible={muteSheetOpen}
       />
       {/* Na solicitação, a confirmação é a de arquivar ou excluir; quem a recebe ainda não
           tem mensagem própria para apagar. */}
@@ -570,6 +815,8 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     padding: 16,
   },
+  // Falha das mensagens no fim da área, acima do campo de escrever (CHAT 26.11).
+  stateAtEnd: { flexGrow: 1, justifyContent: "flex-end" },
   empty: { alignItems: "center", gap: 8, paddingHorizontal: 24 },
   emptyTitle: {
     marginTop: 8,

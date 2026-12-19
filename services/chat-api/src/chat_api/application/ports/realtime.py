@@ -28,10 +28,35 @@ class RealtimeNotifier(Protocol):
         self, user_id: str, reason: str, correlation_id: str | None
     ) -> None: ...
 
+    def notify_pinned_messages(
+        self, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """As fixadas da conversa mudaram (SPEC-034, aviso `pinnedMessages`)."""
+        ...
+
     def notify_message_updated(
         self, conversation_id: str, message_id: str, correlation_id: str | None
     ) -> None:
         """Aviso `messageUpdated` da edicao e da exclusao (SPEC-031, pesquisa R6)."""
+        ...
+
+    def notify_receipts(
+        self,
+        conversation_id: str,
+        recipient_id: str,
+        from_seq: int,
+        to_seq: int,
+        correlation_id: str | None,
+    ) -> None:
+        """Aviso `receipts`: recibos de `recipient_id` mudaram nas mensagens com `seq` de
+        `from_seq` a `to_seq` (SPEC-025, data-model, "Aviso entre instancias")."""
+        ...
+
+    def notify_notification_state(
+        self, user_id: str, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """Aviso `notificationState`: o contador ou o silencio da conversa mudou para
+        `user_id` (SPEC-028, pesquisa R3)."""
         ...
 
 

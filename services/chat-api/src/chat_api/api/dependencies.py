@@ -23,15 +23,21 @@ from chat_api.application.group_and_channel_service import GroupAndChannelServic
 from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.message_change_service import MessageChangeService
 from chat_api.application.message_service import MessageService
+from chat_api.application.notification_publisher import (
+    MessageNotifications,
+    NotificationOutboxDispatcher,
+)
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
+from chat_api.application.ports.notifications import NotificationPublishing
 from chat_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
-from chat_api.application.ports.repositories import UnitOfWork
+from chat_api.application.ports.repositories import RequestStatusReader, UnitOfWork
 from chat_api.application.profile_resolver import FreshUserLookup, ProfileResolver
 from chat_api.application.realtime_connection_service import RealtimeConnectionService
+from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import StructuredLogAuditTrail
 from chat_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -41,6 +47,9 @@ from chat_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from chat_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from chat_api.infrastructure.clients.files_api_read_url import FilesApiReadUrlClient
 from chat_api.infrastructure.clients.internal_http import InternalHttpCaller
+from chat_api.infrastructure.clients.notifications_api_publisher import (
+    build_notifications_publisher,
+)
 from chat_api.infrastructure.clients.org_api_structure_lookup import (
     OrgApiStructureLookupClient,
 )
@@ -55,9 +64,17 @@ from chat_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
+from chat_api.infrastructure.notification_outbox_log import NotificationOutboxLogger
+from chat_api.infrastructure.postgres_notification_outbox import (
+    PostgresNotificationOutbox,
+)
 from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
+from chat_api.infrastructure.receipt_log import ReceiptLog
 from chat_api.infrastructure.request_log import RequestLog
+from chat_api.infrastructure.request_status_reader import (
+    ParticipationRequestStatusReader,
+)
 from chat_api.settings import ChatSettings, DependencySettings, load_chat_settings
 
 # Onde o identificador de correlacao da requisicao fica guardado, decidido uma vez so.
@@ -96,6 +113,27 @@ def get_realtime_connection_service(
     settings: Annotated[ChatSettings, Depends(get_chat_settings)],
 ) -> RealtimeConnectionService:
     return RealtimeConnectionService(unit_of_work, public_url=settings.realtime_public_url)
+
+
+@lru_cache
+def get_receipt_log() -> ReceiptLog:
+    return ReceiptLog(env=get_chat_settings().sura_env)
+
+
+def get_request_status_reader() -> RequestStatusReader:
+    """Situacao de Solicitacoes (SPEC-023): o `request_status` da participacao (T059)."""
+
+    return ParticipationRequestStatusReader()
+
+
+def get_receipt_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    request_status: Annotated[RequestStatusReader, Depends(get_request_status_reader)],
+    log: Annotated[ReceiptLog, Depends(get_receipt_log)],
+) -> ReceiptService:
+    """Recibos de entrega e leitura (SPEC-025, T031)."""
+
+    return ReceiptService(unit_of_work, request_status, log)
 
 
 def get_member_sync_service(
@@ -257,8 +295,9 @@ def get_conversation_queries(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     member_sync: Annotated[MemberSyncService, Depends(get_member_sync_service)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> ConversationQueries:
-    return ConversationQueries(unit_of_work, profiles, member_sync)
+    return ConversationQueries(unit_of_work, profiles, member_sync, receipts=receipts)
 
 
 def get_direct_conversation_service(
@@ -286,18 +325,50 @@ def get_group_and_channel_service(
     return GroupAndChannelService(unit_of_work, FreshUserLookup(users, profiles), audit_trail)
 
 
+@lru_cache
+def get_notification_publishing() -> NotificationPublishing:
+    """Cliente de `publishNotifications`, um por processo (SPEC-028, pesquisa R4)."""
+
+    return build_notifications_publisher(get_chat_settings())
+
+
+def build_notification_outbox_dispatcher(
+    session_factory: sessionmaker[Session], publishing: NotificationPublishing
+) -> NotificationOutboxDispatcher:
+    return NotificationOutboxDispatcher(PostgresNotificationOutbox(session_factory), publishing)
+
+
+def get_message_notifications(
+    session_factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+    publishing: Annotated[NotificationPublishing, Depends(get_notification_publishing)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+) -> MessageNotifications:
+    """Avisos da mensagem nova: gravados na transacao e publicados depois (SPEC-028)."""
+
+    return MessageNotifications(
+        build_notification_outbox_dispatcher(session_factory, publishing),
+        profiles.properties,
+        NotificationOutboxLogger(env=settings.sura_env),
+    )
+
+
 def get_message_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
+    notifications: Annotated[MessageNotifications, Depends(get_message_notifications)],
 ) -> MessageService:
     return MessageService(
         unit_of_work,
         FreshUserLookup(users, profiles),
         profiles,
         edit_window_seconds=settings.message_edit_window_seconds,
+        receipts=receipts,
         request_log=RequestLog(env=settings.sura_env),
+        notifications=notifications,
     )
 
 
@@ -315,15 +386,17 @@ def get_request_log() -> RequestLog:
 def get_conversation_request_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     log: Annotated[RequestLog, Depends(get_request_log)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> ConversationRequestService:
-    return ConversationRequestService(unit_of_work, log)
+    return ConversationRequestService(unit_of_work, log, receipts=receipts)
 
 
 def get_conversation_request_queries(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> ConversationRequestQueries:
-    return ConversationRequestQueries(unit_of_work, profiles)
+    return ConversationRequestQueries(unit_of_work, profiles, receipts=receipts)
 
 
 def get_message_change_service(

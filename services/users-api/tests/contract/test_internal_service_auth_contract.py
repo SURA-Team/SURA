@@ -1,4 +1,8 @@
-"""Token de servico nas operacoes internas do contrato de Usuarios (ADR-031, TASK-USER-034)."""
+"""Token de servico nas operacoes internas do contrato de Usuarios (ADR-031, TASK-USER-034).
+
+O Servico de Arquivos consome `getUserOfficialLink`, `getUserAuthorization` e
+`listRoleDirectory` (SPEC-002, T032 e T068).
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,7 @@ from sura_common.service_auth import ServiceTokenVerifier
 from sura_common.service_auth.testing import ServiceTokenIssuer
 
 from users_api.api.dependencies import (
+    get_authorization_repository,
     get_official_link_repository,
     get_permission_resolver,
     get_user_link_repository,
@@ -22,13 +27,20 @@ from users_api.api.internal_auth import (
     SERVICE_IDENTIFIER,
     build_jwks_fetcher,
     get_service_token_verifier,
+    require_internal_consumer,
 )
 from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.domain.permissions import Principal
 from users_api.infrastructure.database import (
     Base,
+    RoleModel,
+    UserModel,
+    UserRoleModel,
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.postgres_authorization_repository import (
+    PostgresAuthorizationRepository,
 )
 from users_api.infrastructure.postgres_official_link_repository import (
     PostgresOfficialLinkRepository,
@@ -45,6 +57,7 @@ USERS = "usuarios"
 FILES = "arquivos"
 CHAT = "chat"
 TASKS = "gerenciamento-de-tarefas"
+NOTIFICATIONS = "notificacoes"
 # Servico fora do cadastro da Auth API: unico chamador recusado por `registerPermissionCatalog`,
 # que aceita todos os servicos do SURA.
 UNREGISTERED = "servico-sem-cadastro"
@@ -87,6 +100,7 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         "/api/v1/permission-catalogs/users",
         {"json": {"permissions": []}},
     ),
+    "listRoleDirectory": ("GET", "/api/v1/roles/directory", {}),
 }
 # Operacoes que conferem uma permissao do usuario (`x-sura-permissao`).
 USER_PERMISSION_OPERATIONS = [
@@ -180,14 +194,17 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
         "lookupUsersByIds": {STRUCTURE, FILES},
-        "getUserOfficialLink": {STRUCTURE},
+        "getUserOfficialLink": {STRUCTURE, FILES},
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},
-        "getUserAuthorization": {AUTH},
+        "getUserAuthorization": {AUTH, FILES},
         "listUserDirectory": {CHAT, TASKS},
-        "lookupUserDirectory": {CHAT, TASKS},
+        # O Servico de Notificacoes so consulta o diretorio por identificador (SPEC-040).
+        "lookupUserDirectory": {CHAT, TASKS, NOTIFICATIONS},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
         "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT, TASKS},
+        # SPEC-002: o Servico de Arquivos le os perfis para a concessao de acesso as pastas.
+        "listRoleDirectory": {FILES},
     }
     assert set(REQUESTS) == set(INTERNAL_OPERATION_CONSUMERS)
 
@@ -256,6 +273,35 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     assert not _error(response).get("details")
 
 
+def test_NotificacoesSoConsomeLookupUserDirectory(
+    client: TestClient, resolver: RecordingResolver
+) -> None:
+    _use_environment("production")
+    token = _service_token(NOTIFICATIONS)
+
+    # SPEC-040, T013: `notificacoes` so entra em `lookupUserDirectory`.
+    assert [
+        operation
+        for operation, consumers in INTERNAL_OPERATION_CONSUMERS.items()
+        if NOTIFICATIONS in consumers
+    ] == ["lookupUserDirectory"]
+    for operation in OPERATIONS:
+        if operation == "lookupUserDirectory":
+            continue
+        response = _call(client, operation, token, user_token="usuario")
+        assert response.status_code == 403, operation
+        assert _error(response)["code"] == "FORBIDDEN"
+    # Em `lookupUserDirectory`, a autenticacao do servico aceita o token.
+    settings = load_users_settings(
+        {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
+    verifier = ServiceTokenVerifier(
+        fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
+    )
+    dependency = require_internal_consumer("lookupUserDirectory")
+    assert dependency(settings, verifier, f"Bearer {token}") is None
+
+
 @pytest.mark.parametrize("env", PROTECTED_ENVS)
 @pytest.mark.parametrize("operation", ["findUserIdentityByEmail", "getUserIdentity"])
 def test_ComCredencialValidaRespondeEmTodosOsAmbientes(
@@ -268,6 +314,47 @@ def test_ComCredencialValidaRespondeEmTodosOsAmbientes(
     assert response.status_code == 200
     assert response.json()["data"]["id"] == "user-1"
     # Sao chamadas sem usuario: a Auth API nao e consultada.
+    assert resolver.tokens == []
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+def test_ArquivosComCredencialValidaConsultaVinculoPerfisEDiretorio(
+    client: TestClient, resolver: RecordingResolver, env: str
+) -> None:
+    # SPEC-002 (T032 e T068): o Servico de Arquivos resolve a unidade e os perfis de quem
+    # pede e monta as opcoes da concessao, sem credencial de usuario.
+    engine = create_database_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = create_session_factory(engine)
+    with factory.begin() as session:
+        session.add(RoleModel(code="recepcao", name="Recepção", protected=False))
+        session.add(UserModel(id="user-1", email="user-1@exemplo.com", status="active"))
+        session.flush()
+        session.add(UserRoleModel(user_id="user-1", role_code="recepcao"))
+    app.dependency_overrides[get_authorization_repository] = (
+        lambda: PostgresAuthorizationRepository(factory)
+    )
+    app.dependency_overrides[get_official_link_repository] = (
+        lambda: PostgresOfficialLinkRepository(factory)
+    )
+    _use_environment(env)
+    token = _service_token(FILES)
+
+    official_link = _call(client, "getUserOfficialLink", token)
+    authorization = _call(client, "getUserAuthorization", token)
+    directory = _call(client, "listRoleDirectory", token)
+
+    assert official_link.status_code == 200
+    assert official_link.json()["data"]["id"] == "user-1"
+    assert authorization.status_code == 200
+    assert authorization.json()["data"]["roles"] == ["recepcao"]
+    assert directory.status_code == 200
+    assert directory.json()["data"]["items"] == [{"code": "recepcao", "name": "Recepção"}]
+    # Nenhuma das tres confere permissao de usuario.
     assert resolver.tokens == []
 
 

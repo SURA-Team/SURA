@@ -114,6 +114,15 @@ export async function getMyProfile() {
   return apiRequest("/users/me", { authenticated: true });
 }
 
+/** `updateMyProfile`: só os campos enviados mudam (SPEC-017, D5). */
+export async function updateMyProfile(input) {
+  return apiRequest("/users/me", {
+    method: "PATCH",
+    authenticated: true,
+    body: input,
+  });
+}
+
 /** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */
 export async function completeMyRegistration(input) {
   return apiRequest("/users/me/registration", {
@@ -131,7 +140,8 @@ export async function lookupAddressByPostalCode(postalCode) {
 }
 
 /**
- * Foto de perfil: envio em duas etapas ao Serviço de Arquivos com
+ * Foto de perfil: envio pelo `uploadImage` do Serviço de Arquivos (criação do
+ * registro, envio do binário e `completeFileUpload`, SPEC-001) com
  * `purpose: "profilePhoto"`, que a deixa fora das pastas e da busca. A
  * verificação do ADR-023 é assíncrona, então o resultado começa `pending`; uma
  * recusa posterior não impede o autocadastro (FEAT-USER-013).

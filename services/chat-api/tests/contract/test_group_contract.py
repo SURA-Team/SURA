@@ -41,13 +41,14 @@ def test_cenario_3_1_cria_o_grupo_com_quem_criou_como_dono(chat_app: ChatTestApp
     assert data["type"] == "group" and data["name"] == "Turno da noite"
     assert data["participantsCount"] == 4
     assert data["owner"]["id"] == "dono"
-    assert data["viewer"] == {
+    assert data["viewer"].items() >= {
         "role": "owner",
         "canPublish": True,
         "canManageParticipants": True,
         "canLeave": True,
         "canModerateMessages": True,
-    }
+        "canPinMessages": True,
+    }.items()
     for user_id in ("dono", "u-2", "u-3", "u-4"):
         assert data["id"] in _ids(chat_app, user_id)
 

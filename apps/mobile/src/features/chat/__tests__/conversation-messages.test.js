@@ -299,6 +299,37 @@ describe("conversa vazia", () => {
     expect(texts()).toContain("Comece a conversa com Fernanda");
     expect(texts()).toContain("Escreva a primeira mensagem abaixo.");
     expect(field().props.editable).not.toBe(false);
+    // Resposta da UX/UI à SPEC-026 (026-1): o campo abre sem foco.
+    expect(field().props.autoFocus).not.toBe(true);
+  });
+});
+
+describe("carregando ao abrir (CHAT 24.02; resposta da UX/UI à SPEC-026, 026-2)", () => {
+  it("enquanto a conversa carrega, os balões em esqueleto: 220, 180, 250, 140 e 200, a partir da esquerda", async () => {
+    const { LoadingBubbles } = require("@/features/chat/components/MessageArea");
+    const { View } = require("react-native");
+    jest.spyOn(chatService, "getConversation").mockReturnValue(new Promise(() => {}));
+    await render(ADMIN, IDS.direct);
+
+    const loading = renderer.root.findByType(LoadingBubbles);
+    const bones = loading.findAllByType(View).filter((node) => {
+      const style = Object.assign({}, ...[node.props.style].flat(2).filter(Boolean));
+      return typeof style.width === "number";
+    });
+    const shapes = bones.map((node) => {
+      const style = Object.assign({}, ...[node.props.style].flat(2).filter(Boolean));
+      return [style.width, style.alignSelf];
+    });
+
+    expect(shapes).toEqual([
+      [220, "flex-start"],
+      [180, "flex-end"],
+      [250, "flex-start"],
+      [140, "flex-end"],
+      [200, "flex-start"],
+    ]);
+    expect(texts()).toContain("Carregando mensagens…");
+    jest.restoreAllMocks();
   });
 });
 

@@ -33,6 +33,10 @@ def present_file(record: FileRecord, uploaded_by_name: str | None = None) -> dic
     }
     if record.name is not None:
         file["name"] = record.name
+    # SPEC-002: so o arquivo de pasta traz a pasta e o modo de acesso.
+    if record.folder_id is not None:
+        file["folderId"] = record.folder_id
+        file["accessMode"] = record.access_mode.value
     if uploaded_by_name is not None:
         file["uploadedByName"] = uploaded_by_name
 

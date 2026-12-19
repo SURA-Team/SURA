@@ -10,14 +10,16 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyChangesView from "@/features/properties/components/PropertyChangesView";
 import PropertyEditForm from "@/features/properties/components/PropertyEditForm";
+import PropertyRevisionNotice from "@/features/properties/components/PropertyRevisionNotice";
 import {
   forbiddenDialog,
   propertyEditConflictDialog,
   propertyEditDiscardChangesDialog,
+  propertyEditDiscardDraftDialog,
 } from "@/features/properties/property-dialogs";
 import {
   PROPERTY_EDIT_SECTIONS,
-  reviseOverCurrent,
+  buildRevision,
   toPropertyFormValues,
   toPropertyUpdateInput,
 } from "@/features/properties/property-form-model";
@@ -37,6 +39,13 @@ import {
 } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
+/** Estado da tela para uma falha ao carregar a propriedade. */
+function loadStateForError(error) {
+  // Cai no cartão "Sem permissão" de `renderBlocked`.
+  if (error?.code === "FORBIDDEN") return "forbidden";
+  return error?.code === "PROPERTY_NOT_FOUND" ? "not-found" : "error";
+}
+
 /**
  * Subtítulo da página: o mesmo em todas as seções (PROP 05.29 a 05.33), e o
  * aviso de sem foto na seção Foto da propriedade sem foto (PROP 05.47).
@@ -51,9 +60,11 @@ function describeSection(sectionKey, property) {
 /**
  * Edição de propriedade por seção (PROP 05.29 a 05.48; SPEC-005, história 4).
  *
- * Salva com o `ETag` da leitura em `If-Match`; com HTTP 412, nada foi salvo e
- * a tela recarrega antes de nova tentativa, sem repetir o envio (ADR-017). O
- * conflito abre o PROP 05.39, e "Ver alterações", a tela do PROP 05.40.
+ * Salva com o `ETag` da leitura em `If-Match`; com HTTP 412, nada foi salvo, e
+ * a versão atual é lida antes de nova tentativa, sem repetir o envio (ADR-017).
+ * O conflito abre o PROP 05.39, e "Ver alterações", as telas dos HIST 12.22 a
+ * 12.25 (SPEC-012, história 4). O que foi digitado só se perde quando a pessoa
+ * descarta ou escolhe carregar a versão mais nova.
  */
 export default function EditPropertyScreen() {
   const { id } = useLocalSearchParams();
@@ -69,9 +80,13 @@ export default function EditPropertyScreen() {
   const [isDirty, setIsDirty] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [dialog, setDialog] = useState(null);
-  // "Revisar com a versão mais nova": o rascunho reaplicado depois do 412 (D10).
+  // O rascunho reposto no formulário depois de "Ver alterações" (SPEC-005, D10).
   const [restoredDraft, setRestoredDraft] = useState(null);
-  // Tela "Ver alterações" (PROP 05.40): `{ changes, onReview, onDiscard }`.
+  // Revisão sobre a versão atual (HIST 12.25): `buildRevision`, até salvar.
+  const [revision, setRevision] = useState(null);
+  // Tela "Ver alterações" (HIST 12.22 e 12.23): `{ draft, latest, isLoading }`.
+  // `record` continua sendo a versão aberta até a pessoa escolher, e `latest` é
+  // a atual, ou `null` quando ela não carregou.
   const [changesView, setChangesView] = useState(null);
 
   useEffect(() => {
@@ -91,12 +106,7 @@ export default function EditPropertyScreen() {
       })
       .catch((error) => {
         if (!isMounted) return;
-        if (error?.code === "FORBIDDEN") {
-          // Cai no cartão "Sem permissão" de `renderBlocked`.
-          setLoadState("forbidden");
-          return;
-        }
-        setLoadState(error?.code === "PROPERTY_NOT_FOUND" ? "not-found" : "error");
+        setLoadState(loadStateForError(error));
       });
 
     return () => {
@@ -130,23 +140,73 @@ export default function EditPropertyScreen() {
     else leaveForm();
   }, [isDirty, leaveForm]);
 
-  // Voltar a editar tira o aviso de "Alterações salvas".
+  // Voltar a editar tira o aviso de "Alterações salvas". Sem nada a salvar, a
+  // revisão acaba: o seletor de seção volta, e o aviso não pede para salvar.
   const handleDirtyChange = useCallback((dirty) => {
     setIsDirty(dirty);
     if (dirty) setShowSaved(false);
+    else setRevision(null);
   }, []);
 
-  // Recarrega a versão atual: o formulário recomeça a partir dela. Devolve a
-  // propriedade recarregada, ou `null` quando a leitura falha.
-  async function reloadProperty() {
+  /** A versão atual, ou `null` quando a leitura falha e pode ser repetida. */
+  async function readLatest() {
     try {
-      const latest = await getProperty(propertyId);
-      setRecord(latest);
-      return latest.property;
-    } catch {
-      retryLoad();
+      return await getProperty(propertyId);
+    } catch (error) {
+      const nextState = loadStateForError(error);
+      if (nextState !== "error") setLoadState(nextState);
       return null;
     }
+  }
+
+  // "Ver alterações": lê a versão atual e a compara com a aberta, sem mexer no
+  // formulário. Sem conseguir ler, a tela mostra o erro do HIST 12.23.
+  async function showChanges(draft) {
+    const latest = await readLatest();
+    setChangesView({ draft, latest, isLoading: false });
+  }
+
+  async function retryChanges() {
+    setChangesView((current) => ({ ...current, isLoading: true }));
+    const latest = await readLatest();
+    // Quem voltou à edição durante a leitura continua nela.
+    setChangesView((current) => current && { ...current, latest, isLoading: false });
+  }
+
+  // "Carregar a versão mais nova": o formulário recomeça a partir dela. Sem
+  // conseguir ler, nada se perde: a nova tentativa fica em "Ver alterações".
+  async function loadLatest(draft) {
+    const latest = await readLatest();
+
+    if (!latest) {
+      setChangesView({ draft, latest, isLoading: false });
+      return;
+    }
+    setRestoredDraft(null);
+    setRevision(null);
+    setRecord(latest);
+  }
+
+  // Volta à edição como ela estava: o `ETag` continua o antigo, e salvar de novo
+  // mostra o conflito outra vez.
+  const closeChanges = useCallback(() => {
+    setRestoredDraft(changesView?.draft ?? null);
+    setChangesView(null);
+  }, [changesView]);
+
+  // As mudanças de quem edita entram sobre a versão atual, com o `ETag` dela.
+  function reviewChanges() {
+    const { draft, latest } = changesView;
+    const nextRevision = buildRevision(
+      toPropertyFormValues(property),
+      toPropertyFormValues(latest.property),
+      draft,
+    );
+
+    setRecord(latest);
+    setRevision(nextRevision);
+    setRestoredDraft(nextRevision.values);
+    setChangesView(null);
   }
 
   async function handleSubmit(values) {
@@ -159,43 +219,19 @@ export default function EditPropertyScreen() {
       });
 
       setRecord(result);
+      setRestoredDraft(null);
+      setRevision(null);
       setShowSaved(true);
     } catch (error) {
       // 428 chega quando a leitura não trouxe `ETag` (ADR-017); recarregar
       // também resolve.
       if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
-        // PROP 05.39. Recarrega antes do pop-up, como na inativação: fechar o
-        // pop-up não deixa o `ETag` antigo para a próxima tentativa. Guarda as
-        // três versões: a aberta, a atual e o rascunho (SPEC-005, D10).
-        const opened = record.property;
-        const latest = await reloadProperty();
-        const changes = describePropertyChanges(opened, latest, { states: options?.states });
+        // PROP 05.39. O formulário e o `ETag` ficam como estão até a escolha:
+        // fechar o pop-up não perde o que foi digitado.
         setDialog(
           propertyEditConflictDialog({
-            onShowChanges: latest
-              ? () => {
-                  setDialog(null);
-                  setChangesView({
-                    changes,
-                    // O formulário já recomeçou da versão atual, com o `ETag`
-                    // novo.
-                    onDiscard: () => {
-                      setRestoredDraft(null);
-                      setChangesView(null);
-                    },
-                    onReview: () => {
-                      setRestoredDraft(
-                        reviseOverCurrent(
-                          toPropertyFormValues(opened),
-                          toPropertyFormValues(latest),
-                          values,
-                        ),
-                      );
-                      setChangesView(null);
-                    },
-                  });
-                }
-              : undefined,
+            onShowChanges: () => showChanges(values),
+            onLoadLatest: () => loadLatest(values),
           }),
         );
         return;
@@ -265,10 +301,18 @@ export default function EditPropertyScreen() {
     if (changesView) {
       return (
         <PropertyChangesView
-          changes={changesView.changes}
-          onBack={changesView.onDiscard}
-          onDiscard={changesView.onDiscard}
-          onReview={changesView.onReview}
+          changes={
+            changesView.latest
+              ? describePropertyChanges(property, changesView.latest.property, {
+                  states: options?.states,
+                })
+              : undefined
+          }
+          isLoading={changesView.isLoading}
+          onBack={closeChanges}
+          onDiscard={() => setDialog(propertyEditDiscardDraftDialog(leaveForm))}
+          onRetry={retryChanges}
+          onReview={reviewChanges}
         />
       );
     }
@@ -287,14 +331,19 @@ export default function EditPropertyScreen() {
               />
             ) : null}
 
-            <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
-              <Text numberOfLines={2} style={styles.summaryTitle}>
-                {property.name}
-              </Text>
-              <Text style={styles.summaryMeta}>
-                {formatPropertyMeta(property, { withStatus: true })}
-              </Text>
-            </Card>
+            {/* Na revisão, o aviso entra no lugar do resumo (HIST 12.25). */}
+            {revision ? (
+              <PropertyRevisionNotice />
+            ) : (
+              <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
+                <Text numberOfLines={2} style={styles.summaryTitle}>
+                  {property.name}
+                </Text>
+                <Text style={styles.summaryMeta}>
+                  {formatPropertyMeta(property, { withStatus: true })}
+                </Text>
+              </Card>
+            )}
           </>
         }
         onCancel={handleCancel}
@@ -304,6 +353,7 @@ export default function EditPropertyScreen() {
         options={options}
         propertyId={property.id}
         restoredDraft={restoredDraft}
+        revision={revision}
         savedValues={savedValues}
         section={section}
       />

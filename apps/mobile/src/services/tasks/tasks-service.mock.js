@@ -2,20 +2,31 @@ import { ApiRequestError } from "../http/errors";
 import { mockLatency } from "../mocks/mock-latency";
 import { buildInitialChatMembers } from "../mocks/fixtures/chat-fixtures";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
+import { addMockNotification } from "../notifications/notifications-service.mock";
+import {
+  NOTIFICATION_MODULES,
+  NOTIFICATION_SCREENS,
+  NOTIFICATION_TYPES,
+} from "../notifications/notification-types";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import {
   ASSIGNEE_OPTIONS_PAGE_SIZE,
   ASSIGNEE_SEARCH_MAX_LENGTH,
   ASSIGNEE_SEARCH_MIN_LENGTH,
+  MY_TASKS_PAGE_SIZE,
+  TASK_BOXES,
   TASK_DESCRIPTION_MAX_LENGTH,
+  TASK_DUE_GROUPS,
   TASK_ERROR_CODES,
+  TASK_RETURN_REASON_MAX_LENGTH,
+  TASK_SECTIONS,
   TASK_STATUS,
   TASK_TITLE_MAX_LENGTH,
   TASK_VALIDATION_REASONS as REASONS,
 } from "./tasks-types";
 
-// Mock de cliente do Serviço de Gerenciamento de Tarefas (SPEC-035, ADR-021),
-// com o comportamento mínimo do contrato `gerenciamento-de-tarefas.openapi.yaml`:
+// Mock de cliente do Serviço de Gerenciamento de Tarefas (SPEC-035 e SPEC-036,
+// ADR-021), com o comportamento mínimo do contrato `gerenciamento-de-tarefas.openapi.yaml`:
 // validação do `TaskInput`, lembrete derivado de quem cria ser o responsável,
 // atraso calculado na leitura, repetição pela `Idempotency-Key` e quem vê a
 // tarefa. Guarda tudo em memória: recarregar o aplicativo volta ao estado
@@ -27,8 +38,18 @@ import {
 // dizer qual é o caso. A foto não existe nas fixtures: os colegas saem sem
 // `photoUrl`, e o avatar mostra as iniciais.
 //
+// Minhas tarefas (SPEC-036): os blocos, os grupos, a ordem e as contagens de
+// `listMyTasks`, a `version` de cada tarefa e as alterações, com 404 para quem
+// não vê a tarefa, 409 para a ação que não cabe, 428 sem versão e 412 com a
+// versão antiga. "Hoje" e o atraso são os do aparelho, só no mock.
+//
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
+//
+// Avisos (SPEC-037, história 2): criar para um colega, trocar o responsável,
+// concluir, devolver e mudar o prazo põem o aviso na central do mock de
+// Notificações, com as regras e os textos do servidor. Os avisos de prazo
+// (história 1) não são simulados: dependem da rotina do servidor.
 
 const INPUT_FIELDS = new Set(["title", "description", "assigneeId", "dueDate", "dueTime", "source"]);
 const SOURCE_FIELDS = new Set(["type", "conversationId", "messageId"]);
@@ -36,10 +57,15 @@ const IDEMPOTENCY_KEY_MAX_LENGTH = 255;
 const IDENTIFIER_MAX_LENGTH = 64;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+const UPDATE_FIELDS = new Set(["title", "description", "assigneeId", "dueDate", "dueTime"]);
+const PAGE_SIZE_MAX = 100;
+const COMPLETED_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const DUE_GROUP_ORDER = Object.values(TASK_DUE_GROUPS);
 
 let tasks;
 let tasksByKey;
 let sequence;
+let noticeSequence = 0;
 let members;
 let scenario;
 
@@ -80,6 +106,34 @@ function validationError(field, reason) {
 
 function notFound() {
   return error(404, TASK_ERROR_CODES.TASK_NOT_FOUND, "Tarefa não encontrada.");
+}
+
+function actionNotAllowed() {
+  return error(
+    409,
+    TASK_ERROR_CODES.TASK_ACTION_NOT_ALLOWED,
+    "Esta ação não está disponível para esta tarefa.",
+  );
+}
+
+function requireVersion(version) {
+  if (version === undefined || version === null) {
+    throw error(
+      428,
+      TASK_ERROR_CODES.PRECONDITION_REQUIRED,
+      "Informe a versão da tarefa no header If-Match.",
+    );
+  }
+}
+
+function requireCurrentVersion(task, version) {
+  if (version !== task.version) {
+    throw error(
+      412,
+      TASK_ERROR_CODES.PRECONDITION_FAILED,
+      "A tarefa foi alterada por outra pessoa. Recarregue e tente novamente.",
+    );
+  }
 }
 
 function requireAccess(context, permission) {
@@ -223,14 +277,47 @@ function pad(value) {
   return String(value).padStart(2, "0");
 }
 
+function isoDate(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 // Atraso no horário do aparelho, só no mock: no servidor, vale `TASKS_TIME_ZONE`.
 function isOverdue(task, now = new Date()) {
   if (task.status === TASK_STATUS.DONE || !task.dueDate) return false;
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const today = isoDate(now);
   if (!task.dueTime) return today > task.dueDate;
   const minute = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 
   return `${today}T${minute}` > `${task.dueDate}T${task.dueTime}`;
+}
+
+/** Grupo do item aberto, pela regra da D11. */
+function dueGroupOf(task, now) {
+  if (!task.dueDate) return TASK_DUE_GROUPS.NO_DUE_DATE;
+  if (isOverdue(task, now)) return TASK_DUE_GROUPS.OVERDUE;
+
+  return task.dueDate === isoDate(now) ? TASK_DUE_GROUPS.TODAY : TASK_DUE_GROUPS.UPCOMING;
+}
+
+const isReturned = (task) => task.assigneeId === undefined;
+
+/** `TaskPerson`: com o cargo só no detalhe (D23). A foto não existe nas fixtures. */
+function personOf(userId, { withJobTitle = false } = {}) {
+  const member = members.get(userId);
+  if (!member) return undefined;
+  const person = { id: member.id, name: member.name };
+  if (withJobTitle && member.jobTitle?.name) person.jobTitleName = member.jobTitle.name;
+
+  return person;
+}
+
+/** Copia para `view` os campos presentes: o ausente não aparece na resposta. */
+function assignPresent(view, fields) {
+  for (const [name, value] of Object.entries(fields)) {
+    if (value !== undefined) view[name] = value;
+  }
+
+  return view;
 }
 
 function present(task) {
@@ -239,16 +326,158 @@ function present(task) {
     title: task.title,
     status: task.status,
     reminder: task.createdById === task.assigneeId,
+    returned: isReturned(task),
     createdById: task.createdById,
-    assigneeId: task.assigneeId,
     overdue: isOverdue(task),
     createdAt: task.createdAt,
+    version: task.version,
   };
-  for (const name of ["description", "dueDate", "dueTime", "source"]) {
-    if (task[name] !== undefined) view[name] = task[name];
+
+  return assignPresent(view, {
+    assigneeId: task.assigneeId,
+    description: task.description,
+    dueDate: task.dueDate,
+    dueTime: task.dueTime,
+    source: task.source,
+    completedAt: task.completedAt,
+    returnInfo: task.returnInfo && { ...task.returnInfo },
+  });
+}
+
+/** `getTask`: a tarefa com as pessoas e os cargos (D10 e D23). */
+function presentDetail(task) {
+  const view = present(task);
+  assignPresent(view, {
+    createdBy: personOf(task.createdById, { withJobTitle: true }),
+    assignee: personOf(task.assigneeId, { withJobTitle: true }),
+  });
+  if (view.returnInfo) {
+    assignPresent(view.returnInfo, {
+      returnedBy: personOf(view.returnInfo.returnedById, { withJobTitle: true }),
+    });
   }
 
   return view;
+}
+
+/** `TaskListItem`: só a pessoa que o bloco mostra, com o nome (D10 e D22). */
+function presentItem(task, box, now) {
+  const view = {
+    id: task.id,
+    title: task.title,
+    status: task.status,
+    reminder: task.createdById === task.assigneeId,
+    returned: isReturned(task),
+    overdue: isOverdue(task, now),
+    version: task.version,
+  };
+  const isSent = box === TASK_BOXES.SENT;
+
+  return assignPresent(view, {
+    dueDate: task.dueDate,
+    dueTime: task.dueTime,
+    dueGroup: task.status === TASK_STATUS.DONE ? undefined : dueGroupOf(task, now),
+    completedAt: task.completedAt,
+    createdBy: box === TASK_BOXES.RECEIVED ? personOf(task.createdById) : undefined,
+    assignee: isSent ? personOf(task.assigneeId) : undefined,
+    returnedBy: isSent ? personOf(task.returnInfo?.returnedById) : undefined,
+  });
+}
+
+// --- Quem vê, blocos e ordem ----------------------------------------------------
+
+/** A tarefa que quem pede vê; as demais e a excluída não existem para ele. */
+function visibleTask(taskId, userId) {
+  const task = tasks.get(taskId);
+  if (!task || task.deletedAt || ![task.createdById, task.assigneeId].includes(userId)) {
+    throw notFound();
+  }
+
+  return task;
+}
+
+function boxOf(task, userId) {
+  if (task.assigneeId === userId) {
+    return task.createdById === userId ? TASK_BOXES.REMINDERS : TASK_BOXES.RECEIVED;
+  }
+
+  return task.createdById === userId ? TASK_BOXES.SENT : null;
+}
+
+/** Prazo do item aberto para a ordem: sem hora, o fim do dia (FR-003). */
+function dueKeyOf(task) {
+  return task.dueDate ? `${task.dueDate}T${task.dueTime ?? "24:00"}` : "";
+}
+
+// `sort` é estável: no empate, vale a ordem de criação, a do `Map`.
+function compareOpen(a, b, now) {
+  const byGroup =
+    DUE_GROUP_ORDER.indexOf(dueGroupOf(a, now)) - DUE_GROUP_ORDER.indexOf(dueGroupOf(b, now));
+
+  return byGroup || dueKeyOf(a).localeCompare(dueKeyOf(b));
+}
+
+function paginate(all, requestedPage, size) {
+  const totalItems = all.length;
+  const totalPages = Math.ceil(totalItems / size);
+  const page = totalPages > 0 ? Math.min(requestedPage, totalPages) : requestedPage;
+  const start = (page - 1) * size;
+
+  return {
+    items: all.slice(start, start + size),
+    pagination: { page, pageSize: size, totalItems, totalPages },
+  };
+}
+
+/** Grava a alteração com a versão seguinte. */
+function save(task, changes) {
+  const next = { ...task, ...changes, version: task.version + 1 };
+  tasks.set(task.id, next);
+
+  return next;
+}
+
+// --- Avisos (SPEC-037) ----------------------------------------------------------
+
+// Título, resumo com quem agiu e resumo sem ele, como no catálogo do Serviço de
+// Notificações (TAR 37.10).
+const NOTICE_TEXTS = Object.freeze({
+  [NOTIFICATION_TYPES.TASK_ASSIGNED]: ["Nova tarefa", (name) => `${name} te enviou uma tarefa.`],
+  [NOTIFICATION_TYPES.TASK_COMPLETED]: [
+    "Tarefa concluída",
+    (name) => `${name} concluiu uma tarefa que você enviou.`,
+  ],
+  [NOTIFICATION_TYPES.TASK_RETURNED]: [
+    "Tarefa devolvida",
+    (name) => `${name} devolveu uma tarefa que você enviou.`,
+  ],
+  [NOTIFICATION_TYPES.TASK_REASSIGNED]: [
+    "Tarefa passada a outra pessoa",
+    (name) => `${name} passou uma tarefa sua para outra pessoa.`,
+  ],
+  [NOTIFICATION_TYPES.TASK_DUE_DATE_CHANGED]: [
+    "Prazo alterado",
+    (name) => `${name} mudou o prazo de uma tarefa sua.`,
+  ],
+});
+
+/** Põe o aviso na central de quem recebe; quem agiu não é avisado (FR-005). */
+function notify(type, task, recipientId, actorId) {
+  if (!recipientId || recipientId === actorId) return;
+  const [title, summary] = NOTICE_TEXTS[type];
+  const actor = personOf(actorId);
+  noticeSequence += 1;
+  addMockNotification(recipientId, {
+    id: `aviso-tarefa-${noticeSequence}`,
+    type,
+    module: NOTIFICATION_MODULES.TASKS,
+    title,
+    summary: summary(actor?.name ?? "Um colega"),
+    ...(actor ? { actor } : {}),
+    occurredAt: new Date().toISOString(),
+    itemId: task.id,
+    target: { screen: NOTIFICATION_SCREENS.TASK_DETAIL, params: { taskId: task.id } },
+  });
 }
 
 // --- Operações ----------------------------------------------------------------
@@ -276,9 +505,11 @@ export async function createTask(input = {}, idempotencyKey, context = {}) {
     status: TASK_STATUS.TODO,
     createdById: context.userId,
     createdAt: new Date().toISOString(),
+    version: 1,
   };
   tasks.set(task.id, task);
   tasksByKey.set(key, task.id);
+  notify(NOTIFICATION_TYPES.TASK_ASSIGNED, task, task.assigneeId, context.userId);
 
   return present(task);
 }
@@ -287,10 +518,215 @@ export async function getTask(taskId, context = {}) {
   await mockLatency();
   requireAccess(context, PERMISSIONS.TASKS_READ);
 
-  const task = tasks.get(taskId);
-  if (!task || ![task.createdById, task.assigneeId].includes(context.userId)) throw notFound();
+  return presentDetail(visibleTask(taskId, context.userId));
+}
 
-  return present(task);
+/** `listMyTasks`: uma página de um bloco, com as contagens do bloco inteiro (D3). */
+export async function listMyTasks({ box, section, page, pageSize } = {}, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  if (!Object.values(TASK_BOXES).includes(box)) {
+    throw validationError("box", box === undefined ? REASONS.REQUIRED : REASONS.INVALID_FORMAT);
+  }
+  if (section !== undefined && !Object.values(TASK_SECTIONS).includes(section)) {
+    throw validationError("section", REASONS.INVALID_FORMAT);
+  }
+  const requestedPage = readPositiveInteger(page, 1);
+  if (requestedPage === null) throw validationError("page", REASONS.INVALID_FORMAT);
+  const size = readPositiveInteger(pageSize, MY_TASKS_PAGE_SIZE, PAGE_SIZE_MAX);
+  if (size === null) throw validationError("pageSize", REASONS.INVALID_FORMAT);
+
+  const now = new Date();
+  const inBox = [...tasks.values()].filter(
+    (task) => !task.deletedAt && boxOf(task, context.userId) === box,
+  );
+  const open = inBox
+    .filter((task) => task.status !== TASK_STATUS.DONE)
+    .sort((a, b) => compareOpen(a, b, now));
+  const completed = inBox
+    .filter(
+      (task) =>
+        task.status === TASK_STATUS.DONE &&
+        Date.parse(task.completedAt) >= now.getTime() - COMPLETED_WINDOW_MS,
+    )
+    .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+
+  const counts = Object.fromEntries(DUE_GROUP_ORDER.map((group) => [group, 0]));
+  for (const task of open) counts[dueGroupOf(task, now)] += 1;
+  counts.completed = completed.length;
+
+  const result = paginate(
+    section === TASK_SECTIONS.COMPLETED ? completed : open,
+    requestedPage,
+    size,
+  );
+
+  return {
+    items: result.items.map((task) => presentItem(task, box, now)),
+    counts,
+    pagination: result.pagination,
+  };
+}
+
+/** Confere o corpo de `updateTask` e devolve só os campos enviados, normalizados. */
+function validateChanges(changes) {
+  const names = Object.keys(changes ?? {});
+  const unknown = names.find((name) => !UPDATE_FIELDS.has(name));
+  if (unknown) throw validationError(unknown);
+  if (names.length === 0) throw validationError("body", REASONS.EMPTY_UPDATE);
+
+  const fields = {};
+  if (names.includes("title")) fields.title = normalizeTitle(changes.title);
+  if (names.includes("description")) {
+    const { description } = changes;
+    if (
+      description !== null &&
+      (typeof description !== "string" || description.length > TASK_DESCRIPTION_MAX_LENGTH)
+    ) {
+      throw validationError("description", REASONS.INVALID_FORMAT);
+    }
+    fields.description = description || undefined;
+  }
+  if (names.includes("assigneeId")) {
+    if (!isIdentifier(changes.assigneeId)) {
+      throw validationError("assigneeId", REASONS.INVALID_FORMAT);
+    }
+    fields.assigneeId = changes.assigneeId;
+  }
+  if (names.includes("dueDate")) {
+    if (changes.dueDate !== null && !isRealDate(changes.dueDate)) {
+      throw validationError("dueDate", REASONS.INVALID_FORMAT);
+    }
+    fields.dueDate = changes.dueDate ?? undefined;
+  }
+  if (names.includes("dueTime")) {
+    const { dueTime } = changes;
+    if (dueTime !== null && (typeof dueTime !== "string" || !TIME_PATTERN.test(dueTime))) {
+      throw validationError("dueTime", REASONS.INVALID_FORMAT);
+    }
+    fields.dueTime = dueTime ?? undefined;
+  }
+
+  return fields;
+}
+
+/** `updateTask`: edição e troca do responsável, só por quem criou (D6). */
+export async function updateTask(taskId, changes, version, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_UPDATE);
+
+  const fields = validateChanges(changes);
+  const task = visibleTask(taskId, context.userId);
+  if (task.createdById !== context.userId) throw actionNotAllowed();
+  requireVersion(version);
+
+  const next = { ...task, ...fields };
+  if (!next.dueDate) {
+    // Limpar o prazo limpa a hora; a hora enviada sem prazo é recusada.
+    if (fields.dueTime) throw validationError("dueTime", REASONS.DUE_TIME_WITHOUT_DATE);
+    next.dueTime = undefined;
+  }
+  if (next.assigneeId !== task.assigneeId) {
+    if (next.assigneeId !== context.userId && !isEligible(next.assigneeId, context.userId)) {
+      throw validationError("assigneeId", REASONS.ASSIGNEE_NOT_ELIGIBLE);
+    }
+    next.returnInfo = undefined;
+  }
+  // O pedido que não muda nada devolve a tarefa, mesmo com a versão antiga (D4).
+  if ([...UPDATE_FIELDS].every((name) => next[name] === task[name])) return present(task);
+  requireCurrentVersion(task, version);
+
+  const saved = save(task, next);
+  if (saved.assigneeId !== task.assigneeId) {
+    notify(NOTIFICATION_TYPES.TASK_ASSIGNED, saved, saved.assigneeId, context.userId);
+    notify(NOTIFICATION_TYPES.TASK_REASSIGNED, saved, task.assigneeId, context.userId);
+  } else if (saved.dueDate !== task.dueDate || saved.dueTime !== task.dueTime) {
+    notify(NOTIFICATION_TYPES.TASK_DUE_DATE_CHANGED, saved, saved.assigneeId, context.userId);
+  }
+
+  return present(saved);
+}
+
+/** Se quem pede pode levar a tarefa ao status, pela tabela da D7. */
+function canChangeStatus(task, status, userId) {
+  if (status === TASK_STATUS.DONE) return true;
+  if (task.status === TASK_STATUS.DONE) return status === TASK_STATUS.TODO;
+
+  return task.assigneeId === userId;
+}
+
+/** `changeTaskStatus`: andamento, conclusão e reabertura (D7). */
+export async function changeTaskStatus(taskId, status, version, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_UPDATE);
+
+  if (!Object.values(TASK_STATUS).includes(status)) {
+    throw validationError("status", REASONS.INVALID_FORMAT);
+  }
+  const task = visibleTask(taskId, context.userId);
+  // Toque duplo: o status que a tarefa já tem não muda nada, antes da versão (D4).
+  if (task.status === status) return present(task);
+  requireVersion(version);
+  if (!canChangeStatus(task, status, context.userId)) throw actionNotAllowed();
+  requireCurrentVersion(task, version);
+
+  const saved = save(task, {
+    status,
+    completedAt: status === TASK_STATUS.DONE ? new Date().toISOString() : undefined,
+  });
+  // Só concluir avisa; andamento e reabertura, não (cenário 2.7).
+  if (status === TASK_STATUS.DONE) {
+    notify(NOTIFICATION_TYPES.TASK_COMPLETED, saved, saved.createdById, context.userId);
+  }
+
+  return present(saved);
+}
+
+/** `returnTask`: só o responsável, na tarefa aberta que outra pessoa criou (D5). */
+export async function returnTask(taskId, reason, version, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_UPDATE);
+
+  if (reason !== undefined && typeof reason !== "string") {
+    throw validationError("reason", REASONS.INVALID_FORMAT);
+  }
+  const trimmed = reason?.trim();
+  if (!trimmed) throw validationError("reason", REASONS.REQUIRED);
+  if (trimmed.length > TASK_RETURN_REASON_MAX_LENGTH) {
+    throw validationError("reason", REASONS.INVALID_FORMAT);
+  }
+  const task = visibleTask(taskId, context.userId);
+  if (boxOf(task, context.userId) !== TASK_BOXES.RECEIVED || task.status === TASK_STATUS.DONE) {
+    throw actionNotAllowed();
+  }
+  requireVersion(version);
+  requireCurrentVersion(task, version);
+
+  const saved = save(task, {
+    assigneeId: undefined,
+    status: TASK_STATUS.TODO,
+    returnInfo: {
+      returnedById: context.userId,
+      returnedAt: new Date().toISOString(),
+      reason: trimmed,
+    },
+  });
+  // Sem o motivo no aviso (D2).
+  notify(NOTIFICATION_TYPES.TASK_RETURNED, saved, saved.createdById, context.userId);
+}
+
+/** `deleteTask`: exclusão lógica, só do lembrete de quem pede (D9). */
+export async function deleteTask(taskId, version, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_UPDATE);
+
+  const task = visibleTask(taskId, context.userId);
+  if (boxOf(task, context.userId) !== TASK_BOXES.REMINDERS) throw actionNotAllowed();
+  requireVersion(version);
+  requireCurrentVersion(task, version);
+
+  save(task, { deletedAt: new Date().toISOString() });
 }
 
 /** `listAssigneeOptions`: colegas ativos da propriedade de quem pede, sem ele. */
@@ -319,13 +755,7 @@ export async function listAssigneeOptions({ search, page, pageSize } = {}, conte
         .sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id))
     : [];
 
-  const totalItems = colleagues.length;
-  const totalPages = Math.ceil(totalItems / size);
-  const effectivePage = totalPages > 0 ? Math.min(requestedPage, totalPages) : requestedPage;
-  const start = (effectivePage - 1) * size;
+  const result = paginate(colleagues, requestedPage, size);
 
-  return {
-    items: colleagues.slice(start, start + size).map(presentOption),
-    pagination: { page: effectivePage, pageSize: size, totalItems, totalPages },
-  };
+  return { items: result.items.map(presentOption), pagination: result.pagination };
 }

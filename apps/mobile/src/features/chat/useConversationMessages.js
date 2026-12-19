@@ -24,6 +24,8 @@ import {
 } from "./message-model";
 import { markArrivedByRealtime } from "./realtime-arrivals";
 import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
+import { applyReceiptItems, keepDeliveryStatus } from "./receipt-model";
+import { keepViewerMarks } from "./saved-messages-model";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
 // e R9).
@@ -54,6 +56,27 @@ import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./m
 // - SPEC-031 (T021; pesquisa, R6): `message.updated` troca a mensagem pelo
 //   `id`; ao reconectar e ao voltar ao primeiro plano, a página mais recente é
 //   buscada de novo e troca as mensagens já mostradas (`refreshLatest`).
+// - SPEC-025 (T033): `receipt.updated` troca o `deliveryStatus` das mensagens
+//   próprias, sem buscar no servidor. A página mais recente buscada de novo ao
+//   reconectar e ao voltar ao primeiro plano (`refreshLatest`) traz os status
+//   que mudaram sem conexão (decisão D8).
+//
+// SPEC-026 (T027; pesquisa, R6): a conversa é uma janela (`messages`,
+// `hasMoreBefore`, `hasMoreAfter`).
+// - Abre pelas mais recentes ou, com `openAt.aroundSeq`, em volta da primeira
+//   não lida; `loadBefore` e `loadAfter` trazem o trecho de cada lado, um por
+//   vez, e nada pedem sem conexão (DEC-017 q4; CHAT 26.12).
+// - Com a janela longe do fim (`hasMoreAfter`), a mensagem nova não entra:
+//   só conta em `newCount`; no fim, com a pessoa rolada para cima
+//   (`setFollowing(false)`), entra e também conta (CHAT 26.05). `goToEnd`
+//   recarrega as mais recentes quando a janela está longe do fim.
+// - A recuperação de lacuna da SPEC-024 só roda com a janela no fim.
+//
+// SPEC-026 (T046, só a lógica): quem não participa mais (`viewer.leftAt`) lê
+// a conversa só para leitura: `readOnly` verdadeiro não marca a leitura
+// (`markConversationRead` é só de quem participa e daria 404) nem envia.
+// `readOnly` nulo, enquanto a conversa não chegou, segura a marca até
+// `setReadOnly(false)`.
 
 /** `linkPreviewId` da mensagem ainda não confirmada, quando há (SPEC-032). */
 function linkPreviewOf(entry) {
@@ -63,6 +86,13 @@ function linkPreviewOf(entry) {
 export const LOAD_STATUS = Object.freeze({
   LOADING: "loading",
   READY: "ready",
+  ERROR: "error",
+});
+
+/** Situação da carga de um trecho antes ou depois da janela (SPEC-026). */
+export const PAGE_STATUS = Object.freeze({
+  IDLE: "idle",
+  LOADING: "loading",
   ERROR: "error",
 });
 
@@ -79,6 +109,7 @@ const DEFAULT_DEPS = Object.freeze({
   subscribeRealtimeStatus: (listener) => realtimeClient.subscribeStatus(listener),
   getRealtimeSnapshot: () => realtimeClient.getSnapshot(),
   subscribeMessageUpdated: (listener) => realtimeClient.subscribeMessageUpdated(listener),
+  subscribeReceiptUpdated: (listener) => realtimeClient.subscribeReceiptUpdated(listener),
 });
 
 /**
@@ -106,7 +137,29 @@ export function createConversationMessagesStore(conversationId, context, options
     // Último envio sozinho das que esperavam a internet: `{ count, at }`.
     flushed: null,
     isFlushing: false,
+    // Janela (SPEC-026): há mensagem visível antes da primeira e depois da última.
+    hasMoreBefore: false,
+    hasMoreAfter: false,
+    // Carga do trecho anterior (CHAT 26.03 e 26.13) e do seguinte.
+    olderStatus: PAGE_STATUS.IDLE,
+    olderError: null,
+    newerStatus: PAGE_STATUS.IDLE,
+    newerError: null,
+    // Mensagens novas de outras pessoas fora da vista (CHAT 26.05).
+    newCount: 0,
+    // Salto até uma mensagem (SPEC-034): `{ seq, found }`, com `found` falso
+    // quando ela não veio na janela (fora do que a pessoa vê; SPEC-026, R2).
+    target: null,
   };
+  // Mensagem procurada no salto (SPEC-034, T036 e T051), ou `null`.
+  let targetSeq = options.openAt?.targetSeq ?? null;
+  // Por onde a conversa abre; depois de `goToEnd`, pelas mais recentes.
+  let opening = options.openAt?.aroundSeq ? { aroundSeq: options.openAt.aroundSeq } : {};
+  if (targetSeq) opening = { aroundSeq: targetSeq };
+  // A pessoa está vendo o fim da lista (a tela informa por `setFollowing`).
+  let following = true;
+  // Mensagens já contadas em `newCount`, para o evento repetido não contar duas vezes.
+  let counted = new Set();
   let started = false;
   // Invalida as respostas de cargas anteriores.
   let generation = 0;
@@ -114,7 +167,11 @@ export function createConversationMessagesStore(conversationId, context, options
   let syncedSeq = 0;
   // Eventos que chegaram durante a carga.
   let buffered = [];
+  // Mensagem que ficou fora da janela durante a carga do trecho seguinte.
+  let missedDuringNewer = false;
   let lastReadSent = 0;
+  // Só leitura (SPEC-026): `true`, `false` ou `null` (ainda não se sabe).
+  let readOnly = options.readOnly === undefined ? false : options.readOnly;
   let deferredRead = false;
   let deferredGap = false;
   let fetching = null;
@@ -126,6 +183,8 @@ export function createConversationMessagesStore(conversationId, context, options
   let unsubscribers = [];
   // `message.updated` que chegou durante a carga (SPEC-031).
   let bufferedUpdates = [];
+  // `receipt.updated` que chegou durante a carga (SPEC-025).
+  let bufferedReceipts = [];
 
   function setState(changes) {
     state = { ...state, ...changes };
@@ -143,6 +202,8 @@ export function createConversationMessagesStore(conversationId, context, options
   // --- Leitura --------------------------------------------------------------
 
   function markReadNow() {
+    if (readOnly !== false) return;
+
     const last = lastSeqOf(state.messages);
     if (last <= lastReadSent) return;
 
@@ -161,15 +222,30 @@ export function createConversationMessagesStore(conversationId, context, options
 
   // --- Carga e recuperação -------------------------------------------------------
 
+  function isOffline() {
+    return Boolean(deps.getRealtimeSnapshot()?.isOffline);
+  }
+
   function load() {
     generation += 1;
     const current = generation;
     buffered = [];
     bufferedUpdates = [];
+    bufferedReceipts = [];
     deferredGap = false;
-    setState({ status: LOAD_STATUS.LOADING, error: null });
+    missedDuringNewer = false;
+    counted = new Set();
+    setState({
+      status: LOAD_STATUS.LOADING,
+      error: null,
+      olderStatus: PAGE_STATUS.IDLE,
+      olderError: null,
+      newerStatus: PAGE_STATUS.IDLE,
+      newerError: null,
+      newCount: 0,
+    });
 
-    deps.listMessages(conversationId, {}, context).then(
+    deps.listMessages(conversationId, { ...opening }, context).then(
       (page) => {
         if (!started || current !== generation) return;
 
@@ -182,11 +258,17 @@ export function createConversationMessagesStore(conversationId, context, options
           error: null,
           messages: items,
           pending: withoutConfirmed(state.pending, items),
+          hasMoreBefore: Boolean(page?.hasMoreBefore ?? page?.hasMore),
+          hasMoreAfter: Boolean(page?.hasMoreAfter),
+          target: targetSeq ? { seq: targetSeq, found: items.some((item) => item.seq === targetSeq) } : null,
         });
         for (const message of events) applyIncoming(message);
         const updates = bufferedUpdates;
         bufferedUpdates = [];
         for (const message of updates) applyUpdated(message);
+        const receipts = bufferedReceipts;
+        bufferedReceipts = [];
+        for (const receipt of receipts) applyReceipt(receipt);
         // Abrir a conversa é uma interação: a marca vai na hora.
         markReadNow();
       },
@@ -205,9 +287,9 @@ export function createConversationMessagesStore(conversationId, context, options
       : pending.filter((item) => !confirmed.has(item.clientMessageId));
   }
 
-  /** Busca o que veio depois de `syncedSeq`, página a página. */
+  /** Busca o que veio depois de `syncedSeq`, página a página, só com a janela no fim. */
   function fetchAfter() {
-    if (state.status !== LOAD_STATUS.READY) return Promise.resolve();
+    if (state.status !== LOAD_STATUS.READY || state.hasMoreAfter) return Promise.resolve();
     if (fetching) {
       fetchAgain = true;
       return fetching;
@@ -225,14 +307,20 @@ export function createConversationMessagesStore(conversationId, context, options
 
           const items = [...(page?.items ?? [])].sort((a, b) => a.seq - b.seq);
           let messages = state.messages;
+          let unseen = 0;
           for (const item of items) {
             if (!messages.some((message) => message.id === item.id) && item.author?.id !== viewerId) {
               added = true;
+              if (countAsNew(item)) unseen += 1;
             }
             messages = insertBySeq(messages, item);
           }
           syncedSeq = contiguousSeqOf(messages, Math.max(syncedSeq, lastSeqOf(items)));
-          setState({ messages, pending: withoutConfirmed(state.pending, items) });
+          setState({
+            messages,
+            pending: withoutConfirmed(state.pending, items),
+            ...(unseen > 0 ? { newCount: state.newCount + unseen } : {}),
+          });
           hasMore = Boolean(page?.hasMore) && items.length > 0;
         }
       } catch {
@@ -249,6 +337,113 @@ export function createConversationMessagesStore(conversationId, context, options
     })();
 
     return fetching;
+  }
+
+  /** Conta a mensagem de outra pessoa que chega fora da vista (CHAT 26.05). */
+  function countAsNew(message) {
+    if (following && !state.hasMoreAfter) return false;
+    if (counted.has(message.id)) return false;
+
+    counted.add(message.id);
+    return true;
+  }
+
+  // --- Janela (SPEC-026) -------------------------------------------------------
+
+  /**
+   * Carrega um trecho de um lado da janela: `side` é `"older"` (`beforeSeq` =
+   * primeiro `seq` carregado) ou `"newer"` (`afterSeq` = último). Um por vez,
+   * e nada sem conexão: fica só o que já está na tela (CHAT 26.12).
+   */
+  function loadSide(side) {
+    const older = side === "older";
+    const statusKey = older ? "olderStatus" : "newerStatus";
+    const errorKey = older ? "olderError" : "newerError";
+
+    if (state.status !== LOAD_STATUS.READY || state.messages.length === 0) return;
+    if (!(older ? state.hasMoreBefore : state.hasMoreAfter)) return;
+    if (state[statusKey] === PAGE_STATUS.LOADING || isOffline()) return;
+
+    const current = generation;
+    const params = older
+      ? { beforeSeq: state.messages[0].seq }
+      : { afterSeq: lastSeqOf(state.messages) };
+    setState({ [statusKey]: PAGE_STATUS.LOADING, [errorKey]: null });
+    if (!older) missedDuringNewer = false;
+
+    deps.listMessages(conversationId, params, context).then(
+      (page) => {
+        if (!started || current !== generation) return;
+
+        let messages = state.messages;
+        for (const item of page?.items ?? []) messages = insertBySeq(messages, item);
+        const changes = { messages, [statusKey]: PAGE_STATUS.IDLE, [errorKey]: null };
+        if (older) {
+          changes.hasMoreBefore = Boolean(page?.hasMoreBefore ?? page?.hasMore);
+        } else {
+          changes.hasMoreAfter = Boolean(page?.hasMoreAfter ?? page?.hasMore);
+          changes.pending = withoutConfirmed(state.pending, page?.items ?? []);
+          // A janela chegou ao fim: a recuperação de lacuna volta a valer daqui.
+          if (!changes.hasMoreAfter) syncedSeq = lastSeqOf(messages);
+        }
+        setState(changes);
+        if (!older) requestMarkRead();
+        // O que chegou durante a carga pode ter sido gravado depois da leitura
+        // do servidor: com a janela no fim, busca o que falta.
+        if (!older && !changes.hasMoreAfter && missedDuringNewer) {
+          missedDuringNewer = false;
+          fetchAfter();
+        }
+      },
+      (error) => {
+        if (!started || current !== generation) return;
+        setState({ [statusKey]: PAGE_STATUS.ERROR, [errorKey]: error });
+      },
+    );
+  }
+
+  /**
+   * A tela informa se a conversa é só para leitura (SPEC-026, T046). Ao saber
+   * que a pessoa participa, a marca de leitura segurada vai na hora.
+   */
+  function setReadOnly(value) {
+    const next = value === undefined ? false : value;
+    if (next === readOnly) return;
+
+    readOnly = next;
+    if (readOnly === false && state.status === LOAD_STATUS.READY) markReadNow();
+  }
+
+  /** A tela informa se a pessoa está vendo o fim da lista. */
+  function setFollowing(isAtEnd) {
+    following = Boolean(isAtEnd);
+    if (following && !state.hasMoreAfter && state.newCount > 0) setState({ newCount: 0 });
+  }
+
+  /**
+   * Ida ao fim (CHAT 26.05): com a janela longe do fim, descarta a janela e
+   * recarrega as mais recentes; no fim, só zera a contagem.
+   */
+  function goToEnd() {
+    opening = {};
+    targetSeq = null;
+    following = true;
+    if (state.hasMoreAfter || state.status === LOAD_STATUS.ERROR) load();
+    else if (state.newCount > 0 || state.target) setState({ newCount: 0, target: null });
+  }
+
+  /**
+   * Salto até a mensagem de `seq` (SPEC-034, T036 e T051; cenários 1.4 e
+   * 2.3): descarta a janela e carrega em volta dela (`aroundSeq` da SPEC-026).
+   * `target.found` diz se ela veio.
+   */
+  function goToMessage(seq) {
+    if (!Number.isInteger(seq) || seq < 1) return;
+
+    targetSeq = seq;
+    opening = { aroundSeq: seq };
+    following = false;
+    load();
   }
 
   function requestGapFetch() {
@@ -272,10 +467,22 @@ export function createConversationMessagesStore(conversationId, context, options
       return;
     }
 
+    // Janela longe do fim: a mensagem não entra, para não deixar buraco no
+    // meio; a de outra pessoa conta como nova (CHAT 26.05).
+    if (state.hasMoreAfter) {
+      if (state.newerStatus === PAGE_STATUS.LOADING) missedDuringNewer = true;
+      const isNew = message.author?.id !== viewerId && countAsNew(message);
+      if (isNew || pending !== state.pending) {
+        setState({ pending, ...(isNew ? { newCount: state.newCount + 1 } : {}) });
+      }
+      return;
+    }
+
+    const isNew = message.author?.id !== viewerId && countAsNew(message);
     const messages = insertBySeq(state.messages, message);
     const hasGap = message.seq > syncedSeq + 1;
     if (!hasGap) syncedSeq = contiguousSeqOf(messages, syncedSeq);
-    setState({ messages, pending });
+    setState({ messages, pending, ...(isNew ? { newCount: state.newCount + 1 } : {}) });
 
     if (hasGap) requestGapFetch();
     if (message.author?.id !== viewerId) requestMarkRead();
@@ -419,12 +626,15 @@ export function createConversationMessagesStore(conversationId, context, options
    * marca a mensagem para a nota "Sem prévia" (CHAT 32.08).
    */
   function send(body, { linkPreviewId, linkPreviewUnavailable = false } = {}) {
-    if (!isSendableText(body) || state.refusal) return false;
+    if (!isSendableText(body) || state.refusal || readOnly === true) return false;
 
     deps.markInteraction();
+    // Com a janela longe do fim, a enviada iria para depois do que não está
+    // carregado: a conversa volta às mais recentes (SPEC-026).
+    if (state.hasMoreAfter) goToEnd();
     const clientMessageId = deps.randomUUID();
     // Sem conexão, nem tenta: a mensagem espera a internet (CHAT 24.09).
-    const offline = Boolean(deps.getRealtimeSnapshot()?.isOffline);
+    const offline = isOffline();
     setState({
       pending: [
         ...state.pending,
@@ -450,10 +660,29 @@ export function createConversationMessagesStore(conversationId, context, options
   function retry(clientMessageId) {
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry || entry.status !== MESSAGE_STATUS.FAILED || !entry.canRetry || state.refusal) return;
+    if (readOnly === true) return;
 
     deps.markInteraction();
     updatePending(clientMessageId, { status: MESSAGE_STATUS.SENDING, canRetry: false });
     deliver(clientMessageId);
+  }
+
+  /**
+   * Troca a mensagem confirmada de `id` por `patch(message)`, ou junta `patch`
+   * a ela (SPEC-034, T050: `viewerMarks`). Devolve se algo mudou.
+   */
+  function patchMessage(id, patch) {
+    let changed = false;
+    const messages = state.messages.map((message) => {
+      if (message.id !== id) return message;
+
+      const next = typeof patch === "function" ? patch(message) : { ...message, ...patch };
+      if (next !== message) changed = true;
+      return next;
+    });
+    if (changed) setState({ messages });
+
+    return changed;
   }
 
   // --- Edição e exclusão (SPEC-031, T021) -------------------------------------------
@@ -466,7 +695,25 @@ export function createConversationMessagesStore(conversationId, context, options
       return;
     }
 
-    const messages = replaceMessageById(state.messages, message);
+    // O evento não traz `deliveryStatus` (SPEC-025) nem `viewerMarks` (SPEC-034,
+    // T069): fica o que a tela tinha.
+    const known = state.messages.find((item) => item.id === message.id);
+    const messages = replaceMessageById(
+      state.messages,
+      keepViewerMarks(known, keepDeliveryStatus(state.messages, message)),
+    );
+    if (messages !== state.messages) setState({ messages });
+  }
+
+  /** `receipt.updated` (SPEC-025): o status novo das mensagens próprias, pelo `id`. */
+  function applyReceipt(receipt) {
+    if (receipt?.conversationId !== conversationId) return;
+    if (state.status !== LOAD_STATUS.READY) {
+      bufferedReceipts.push(receipt);
+      return;
+    }
+
+    const messages = applyReceiptItems(state.messages, receipt.items);
     if (messages !== state.messages) setState({ messages });
   }
 
@@ -512,6 +759,7 @@ export function createConversationMessagesStore(conversationId, context, options
       deps.subscribeInteraction(handleInteraction),
       deps.subscribeRealtimeStatus(handleRealtimeStatus),
       deps.subscribeMessageUpdated(applyUpdated),
+      deps.subscribeReceiptUpdated(applyReceipt),
     ];
     load();
   }
@@ -529,7 +777,14 @@ export function createConversationMessagesStore(conversationId, context, options
     load,
     send,
     retry,
+    loadBefore: () => loadSide("older"),
+    loadAfter: () => loadSide("newer"),
+    setFollowing,
+    setReadOnly,
+    goToEnd,
+    goToMessage,
     hideFlushed: () => setState({ flushed: null }),
+    patchMessage,
     refreshLatest,
     // SPEC-031 (T042): a mensagem salva pela edição entra sem esperar o evento.
     applyUpdated,
@@ -545,24 +800,46 @@ export function createConversationMessagesStore(conversationId, context, options
 
 /**
  * Hook da conversa aberta: `{ status, error, messages, pending, refusal,
- * linkPreviewUnavailable, flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`.
+ * linkPreviewUnavailable, flushed, isFlushing, isLoading, isWaiting, send, retry,
+ * reload, hideFlushed }`, da edição e exclusão (SPEC-031), `{ applyUpdated,
+ * refreshLatest, removeMessage }` e, da janela (SPEC-026), `{ hasMoreBefore, hasMoreAfter, olderStatus,
+ * olderError, newerStatus, newerError, newCount, loadBefore, loadAfter,
+ * setFollowing, goToEnd }` e, do salto até uma mensagem (SPEC-034), `{ target,
+ * goToMessage }`.
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.
- * @param {{ onRefusal?: (refusal: string) => void }} [options] `onRefusal`
- *   precisa ser estável (`useCallback`).
+ * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number, targetSeq?: number, readOnly?: boolean | null, enabled?: boolean }} [options]
+ *   `onRefusal` precisa ser estável (`useCallback`). `aroundSeq` abre em volta
+ *   dessa mensagem (`openingPointOf` em `message-model.js`). `targetSeq`
+ *   (SPEC-034) abre em volta da mensagem procurada e diz em `target` se ela
+ *   veio. `readOnly`
+ *   (SPEC-026): `true` para quem não participa mais (`isFormerParticipant` em
+ *   `history-access.js`), `null` enquanto a conversa não chegou. `enabled`
+ *   (SPEC-026, T030): falso enquanto a tela não sabe por onde abrir; nada é
+ *   pedido, e a situação fica "carregando".
  */
-export default function useConversationMessages(conversationId, context, { onRefusal } = {}) {
+export default function useConversationMessages(
+  conversationId,
+  context,
+  { onRefusal, aroundSeq, targetSeq, readOnly, enabled = true } = {},
+) {
   const store = useMemo(
-    () => createConversationMessagesStore(conversationId, context, { onRefusal }),
-    [conversationId, context, onRefusal],
+    () => createConversationMessagesStore(conversationId, context, { onRefusal, openAt: { aroundSeq, targetSeq } }),
+    [conversationId, context, onRefusal, aroundSeq, targetSeq],
   );
 
+  // Antes de `start`: a marca de leitura da abertura já respeita a só leitura.
   useEffect(() => {
+    store.setReadOnly(readOnly);
+  }, [store, readOnly]);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
     store.start();
 
     return () => store.dispose();
-  }, [store]);
+  }, [store, enabled]);
 
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
@@ -579,6 +856,12 @@ export default function useConversationMessages(conversationId, context, { onRef
     retry: store.retry,
     reload: store.load,
     hideFlushed: store.hideFlushed,
+    patchMessage: store.patchMessage,
+    loadBefore: store.loadBefore,
+    loadAfter: store.loadAfter,
+    setFollowing: store.setFollowing,
+    goToEnd: store.goToEnd,
+    goToMessage: store.goToMessage,
     // SPEC-031 (T042): para o modo de edição (`useMessageEditDraft`).
     applyUpdated: store.applyUpdated,
     refreshLatest: store.refreshLatest,

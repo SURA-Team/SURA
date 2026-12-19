@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.organizational_manager_queries import (
     NO_MANAGER,
     OrganizationalManager,
@@ -48,7 +49,7 @@ def _property(
 def _queries(*properties: Property) -> OrganizationalManagerQueries:
     repository = InMemoryPropertyRepository()
     for prop in properties:
-        repository.save(prop)
+        repository.save(prop, NO_HISTORY)
 
     return OrganizationalManagerQueries(properties=repository)
 

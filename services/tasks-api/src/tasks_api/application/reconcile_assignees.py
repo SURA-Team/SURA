@@ -7,29 +7,41 @@ tarefas abertas com o diretorio de Usuarios a cada ciclo. Uma passagem tem duas 
    distintos e, nas que nao sao lembrete, tambem quem criou, de 100 em 100, em
    `lookupUserDirectory`; o gestor do responsavel inativado e, so quando quem criou
    tambem esta inativo, o de quem criou (`resolveOrganizationalManager`); e a situacao
-   dos gestores. Falha de Usuarios ou de Estrutura encerra a passagem aqui, sem mudar
+   dos gestores. Na devolvida, sem responsavel, conta so quem criou (SPEC-036, D13).
+   Falha de Usuarios ou de Estrutura encerra a passagem aqui, sem mudar
    nada (`DependencyUnavailableError`, codigo de saida 1).
 2. **Troca**, uma transacao por tarefa, com `SELECT ... FOR UPDATE`: a regra pura de
    `domain/reassignment.py`, o item do historico (`actor_type = system`) e, depois do
-   commit, o evento de auditoria.
+   commit, o evento de auditoria. A troca do responsavel e a exclusao do lembrete somam 1 a
+   `version`; a atualizacao so da propriedade e do setor guardados nao soma, porque eles
+   nao aparecem na resposta (SPEC-036, D4 e D19).
 
 A tarefa que mudou entre as duas fases fica para a passagem seguinte. O colaborador que
 nao volta do diretorio (sem cadastro) tambem: a tarefa nao muda.
+
+A troca do responsavel grava, na mesma transacao, o pedido de envio do aviso de atribuicao
+ao novo responsavel, sem autor, e arma de novo os avisos de prazo, que passam a ir para ele
+(SPEC-037, cenario 2.1 e caso de borda do responsavel transferido; D5).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from uuid import uuid4
 
 from tasks_api.application.create_task import TASK_RESOURCE, utc_now
+from tasks_api.application.notice_publisher import publish_after_commit, stage_notices
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from tasks_api.application.ports.organizational_manager import OrganizationalManagers
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import LOOKUP_MAX_IDS, UserDirectory
 from tasks_api.domain.audit import AuditAction, AuditEvent
+from tasks_api.domain.deadline_notices import rearm_if_needed
 from tasks_api.domain.history import (
     ActorType,
     HistoryAction,
@@ -42,8 +54,10 @@ from tasks_api.domain.reassignment import (
     Reassignment,
     ReassignmentKind,
     decide_reassignment,
+    decide_returned,
 )
 from tasks_api.domain.task import Task
+from tasks_api.domain.task_notices import system_assignment_notices
 
 ManagerKey = tuple[str, str | None]
 
@@ -68,6 +82,7 @@ class _Counters:
     links_updated: int = 0
     skipped_changed: int = 0
     without_active_owner: list[str] = field(default_factory=list)
+    notice_keys: list[str] = field(default_factory=list)
 
 
 class ReconcileAssignees:
@@ -79,12 +94,14 @@ class ReconcileAssignees:
         managers: OrganizationalManagers,
         *,
         now: Callable[[], datetime] = utc_now,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._audit_trail = audit_trail
         self._users = users
         self._managers = managers
         self._now = now
+        self._notifications = notifications
 
     def run_pass(self, correlation_id: str | None) -> ReconciliationReport:
         # Fase 1: leitura. Qualquer `DependencyUnavailableError` sobe sem mudar nada.
@@ -105,6 +122,9 @@ class ReconcileAssignees:
                     counters.without_active_owner.append(task.id)
                 continue
             self._apply(task, decision, counters, correlation_id)
+        # Um envio so no fim: com o Servico de Notificacoes lento, a passagem nao espera por
+        # tarefa.
+        publish_after_commit(self._notifications, counters.notice_keys, correlation_id)
 
         return ReconciliationReport(
             checked_tasks=len(tasks),
@@ -133,19 +153,24 @@ class ReconcileAssignees:
     def _resolve_managers(
         self, tasks: list[Task], people: dict[str, Person], correlation_id: str | None
     ) -> dict[ManagerKey, str | None]:
-        """Gestores so das tarefas de outra pessoa com o responsavel inativado."""
+        """Gestores so das tarefas de outra pessoa com o responsavel inativado e das
+        devolvidas com quem criou inativado."""
 
         keys: list[ManagerKey] = []
         for task in tasks:
-            assignee = people.get(task.assignee_id)
             creator = people.get(task.created_by)
+            if task.assignee_id is None:
+                if creator is not None and not creator.active:
+                    keys.extend(_creator_key(task))
+                continue
+            assignee = people.get(task.assignee_id)
             if task.reminder or assignee is None or assignee.active or creator is None:
                 continue
             if task.assignee_property_id is not None:
                 keys.append((task.assignee_property_id, task.assignee_sector_id))
             # DEC-035: o gestor de quem criou so quando os dois estao inativos.
-            if not creator.active and task.created_by_property_id is not None:
-                keys.append((task.created_by_property_id, task.created_by_sector_id))
+            if not creator.active:
+                keys.extend(_creator_key(task))
 
         resolutions: dict[ManagerKey, str | None] = {}
         for key in dict.fromkeys(keys):
@@ -159,28 +184,27 @@ class ReconcileAssignees:
         resolutions: dict[ManagerKey, str | None],
         unknown: set[str],
     ) -> Reassignment | None:
-        assignee = people.get(task.assignee_id)
-        creator = people.get(task.created_by)
-        missing = [
-            person_id
-            for person_id, person in ((task.assignee_id, assignee), (task.created_by, creator))
-            if person is None
-        ]
+        missing = _people_of([task]) - set(people)
         if missing:
             unknown.update(missing)
             return None
-        assert assignee is not None and creator is not None
 
+        creator = people[task.created_by]
+        creator_manager = _manager(
+            resolutions, people, task.created_by_property_id, task.created_by_sector_id
+        )
+        if task.assignee_id is None:
+            return decide_returned(
+                task, creator=creator, creator_manager=creator_manager, now=self._now()
+            )
         return decide_reassignment(
             task,
-            assignee=assignee,
+            assignee=people[task.assignee_id],
             creator=creator,
             assignee_manager=_manager(
                 resolutions, people, task.assignee_property_id, task.assignee_sector_id
             ),
-            creator_manager=_manager(
-                resolutions, people, task.created_by_property_id, task.created_by_sector_id
-            ),
+            creator_manager=creator_manager,
             now=self._now(),
         )
 
@@ -193,14 +217,28 @@ class ReconcileAssignees:
     ) -> None:
         with self._unit_of_work() as repositories:
             current = repositories.tasks.get_for_update(task.id)
-            if current != task:
+            # A etapa do aviso de prazo que a rotina avancou depois da leitura nao e mudanca
+            # da tarefa, e a gravacao mantem a do banco (SPEC-037, D7).
+            if current is None or replace(
+                current, deadline_notice_stage=task.deadline_notice_stage
+            ) != task:
                 # Mudou desde a leitura: fica para a passagem seguinte.
                 counters.skipped_changed += 1
                 return
-            repositories.tasks.update(decision.task)
+            updated = decision.task
+            if decision.kind is not ReassignmentKind.UPDATE_LINKS:
+                updated = replace(updated, version=current.version + 1)
+            updated = rearm_if_needed(current, updated, updated.updated_at)
+            repositories.tasks.update(updated)
             entry = _history_entry(decision, correlation_id)
             if entry is not None:
                 repositories.history.add(entry)
+            notice_keys = stage_notices(
+                repositories.outbox,
+                system_assignment_notices(current, updated),
+                updated.updated_at,
+            )
+        counters.notice_keys.extend(notice_keys)
 
         if decision.kind is ReassignmentKind.UPDATE_LINKS:
             counters.links_updated += 1
@@ -213,11 +251,19 @@ class ReconcileAssignees:
 
 
 def _people_of(tasks: list[Task]) -> set[str]:
-    """Os responsaveis e, nas que nao sao lembrete, tambem quem criou."""
+    """Os responsaveis e, nas que nao sao lembrete (a devolvida nao e), quem criou."""
 
-    ids = {task.assignee_id for task in tasks}
+    ids = {task.assignee_id for task in tasks if task.assignee_id is not None}
     ids.update(task.created_by for task in tasks if not task.reminder)
     return ids
+
+
+def _creator_key(task: Task) -> list[ManagerKey]:
+    """Propriedade e setor guardados de quem criou; vazio sem propriedade guardada."""
+
+    if task.created_by_property_id is None:
+        return []
+    return [(task.created_by_property_id, task.created_by_sector_id)]
 
 
 def _manager(
@@ -238,7 +284,7 @@ def _manager(
 def _history_entry(decision: Reassignment, correlation_id: str | None) -> HistoryEntry | None:
     task = decision.task
     if decision.kind is ReassignmentKind.CHANGE_ASSIGNEE:
-        assert decision.previous_assignee_id is not None
+        # O responsavel anterior e nulo quando a tarefa estava devolvida.
         return HistoryEntry(
             task_id=task.id,
             action=HistoryAction.ASSIGNEE_CHANGED_BY_SYSTEM,

@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-070
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
 
 # TASK-DOC-070 — Resolver as divergências das telas de Cargos
+
+Substituída pela spec specs/007-cargos/ (ADR-039).
 
 ## Objetivo
 

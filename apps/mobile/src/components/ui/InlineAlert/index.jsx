@@ -49,7 +49,11 @@ const TONE_STYLES = {
  * de sucesso e de erro são anunciados pelo leitor de tela assim que aparecem.
  *
  * @param {{ label: string, onPress: () => void }} [action] link abaixo da
- *   frase, como o "Tentar novamente" do PROP 09.27.
+ *   frase, como o "Tentar novamente" do PROP 09.27 e dos avisos de falha na
+ *   gravação de Vínculos (VINC 08.21 e 08.22).
+ * @param {string} [icon] troca o ícone do tom, para telas cujo frame usa outro.
+ * @param {object} [titleStyle] acrescentado ao estilo do título.
+ * @param {object} [descriptionStyle] acrescentado ao estilo da frase de apoio.
  * @param {"default" | "users"} [appearance] `ALERT_APPEARANCES`. Com `users` e
  *   `action`, o aviso segue os frames USR 15.14 e 15.34: o de erro fica sem
  *   borda, com o texto em vermelho.
@@ -59,6 +63,9 @@ export default function InlineAlert({
   title,
   description,
   action,
+  icon,
+  titleStyle,
+  descriptionStyle,
   appearance = ALERT_APPEARANCES.DEFAULT,
   style,
 }) {
@@ -81,25 +88,30 @@ export default function InlineAlert({
     >
       <Icon
         color={isErrorWithAction ? colors.wireframe.alertErrorText : toneStyle.iconColor}
-        name={toneStyle.icon}
+        name={icon ?? toneStyle.icon}
         size={20}
       />
       <View style={[styles.texts, usersAction && actionStyles.texts]}>
-        <Text
-          style={[
-            styles.title,
-            usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
-            isErrorWithAction && actionStyles.errorText,
-          ]}
-        >
-          {title}
-        </Text>
+        {/* Sem título, o texto fica alinhado ao ícone, sem uma linha vazia. */}
+        {title ? (
+          <Text
+            style={[
+              styles.title,
+              usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
+              isErrorWithAction && actionStyles.errorText,
+              titleStyle,
+            ]}
+          >
+            {title}
+          </Text>
+        ) : null}
         {description ? (
           <Text
             style={[
               styles.description,
               usersAction && actionStyles.description,
               isErrorWithAction && actionStyles.errorText,
+              descriptionStyle,
             ]}
           >
             {description}

@@ -14,11 +14,26 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select, text, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    case,
+    func,
+    or_,
+    select,
+    text,
+    true,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from chat_api.application.ports.repositories import CurrentParticipation
+from chat_api.application.ports.repositories import (
+    CurrentParticipation,
+    ListedConversation,
+    PropertyChannel,
+)
 from chat_api.domain.conversation import (
     ChannelKind,
     Conversation,
@@ -32,6 +47,7 @@ from chat_api.infrastructure.database.models import (
     GENERAL_CHANNEL_ID,
     ConversationModel,
     ConversationParticipantModel,
+    MessageModel,
 )
 
 
@@ -151,6 +167,11 @@ class PostgresConversationRepository:
     def list_current_participations(self, conversation_id: str) -> list[Participation]:
         return self._participations(conversation_id, current_only=True)
 
+    def list_user_participations(
+        self, conversation_id: str, user_id: str
+    ) -> list[Participation]:
+        return self._participations(conversation_id, current_only=False, user_id=user_id)
+
     def get_current_participation(
         self, conversation_id: str, user_id: str
     ) -> Participation | None:
@@ -192,27 +213,88 @@ class PostgresConversationRepository:
         user_id: str,
         after: tuple[datetime, str] | None,
         limit: int,
-    ) -> list[CurrentParticipation]:
-        """Pagina da lista de conversas: so os periodos vigentes, da atividade mais recente.
+    ) -> list[ListedConversation]:
+        """Pagina da lista de conversas, da atividade mais recente (SPEC-026, D9).
+
+        Entra uma linha por conversa em que o colaborador tem algum periodo: o vigente ou,
+        sem ele, o ultimo encerrado (DEC-086 q1). A ordem e o cursor usam `activity_at`:
+        a `last_activity_at` da conversa para quem participa; para quem nao participa
+        mais, a data da ultima mensagem dentro dos periodos dele ou, sem nenhuma, o
+        `left_at` do ultimo periodo. Nada posterior a saida muda a posicao.
 
         A conversa 1 pra 1 aparece para quem nao a criou so depois da primeira mensagem,
-        com `last_message_at` preenchido (pesquisa R6). `after` e a posicao do ultimo item
-        da pagina anterior: `(last_activity_at, id)`.
+        com `last_message_at` preenchido (pesquisa R6 da SPEC-022). `after` e a posicao do
+        ultimo item da pagina anterior: `(activity_at, id)`.
         """
 
-        statement = (
-            select(ConversationModel, ConversationParticipantModel)
+        participant = ConversationParticipantModel
+        conversation = ConversationModel
+        # O periodo de cada conversa: o vigente (`left_at` nulo vem primeiro) ou o
+        # ultimo encerrado.
+        ranked = (
+            select(
+                participant.id.label("participation_id"),
+                func.row_number()
+                .over(
+                    partition_by=participant.conversation_id,
+                    order_by=(
+                        participant.left_at.desc().nulls_first(),
+                        participant.joined_at.desc(),
+                        participant.id.desc(),
+                    ),
+                )
+                .label("position"),
+            )
+            .where(participant.user_id == user_id)
+            .subquery()
+        )
+        # Ultima mensagem dentro de cada periodo encerrado da pessoa, pelo indice
+        # `(conversation_id, seq)`. So entra na conta de quem nao participa mais, em que
+        # todo periodo tem `left_seq`; o periodo vigente (`left_seq` nulo) nunca casa.
+        period = aliased(participant)
+        last_in_period = (
+            select(MessageModel.seq.label("seq"), MessageModel.created_at.label("created_at"))
+            .where(
+                MessageModel.conversation_id == period.conversation_id,
+                MessageModel.seq > period.joined_seq,
+                period.left_seq.is_not(None),
+                MessageModel.seq <= period.left_seq,
+            )
+            .order_by(MessageModel.seq.desc())
+            .limit(1)
+            .lateral()
+        )
+        last_visible_at = (
+            select(last_in_period.c.created_at)
+            .select_from(period)
+            .join(last_in_period, true())
+            .where(period.conversation_id == conversation.id, period.user_id == user_id)
+            .order_by(last_in_period.c.seq.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
+        activity_at = case(
+            (participant.left_at.is_(None), conversation.last_activity_at),
+            else_=func.coalesce(last_visible_at, participant.left_at),
+        )
+
+        listed = (
+            select(
+                conversation.id.label("conversation_id"),
+                participant.id.label("participation_id"),
+                activity_at.label("activity_at"),
+            )
+            .join(participant, participant.conversation_id == conversation.id)
             .join(
-                ConversationParticipantModel,
-                ConversationParticipantModel.conversation_id == ConversationModel.id,
+                ranked,
+                and_(ranked.c.participation_id == participant.id, ranked.c.position == 1),
             )
             .where(
-                ConversationParticipantModel.user_id == user_id,
-                ConversationParticipantModel.left_at.is_(None),
+                participant.user_id == user_id,
                 or_(
-                    ConversationModel.type != ConversationType.DIRECT.value,
-                    ConversationModel.created_by == user_id,
-                    ConversationModel.last_message_at.is_not(None),
+                    conversation.type != ConversationType.DIRECT.value,
+                    conversation.created_by == user_id,
+                    conversation.last_message_at.is_not(None),
                 ),
                 # A conversa em Solicitacoes, em Arquivadas ou excluida nao entra na lista
                 # principal (SPEC-023, R10).
@@ -222,13 +304,46 @@ class PostgresConversationRepository:
                     == RequestStatus.ACCEPTED.value,
                 ),
             )
+            .cte("listed")
         )
-        return self._page(statement, after, limit)
+        statement = (
+            select(conversation, participant, listed.c.activity_at)
+            .join(listed, listed.c.conversation_id == conversation.id)
+            .join(participant, participant.id == listed.c.participation_id)
+        )
+        if after is not None:
+            after_at, after_id = after
+            after_uuid = _parse_uuid(after_id)
+            if after_uuid is None:
+                return []
+            statement = statement.where(
+                or_(
+                    listed.c.activity_at < after_at,
+                    and_(
+                        listed.c.activity_at == after_at,
+                        listed.c.conversation_id < after_uuid,
+                    ),
+                )
+            )
+        rows = self._session.execute(
+            statement.order_by(
+                listed.c.activity_at.desc(), listed.c.conversation_id.desc()
+            ).limit(limit)
+        ).all()
+        return [
+            ListedConversation(
+                conversation=_to_conversation(conversation_model),
+                participation=_to_participation(participant_model),
+                activity_at=row_activity_at,
+            )
+            for conversation_model, participant_model, row_activity_at in rows
+        ]
 
     def _page(
         self, statement: Select, after: tuple[datetime, str] | None, limit: int | None
     ) -> list[CurrentParticipation]:
-        """Ordena da atividade mais recente e corta depois de `after`, se houver."""
+        """Pastas de Solicitacoes (SPEC-023): ordena da atividade mais recente e corta
+        depois de `after`, se houver."""
 
         if after is not None:
             condition = _after(after)
@@ -272,6 +387,85 @@ class PostgresConversationRepository:
             result[str(model.conversation_id)].append(_to_participation(model))
         return result
 
+    def user_participations_for(
+        self, user_id: str, conversation_ids: list[str]
+    ) -> dict[str, list[Participation]]:
+        """Todos os periodos de `user_id` em varias conversas, por conversa (SPEC-026)."""
+
+        parsed = [value for value in (_parse_uuid(i) for i in conversation_ids) if value]
+        result: dict[str, list[Participation]] = {str(value): [] for value in parsed}
+        if not parsed:
+            return result
+        rows = self._session.execute(
+            select(ConversationParticipantModel)
+            .where(
+                ConversationParticipantModel.conversation_id.in_(parsed),
+                ConversationParticipantModel.user_id == user_id,
+            )
+            .order_by(ConversationParticipantModel.joined_at, ConversationParticipantModel.id)
+        ).scalars()
+        for model in rows:
+            result[str(model.conversation_id)].append(_to_participation(model))
+        return result
+
+    def list_property_channels(self) -> list[PropertyChannel]:
+        rows = self._session.execute(
+            select(
+                ConversationModel.id,
+                ConversationModel.property_id,
+                ConversationModel.property_inactivated_at,
+            )
+            .where(ConversationModel.channel_kind == ChannelKind.PROPERTY.value)
+            .order_by(ConversationModel.id)
+        ).all()
+        return [
+            PropertyChannel(
+                conversation_id=str(row.id),
+                property_id=row.property_id,
+                inactivated=row.property_inactivated_at is not None,
+            )
+            for row in rows
+        ]
+
+    def mark_property_inactivated(self, conversation_id: str, at: datetime) -> bool:
+        """`UPDATE ... WHERE property_inactivated_at IS NULL RETURNING` (SPEC-026, R4).
+
+        Sob concorrencia, a segunda passagem espera a trava da linha, ve a coluna ja
+        preenchida e nao grava: o aviso sai uma vez so.
+        """
+
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return False
+        result = self._session.execute(
+            update(ConversationModel)
+            .where(
+                ConversationModel.id == parsed,
+                ConversationModel.channel_kind == ChannelKind.PROPERTY.value,
+                ConversationModel.property_inactivated_at.is_(None),
+            )
+            .values(property_inactivated_at=at)
+            .returning(ConversationModel.id)
+            .execution_options(synchronize_session=False)
+        )
+        return result.first() is not None
+
+    def clear_property_inactivated(self, conversation_id: str) -> bool:
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return False
+        result = self._session.execute(
+            update(ConversationModel)
+            .where(
+                ConversationModel.id == parsed,
+                ConversationModel.property_inactivated_at.is_not(None),
+            )
+            .values(property_inactivated_at=None)
+            .returning(ConversationModel.id)
+            .execution_options(synchronize_session=False)
+        )
+        return result.first() is not None
+
     def count_current(self, conversation_id: str) -> int:
         parsed = _parse_uuid(conversation_id)
         if parsed is None:
@@ -313,6 +507,13 @@ class PostgresConversationRepository:
         )
 
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
+        # Chamado depois de `lock_conversation`: o `last_seq` lido aqui e o da ultima
+        # mensagem anterior a entrada (SPEC-026, pesquisa R1).
+        last_seq = (
+            select(ConversationModel.last_seq)
+            .where(ConversationModel.id == uuid.UUID(conversation_id))
+            .scalar_subquery()
+        )
         result = self._session.execute(
             insert(ConversationParticipantModel)
             .values(
@@ -324,9 +525,11 @@ class PostgresConversationRepository:
                 joined_at=participation.joined_at,
                 # Quem entra so ve dali em diante (DEC-017 q3; SPEC-024, pesquisa R9): o
                 # ultimo `seq` visto comeca no `last_seq` da conversa neste momento.
-                last_read_seq=select(ConversationModel.last_seq)
-                .where(ConversationModel.id == uuid.UUID(conversation_id))
-                .scalar_subquery(),
+                last_read_seq=last_seq,
+                # Limite de entrada do periodo: so ve `seq > joined_seq` (SPEC-026, R1).
+                joined_seq=last_seq,
+                # SPEC-025 (T012): a entrega implicita tambem comeca na entrada.
+                delivered_seq=last_seq,
                 # Estado inicial da conversa 1 pra 1 (SPEC-023, R4); nulo nos demais.
                 request_status=(
                     participation.request_status.value
@@ -373,6 +576,11 @@ class PostgresConversationRepository:
                 left_at=closed.left_at,
                 left_reason=reason.value,
                 removed_by=removed_by,
+                # Limite de saida, lido sob a trava da conversa: so ve `seq <= left_seq`
+                # (SPEC-026, pesquisa R1).
+                left_seq=select(ConversationModel.last_seq)
+                .where(ConversationModel.id == uuid.UUID(conversation_id))
+                .scalar_subquery(),
             )
         )
         return result.rowcount == 1
@@ -490,13 +698,17 @@ class PostgresConversationRepository:
             )
         )
 
-    def _participations(self, conversation_id: str, *, current_only: bool) -> list[Participation]:
+    def _participations(
+        self, conversation_id: str, *, current_only: bool, user_id: str | None = None
+    ) -> list[Participation]:
         parsed = _parse_uuid(conversation_id)
         if parsed is None:
             return []
         statement = select(ConversationParticipantModel).where(
             ConversationParticipantModel.conversation_id == parsed
         )
+        if user_id is not None:
+            statement = statement.where(ConversationParticipantModel.user_id == user_id)
         if current_only:
             statement = statement.where(ConversationParticipantModel.left_at.is_(None))
         statement = statement.order_by(
@@ -568,6 +780,9 @@ def _to_participation(model: ConversationParticipantModel) -> Participation:
         left_reason=LeftReason(model.left_reason) if model.left_reason else None,
         removed_by=model.removed_by,
         last_read_seq=model.last_read_seq,
+        delivered_seq=model.delivered_seq,
+        joined_seq=model.joined_seq,
+        left_seq=model.left_seq,
         request_status=RequestStatus(model.request_status) if model.request_status else None,
         request_first_seq=model.request_first_seq,
         continuation_authorized_at=model.continuation_authorized_at,

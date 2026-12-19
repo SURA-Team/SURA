@@ -2,13 +2,15 @@
 
 `PUT {base}/files/{fileId}/links/userProfile/{userId}`, como o org-api faz com a foto da
 propriedade (TASK-ORG-022). Timeout, retentativa e circuit breaker (HLD 5.4); a operacao
-e idempotente, entao a retentativa e segura. Repassa o token do usuario enquanto a
-autenticacao entre servicos esta PENDENTE no contrato de Arquivos.
+e idempotente, entao a retentativa e segura. Fora de `local` e `test`, leva o token de
+servico do ADR-031 em `Authorization` e o do usuario em `X-Forwarded-Authorization`
+(TASK-USER-034); sem o token de servico, o do usuario segue em `Authorization`.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
@@ -25,6 +27,7 @@ from users_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
 )
+from users_api.infrastructure.clients.service_token import USER_TOKEN_HEADER
 
 LINK_PATH = "files/{file_id}/links/userProfile/{user_id}"
 PHOTO_FIELD = "photoFileId"
@@ -41,9 +44,11 @@ class FilesApiProfilePhotoLinksClient:
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
         env: str = "local",
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._env = env
 
@@ -95,7 +100,14 @@ class FilesApiProfilePhotoLinksClient:
         access_token: str,
         correlation_id: str | None,
     ) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {access_token}"}
+        token = self._service_token() if self._service_token is not None else None
+        if token:
+            headers = {
+                "Authorization": f"Bearer {token}",
+                USER_TOKEN_HEADER: f"Bearer {access_token}",
+            }
+        else:
+            headers = {"Authorization": f"Bearer {access_token}"}
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
         path = LINK_PATH.format(

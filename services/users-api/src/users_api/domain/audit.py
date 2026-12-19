@@ -50,6 +50,9 @@ class AuditAction(StrEnum):
     # Primeiro acesso (TASK-USER-021): passagem a cadastro pendente e autocadastro.
     USER_REGISTRATION_STARTED = "UserRegistrationStarted"
     USER_REGISTRATION_COMPLETED = "UserRegistrationCompleted"
+    # Limite de recusas por CPF em uso (ADR-057, item 4), sem o CPF.
+    USER_REGISTRATION_CPF_REFUSED = "UserRegistrationCpfRefused"
+    USER_REGISTRATION_ATTEMPTS_EXCEEDED = "UserRegistrationAttemptsExceeded"
 
 
 @dataclass(frozen=True, slots=True)

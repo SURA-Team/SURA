@@ -41,12 +41,16 @@ export default function SectorCard({ sector, onPress }) {
           value={sector.propertiesCount}
           variant={STAT_TILE_VARIANTS.COMPACT}
         />
-        <StatTile
-          label="Colaboradores"
-          style={styles.tile}
-          value={sector.collaboratorsCount}
-          variant={STAT_TILE_VARIANTS.COMPACT}
-        />
+        {/* DEC-029 q4 (item 6 do plano da SPEC-006): sem o Serviço de
+            Usuários, a contagem vem nula e o indicador some (D8). */}
+        {typeof sector.collaboratorsCount === "number" ? (
+          <StatTile
+            label="Colaboradores"
+            style={styles.tile}
+            value={sector.collaboratorsCount}
+            variant={STAT_TILE_VARIANTS.COMPACT}
+          />
+        ) : null}
       </View>
 
       {onPress ? (

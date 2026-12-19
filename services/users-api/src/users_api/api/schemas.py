@@ -10,6 +10,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    StrictBool,
     StringConstraints,
     TypeAdapter,
     ValidationError,
@@ -242,6 +243,8 @@ class PermissionCatalogItem(BaseModel):
     code: Annotated[str, StringConstraints(max_length=150, pattern=PERMISSION_CODE_PATTERN)]
     description: Annotated[str, StringConstraints(min_length=1)]
     allowedScopes: list[PermissionScope]
+    # Opcional, verdadeiro quando ausente; so aceita `true` e `false` (SPEC-002, ADR-011).
+    includedInAdmin: StrictBool = True
 
     @field_validator("allowedScopes")
     @classmethod

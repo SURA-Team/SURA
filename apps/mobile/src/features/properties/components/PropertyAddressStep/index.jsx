@@ -3,7 +3,7 @@ import FormSection from "@/components/ui/FormSection";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
-import TextField, { FIELD_APPEARANCES, HINT_TONES } from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES, HINT_TONES, HintedField } from "@/components/ui/TextField";
 import { PROPERTY_FIELD_MESSAGES, maskZipCode } from "@/features/properties/property-form-model";
 import {
   ADDRESS_LOOKUP_STATE,
@@ -41,6 +41,11 @@ export function formatAddressReference(addressLine) {
  * referência (`values.addressReference`; SPEC-005, D7).
  *
  * Sem `addressLookup`, o CEP é um campo comum.
+ *
+ * @param {(field: string) => void} [onFieldBlur] chamado ao sair de um campo
+ *   de texto; o cadastro grava o rascunho nesse momento (SPEC-041).
+ * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
+ *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
  */
 export default function PropertyAddressStep({
   values,
@@ -50,6 +55,8 @@ export default function PropertyAddressStep({
   isEditing,
   notice,
   addressLookup,
+  fieldHints,
+  onFieldBlur,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const lookupState = addressLookup?.lookupState ?? ADDRESS_LOOKUP_STATE.IDLE;
@@ -98,10 +105,14 @@ export default function PropertyAddressStep({
         appearance={appearance}
         error={errors.zipCode ?? zipCodeNotice}
         errorTone={errors.zipCode || isIncomplete ? "error" : "warning"}
-        hint={LOOKUP_HINTS[lookupState]}
-        hintTone={LOOKUP_HINT_TONES[lookupState]}
+        {...fieldHints?.zipCode}
+        // A consulta do CEP em andamento vale sobre a dica da revisão.
+        {...(LOOKUP_HINTS[lookupState]
+          ? { hint: LOOKUP_HINTS[lookupState], hintTone: LOOKUP_HINT_TONES[lookupState] }
+          : null)}
         keyboardType="number-pad"
         label="CEP"
+        onBlur={() => onFieldBlur?.("zipCode")}
         onChangeText={changeZipCode}
         placeholder="Ex.: 80420-100"
         value={values.zipCode}
@@ -115,15 +126,17 @@ export default function PropertyAddressStep({
         {isLocked("stateCode") ? (
           <TextField error={errors.stateCode} label="Estado" locked value={stateLabel} />
         ) : (
-          <SelectField
-            appearance={appearance}
-            error={errors.stateCode}
-            label="Estado"
-            onChange={(value) => onChange("stateCode", value)}
-            options={options.states}
-            placeholder="Selecione"
-            value={values.stateCode}
-          />
+          <HintedField {...fieldHints?.stateCode}>
+            <SelectField
+              appearance={appearance}
+              error={errors.stateCode}
+              label="Estado"
+              onChange={(value) => onChange("stateCode", value)}
+              options={options.states}
+              placeholder="Selecione"
+              value={values.stateCode}
+            />
+          </HintedField>
         )}
 
         <TextField
@@ -131,51 +144,61 @@ export default function PropertyAddressStep({
           autoCapitalize="words"
           error={errors.city}
           label="Cidade"
+          onBlur={() => onFieldBlur?.("city")}
           locked={isLocked("city")}
           onChangeText={(value) => onChange("city", value)}
           placeholder="Ex.: Curitiba"
           value={values.city}
+          {...fieldHints?.city}
         />
 
         <TextField
           appearance={appearance}
           error={errors.street}
           label="Logradouro"
+          onBlur={() => onFieldBlur?.("street")}
           locked={isLocked("street")}
           onChangeText={(value) => onChange("street", value)}
           placeholder="Ex.: Rua Bento Viana"
           value={values.street}
+          {...fieldHints?.street}
         />
 
         <TextField
           appearance={appearance}
           error={errors.number}
           label="Número"
+          onBlur={() => onFieldBlur?.("number")}
           onChangeText={(value) => onChange("number", value)}
           optional
           placeholder="Ex.: 1200"
           value={values.number}
+          {...fieldHints?.number}
         />
 
         <TextField
           appearance={appearance}
           error={errors.complement}
           label="Complemento"
+          onBlur={() => onFieldBlur?.("complement")}
           onChangeText={(value) => onChange("complement", value)}
           optional
           placeholder="Ex.: Bloco B, sala 2"
           value={values.complement}
+          {...fieldHints?.complement}
         />
 
         <TextField
           appearance={appearance}
           error={errors.district}
           label="Bairro"
+          onBlur={() => onFieldBlur?.("district")}
           locked={isLocked("district")}
           onChangeText={(value) => onChange("district", value)}
           optional
           placeholder="Ex.: Batel"
           value={values.district}
+          {...fieldHints?.district}
         />
       </View>
     </FormSection>

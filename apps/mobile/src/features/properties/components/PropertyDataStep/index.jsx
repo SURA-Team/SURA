@@ -18,6 +18,11 @@ import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service
  * propriedade começa como Ativa no cadastro, e na edição a situação aparece só
  * para leitura, porque muda apenas por inativar e reativar (ADR-037; SPEC-005,
  * FR-007).
+ *
+ * @param {(field: string) => void} [onFieldBlur] chamado ao sair de um campo
+ *   de texto; o cadastro grava o rascunho nesse momento (SPEC-041).
+ * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
+ *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
  */
 export default function PropertyDataStep({
   values,
@@ -26,6 +31,8 @@ export default function PropertyDataStep({
   onChange,
   isEditing,
   notice,
+  fieldHints,
+  onFieldBlur,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const documentField = (
@@ -34,9 +41,11 @@ export default function PropertyDataStep({
       error={errors.document}
       keyboardType="number-pad"
       label="CNPJ"
+      onBlur={() => onFieldBlur?.("document")}
       onChangeText={(value) => onChange("document", maskDocument(value))}
       placeholder="Ex.: 10.039.558/0001-64"
       value={values.document}
+      {...fieldHints?.document}
     />
   );
 
@@ -55,9 +64,11 @@ export default function PropertyDataStep({
         autoCapitalize="words"
         error={errors.name}
         label="Nome da propriedade"
+        onBlur={() => onFieldBlur?.("name")}
         onChangeText={(value) => onChange("name", value)}
         placeholder="Ex.: Rede Andrade Curitiba"
         value={values.name}
+        {...fieldHints?.name}
       />
 
       {isEditing ? (

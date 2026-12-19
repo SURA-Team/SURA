@@ -51,3 +51,49 @@ def test_BancoRecemCriadoJaTemOPerfilAdmin(
         roles = connection.execute(text("SELECT code, name, protected FROM roles")).all()
 
     assert roles == [("admin", "Administrador", 1)]
+
+
+def test_IncludedInAdminComecaVerdadeiroNasPermissoesJaRegistradas(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # SPEC-002 (T031 e T067): a migracao so acrescenta a coluna, com padrao verdadeiro.
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'users.db'}"
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+    engine = create_engine(database_url)
+
+    command.upgrade(config, "20261029_user032b")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO permissions (code, service, description, allowed_scopes,"
+                " discontinued) VALUES ('users.users.read', 'users', 'Ler.', '[]', 0)"
+            )
+        )
+
+    command.upgrade(config, "20261210_spec002a")
+    with engine.begin() as connection:
+        existing = connection.execute(
+            text("SELECT included_in_admin FROM permissions WHERE code = 'users.users.read'")
+        ).scalar_one()
+        # Permissao nova sem o campo tambem fica no acesso implicito do `admin`.
+        connection.execute(
+            text(
+                "INSERT INTO permissions (code, service, description, allowed_scopes,"
+                " discontinued) VALUES ('files.files.read', 'files', 'Ler.', '[]', 0)"
+            )
+        )
+        new = connection.execute(
+            text("SELECT included_in_admin FROM permissions WHERE code = 'files.files.read'")
+        ).scalar_one()
+
+    assert (existing, new) == (1, 1)
+    columns = {column["name"]: column for column in inspect(engine).get_columns("permissions")}
+    assert columns["included_in_admin"]["nullable"] is False
+
+    command.downgrade(config, "20261029_user032b")
+
+    after = inspect(create_engine(database_url)).get_columns("permissions")
+    assert "included_in_admin" not in {column["name"] for column in after}

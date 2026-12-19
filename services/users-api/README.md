@@ -113,6 +113,18 @@ Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a pr
 - Timeout de 2 segundos, até 3 tentativas e circuit breaker. A falha não desfaz nem impede a operação: vai para o log JSON como `chat_member_sync_failed`, com a correlação e sem dado pessoal, e o Chat corrige a diferença no acesso e na reconciliação.
 - Com `SERVICE_CLIENT_SECRET`, o aviso leva o token de serviço do `usuarios` para o `chat` (ADR-031, T086 da SPEC-022), pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. Sem o segredo, o aviso sai sem o token, o que só `local` e `test` aceitam. A falha na Auth API vai para o log com o motivo `service_token_unavailable`. O `X-Correlation-ID` da requisição é repassado.
 
+### Avisos ao Serviço de Notificações
+
+O serviço publica avisos no Serviço de Notificações por `publishNotifications` ([Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml)), pelo pedido de envio da [SPEC-040](../../specs/040-notificacoes-do-sura/plan.md) (D3; [ADR-060](../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)):
+
+- O evento é gravado na tabela `notification_outbox` na mesma transação do fato (`infrastructure/postgres_notification_outbox.py`), e desfeito com ela.
+- `application/notification_outbox.py` publica os pedidos vencidos em lotes de até 100 e apaga o aceito. Os outros voltam com espera crescente, de 5 segundos a 5 minutos, ou de uma hora quando o Serviço de Notificações os recusa com 400 ou 403; o pedido com mais de 30 dias é apagado sem publicar. A reserva de 60 segundos impede duas passagens de publicarem o mesmo pedido. A tabela vem da migração `20261214_spec040a_notification_outbox`.
+- A rotina `python -m users_api.jobs.publish_notifications` faz uma passagem e termina, com as variáveis do serviço. No Compose, o laço `users-notifications` a repete a cada `USERS_NOTIFICATIONS_INTERVAL_SECONDS` (padrão `30`). A saída é uma linha JSON por pedido com falha e um resumo, sem dado pessoal.
+- O cliente (`infrastructure/clients/notifications_api_publisher.py`) usa o `NotificationPublisher` do `sura-common`, com o token de serviço do `usuarios` para `notificacoes` quando há `SERVICE_CLIENT_SECRET` (ADR-031). Variáveis `NOTIFICATIONS_API_BASE_URL` (no Compose, `http://notifications-api:8060/api/v1`) e `NOTIFICATIONS_API_TIMEOUT_SECONDS` (padrão `3`).
+- Ainda nenhum fato grava pedido: `stage_notification` não é chamado em nenhum caso de uso. O aviso de convite cancelado (história 3 da SPEC-040, T081 a T084) espera a SPEC-010; até lá, o `users-api` não publica nenhum aviso. A foto de perfil recusada é avisada pelo `files-api`.
+
+O Serviço de Notificações consulta `lookupUserDirectory`, que aceita o consumidor `notificacoes`.
+
 ## Como rodar
 
 Na composição local, `users-api-init` aplica as migrations e encerra; `users-api-catalogo` registra o [catálogo de permissões de Usuários](#catálogo-de-permissões) e encerra; o `users-api` sobe depois das migrations, sem esperar o registro, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e os registros dos catálogos de Usuários (`users-api-catalogo`) e de Estrutura Organizacional (`org-api-catalogo`) terminam com sucesso (TASK-INFRA-019).

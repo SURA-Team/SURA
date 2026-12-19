@@ -2,15 +2,17 @@
 #
 # Nome: Contrato WebSocket — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-10
-# Tasks: SPEC-024, SPEC-031
-# Origem da alteração: SPEC-031 — Edição e exclusão de mensagens: o evento genérico `message.updated`, com a `Message` completa, enviado aos participantes quando uma mensagem é editada ou excluída, e a recuperação das mudanças ao reconectar, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
+# atualizado_em: 2026-12-18
+# Tasks: SPEC-024, SPEC-025, SPEC-028, SPEC-031, SPEC-034
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa: o evento `notificationState.updated`, enviado só aos aparelhos do próprio colaborador quando o contador ou o silêncio de uma conversa muda, conforme o plano da spec (`specs/028-notificacoes/plan.md`). Só acréscimo. Com o código do bloco A da spec (2026-12-18), o evento passa a `IMPLEMENTADO`. Versão 0.4.0.
+# Origem da alteração: SPEC-034 — Mensagens fixadas, favoritas e categorias: o evento `conversation.pinnedMessagesUpdated`, com as fixadas da conversa, enviado aos participantes a cada fixação e desafixação, conforme o plano da spec (`specs/034-mensagens-categorizadas/plan.md`), a DEC-008 q2 e a DEC-018 q3. Acréscimo; as favoritas e as categorias são pessoais e não têm evento. Ao lado do `message.updated` da SPEC-031, que não muda; versão 0.3.0, a seguinte à da SPEC-031. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-025 e SPEC-026: só acréscimos dos dois lados.
+# Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: a confirmação de entrega pelo aparelho (`confirmDelivery`, operação `receive`) e o evento `receipt.updated`, enviado só ao autor, com os campos opcionais `readCount` e `recipientsCount` nos itens ("Lida por X de Y", só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`); só acréscimos. Versão 0.3.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: o evento genérico `message.updated`, com a `Message` completa, enviado aos participantes quando uma mensagem é editada ou excluída, e a recuperação das mudanças ao reconectar, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
 asyncapi: 3.0.0
 
 info:
   title: SURA — Chat em tempo real
-  version: 0.2.0
+  version: 0.4.0
   description: |
     Contrato da conexão WebSocket do Serviço de Chat do SURA — Sistema Unificado Rede
     Andrade, pela qual o aparelho recebe as mensagens novas, editadas e excluídas sem
@@ -52,8 +54,12 @@ info:
 
     **Confirmação de entrega.** A confirmação de que o servidor recebeu e gravou a
     mensagem é a resposta HTTP 201 (ou 200, na repetição) de `sendMessage`, com a data e
-    hora e o `seq` do servidor. Este contrato não tem confirmação de recebimento pelo
-    aparelho; o recibo de entrega e de leitura por destinatário é da SPEC-025.
+    hora e o `seq` do servidor. A confirmação de que a mensagem chegou ao aparelho de
+    quem recebe é `confirmDelivery`, que o aparelho manda por esta conexão a cada
+    `message.created` de outro autor, sem chamada REST, para não renovar a sessão
+    (ADR-005). As buscas REST que já trazem a mensagem também a contam como entregue. O
+    autor recebe o recibo de entrega e de leitura em `receipt.updated`, só nas conversas
+    1 pra 1 e nos grupos (SPEC-025; DEC-006 q1).
 
     **Mensagem alterada.** Quando uma mensagem muda depois de gravada, o servidor envia
     `message.updated` com a mensagem completa, no formato de `Message`. O aparelho troca a
@@ -89,8 +95,9 @@ info:
     Documentos relacionados:
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seção 5.5
       - Contrato OpenAPI de Chat: `docs/04-contratos/openapi/chat.openapi.yaml`
-        (`sendMessage`, `listConversationMessages`, `markConversationRead` e
-        `createRealtimeTicket`, `editMessage` e `deleteMessage`)
+        (`sendMessage`, `listConversationMessages`, `markConversationRead`,
+        `createRealtimeTicket`, `editMessage`, `deleteMessage`, `pinMessage` e
+        `unpinMessage`)
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
   x-sura-adrs:
     - ADR-005 — Ciclo de vida dos tokens e sessões
@@ -152,10 +159,18 @@ channels:
         $ref: '#/components/messages/messageUpdated'
       connectionClosing:
         $ref: '#/components/messages/connectionClosing'
+      pinnedMessagesUpdated:
+        $ref: '#/components/messages/pinnedMessagesUpdated'
+      notificationStateUpdated:
+        $ref: '#/components/messages/notificationStateUpdated'
       ping:
         $ref: '#/components/messages/ping'
       pong:
         $ref: '#/components/messages/pong'
+      confirmDelivery:
+        $ref: '#/components/messages/confirmDelivery'
+      receiptUpdated:
+        $ref: '#/components/messages/receiptUpdated'
 
 operations:
   enviarMensagemNova:
@@ -201,6 +216,31 @@ operations:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/messageUpdated'
+  enviarFixadasDaConversa:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Fixadas da conversa mudaram
+    summary: Avisa os participantes de que uma mensagem foi fixada ou desafixada.
+    description: |
+      Enviado depois que `pinMessage` ou `unpinMessage` grava a mudança, a todas as
+      conexões abertas dos participantes vigentes da conversa, inclusive as de quem fixou.
+      Também é enviado quando uma mensagem fixada é excluída (SPEC-031) e sai das fixadas.
+      Traz a lista inteira das fixadas não vencidas, como em `Conversation.pinnedMessages`:
+      o aparelho troca a lista que tem pela recebida. Cada participante recebe só as
+      fixadas que pode ler, a partir da entrada dele (DEC-017 q3).
+
+      A fixação que vence não gera evento: o aparelho a tira do topo em `expiresAt`. As
+      favoritas e as categorias são pessoais e não têm evento; o outro aparelho da pessoa
+      as vê na próxima carga (SPEC-034).
+
+      Não é entregue de novo depois de queda: ao reconectar, o aparelho busca
+      `getConversation` da conversa aberta, que traz `pinnedMessages`.
+    x-sura-status: IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/pinnedMessagesUpdated'
 
   avisarFechamento:
     action: send
@@ -216,6 +256,29 @@ operations:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/connectionClosing'
+
+  avisarEstadoDeNotificacao:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Contador e silêncio de uma conversa
+    summary: Avisa os aparelhos do próprio colaborador que o contador ou o silêncio de uma conversa mudou.
+    description: |
+      Enviado só às conexões abertas do colaborador que agiu, inclusive à de onde veio o
+      pedido, depois que `markConversationRead` avança a marca de leitura e depois de
+      `muteConversation` e `unmuteConversation` (SPEC-028, FR-008, história de usuário 3,
+      cenário 7). Nunca vai a outros participantes.
+
+      A mensagem nova não gera este evento: o aparelho soma 1 ao contador da conversa ao
+      receber `message.created` de outro autor, fora da conversa aberta, e ao total
+      quando a conversa não está silenciada. O valor do servidor (`listConversations` e
+      `getChatUnreadSummary`) vale ao reconectar e ao voltar ao primeiro plano, como em
+      "Mensagens não entregues".
+    x-sura-status: IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/notificationStateUpdated'
 
   receberPing:
     action: receive
@@ -237,6 +300,50 @@ operations:
         $ref: '#/channels/tempoReal'
       messages:
         - $ref: '#/channels/tempoReal/messages/pong'
+
+  receberConfirmacaoDeEntrega:
+    action: receive
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Confirmação de entrega
+    summary: O aparelho avisa que uma mensagem de outro autor chegou a ele (SPEC-025).
+    description: |
+      O aparelho manda uma confirmação para cada `message.created` de outro autor que
+      recebe, com a conversa aberta ou não. O servidor grava a entrega para o colaborador
+      da conexão e não responde. Confirmação de mensagem inexistente, que o colaborador
+      não vê, do próprio autor, de canal ou repetida é ignorada, sem erro e sem fechar a
+      conexão.
+
+      A confirmação não passa pela Auth API e não renova a sessão (ADR-005; ADR-043,
+      item 4), por isso pode ser mandada sem interação do colaborador. A que se perde com
+      a conexão é coberta pela próxima busca REST da conversa, que conta como entrega.
+    x-sura-status: IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/confirmDelivery'
+
+  enviarRecibo:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Recibo de entrega e leitura
+    summary: Avisa o autor que mensagens dele foram entregues ou lidas (SPEC-025).
+    description: |
+      Enviado só às conexões do autor das mensagens, nunca aos demais participantes
+      (SPEC-025, FR-007), quando um destinatário recebe ou lê mensagens dele numa conversa
+      1 pra 1 ou num grupo. Nos canais não há recibo (DEC-006 q1). Cada evento traz um
+      destinatário e até 100 mensagens; mais que isso vira vários eventos.
+
+      O aparelho troca o status das mensagens pelo `deliveryStatus` de cada item e, com
+      "Informações da mensagem" aberta, atualiza a linha de `recipientId`. A saída de um
+      participante do grupo não gera evento: o status novo vem na próxima busca. Recibo
+      perdido com a conexão volta na recuperação por `listConversationMessages`.
+    x-sura-status: IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/receiptUpdated'
 
 components:
   securitySchemes:
@@ -332,6 +439,54 @@ components:
             data:
               reason: expired
 
+    pinnedMessagesUpdated:
+      name: conversation.pinnedMessagesUpdated
+      title: Fixadas da conversa mudaram
+      payload:
+        $ref: '#/components/schemas/PinnedMessagesUpdatedEvent'
+      examples:
+        - name: fixadaNoGrupo
+          payload:
+            type: conversation.pinnedMessagesUpdated
+            eventId: 9c2e4d1a-7b3f-4a8e-b6d5-1f0e2c3b4a59
+            occurredAt: '2026-12-10T12:00:00.120Z'
+            data:
+              conversationId: conv-2
+              pinnedMessages:
+                - message:
+                    id: 3a7d0f7e-1c64-4f0b-8f43-0d5c8e9b2a10
+                    conversationId: conv-2
+                    seq: 42
+                    author:
+                      id: user-2
+                      name: Carlos Pereira
+                      status: active
+                    body: Check-in do grupo da excursão às 15h. Usar a entrada principal.
+                    createdAt: '2026-12-10T10:20:00Z'
+                  duration: sevenDays
+                  pinnedAt: '2026-12-10T12:00:00.100Z'
+                  expiresAt: '2026-12-17T12:00:00.100Z'
+
+    notificationStateUpdated:
+      name: notificationState.updated
+      title: Contador e silêncio de uma conversa
+      payload:
+        $ref: '#/components/schemas/NotificationStateUpdatedEvent'
+      examples:
+        - name: conversaSilenciada
+          payload:
+            type: notificationState.updated
+            eventId: 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+            occurredAt: '2026-12-10T13:31:00Z'
+            data:
+              conversationId: conv-2
+              unreadCount: 2
+              lastReadSeq: 40
+              mute:
+                duration: eightHours
+                until: '2026-12-10T21:31:00Z'
+              unreadTotal: 1
+
     ping:
       name: ping
       title: Ping do aparelho
@@ -347,6 +502,49 @@ components:
         - name: ping
           payload:
             action: ping
+
+    confirmDelivery:
+      name: confirmDelivery
+      title: Confirmação de entrega do aparelho
+      payload:
+        type: object
+        required: [action, messageId]
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum: [confirmDelivery]
+          messageId:
+            type: string
+            minLength: 1
+            maxLength: 64
+            description: O `id` da mensagem recebida em `message.created`.
+      examples:
+        - name: confirmacao
+          payload:
+            action: confirmDelivery
+            messageId: 3a7d0f7e-1c64-4f0b-8f43-0d5c8e9b2a10
+
+    receiptUpdated:
+      name: receipt.updated
+      title: Recibo de entrega e leitura
+      payload:
+        $ref: '#/components/schemas/ReceiptUpdatedEvent'
+      examples:
+        - name: lidaNoGrupo
+          payload:
+            type: receipt.updated
+            eventId: 9c2e4b1a-7d3f-4a5b-8c6d-1e2f3a4b5c6d
+            occurredAt: '2026-12-10T14:13:40.250Z'
+            data:
+              conversationId: conv-2
+              recipientId: user-3
+              items:
+                - messageId: 3a7d0f7e-1c64-4f0b-8f43-0d5c8e9b2a10
+                  seq: 42
+                  deliveryStatus: delivered
+                  deliveredAt: '2026-12-10T14:12:05Z'
+                  readAt: '2026-12-10T14:13:40Z'
 
     pong:
       name: pong
@@ -423,6 +621,96 @@ components:
                   allOf:
                     - $ref: '../openapi/chat.openapi.yaml#/components/schemas/Message'
 
+    PinnedMessagesUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [conversation.pinnedMessagesUpdated]
+            data:
+              type: object
+              required: [conversationId, pinnedMessages]
+              additionalProperties: false
+              properties:
+                conversationId:
+                  type: string
+                pinnedMessages:
+                  type: array
+                  maxItems: 3
+                  description: |
+                    As fixadas não vencidas da conversa que o participante pode ler, no
+                    formato e na ordem de `Conversation.pinnedMessages`. Vazia quando não
+                    sobrou nenhuma.
+                  items:
+                    $ref: '../openapi/chat.openapi.yaml#/components/schemas/PinnedMessage'
+    ReceiptUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [receipt.updated]
+            data:
+              type: object
+              required: [conversationId, recipientId, items]
+              additionalProperties: false
+              properties:
+                conversationId:
+                  type: string
+                recipientId:
+                  type: string
+                  description: Quem recebeu ou leu as mensagens.
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [messageId, seq, deliveryStatus, deliveredAt]
+                    additionalProperties: false
+                    properties:
+                      messageId:
+                        type: string
+                      seq:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      deliveryStatus:
+                        description: |
+                          O status resumido novo da mensagem para o autor; no grupo, só
+                          muda quando todos os participantes do envio que continuam
+                          receberam ou leram (DEC-053 q1).
+                        allOf:
+                          - $ref: '../openapi/chat.openapi.yaml#/components/schemas/MessageDeliveryStatus'
+                      deliveredAt:
+                        type: string
+                        format: date-time
+                        description: Quando a mensagem chegou a `recipientId`.
+                      readAt:
+                        type: string
+                        format: date-time
+                        description: Quando `recipientId` leu. Ausente se ainda não leu.
+                      readCount:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: |
+                          Quantos participantes do envio que continuam no grupo já leram
+                          a mensagem (SPEC-025, DEC-085 q1). Só no grupo; ausente na
+                          conversa 1 pra 1.
+                      recipientsCount:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: |
+                          Quantos participantes do envio continuam no grupo (DEC-053 q1).
+                          Presente nos mesmos casos de `readCount`.
+
     ConnectionClosingEvent:
       allOf:
         - $ref: '#/components/schemas/EventEnvelope'
@@ -445,3 +733,39 @@ components:
                     reconecta com ticket novo, se ainda não tiver aberto outra conexão.
                     `userInactivated`: o colaborador foi inativado (DEC-007 q2); o aparelho
                     não reconecta, e as operações REST respondem HTTP 401.
+
+    NotificationStateUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [notificationState.updated]
+            data:
+              type: object
+              required: [conversationId, unreadCount, lastReadSeq, unreadTotal]
+              additionalProperties: false
+              properties:
+                conversationId:
+                  type: string
+                unreadCount:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Como `unreadCount` em `ConversationSummary`.
+                lastReadSeq:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Último `seq` que o colaborador viu na conversa.
+                mute:
+                  description: Silêncio vigente; ausente quando a conversa não está silenciada.
+                  allOf:
+                    - $ref: '../openapi/chat.openapi.yaml#/components/schemas/ConversationMute'
+                unreadTotal:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Como `unreadTotal` em `getChatUnreadSummary`.

@@ -20,11 +20,19 @@ DETAIL_KEYS = {
     "lastActivityAt", "viewer", "createdAt", "participantsCount", "owner",
     # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
     "lastMessage", "lastSeq", "hasUnread",
+    # SPEC-034: fixadas da conversa.
+    "pinnedMessages",
+    # SPEC-028: contador de nao lidas e silencio.
+    "unreadCount", "mute",
 }
 VIEWER_KEYS = {
     "role", "canPublish", "canManageParticipants", "canLeave", "canModerateMessages",
     # SPEC-023: estado da solicitacao e perfil restrito.
     "requestStatus", "publishRestriction", "canAuthorizeContinuation",
+    # SPEC-026: entrada no periodo e ultimo `seq` visto.
+    "joinedAt", "lastReadSeq",
+    # SPEC-034: quem fixa mensagens.
+    "canPinMessages",
 }
 
 
@@ -48,13 +56,14 @@ def test_cenario_1_2_cria_na_primeira_vez_com_201(chat_app: ChatTestApp) -> None
     assert data["counterpart"]["id"] == "u-2" and data["counterpart"]["name"] == "Bruno Costa"
     assert data["participantsCount"] == 2
     assert data["readOnly"] is False
-    assert data["viewer"] == {
+    assert data["viewer"].items() >= {
         "role": "member",
         "canPublish": True,
         "canManageParticipants": False,
         "canLeave": False,
         "canModerateMessages": False,
-    }
+        "canPinMessages": True,
+    }.items()
     assert "owner" not in data and "channelKind" not in data and "name" not in data
 
 

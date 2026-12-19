@@ -6,7 +6,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-13
 tags:
   - status/aprovado
   - tipo/feature
@@ -50,16 +50,20 @@ Reunir num único menu, **Vínculos**, a manutenção das relações entre os ca
 
 O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil que já existem. A divisão do botão entre lista e seleção segue os esboços de 2026-10-09, resumidos na [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
 
+Nos setores do tipo e nos cargos do setor, a seleção mostra todos os setores ou cargos ativos, com os vinculados marcados, e o botão abre direto o cadastro, para quem tem a permissão de cadastro. Ao concluir, o colaborador volta à seleção com o item recém-cadastrado marcado, sem perder o que já tinha marcado; ao cancelar, volta sem nada novo marcado. A lista só é gravada quando ele salva. Pela UX/UI (Bee) em 2026-12-09, na [DEC-045](https://suricatotask.lovable.app/decisoes) do Suricato (q1; [SPEC-008 — Vínculos](../../../../specs/008-vinculos/spec.md), FR-002 e FR-018). A resposta substitui a de 2026-12-07, na mesma decisão, em que o botão abria a lista completa dos frames VINC 15, 16 e 16.1; o VINC 17 continua fora.
+
 ### Propriedades
 
 1. O colaborador escolhe Sede ou Hotéis e vê os setores do tipo.
 2. Para editar, marca e desmarca setores ativos e confirma, ciente de que a lista vale para todas as propriedades do tipo.
 3. O sistema substitui de uma vez a lista de setores do tipo, conforme a [FEAT-ORG-002](feat-org-002-vinculo-de-setores-a-propriedade.md) e o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 
+A edição dos setores do tipo fica só em Vínculos → Propriedades: a tela da propriedade não edita setores, por decisão da UX/UI de 2026-11-10, na DOC-071 do Suricato (q5), e pelo FR-019 da [SPEC-008 — Vínculos](../../../../specs/008-vinculos/spec.md).
+
 ### Setores
 
 1. O colaborador filtra a lista de setores e abre um setor.
-2. Para editar, marca e desmarca cargos ativos do catálogo e confirma.
+2. Para editar, marca e desmarca cargos ativos do catálogo e salva. Se nenhum cargo ficar marcado, o sistema pede confirmação antes de gravar a lista vazia, que é permitida, pela UX/UI (Bee) em 2026-12-09, na [DEC-064](https://suricatotask.lovable.app/decisoes) do Suricato (q2).
 3. O sistema substitui a lista de cargos do setor, conforme a [FEAT-ORG-004](feat-org-004-vinculo-de-cargos-ao-setor.md).
 
 ### Cargos
@@ -82,7 +86,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 | --- | --- |
 | Colaborador sem nenhuma permissão de vínculo | O item Vínculos não aparece no menu |
 | Colaborador que só pode ver um tipo de vínculo | O tipo aparece sem as ações de edição |
-| Retirada de setor com usuários ativos em alguma propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada |
+| Retirada de setor com usuários ativos em alguma propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada, com a quantidade de pessoas ativas de cada uma |
 | Retirada de cargo com ocupantes ativos no setor, em qualquer propriedade em que ele está presente | Nada é alterado, e o colaborador vê quais cargos impediram a retirada, com a quantidade de ocupantes de cada um |
 | Retirada de setor ou de cargo com convites pendentes | A retirada não é bloqueada: os convites são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo |
 | Transferência pendente envolvendo o setor ou o cargo retirado | Não impede a retirada (`RN-ORG-137`) |
@@ -134,7 +138,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 - [ ] A retirada de setor ou de cargo com convites pendentes é concluída, e esses convites passam à situação cancelado.
 - [ ] A retirada de cargo com ocupantes ativos no setor é bloqueada, sem alterar a lista, e o colaborador vê os cargos que a impediram, com a quantidade de ocupantes de cada um.
 - [ ] Uma edição dos setores do tipo ou dos cargos do setor feita sobre uma versão desatualizada é recusada.
-- [ ] O botão "adicionar" de cada tela leva ao cadastro de setor, de cargo ou de perfil correspondente.
+- [ ] O botão "adicionar" de cada tela leva ao cadastro de setor, de cargo ou de perfil correspondente; nos setores do tipo e nos cargos do setor, o item cadastrado volta marcado na seleção, sem gravar.
 
 ## Referências
 
@@ -149,7 +153,9 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 
 ## Pendências
 
-Os convites pendentes não impedem a retirada de setor do tipo nem a de cargo da lista do setor: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões do Tech Lead de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem as retiradas, como na versão anterior do ADR-017 e na decisão do responsável pela Task de 2026-10-31. A retirada de cargo segue a `RN-ORG-203`, com a quantidade de ocupantes por cargo, por decisões do Tech Lead e do responsável pela Task de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. O texto da retirada bloqueada de setor do tipo segue a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, e o frame VINC 12.1 deve ser alinhado a ela, por decisão da UX/UI de 2026-10-30. Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+Os convites pendentes não impedem a retirada de setor do tipo nem a de cargo da lista do setor: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisões do Tech Lead de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os convites pendentes impedirem as retiradas, como na versão anterior do ADR-017 e na decisão do responsável pela Task de 2026-10-31. A retirada de cargo segue a `RN-ORG-203`, com a quantidade de ocupantes por cargo, por decisões do Tech Lead e do responsável pela Task de 2026-10-31. Opção não escolhida: quantidades por cargo e por propriedade. O texto da retirada bloqueada de setor do tipo segue a seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, com a lista das propriedades que impediram a retirada, por decisão da UX/UI de 2026-10-30, e o frame VINC 08.20 já a traz.
+
+As retiradas bloqueadas por usuários vinculados têm só "Entendi", pela UX/UI (Bee) em 2026-12-09, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q5), que substitui em Vínculos o "Ver colaboradores" da DOC-066 (b6, b7 e b8), do Tech Lead, de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
 A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão do Tech Lead de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
 

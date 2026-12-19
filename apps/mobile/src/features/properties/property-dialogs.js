@@ -121,18 +121,37 @@ export function inactivationUnavailableDialog(onRetry) {
 
 /**
  * PROP 05.39: HTTP 412 `PRECONDITION_FAILED` na edição (ADR-017). Nada foi
- * salvo, e a tela já recarregou a versão atual antes de abrir o pop-up:
- * "Carregar a versão mais nova" só o fecha. "Ver alterações" abre a tela do
- * PROP 05.40.
+ * salvo, e o formulário continua como estava até a escolha, que lê a versão
+ * atual: "Ver alterações" abre a comparação (HIST 12.22), e "Carregar a versão
+ * mais nova" recomeça o formulário a partir dela.
  */
-export function propertyEditConflictDialog({ onShowChanges }) {
+export function propertyEditConflictDialog({ onShowChanges, onLoadLatest }) {
   return {
     iconName: "alert",
     title: "Outra pessoa salvou antes de você",
     description:
       "Outra pessoa mudou esta propriedade enquanto você editava. Suas mudanças ainda não foram salvas.",
     primaryAction: { label: "Ver alterações", onPress: onShowChanges },
-    secondaryAction: { label: "Carregar a versão mais nova" },
+    secondaryAction: { label: "Carregar a versão mais nova", onPress: onLoadLatest },
+  };
+}
+
+/**
+ * HIST 12.24: "Descartar minhas alterações" em "Ver alterações". `onDiscard`
+ * fecha a edição, e o detalhe mostra a versão atual.
+ */
+export function propertyEditDiscardDraftDialog(onDiscard) {
+  return {
+    iconName: "alert",
+    title: "Descartar suas alterações?",
+    description:
+      "A edição será fechada e você verá a versão atual da propriedade. O que você mudou será perdido.",
+    primaryAction: {
+      label: "Sim, descartar",
+      buttonStyle: BUTTON_STYLES.DANGER,
+      onPress: onDiscard,
+    },
+    secondaryAction: { label: "Voltar" },
   };
 }
 
@@ -161,7 +180,7 @@ export function conflictDialog({ onShowChanges, subject = "esta propriedade" }) 
 /**
  * "O que mudou" no conflito da reativação: os campos que a outra pessoa mudou,
  * com o valor anterior e o novo (`describePropertyChanges`). Na edição, a
- * mesma lista é a tela "Ver alterações" (PROP 05.40; `PropertyChangesView`).
+ * mesma lista é a tela "Ver alterações" (HIST 12.22; `PropertyChangesView`).
  */
 export function changesDialog(changes) {
   const lines = changes.map((change) =>
@@ -175,30 +194,6 @@ export function changesDialog(changes) {
   return {
     iconName: "alert",
     title: "O que mudou",
-    description,
-    primaryAction: { label: "Entendi" },
-  };
-}
-
-/**
- * PROP 06.1: aviso de alcance antes de salvar. Não se fecha sozinho: `onApply`
- * decide entre fechar e trocar pelo pop-up da recusa.
- */
-export function typeSectorsReachDialog(typeLabel, onApply) {
-  return {
-    iconName: "alert",
-    title: `Alterar o tipo ${typeLabel}?`,
-    description: `Os setores marcados valem para todas as propriedades do tipo ${typeLabel}. Setores desmarcados deixam de ser oferecidos nelas.`,
-    primaryAction: { label: "Aplicar a todas", onPress: onApply, closeOnPress: false },
-    secondaryAction: { label: "Cancelar" },
-  };
-}
-
-/** PROP 06.2: `SECTOR_HAS_LINKED_USERS`. */
-export function sectorRemovalBlockedDialog(description) {
-  return {
-    iconName: "alert",
-    title: "Não é possível remover",
     description,
     primaryAction: { label: "Entendi" },
   };

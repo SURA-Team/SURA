@@ -128,7 +128,8 @@ export async function sendMessage(conversationId, input, context = {}) {
 
 /**
  * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
- * crescente de `seq`. `params`: `{ afterSeq?, limit? }`.
+ * crescente de `seq`. `params`: `{ afterSeq?, beforeSeq?, aroundSeq?, limit? }`,
+ * no máximo um modo (SPEC-026), com `hasMoreBefore` e `hasMoreAfter` na resposta.
  */
 export async function listConversationMessages(conversationId, params = {}, context = {}) {
   return implementation().listConversationMessages(conversationId, params, context);
@@ -174,6 +175,7 @@ export {
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   LINK_PREVIEW_STATUS,
+  MUTE_DURATION,
   PARTICIPANT_ROLE,
   PROPERTY_TYPE,
   PUBLISH_RESTRICTION,
@@ -202,4 +204,39 @@ export async function editMessage(conversationId, messageId, input, context = {}
  */
 export async function deleteMessage(conversationId, messageId, context = {}) {
   return implementation().deleteMessage(conversationId, messageId, context);
+}
+
+// --- SPEC-025: status de entrega e leitura --------------------------------------
+
+/**
+ * `getMessageInfo` (SPEC-025): "Informações da mensagem", só para o autor.
+ * Devolve `MessageInfo`, com `recipients[]` (`profile`, `deliveredAt?`,
+ * `readAt?`, `leftAt?`) na ordem do contrato.
+ */
+export async function getMessageInfo(conversationId, messageId, context = {}) {
+  return implementation().getMessageInfo(conversationId, messageId, context);
+}
+
+// --- SPEC-028: não lidas e silêncio ----------------------------------------------
+
+/**
+ * `getChatUnreadSummary` (SPEC-028): `{ unreadTotal }`, o número da aba de
+ * conversas (CHAT 28.01), sem as silenciadas e sem Solicitações. `unreadCount`
+ * e `mute` de cada conversa vêm em `listConversations` e `getConversation`.
+ */
+export async function getChatUnreadSummary(context = {}) {
+  return implementation().getChatUnreadSummary(context);
+}
+
+/**
+ * `muteConversation` (SPEC-028). `input`: `{ duration }` (`MUTE_DURATION`).
+ * Devolve `{ duration, until? }`; silenciar de novo substitui o anterior.
+ */
+export async function muteConversation(conversationId, input, context = {}) {
+  return implementation().muteConversation(conversationId, input, context);
+}
+
+/** `unmuteConversation` (SPEC-028), "Ativar avisos". Sem retorno (HTTP 204). */
+export async function unmuteConversation(conversationId, context = {}) {
+  return implementation().unmuteConversation(conversationId, context);
 }
