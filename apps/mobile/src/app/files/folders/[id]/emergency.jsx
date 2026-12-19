@@ -98,6 +98,7 @@ export default function FolderEmergencyScreen() {
 
       <AppModal
         description="Só o administrador do sistema pode abrir o acesso de emergência."
+        iconBackground={colors.palette.grey[100]}
         iconName="lock"
         iconSize={28}
         onRequestClose={() => setForbidden(false)}

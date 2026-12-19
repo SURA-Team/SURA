@@ -6,7 +6,7 @@ import {
   getContentTypeLabel,
   getFileDisplayName,
 } from "@/features/files/file-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 function Row({ divided, hint, icon, label, meta, name, onPress, testID }) {
   return (
@@ -27,7 +27,7 @@ function Row({ divided, hint, icon, label, meta, name, onPress, testID }) {
           <Text numberOfLines={2} style={styles.name}>{name}</Text>
           {meta ? <Text style={styles.meta}>{meta}</Text> : null}
         </View>
-        <Icon color={colors.icon.default} name="chevron-right" size={18} />
+        <Icon color={colors.palette.grey[400]} name="chevron-right" size={18} />
       </Pressable>
     </Fragment>
   );
@@ -84,7 +84,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.default,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 15 },
   pressed: { opacity: 0.7 },

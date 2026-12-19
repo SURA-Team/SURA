@@ -123,14 +123,14 @@ afterEach(() => {
 });
 
 describe("formulário do acesso de emergência (ARQ 02.36 a 02.39 e 02.42)", () => {
-  it("explica o prazo e o registro, sem prometer o aviso aos responsáveis (ARQ 02.36)", async () => {
+  it("explica o prazo, o aviso aos responsáveis e o registro (ARQ 02.36)", async () => {
     await render(EmergencyScreen);
 
     expect(hasText("Acesso de emergência")).toBe(true);
     expect(hasText("Para manutenção da pasta Contratos.")).toBe(true);
     expect(hasText("O acesso abre na hora e vale 1 hora. Não dá para estender.")).toBe(true);
     expect(hasText("A abertura, o motivo e cada arquivo aberto ficam registrados.")).toBe(true);
-    expect(texts().some((text) => text.includes("avisad"))).toBe(false);
+    expect(texts()).toContain("Os responsáveis da unidade são avisados.");
   });
 
   it("sem motivo, não abre (ARQ 02.37, US5-c3)", async () => {

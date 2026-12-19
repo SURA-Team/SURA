@@ -266,7 +266,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T099 [US5] Registrar na descrição do PR que o aviso não é entregue até a SPEC-040 e que o SC-004 fica cumprido em parte (ADR-054, Consequências)
 - [X] T100 [US5] Teste unitário do envio do aviso aos responsáveis da unidade dona na abertura (e da unidade sem responsável, sem destinatário) em services/files-api/tests/unit/test_EmergencyAccessService.py
 - [X] T101 [US5] Enviar o aviso pela notificação da SPEC-040 em services/files-api/src/files_api/application/emergency_access_service.py, com o contrato da SPEC-040; inclui `getUnitManagers` no `org-api`, o tipo `files.emergencyAccessOpened` no `notifications-api` e o pedido no `notification_outbox` (plano, D4)
-- [ ] T102 [US5] Aviso e detalhe do acesso de emergência (ARQ 02.43 e 02.44, `getFolderEmergencyAccess`) no aplicativo, com os testes e a conferência com o Figma desses frames
+- [X] T102 [US5] Aviso e detalhe do acesso de emergência (ARQ 02.43 e 02.44, `getFolderEmergencyAccess`) no aplicativo, com os testes e a conferência com o Figma desses frames
 
 **Ponto de verificação**: a emergência abre, vence, avisa os responsáveis e fica na auditoria
 

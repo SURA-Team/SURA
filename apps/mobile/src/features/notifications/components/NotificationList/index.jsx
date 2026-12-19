@@ -47,7 +47,7 @@ function NotificationRow({ notification, now, onOpen }) {
     >
       <View style={[styles.iconCircle, warning && styles.iconCircleWarning]}>
         <Icon
-          color={warning ? colors.wireframe.warningIcon : colors.palette.primary[600]}
+          color={warning ? colors.wireframe.stateWarningIcon : colors.palette.primary[600]}
           name={notificationIcon(notification)}
           size={20}
         />
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.palette.primary[50],
   },
-  iconCircleWarning: { backgroundColor: colors.wireframe.warningSurface },
+  iconCircleWarning: { backgroundColor: colors.wireframe.stateWarningSurface },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   rowTitle: {
     ...fontVariants.inter.medium,

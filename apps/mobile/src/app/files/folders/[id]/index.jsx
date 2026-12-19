@@ -263,10 +263,15 @@ export default function FolderScreen() {
     : "";
   const remaining = emergency ? describeEmergencyRemaining(emergency.expiresAt) : null;
   const showsContent = loadState === FOLDER_LOAD_STATES.READY && !emergencyEnded;
-  // ARQ 02.40: no acesso de emergência, a tela mostra só o aviso e o conteúdo, sem ações da pasta.
+  // ARQ 02.40: no acesso de emergência, a tela mostra só o aviso e o conteúdo, sem ações da
+  // pasta. A busca sem resultado também não tem a barra (ARQ 02.05).
   const inEmergency = Boolean(remaining);
   const showsActionBar =
-    showsContent && !inEmergency && !isEmptyFolder && (canOrganize || folderList.canCreateFolder);
+    showsContent &&
+    !inEmergency &&
+    !isEmptyFolder &&
+    !isWithoutResults &&
+    (canOrganize || folderList.canCreateFolder);
 
   function renderBlocked() {
     if (loadState === FOLDER_LOAD_STATES.LOADING) {
@@ -288,7 +293,7 @@ export default function FolderScreen() {
       return (
         <StateCard
           action={{ label: "Abrir acesso de emergência", onPress: openEmergency, primary: true }}
-          description="Para manutenção, abra um acesso de emergência. Ele vale 1 hora."
+          description="Para manutenção, abra um acesso de emergência. Ele vale 1 hora e os responsáveis da unidade são avisados."
           icon="lock"
           secondaryAction={{ label: "Voltar para Arquivos", onPress: goToFiles }}
           title="O administrador não acessa o conteúdo das pastas"
@@ -510,6 +515,7 @@ export default function FolderScreen() {
               label="Nova pasta"
               onPress={() => setForm(FOLDER_FORM_MODES.CREATE)}
               size={BUTTON_SIZES.LARGE}
+              shrinkLabel
               style={styles.actionButton}
             />
           ) : null}
@@ -518,6 +524,7 @@ export default function FolderScreen() {
               label="Enviar arquivo"
               onPress={openUpload}
               size={BUTTON_SIZES.LARGE}
+              shrinkLabel
               style={styles.actionButton}
             />
           ) : null}

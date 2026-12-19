@@ -233,6 +233,7 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
       asFinance();
       openFolderRoute(IDS.CONTRACTS, "Contratos");
       await render(FolderScreen);
+      expect(pressable("Nova pasta")).toBeDefined();
       await type("Buscar em Contratos", "zzz");
       await act(async () => {
         jest.advanceTimersByTime(1000);
@@ -241,6 +242,7 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
 
       expect(hasText("Nada encontrado em Contratos")).toBe(true);
       expect(pressable("Limpar busca")).toBeDefined();
+      expect(pressable("Nova pasta")).toBeUndefined();
     } finally {
       jest.useRealTimers();
     }
