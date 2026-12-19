@@ -825,6 +825,52 @@ na prévia; editar a excluída responde 404 `MESSAGE_NOT_FOUND`, e excluir de
 novo devolve o aviso. Cada mudança chega como `message.updated` a quem entrou
 na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
 
+Reações (SPEC-030): `reactions-service.mock.js` guarda uma reação por pessoa
+por mensagem; o mesmo emoji de novo não muda nada nem gera evento, outro troca,
+e a retirada sem reação não faz nada. Reage quem participa hoje, inclusive quem
+só lê o canal geral; a conversa só leitura e a 1 pra 1 com a restrição recebem
+409, a mensagem excluída ou invisível 404 e o emoji inválido 400 (validação
+mínima: até 16 pontos de código, sem letra, espaço, controle nem só dígitos). Cada
+mudança chega como `message.reactionsUpdated` aos participantes de hoje, e
+`listConversationMessages` traz `reactions` com o `reactedByMe` de quem pergunta.
+Os testes chamam `resetReactionsMock` junto com `resetChatMock`.
+
+Menções (SPEC-030): `sendMessage` e `editMessage` do mock conferem `mentions`
+como o servidor: o trecho começa com `@`, cabe no texto e não se sobrepõe a
+outro (senão 400 em `mentions`); `user` só de quem participa hoje, sem ser o
+autor (400 `mention_not_participant`); `everyone` nunca na conversa 1 pra 1
+(403 `MENTION_NOT_ALLOWED`). A regra de quem escreve no canal já vale antes.
+As menções são gravadas na ordem do texto e devolvidas em `mentions`; a edição
+sem elas as tira.
+
+Citações e threads (SPEC-030): o mock lê `replyTo` na hora, como o servidor:
+a edição da original aparece na citação, a excluída sai só com `deletion`, e a
+de antes do período de quem lê sai como `unavailable`. `replyToMessageId` e
+`threadRootId` juntos dão 400 em `threadRootId`; o alvo inexistente, de outra
+conversa, excluído, fora do período de quem envia ou, na thread, já resposta
+em thread dá 404. A resposta em thread fica fora de
+`listConversationMessages`, da prévia e do `hasUnread`, sai em
+`listThreadMessages` (cursor por deslocamento) e reenvia a origem por
+`message.updated`, com `thread.replyCount` novo.
+
+Figurinhas (SPEC-030): `sendMessage` do mock aceita `kind: sticker` com um
+`stickerId` do pacote fixo (`features/chat/sticker-model.js`) e responde 400,
+como o servidor, à figurinha fora da lista, com `body` ou `mentions`, sem id e
+ao `stickerId` em texto; o mesmo `clientMessageId` com outra figurinha é 409. A
+mensagem sai com `sticker.id`, e `editMessage` recusa a figurinha com 409
+`KIND_NOT_EDITABLE`.
+
+Criar tarefa pelo Chat (SPEC-030): `task-notices-service.mock.js` confere a
+tarefa no mock de Tarefas (`mockTaskSummaryOf`, no lugar de `getTaskSummary`):
+só quem a criou, nos primeiros 10 minutos e, com origem, na conversa dela;
+qualquer falha é 404 `TASK_NOT_FOUND`. O aviso fica no mock do Chat
+(`appendMockTaskNotice`), um por tarefa e conversa, com `kind: taskCreated` e
+`task`, e sai em `message.created`; a repetição devolve o já gravado, sem
+conferir a tarefa de novo. A conversa só leitura, ou em que a pessoa não
+publica, responde 409. `getMessageReference` do mock devolve `available`,
+`deleted` ou `removed` pela exclusão da SPEC-031 e 404 fora dos períodos de
+quem pergunta. Nos `kind` sem texto, o mock não manda `body`, como o servidor.
+
 Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
 mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
 mensagens do próprio colaborador; no grupo, também `readCount` e

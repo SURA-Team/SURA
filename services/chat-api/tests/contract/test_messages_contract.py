@@ -290,7 +290,8 @@ def test_kind_text_explicito_e_aceito(chat_app: ChatTestApp, clean_engine: Engin
 @pytest.mark.parametrize(
     ("payload", "field"),
     [
-        ({"kind": "sticker", "body": "oi"}, "kind"),
+        # `sticker` passou a valer na SPEC-030 (historia 4); `audio` nao existe.
+        ({"kind": "audio", "body": "oi"}, "kind"),
         ({"kind": "text"}, "body"),
         ({}, "body"),
         ({"body": None}, "body"),

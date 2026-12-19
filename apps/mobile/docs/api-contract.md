@@ -868,6 +868,69 @@ O código não diverge do contrato nas operações do Chat.
 | `deleteMessageCategory` | `DELETE /chat/categories/{categoryId}` |
 | `listCategoryMessages` | `GET /chat/categories/{categoryId}/messages`, com `cursor` e `limit` (padrão 30) |
 
+`src/services/chat/reactions-service.js` consome as 3 operações de reação da
+tag "Reações, respostas e tarefas" (SPEC-030, história 1), com a mesma escolha
+de `chat-service.js`. O evento `message.reactionsUpdated` chega pelo cliente em
+tempo real (`subscribeReactionsUpdated`), com as contagens sem `reactedByMe`;
+a tela refaz a marca pelo `actor`. O `message.updated` não traz `reactions`, e
+a conversa aberta mantém as que já tinha.
+
+Menções (SPEC-030, história 2): `sendMessage` e `editMessage` de
+`chat-service.js` mandam `mentions` só quando o texto tem menção, com `offset`
+e `length` em pontos de código, como o contrato pede; na edição, a ausência
+tira as menções da mensagem. A lista de sugestões lê os participantes com
+`listConversationParticipants` (até 10 páginas de 100) e filtra no aparelho; a
+regra de quem pode ser mencionado vale no servidor, que responde 400
+`VALIDATION_ERROR` com `details.reason = mention_not_participant` e 403
+`MENTION_NOT_ALLOWED` para `@todos` fora do permitido. O balão lê
+`Message.mentions` e descarta o item cujo trecho não confere com o texto.
+
+Citações e threads (SPEC-030, história 3): `sendMessage` manda
+`replyToMessageId` ou `threadRootId`, nunca os dois (o servidor responde 400 em
+`threadRootId`); a citação vai só pelo `id`, e o servidor monta `replyTo` na
+leitura, para cada pessoa: completo (`author`, `kind` e `excerpt`), excluído
+(`deletion`) ou `unavailable`. O balão ainda pendente usa a citação montada no
+aparelho da mensagem escolhida. A resposta em thread não vem em
+`listConversationMessages`; a tela da thread usa `listThreadMessages`
+(`GET /chat/conversations/{conversationId}/messages/{messageId}/thread`, com
+`cursor` e `limit`, devolvendo `root`, `items` e `nextCursor`), e a mensagem de
+origem traz `thread.replyCount` e `thread.lastReplyAt`, atualizados por
+`message.updated` a cada resposta. A resposta chega por `message.created` com
+`threadRootId`, e a conversa a ignora.
+
+Figurinhas (SPEC-030, história 4): `sendMessage` manda a figurinha como
+`kind: sticker` com `stickerId` (um dos ids provisórios `sura-01` a `sura-08`
+do `StickerId`), sem `body` nem `mentions`; a citação (`replyToMessageId`) pode
+ir junto. O servidor responde 400 à figurinha fora da lista, com texto ou sem
+id, e ao `stickerId` fora de `kind: sticker`; a repetição do `clientMessageId`
+com outra figurinha é 409. A mensagem volta com `sticker.id`, e o PNG é do
+aplicativo (`assets/stickers/`). A edição da figurinha responde 409
+`KIND_NOT_EDITABLE`, e o app não oferece "Editar" nela. `MESSAGE_KIND` passou a
+conhecer `sticker`; a prévia da lista e a citação dizem "Figurinha".
+
+Criar tarefa pelo Chat (SPEC-030, história 5): `task-notices-service.js` faz
+`publishTaskNotice` e `getMessageReference`, com a mesma escolha entre API e
+mock. Depois de `createTask` aberto do Chat (pela ação "Criar tarefa" ou pelo
+/tarefa), a tela de criação chama `publishTaskNotice` com o `taskId`; o servidor
+confere a tarefa no Gerenciamento de Tarefas (`getTaskSummary`, token de
+serviço) e grava a mensagem `kind: taskCreated`, sem `body`, com `task.taskId` e
+`task.title`; a repetição devolve o aviso já gravado. Uma falha no aviso não
+desfaz a tarefa nem prende a tela. Esse `kind` fica fora de `MESSAGE_KIND`
+(`TASK_CREATED_KIND`): a bolha do aviso espera a UX/UI, e até lá a conversa o
+mostra como "Mensagem não suportada nesta versão". No detalhe da tarefa, a
+origem consulta `getMessageReference`: `available` abre a conversa no `seq`
+(`open=message`), `deleted` e `removed` mostram o aviso da SPEC-031, e o 404
+mostra "Você não participa desta conversa.". `Message.body` vem ausente, e não
+`null`, nos `kind` sem texto.
+
+| Função | Operação |
+| --- | --- |
+| `setMessageReaction` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/reaction`, com `emoji`; devolve a mensagem com `reactions` |
+| `removeMessageReaction` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/reaction` |
+| `publishTaskNotice` | `POST /chat/conversations/{conversationId}/task-notices`, com `taskId`; 201 com o aviso novo ou 200 com o já gravado |
+| `getMessageReference` | `GET /chat/conversations/{conversationId}/messages/{messageId}/reference`; `{ conversationId, messageId, seq, state }` |
+| `listMessageReactions` | `GET /chat/conversations/{conversationId}/messages/{messageId}/reactions`, com `emoji`, `cursor` e `limit` (padrão 30); devolve `summary`, `items` e `nextCursor` |
+
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os códigos de
 erro novos (`PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`,
 `MESSAGE_CATEGORY_LIMIT_REACHED`, `MESSAGE_CATEGORY_NOT_FOUND` e
@@ -1092,3 +1155,8 @@ código ainda precisa mudar.
 | 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |
 | 2026-12-18 | Notificações: `groupId` opcional em `Notification` e em `params` de `notificationCenter`, e o toque no convite cancelado na própria central (SPEC-040, DEC-115 q1 e q2) | Compatível: campo opcional |
 | 2026-12-18 | Não lidas e silêncio no Chat: `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` nas conversas e o evento `notificationState.updated` (SPEC-028, bloco A) | Compatível: operações novas e campos opcionais |
+| 2026-12-18 | Reações: `setMessageReaction`, `removeMessageReaction`, `listMessageReactions`, `reactions` nas mensagens e o evento `message.reactionsUpdated` (SPEC-030, história 1) | Compatível: operações novas e campos opcionais; os `kind` novos aparecem como "Mensagem não suportada nesta versão" |
+| 2026-12-19 | Menções: `mentions` opcional em `sendMessage` e `editMessage` e lido de `Message.mentions` (SPEC-030, história 2) | Compatível: campo opcional |
+| 2026-12-19 | Citações e threads: `replyToMessageId` e `threadRootId` opcionais em `sendMessage`, `replyTo`, `threadRootId` e `thread` lidos de `Message` e a operação `listThreadMessages` (SPEC-030, história 3) | Compatível: operação nova e campos opcionais |
+| 2026-12-19 | Figurinhas: `kind: sticker` e `stickerId` opcionais em `sendMessage`, `sticker` lido de `Message` e o 409 `KIND_NOT_EDITABLE` na edição (SPEC-030, história 4) | Compatível: campos opcionais; a versão anterior do app mostra a figurinha como "Mensagem não suportada nesta versão" |
+| 2026-12-19 | Criar tarefa pelo Chat: as operações `publishTaskNotice` e `getMessageReference`, o `kind: taskCreated` com `Message.task` e o 404 `TASK_NOT_FOUND` (SPEC-030, história 5) | Compatível: operações novas e campo opcional; o aviso aparece como "Mensagem não suportada nesta versão" até a UX/UI desenhar a bolha |

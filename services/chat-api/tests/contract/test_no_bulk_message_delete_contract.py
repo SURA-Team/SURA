@@ -31,7 +31,8 @@ ALLOWED_DELETE = re.compile(
     r"|^/chat/conversation-requests/\{conversationId\}$"
     # SPEC-034: desafixar e desfavoritar tiram a marcacao de uma mensagem; a exclusao da
     # categoria pessoal deixa as mensagens.
-    r"|^/chat/conversations/\{conversationId\}/messages/\{messageId\}/(pin|favorite)$"
+    # SPEC-030: a retirada da propria reacao, uma por pedido.
+    r"|^/chat/conversations/\{conversationId\}/messages/\{messageId\}/(pin|favorite|reaction)$"
     r"|^/chat/categories/\{categoryId\}$"
     # SPEC-028: tirar o silencio da conversa (`unmuteConversation`) nao apaga mensagens.
     r"|^/chat/conversations/\{conversationId\}/mute$"
@@ -98,6 +99,7 @@ def test_o_contrato_nao_tem_exclusao_em_massa_de_mensagens() -> None:
         "deleteMessage",
         "deleteMessageCategory",
         "removeConversationParticipant",
+        "removeMessageReaction",
         "unfavoriteMessage",
         "unmuteConversation",
         "unpinMessage",
@@ -119,6 +121,7 @@ def test_nenhuma_rota_do_servico_apaga_mensagens_em_massa() -> None:
         "deleteMessage",
         "deleteMessageCategory",
         "removeConversationParticipant",
+        "removeMessageReaction",
         "unfavoriteMessage",
         "unmuteConversation",
         "unpinMessage",

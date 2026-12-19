@@ -477,3 +477,22 @@ def _person(person: TaskPersonView | None) -> TaskPerson | None:
         jobTitleName=person.job_title_name,
         photoUrl=person.photo_url,
     )
+
+
+# `getTaskSummary` (SPEC-030, T073): so o que o Chat precisa para o aviso.
+
+
+def present_task_summary(task: DomainTask) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "id": task.id,
+        "title": task.title,
+        "createdById": task.created_by,
+        "createdAt": _timestamp(task.created_at),
+    }
+    if task.source is not None:
+        data["source"] = {
+            "type": "chatMessage",
+            "conversationId": task.source.conversation_id,
+            "messageId": task.source.message_id,
+        }
+    return {"success": True, "data": data}

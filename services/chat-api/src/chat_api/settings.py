@@ -26,6 +26,8 @@ DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000/api/v1"
 DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
 DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_ORG_API_BASE_URL = "http://localhost:8010/api/v1"
+# SPEC-030: conferencia da tarefa do aviso "criou a tarefa" (`getTaskSummary`).
+DEFAULT_TASKS_API_BASE_URL = "http://localhost:8050/api/v1"
 # Intervalo da rotina `chat-member-reconciliation` (pesquisa da SPEC-022, R3): 15 minutos.
 DEFAULT_RECONCILIATION_INTERVAL_SECONDS = 900
 # Conexao em tempo real (SPEC-024, ADR-043). O endereco publico e o `wss://` devolvido no
@@ -107,6 +109,7 @@ class ChatSettings:
     users_api: DependencySettings = DependencySettings(DEFAULT_USERS_API_BASE_URL)
     org_api: DependencySettings = DependencySettings(DEFAULT_ORG_API_BASE_URL)
     files_api: DependencySettings = DependencySettings(DEFAULT_FILES_API_BASE_URL)
+    tasks_api: DependencySettings = DependencySettings(DEFAULT_TASKS_API_BASE_URL)
     reconciliation_interval_seconds: int = DEFAULT_RECONCILIATION_INTERVAL_SECONDS
     # Segredo do Chat para pedir o token de servico a Auth API (ADR-031). Vazio, o Chat
     # nao envia o token, o que so `local` e `test` aceitam; fora deles, a carga recusa.
@@ -143,6 +146,7 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         users_api=_read_dependency(source, "USERS_API", DEFAULT_USERS_API_BASE_URL),
         org_api=_read_dependency(source, "ORG_API", DEFAULT_ORG_API_BASE_URL),
         files_api=_read_dependency(source, "FILES_API", DEFAULT_FILES_API_BASE_URL),
+        tasks_api=_read_dependency(source, "TASKS_API", DEFAULT_TASKS_API_BASE_URL),
         reconciliation_interval_seconds=_read_positive_int(
             source,
             "CHAT_RECONCILIATION_INTERVAL_SECONDS",
