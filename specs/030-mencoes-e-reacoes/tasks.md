@@ -147,7 +147,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 - [X] T053 [P] [US3] Aplicativo: modelos e hooks de citação e de thread, com o armazém separado da lista principal, em `apps/mobile/src/features/chat/reply-model.js`, `thread-model.js` e `useThreadMessages.js`
 - [X] T054 [US3] Aplicativo: citação (CHAT 30.10 e 30.11), tela da thread (30.12 a 30.14) e contagem de respostas (30.15) em `apps/mobile/src/features/chat/components/{ReplyQuote,ThreadScreen}/`
 - [X] T055 [US3] Conferir tela por tela com os frames CHAT 30.10 a 30.15 e registrar o resultado na descrição do PR
-- [ ] T056 [US3] Ajuste da SPEC-028: propor ao dev dela a entrada `thread_audience_user_ids` e a condição `thread_root_id IS NULL` no contador (plano, pendência 2 do Tech Lead), citando o PR desta spec
+- [X] T056 [US3] Ajuste da SPEC-028: propor ao dev dela a entrada `thread_audience_user_ids` e a condição `thread_root_id IS NULL` no contador (plano, pendência 2 do Tech Lead), citando o PR desta spec
 
 **Ponto de verificação**: as histórias 1 a 3 funcionam sozinhas
 
