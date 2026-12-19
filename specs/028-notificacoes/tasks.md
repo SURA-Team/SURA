@@ -23,49 +23,49 @@ Caminhos: `services/chat-api/src/chat_api/`, `services/chat-api/tests/{unit,cont
 
 ## Fase 1: Preparação
 
-- [ ] T001 Trazer a `dev` (`git merge`) e conferir que `python -m pytest services/chat-api` e `npm --prefix apps/mobile test` passam
-- [ ] T002 [P] Acrescentar `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` ao mock e ao cliente em `apps/mobile/src/services/chat/`, com os dados do CHAT 28.01 (ADR-021)
+- [x] T001 Trazer a `dev` (`git merge`) e conferir que `python -m pytest services/chat-api` e `npm --prefix apps/mobile test` passam
+- [x] T002 [P] Acrescentar `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` ao mock e ao cliente em `apps/mobile/src/services/chat/`, com os dados do CHAT 28.01 (ADR-021)
 
 ## Fase 2: Base
 
-- [ ] T003 Migração `chat_s028_silencio` (`data-model.md` `conversation_mutes.participant_id`, `conversation_mutes.duration`, `conversation_mutes.muted_until`, `conversation_mutes.muted_at`) e o modelo em `infrastructure/database/models.py`, com teste das restrições em `tests/integration/test_mute_schema.py`
-- [ ] T004 [P] Domínio do silêncio em `domain/mute.py` (prazo pelo relógio do servidor e vigência), com `tests/unit/test_mute.py`
-- [ ] T005 Repositório do silêncio em `infrastructure/postgres_mute_repository.py`, ligado ao `UnitOfWork`
-- [ ] T006 [P] Acrescentar as três operações a `tests/contract/test_contract_coverage.py`
+- [x] T003 Migração `chat_s028_silencio` (`data-model.md` `conversation_mutes.participant_id`, `conversation_mutes.duration`, `conversation_mutes.muted_until`, `conversation_mutes.muted_at`) e o modelo em `infrastructure/database/models.py`, com teste das restrições em `tests/integration/test_mute_schema.py`
+- [x] T004 [P] Domínio do silêncio em `domain/mute.py` (prazo pelo relógio do servidor e vigência), com `tests/unit/test_mute.py`
+- [x] T005 Repositório do silêncio em `infrastructure/postgres_mute_repository.py`, ligado ao `UnitOfWork`
+- [x] T006 [P] Acrescentar as três operações a `tests/contract/test_contract_coverage.py`
 
 ## Fase 3: História de usuário 1 - Saber que chegou mensagem (P1) 🎯 MVP
 
 **Teste independente**: três mensagens numa conversa fechada dão 3 nela e no total; abrir zera.
 
-- [ ] T007 [P] [US1] Contrato de `unreadCount`, `mute`, `getChatUnreadSummary` e `notificationState.updated` em `tests/contract/test_unread_contract.py`
-- [ ] T008 [P] [US1] Integração: contador e total; a própria mensagem não conta; leitura zera e avisa só os aparelhos de quem leu, inclusive em outra instância (cenários 1.1 e 1.2) em `tests/integration/test_unread_counters.py`
-- [ ] T009 [P] [US1] Integração: silenciada conta na linha e não no total; solicitação pendente ou arquivada não soma (cenários 1.3 e 1.4) no mesmo arquivo
-- [ ] T010 [P] [US1] Aplicativo: contador na linha, número na aba sem as silenciadas, soma local, `notificationState.updated`, reconexão e sem conexão (cenários 1.1 a 1.4; CHAT 28.01 e 28.09) em `features/chat/__tests__/unread-counters.test.js`
-- [ ] T011 [US1] `unreadCount` e `mute` na lista e no detalhe (`conversation_queries.py`, repositório de mensagens e esquemas)
-- [ ] T012 [US1] Total em `application/notification_state_service.py` e rota `GET /chat/unread-summary` em `api/routes/notifications.py`
-- [ ] T013 [US1] `pg_notify` `notificationState` em `markConversationRead` e entrega em `application/notification_state_fanout.py`, ligada em `api/realtime_runtime.py`
-- [ ] T014 [US1] Aplicativo: conferir os CHAT 28.01 e 28.09 no Figma e criar `features/chat/useUnreadCounters.js`, o contador na linha e o total na aba
+- [x] T007 [P] [US1] Contrato de `unreadCount`, `mute`, `getChatUnreadSummary` e `notificationState.updated` em `tests/contract/test_unread_contract.py`
+- [x] T008 [P] [US1] Integração: contador e total; a própria mensagem não conta; leitura zera e avisa só os aparelhos de quem leu, inclusive em outra instância (cenários 1.1 e 1.2) em `tests/integration/test_unread_counters.py`
+- [x] T009 [P] [US1] Integração: silenciada conta na linha e não no total; solicitação pendente ou arquivada não soma (cenários 1.3 e 1.4) no mesmo arquivo
+- [x] T010 [P] [US1] Aplicativo: contador na linha, número na aba sem as silenciadas, soma local, `notificationState.updated`, reconexão e sem conexão (cenários 1.1 a 1.4; CHAT 28.01 e 28.09) em `features/chat/__tests__/unread-counters.test.js`
+- [x] T011 [US1] `unreadCount` e `mute` na lista e no detalhe (`conversation_queries.py`, repositório de mensagens e esquemas)
+- [x] T012 [US1] Total em `application/notification_state_service.py` e rota `GET /chat/unread-summary` em `api/routes/notifications.py`
+- [x] T013 [US1] `pg_notify` `notificationState` em `markConversationRead` e entrega em `application/notification_state_fanout.py`, ligada em `api/realtime_runtime.py`
+- [x] T014 [US1] Aplicativo: conferir os CHAT 28.01 e 28.09 no Figma e criar `features/chat/useUnreadCounters.js`, o contador na linha e o total na aba
 - [ ] T015 [US1] Conferir as telas prontas contra os frames; resultado no PR
 
 ## Fase 4: História de usuário 3 - Silenciar uma conversa (P2)
 
 **Teste independente**: silenciar por 8 horas, ver a conversa fora do total e voltar ao prazo ou por "Ativar avisos".
 
-- [ ] T016 [P] [US3] Contrato de `muteConversation` e `unmuteConversation` (200, 204, 400, 401, 403, 404) em `tests/contract/test_mute_contract.py`
-- [ ] T017 [P] [US3] Integração: os três períodos, substituição, vencimento e retirada; volta à conversa sem silêncio (cenários 3.1, 3.5 e 3.6) em `tests/integration/test_mute.py`
-- [ ] T018 [P] [US3] Integração: silenciar avisa todos os aparelhos da pessoa (cenário 3.7) em `tests/integration/test_notification_state_fanout.py`
-- [ ] T019 [P] [US3] Aplicativo: folha, sucesso, faixa e mudança vinda do evento (cenários 3.1, 3.6 e 3.7) em `features/chat/__tests__/conversation-mute.test.js`
-- [ ] T020 [US3] Rotas `PUT` e `DELETE …/mute`, com os esquemas e os casos de uso, e o `pg_notify` na mesma transação
-- [ ] T021 [US3] Aplicativo: conferir os CHAT 28.05 a 28.07 no Figma e criar `features/chat/useConversationMute.js`, a folha, o sucesso, a faixa e a entrada no menu da conversa
+- [x] T016 [P] [US3] Contrato de `muteConversation` e `unmuteConversation` (200, 204, 400, 401, 403, 404) em `tests/contract/test_mute_contract.py`
+- [x] T017 [P] [US3] Integração: os três períodos, substituição, vencimento e retirada; volta à conversa sem silêncio (cenários 3.1, 3.5 e 3.6) em `tests/integration/test_mute.py`
+- [x] T018 [P] [US3] Integração: silenciar avisa todos os aparelhos da pessoa (cenário 3.7) em `tests/integration/test_notification_state_fanout.py`
+- [x] T019 [P] [US3] Aplicativo: folha, sucesso, faixa e mudança vinda do evento (cenários 3.1, 3.6 e 3.7) em `features/chat/__tests__/conversation-mute.test.js`
+- [x] T020 [US3] Rotas `PUT` e `DELETE …/mute`, com os esquemas e os casos de uso, e o `pg_notify` na mesma transação
+- [x] T021 [US3] Aplicativo: conferir os CHAT 28.05 a 28.07 no Figma e criar `features/chat/useConversationMute.js`, a folha, o sucesso, a faixa e a entrada no menu da conversa
 - [ ] T022 [US3] Conferir as telas prontas contra os frames; resultado no PR
 
 ## Fase 5: Fechamento do bloco A
 
-- [ ] T023 [P] Atualizar `services/chat-api/README.md` e os documentos de `apps/mobile/docs/` tocados
-- [ ] T024 Medir o p95 de `getChatUnreadSummary` e da lista (meta: 200 ms)
-- [ ] T025 Rodar ruff, pytest, testes e lint do aplicativo, Redocly e AsyncAPI
-- [ ] T026 Seguir os cenários 1 a 3 do [guia de validação](quickstart.md)
-- [ ] T027 Passar as três operações, a lista e o evento para `IMPLEMENTADO` nos contratos
+- [x] T023 [P] Atualizar `services/chat-api/README.md` e os documentos de `apps/mobile/docs/` tocados
+- [x] T024 Medir o p95 de `getChatUnreadSummary` e da lista (meta: 200 ms)
+- [x] T025 Rodar ruff, pytest, testes e lint do aplicativo, Redocly e AsyncAPI
+- [x] T026 Seguir os cenários 1 a 3 do [guia de validação](quickstart.md)
+- [x] T027 Passar as três operações, a lista e o evento para `IMPLEMENTADO` nos contratos
 
 ---
 
