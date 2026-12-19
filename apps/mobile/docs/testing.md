@@ -231,6 +231,10 @@ depois de várias edições, sem autor nem data, a falha ao ler a versão atual,
 descarte com confirmação, a revisão com os campos destacados e o `ETag` atual e
 um segundo 412 durante a revisão, sem perder o que foi digitado.
 
+`src/features/properties/__tests__/property-edit-compiled.test.js` abre a edição
+da propriedade compilada com o React Compiler, como no aplicativo. O Jest não o
+aplica, e os demais testes não pegam o que quebra só no código compilado.
+
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
 identificáveis pelo tipo (cenário 2.1), a conversa 1 pra 1, o grupo e o canal
