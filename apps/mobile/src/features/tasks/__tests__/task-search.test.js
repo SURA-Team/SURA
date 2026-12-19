@@ -305,6 +305,65 @@ describe("quando algo muda com a busca aberta", () => {
     expect(listed()).toHaveLength(102);
   });
 
+  it("se a recarga da volta falha, a lista fica, com o aviso, e a nova tentativa traz as páginas", async () => {
+    await createMany(102);
+    const spy = jest.spyOn(tasksService, "searchTasks");
+    await render(ANA, [SEARCH]);
+    await search("vistoria");
+    await reachEnd();
+    await press(results()[0].findByProps({ accessibilityRole: "button" }));
+    spy.mockRejectedValueOnce(apiError(503, "SERVICE_UNAVAILABLE"));
+
+    await pressHardwareBack();
+
+    expect(listed()).toHaveLength(100);
+    expect(texts()).toContain("Não foi possível atualizar a busca.");
+    expect(texts()).not.toContain("Não foi possível buscar agora");
+    // Rolar não busca por cima de uma lista que pode estar velha.
+    spy.mockClear();
+    await reachEnd();
+    expect(spy).not.toHaveBeenCalled();
+
+    await press(buttonLabeled("Tentar novamente"));
+    await waitSearch();
+    expect(pagesOf(spy)).toEqual([1, 2, 3]);
+    expect(listed()).toHaveLength(102);
+    expect(texts()).not.toContain("Não foi possível atualizar a busca.");
+  });
+
+  it("se a recarga da volta é recusada, os resultados saem da tela", async () => {
+    await createTask({ title: "Trocar lâmpada" });
+    const spy = jest.spyOn(tasksService, "searchTasks");
+    await render(ANA, [SEARCH]);
+    await search("lampada");
+    await press(results()[0].findByProps({ accessibilityRole: "button" }));
+    spy.mockRejectedValueOnce(apiError(403, "FORBIDDEN"));
+
+    await pressHardwareBack();
+
+    expect(listed()).toEqual([]);
+    expect(texts()).toContain("Você não pode ver tarefas");
+  });
+
+  it("se a rede cai na volta, as páginas são recarregadas quando ela volta", async () => {
+    await createMany(102);
+    const spy = jest.spyOn(tasksService, "searchTasks");
+    await render(ANA, [SEARCH]);
+    await search("vistoria");
+    await reachEnd();
+    await press(results()[0].findByProps({ accessibilityRole: "button" }));
+    goOffline();
+    spy.mockRejectedValueOnce(apiError(0, "NETWORK_ERROR"));
+    await pressHardwareBack();
+    expect(texts()).toContain("Sem internet. A busca volta quando a internet voltar.");
+    spy.mockClear();
+
+    await changeNetwork(true);
+
+    expect(pagesOf(spy)).toEqual([1, 2]);
+    expect(listed()).toHaveLength(100);
+  });
+
   it("a página pedida durante a recarga vem depois dela", async () => {
     await createMany(52);
     await render(ANA, [SEARCH]);

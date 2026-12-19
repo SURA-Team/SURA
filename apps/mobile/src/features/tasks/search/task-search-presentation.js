@@ -44,6 +44,9 @@ export const TASK_SEARCH_TEXTS = Object.freeze({
   // PENDENTE (UX/UI): a falha ao buscar a página seguinte, com resultados na
   // tela, não está nos frames; segue o texto de Minhas tarefas.
   moreError: "Não foi possível carregar mais tarefas.",
+  // PENDENTE (UX/UI): a falha ao atualizar, com resultados na tela, não está nos
+  // frames; segue o aviso de Minhas tarefas.
+  reloadError: "Não foi possível atualizar a busca.",
   // PENDENTE (UX/UI): o acesso negado à busca não está nos frames; segue o texto
   // de Minhas tarefas.
   forbiddenTitle: "Você não pode ver tarefas",

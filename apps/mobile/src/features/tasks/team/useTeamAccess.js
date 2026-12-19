@@ -17,10 +17,11 @@ export function resetTeamAccess() {
  * ser gestor vem da estrutura e muda sem aviso (cenário 1.6). Uma falha, como sem
  * conexão, mantém a última resposta da pessoa; sem nenhuma, nada do gestor aparece. A
  * recusa continua no servidor: quem a recebe (`TASK_TEAM_NOT_MANAGER`) chama `revoke`.
+ * `reload` pergunta de novo com a tela aberta, como no "Tentar novamente" da busca.
  *
  * @param {{ user?: { id?: string, roles?: string[] } | null, isVisible?: boolean,
  *   enabled?: boolean }} options `enabled` é `false` sem `tasks.tasks.read`.
- * @returns {{ isManager: boolean, revoke: () => void }}
+ * @returns {{ isManager: boolean, revoke: () => void, reload: () => void }}
  */
 export default function useTeamAccess({ user, isVisible = false, enabled = true } = {}) {
   const userId = user?.id;
@@ -31,6 +32,7 @@ export default function useTeamAccess({ user, isVisible = false, enabled = true 
     contextRef.current = context;
   }, [context]);
   const [answer, setAnswer] = useState(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isVisible || !enabled || !userId) return undefined;
@@ -47,14 +49,16 @@ export default function useTeamAccess({ user, isVisible = false, enabled = true 
     return () => {
       isCurrent = false;
     };
-  }, [isVisible, enabled, userId]);
+  }, [attempt, isVisible, enabled, userId]);
 
   const revoke = useCallback(() => {
     lastAnswers.set(userId, false);
     setAnswer({ userId, isManager: false });
   }, [userId]);
 
-  if (!enabled || !userId) return { isManager: false, revoke };
-  if (answer?.userId === userId) return { isManager: answer.isManager, revoke };
-  return { isManager: lastAnswers.get(userId) === true, revoke };
+  const reload = useCallback(() => setAttempt((current) => current + 1), []);
+
+  if (!enabled || !userId) return { isManager: false, revoke, reload };
+  if (answer?.userId === userId) return { isManager: answer.isManager, revoke, reload };
+  return { isManager: lastAnswers.get(userId) === true, revoke, reload };
 }

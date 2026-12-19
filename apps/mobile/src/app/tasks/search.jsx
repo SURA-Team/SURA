@@ -2,15 +2,14 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareFlatList from "@/components/layout/KeyboardAwareFlatList";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SearchField from "@/components/ui/SearchField";
 import SegmentedControl, { SEGMENTED_CONTROL_APPEARANCES } from "@/components/ui/SegmentedControl";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { ListLoadingCaption, OfflineBanner } from "@/features/chat/components/ChatParts";
 import AssigneeFilterPicker from "@/features/tasks/components/AssigneeFilterPicker";
+import { TaskFailureNotice } from "@/features/tasks/components/TaskGroupList";
 import TaskNote from "@/features/tasks/components/TaskNote";
 import TaskSearchFilters, {
   draftOfFilters,
@@ -173,7 +172,7 @@ export default function TaskSearchScreen() {
   const phase = taskSearchPhaseOf(query, filters);
   const hasFilters = hasTaskSearchFilters(filters);
 
-  const { isManager, revoke } = useTeamAccess({
+  const { isManager, revoke, reload: reloadTeamAccess } = useTeamAccess({
     user,
     isVisible: isPermissionsReady && canRead && online,
   });
@@ -206,6 +205,12 @@ export default function TaskSearchScreen() {
   const searchedText = search.request?.q ?? "";
   // Os resultados de "Minhas" não ficam na tela enquanto os de "Equipe" carregam.
   const hasResults = search.items.length > 0 && search.scope === scope;
+
+  /** Se o servidor estava fora, ele também não respondeu se a pessoa é gestora. */
+  function retry() {
+    reloadTeamAccess();
+    search.reload();
+  }
 
   function openTask(task) {
     router.push(`/tasks/${encodeURIComponent(task.id)}`);
@@ -307,7 +312,7 @@ export default function TaskSearchScreen() {
         <SearchStateCard
           action={{
             label: TEXTS.retry,
-            onPress: permissions.hasError ? permissions.reload : search.reload,
+            onPress: permissions.hasError ? permissions.reload : retry,
           }}
           description={TEXTS.errorDescription}
           icon="alert-triangle"
@@ -387,16 +392,10 @@ export default function TaskSearchScreen() {
     }
     if (search.loadMoreError) {
       return (
-        <View style={styles.failure}>
-          <InlineNotice message={TEXTS.moreError} />
-          <Button
-            buttonStyle={BUTTON_STYLES.CLEAR}
-            label={TEXTS.retry}
-            onPress={() => search.loadMore({ retry: true })}
-            size={BUTTON_SIZES.SMALL}
-            style={styles.failureRetry}
-          />
-        </View>
+        <TaskFailureNotice
+          message={TEXTS.moreError}
+          onRetry={() => search.loadMore({ retry: true })}
+        />
       );
     }
     if (search.hasMore) return null;
@@ -472,6 +471,9 @@ export default function TaskSearchScreen() {
                     />
                   ))}
                 </View>
+                {sections.length && searchError ? (
+                  <TaskFailureNotice message={TEXTS.reloadError} onRetry={retry} />
+                ) : null}
                 {sections.length ? renderListHeading() : null}
               </>
             )}
@@ -612,8 +614,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.palette.grey[500],
   },
-  failure: { gap: 8 },
-  failureRetry: { alignSelf: "flex-start" },
   stateAction: { height: 48, paddingHorizontal: 28 },
   // "Buscando…" em 13/19, cinza 500 (TAR 39.03).
   caption: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },

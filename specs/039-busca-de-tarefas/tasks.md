@@ -105,8 +105,8 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 ### Correções da revisão de código (2026-12-19)
 
-- [X] T033 [US1] App: recarregar a busca, com as páginas já abertas, na volta do detalhe e quando a internet volta; com o aparelho na rede e o servidor fora, manter a falha na tela, sem repetir sozinha (TAR 39.11), em `useTaskSearch.js`, `useConnection.js` e `app/tasks/search.jsx`, com os testes em `task-search.test.js`
-- [X] T034 [US3] App: o voltar do Android na escolha do responsável volta aos filtros, e quem deixou de ser gestor volta a "Minhas" também ali (D11), em `app/tasks/search.jsx`, `AssigneeFilterPicker` e `useSearchAssignees.js`, com os testes em `task-search.test.js` e `task-search-scope.test.js`
+- [X] T033 [US1] App: recarregar a busca, com as páginas já abertas, na volta do detalhe e quando a internet volta, e manter a lista, com um aviso, se a recarga falhar; com o aparelho na rede e o servidor fora, manter a falha na tela, sem repetir sozinha (TAR 39.11), em `useTaskSearch.js`, `useConnection.js` e `app/tasks/search.jsx`, com os testes em `task-search.test.js`
+- [X] T034 [US3] App: o voltar do Android na escolha do responsável volta aos filtros, e quem deixou de ser gestor volta a "Minhas" também ali; "Tentar novamente" pergunta de novo se a pessoa é gestora (D11), em `app/tasks/search.jsx`, `AssigneeFilterPicker`, `useSearchAssignees.js` e `useTeamAccess.js`, com os testes em `task-search.test.js` e `task-search-scope.test.js`
 - [X] T035 App: contar o texto em caracteres, como o servidor, também no mock, e anunciar no próprio campo a data inválida do período, em `task-search-model.js`, `TaskSearchFilters` e `TextField`, com os testes em `task-search-model.test.js` e `task-search.test.js`
 
 ---

@@ -109,6 +109,30 @@ describe("para quem o filtro aparece", () => {
   });
 });
 
+describe("quando o servidor volta", () => {
+  it("a nova tentativa traz os resultados e o filtro do gestor", async () => {
+    await createTask({ title: "Lavar cortina" }, MANAGER);
+    const down = () => Promise.reject(apiError(0, "NETWORK_ERROR"));
+    const access = jest.spyOn(tasksService, "getTeamAccess").mockImplementation(down);
+    const searching = jest.spyOn(tasksService, "searchTasks").mockImplementation(down);
+    await render(MANAGER, [SEARCH]);
+    await search("cortina");
+    expect(texts()).toContain("Não foi possível buscar agora");
+    expect(tabs()).toEqual([]);
+
+    access.mockRestore();
+    searching.mockRestore();
+    await press(pressable("Tentar novamente"));
+    await waitSearch();
+
+    expect(titles()).toEqual(["Lavar cortina"]);
+    expect(tabs()).toEqual([
+      ["Minhas", true],
+      ["Equipe", false],
+    ]);
+  });
+});
+
 describe("a busca na equipe", () => {
   it("cenários 2.2 a 2.4: Minhas e Equipe trazem tarefas diferentes, sem os lembretes (TAR 39.10)", async () => {
     await createTask(

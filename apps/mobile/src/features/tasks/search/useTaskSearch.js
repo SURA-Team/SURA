@@ -11,6 +11,8 @@ import { searchTasks, TASK_SEARCH_PAGE_SIZE } from "@/services/tasks/tasks-servi
 const IDLE_STATE = Object.freeze({
   items: [],
   scope: null,
+  /** A chave do pedido dos itens. */
+  loadedKey: null,
   page: 0,
   totalPages: 0,
   totalItems: 0,
@@ -34,7 +36,8 @@ const IDLE_STATE = Object.freeze({
  * Os resultados são recarregados quando a tela volta a ter o foco, como na volta
  * do detalhe em que a tarefa mudou, e quando a conexão do aparelho volta
  * (`online`). A recarga traz todas as páginas já carregadas, que continuam na tela
- * enquanto isso. Sem conexão, nada é pedido.
+ * enquanto isso e também se ela falhar, menos na recusa de acesso (403). Sem
+ * conexão, nada é pedido.
  *
  * `onFailure(error)` é chamado a cada falha, para a tela conferir a conexão.
  * `scope` é o alcance dos itens na tela: durante a carga, ainda são os do pedido
@@ -52,8 +55,8 @@ export default function useTaskSearch({
     isImmediate: (value) => value === "",
   });
   const [state, setState] = useState(IDLE_STATE);
-  const pageRef = useRef(0);
-  pageRef.current = state.page;
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const onlineRef = useRef(online);
   onlineRef.current = online;
   const requestRef = useRef(0);
@@ -74,7 +77,9 @@ export default function useTaskSearch({
         return;
       }
       const params = JSON.parse(key);
-      const pages = isRefresh ? Math.max(pageRef.current, 1) : 1;
+      // Os itens de outro pedido não são recarregados: só esperam os novos.
+      const hasPages = isRefresh && stateRef.current.loadedKey === key;
+      const pages = hasPages ? stateRef.current.page : 1;
       setState((current) => ({
         ...current,
         isLoading: true,
@@ -83,7 +88,7 @@ export default function useTaskSearch({
         loadMoreError: null,
         // A página que estava a caminho, ou que falhou, vem depois da recarga.
         wantsMore:
-          isRefresh &&
+          hasPages &&
           (current.wantsMore || current.isLoadingMore || current.loadMoreError !== null),
       }));
       try {
@@ -101,14 +106,19 @@ export default function useTaskSearch({
           ...IDLE_STATE,
           items: results.reduce((items, page) => mergeTaskSearchPage(items, page), []),
           scope: params.scope,
+          loadedKey: key,
           page: Math.min(pages, Math.max(totalPages, 1)),
           totalPages,
           totalItems,
-          wantsMore: isRefresh && current.wantsMore,
+          wantsMore: hasPages && current.wantsMore,
         }));
       } catch (error) {
         if (id !== requestRef.current) return;
-        setState({ ...IDLE_STATE, error });
+        setState((current) =>
+          hasPages && error?.status !== 403
+            ? { ...current, isLoading: false, error }
+            : { ...IDLE_STATE, error },
+        );
         onFailureRef.current?.(error);
       }
     },
@@ -142,7 +152,8 @@ export default function useTaskSearch({
   const loadMore = useCallback(
     async ({ retry = false } = {}) => {
       if (!key || state.isLoadingMore || state.page >= state.totalPages) return;
-      if (state.isLoading) {
+      // Durante a recarga, ou depois da que falhou, a página espera a que der certo.
+      if (state.isLoading || state.error) {
         setState((current) => ({ ...current, wantsMore: true }));
         return;
       }
@@ -170,10 +181,10 @@ export default function useTaskSearch({
         onFailureRef.current?.(error);
       }
     },
-    [key, state.isLoading, state.isLoadingMore, state.loadMoreError, state.page, state.totalPages],
+    [key, state.error, state.isLoading, state.isLoadingMore, state.loadMoreError, state.page, state.totalPages],
   );
 
-  const shouldLoadMore = state.wantsMore && !state.isLoading;
+  const shouldLoadMore = state.wantsMore && !state.isLoading && !state.error;
   useEffect(() => {
     if (!shouldLoadMore) return;
 
@@ -188,7 +199,7 @@ export default function useTaskSearch({
     /** Se o pedido da tela ainda espera a pausa na digitação. */
     isWaiting: taskSearchKeyOf(request) !== key,
     hasMore: state.page < state.totalPages,
-    reload: () => load(),
+    reload: refresh,
     loadMore,
   };
 }
