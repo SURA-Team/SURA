@@ -65,8 +65,26 @@ describe("listFolders", () => {
     expect(page.items).toEqual([]);
   });
 
-  test("o admin não vê o conteúdo das pastas", async () => {
-    expect((await folders.listFolders({}, ADMIN)).items).toEqual([]);
+  test("o admin vê só o nome das pastas da raiz, trancadas, sem o conteúdo (FR-024)", async () => {
+    const page = await folders.listFolders({}, ADMIN);
+
+    expect(names(page)).toContain("Contratos");
+    expect(page.items.every((folder) => folder.contentLocked && !folder.parentId)).toBe(true);
+    expect(page.canCreateFolder).toBe(false);
+    for (const attempt of [
+      folders.getFolder(IDS.CONTRACTS, ADMIN),
+      folders.listFolders({ parentId: IDS.CONTRACTS }, ADMIN),
+    ]) {
+      expect((await rejection(attempt)).code).toBe("FOLDER_ACCESS_DENIED");
+    }
+  });
+
+  test("quem não é admin não recebe pasta trancada", async () => {
+    for (const context of [FINANCE, HOTEL, HR]) {
+      const page = await folders.listFolders({}, context);
+
+      expect(page.items.some((folder) => folder.contentLocked)).toBe(false);
+    }
   });
 
   test("pasta-mãe sem acesso e inexistente", async () => {
