@@ -98,6 +98,47 @@ logger = logging.getLogger(__name__)
 PROPERTY_MANAGERS_LOGGER_NAME = "users_api.property_managers"
 
 
+def is_above(
+    hierarchy: JobTitleHierarchy,
+    requester_link: OfficialLinkIds,
+    job_title_id: str,
+    access_token: str,
+    correlation_id: str | None,
+) -> bool:
+    """Se o cargo de quem transfere esta na cadeia de superiores de `job_title_id` (ADR-030)."""
+
+    ancestors = hierarchy.ancestors(job_title_id, access_token, correlation_id)
+    return requester_link.job_title_id in ancestors
+
+
+def require_admin_lock(requester: Requester, subject: TransferSubject) -> None:
+    """Trava 2 do ADR-030, local: o `admin` so e transferido por quem tem o `admin` (403).
+
+    Compartilhada com `getUserTransferOptions` (SPEC-019, research D8).
+    """
+
+    if subject.is_admin and not requester.is_admin:
+        raise PermissionDeniedError(USERS_TRANSFER)
+
+
+def require_lower_subject(
+    hierarchy: JobTitleHierarchy,
+    requester: Requester,
+    subject: TransferSubject,
+    access_token: str,
+    correlation_id: str | None,
+) -> None:
+    """Trava 1 do ADR-030: quem nao tem o `admin` so transfere quem esta abaixo dele na
+    arvore (403). Compartilhada com `getUserTransferOptions` (SPEC-019, research D8)."""
+
+    if requester.is_admin:
+        return
+    if requester.link is None or subject.link is None:
+        raise PermissionDeniedError(USERS_TRANSFER)
+    if not is_above(hierarchy, requester.link, subject.link.job_title_id, access_token, correlation_id):
+        raise PermissionDeniedError(USERS_TRANSFER)
+
+
 @dataclass(frozen=True, slots=True)
 class TransferOutcome:
     """O usuario com o novo vinculo e os avisos sobre os responsaveis (`TransferEnvelope`)."""
@@ -157,9 +198,7 @@ class UserTransferService:
             raise UserInvalidStateError
 
         requester = self._repository.requester(principal.user_id)
-        # Trava 2 do ADR-030, local: o `admin` so e transferido por quem tem o `admin`.
-        if subject.is_admin and not requester.is_admin:
-            raise PermissionDeniedError(USERS_TRANSFER)
+        require_admin_lock(requester, subject)
         # Nada a transferir: sem historico novo (decisao de 2026-10-23).
         if subject.link == request.target:
             raise TransferSameDestinationError
@@ -346,8 +385,7 @@ class UserTransferService:
         """
 
         def above(requester_link: OfficialLinkIds, job_title_id: str) -> bool:
-            ancestors = self._hierarchy.ancestors(job_title_id, access_token, correlation_id)
-            return requester_link.job_title_id in ancestors
+            return is_above(self._hierarchy, requester_link, job_title_id, access_token, correlation_id)
 
         if None not in scopes:
             if requester.link is None or subject.link is None:
@@ -362,12 +400,7 @@ class UserTransferService:
             if not reachable or not above(requester.link, target.job_title_id):
                 raise PermissionDeniedError(USERS_TRANSFER)
 
-        # Trava 1: quem nao tem o `admin` so transfere quem esta abaixo dele na arvore.
-        if not requester.is_admin:
-            if requester.link is None or subject.link is None:
-                raise PermissionDeniedError(USERS_TRANSFER)
-            if not above(requester.link, subject.link.job_title_id):
-                raise PermissionDeniedError(USERS_TRANSFER)
+        require_lower_subject(self._hierarchy, requester, subject, access_token, correlation_id)
 
     def _record(
         self,

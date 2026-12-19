@@ -45,7 +45,7 @@ from org_api.api.schemas.history import (
     HistoryListQuery,
     parse_history_query,
 )
-from org_api.api.schemas.listing import SortOrder
+from org_api.api.schemas.listing import SortOrder, reject_repeated_query_params
 from org_api.api.schemas.operation_impact import (
     InactivationImpactQuery,
     parse_repeated_query,
@@ -99,6 +99,7 @@ def list_properties(
     service: ServiceDep,
     principal: PrincipalDep,
 ) -> SuccessResponse:
+    reject_repeated_query_params(request)
     query = PropertyListQuery.model_validate(dict(request.query_params))
     result = service.list(
         principal,

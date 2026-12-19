@@ -28,6 +28,7 @@ from org_api.domain.property_sector_managers import (
     MAX_SECTOR_MANAGERS,
     SectorManagerRequest,
 )
+from org_api.domain.status_filter import StatusFilter
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -178,7 +179,9 @@ class PropertyListQuery(BaseModel):
     """Parametros da listagem de propriedades; os desconhecidos sao recusados (ADR-011).
 
     `search` procura o nome ou o CNPJ, sem diferenciar caixa, acento e mascara. Sem
-    `status`, as propriedades inativas nao sao devolvidas (`RN-ORG-169`). `region` aceita uma
+    `status`, as propriedades inativas nao sao devolvidas (`RN-ORG-169`); `all`, a opcao
+    "Todas", devolve todas as situacoes (DEC-012, SPEC-019), e o valor repetido e recusado
+    pela rota. `region` aceita uma
     regiao por vez, entre as cinco do IBGE (`north`, `northeast`, `center_west`, `southeast`
     e `south`), como a resposta as devolve; outro valor e recusado (decisao DOC-060).
     """
@@ -189,7 +192,7 @@ class PropertyListQuery(BaseModel):
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
     sortBy: ListSortBy = ListSortBy.NAME
     sortOrder: SortOrder = SortOrder.ASC
-    status: PropertyStatus | None = None
+    status: StatusFilter | None = None
     search: str | None = Field(default=None, max_length=255)
     type: PropertyType | None = None
     region: PropertyRegion | None = None
