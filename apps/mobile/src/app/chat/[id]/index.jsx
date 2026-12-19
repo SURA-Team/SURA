@@ -77,6 +77,7 @@ import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
 import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
+import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
@@ -89,6 +90,7 @@ import {
   listConversationHistory,
 } from "@/services/chat/chat-service";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
+import { NOTIFICATION_MODULES } from "@/services/notifications/notification-types";
 import { colors, fontVariants, typography } from "@/theme";
 
 // Aviso de quem acabou de criar o grupo ou o canal (CHAT 22.10).
@@ -365,6 +367,10 @@ export default function ConversationScreen() {
       ]
     : [];
   const changeSection = actionSections.find((section) => section.id === CHANGE_SECTION_ID);
+
+  // Avisos do Chat desta conversa: ficam lidos, e o push dela não aparece
+  // (SPEC-028, cenários 2.4 e 2.9; o item do aviso é a conversa, D7).
+  useOpenNotificationItem(NOTIFICATION_MODULES.CHAT, conversationId ? [conversationId] : []);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).

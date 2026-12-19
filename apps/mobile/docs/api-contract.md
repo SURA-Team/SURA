@@ -933,8 +933,10 @@ Comportamento do app:
   o 40.10. O arquivo recusado abre a tela de recusado sem consultar o arquivo.
   `notificationCenter` com `groupId` (push agrupado) abre a central com o grupo
   no topo; tocado na central, o aviso com esse destino, como o convite
-  cancelado, só fica lido (DEC-115 q1 e q2). A tela que o app não conhece abre
-  a central.
+  cancelado, só fica lido (DEC-115 q1 e q2). A tela `conversation`, dos avisos
+  do Chat, confere o `conversationId` com `getConversation` e abre `/chat/[id]`,
+  com o 40.10 em 404 ou 403 e a conversa sem conexão (SPEC-028, D7). A tela que
+  o app não conhece abre a central.
 - **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
   (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
   login, a cada volta ao primeiro plano e quando o sistema troca o token; com a

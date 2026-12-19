@@ -30,6 +30,8 @@ export const NOTIFICATION_SCREENS = Object.freeze({
   FILE: "file",
   REJECTED_FILE: "rejectedFile",
   PROFILE_PHOTO: "profilePhoto",
+  // A conversa do Chat, com `conversationId` (SPEC-028, D7).
+  CONVERSATION: "conversation",
 });
 
 /** `PushPlatform`. */
