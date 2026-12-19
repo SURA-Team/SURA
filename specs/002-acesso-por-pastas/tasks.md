@@ -310,7 +310,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T115 `arquivos` como consumidor de `getUserManagedUnits` e de `listPropertyDirectory` em services/org-api/src/org_api/api/internal_auth.py ⏳ E2
 - [X] T116 Teste de integração do cliente do `files-api` contra o `org-api` real em services/files-api/tests/integration/test_OrgApiManagedUnitsIntegration.py ⏳ E2
 - [X] T117 Implementar `listPropertyDirectory` em services/org-api/src/org_api/api/routes/property_directory.py (passa T111) ⏳ E3
-- [ ] T118 Apontar `ORG_API_BASE_URL` do `files-api` para o `org-api` em infra/compose/docker-compose.yml quando E2 e E3 estiverem cumpridas e repetir os cenários 1, 2, 4 e 15 do [quickstart](quickstart.md) ⏳ E2 ⏳ E3
+- [X] T118 Apontar `ORG_API_BASE_URL` do `files-api` para o `org-api` em infra/compose/docker-compose.yml quando E2 e E3 estiverem cumpridas e repetir os cenários 1, 2, 4 e 15 do [quickstart](quickstart.md) ⏳ E2 ⏳ E3
 
 ---
 
