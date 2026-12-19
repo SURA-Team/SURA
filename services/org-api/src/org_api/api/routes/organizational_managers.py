@@ -49,7 +49,7 @@ def resolve_organizational_manager(request: Request, queries: QueriesDep) -> Suc
     operation_id="getOrganizationalManagerUnits",
     dependencies=[Depends(require_internal_consumer("getOrganizationalManagerUnits"))],
 )
-def get_user_managed_units(request: Request, queries: QueriesDep) -> SuccessResponse:
+def get_organizational_manager_units(request: Request, queries: QueriesDep) -> SuccessResponse:
     """Unidades de que a pessoa e gestor, para o Painel da equipe (SPEC-038, ADR-061).
 
     Sem permissao de usuario: o chamador e autenticado pelo token de servico (ADR-031),

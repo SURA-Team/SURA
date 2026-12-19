@@ -146,13 +146,16 @@ class OrganizationalManagerQueries:
             if prop.status is not PropertyStatus.ACTIVE or prop.data.primary_manager_id != user_id:
                 continue
             properties[prop.property_id] = prop
+            # Uma leitura por propriedade, e nao uma por setor do tipo.
+            sector_primaries = {
+                sector_list.sector_id: primary_sector_manager(sector_list.managers)
+                for sector_list in self._sector_managers.lists_of_property(prop.property_id)
+            }
             for sector_id in self._type_sectors.get(prop.data.type).sector_ids:
                 key = (prop.property_id, sector_id)
                 if key in found:
                     continue
-                specific = primary_sector_manager(
-                    self._sector_managers.get(prop.property_id, sector_id).managers
-                )
+                specific = sector_primaries.get(sector_id)
                 # O setor com principal proprio e do principal dele (RN-ORG-114), e so o
                 # principal do setor responde ao da propriedade (DEC-093).
                 if specific is None:

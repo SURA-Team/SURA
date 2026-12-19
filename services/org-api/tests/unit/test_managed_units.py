@@ -7,6 +7,7 @@ mesma fonte, e nenhum outro par ativo resolve para ela.
 
 from __future__ import annotations
 
+import pytest
 from managed_units_support import NOW, Structure, build_property
 
 from org_api.application.history_recorder import NO_HISTORY
@@ -16,6 +17,7 @@ from org_api.application.organizational_manager_queries import (
     ManagedUnit,
 )
 from org_api.domain.property import PropertyType
+from org_api.domain.property_sector_managers import PropertySectorManagers
 
 
 def _hotel_with_three_sectors(primary: str = "user-10") -> Structure:
@@ -151,3 +153,30 @@ def test_setor_inativo_nao_traz_o_principal_dele() -> None:
     structure.sectors.save(reception.inactivated(NOW), NO_HISTORY)
 
     assert structure.queries().managed_people("user-10").sector_managers == ()
+
+
+def test_os_responsaveis_do_setor_sao_lidos_uma_vez_por_propriedade(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """O painel, o menu e o detalhe perguntam a cada pedido: nao ha leitura por setor."""
+
+    structure = _hotel_with_three_sectors()
+    structure.set_sector_managers("property-1", "sector-c", "user-20")
+    read_properties: list[str] = []
+    lists_of_property = structure.sector_managers.lists_of_property
+
+    def spy(property_id: str) -> tuple[PropertySectorManagers, ...]:
+        read_properties.append(property_id)
+        return lists_of_property(property_id)
+
+    def no_single_read(property_id: str, sector_id: str) -> PropertySectorManagers:
+        raise AssertionError(f"leitura do setor {sector_id} de {property_id}")
+
+    monkeypatch.setattr(structure.sector_managers, "lists_of_property", spy)
+    monkeypatch.setattr(structure.sector_managers, "get", no_single_read)
+
+    people = structure.queries().managed_people("user-10")
+
+    assert read_properties == ["property-1"]
+    assert [unit.sector_id for unit in people.units] == ["sector-b", "sector-a"]
+    assert [manager.user_id for manager in people.sector_managers] == ["user-20"]
