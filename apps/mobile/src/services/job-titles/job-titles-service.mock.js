@@ -7,6 +7,8 @@ import {
   JOB_TITLE_STATUS_FILTER,
   JOB_TITLES_MAX_PAGE_SIZE,
   JOB_TITLES_PAGE_SIZE,
+  MOCK_JOB_TITLE_LINKED_PEOPLE,
+  MOCK_JOB_TITLE_PROPERTIES,
   MOCK_JOB_TITLE_ERROR_NAME,
   isMockJobTitleUsersServiceAvailable,
 } from "../mocks/fixtures/job-titles-fixtures";
@@ -159,8 +161,22 @@ export async function listJobTitles(
   const safePage = Math.min(Math.max(page, 1), totalPages);
   const start = (safePage - 1) * pageSize;
 
+  const activeCount = filtered.filter(
+    (jobTitle) => jobTitle.status !== JOB_TITLE_STATUS.INACTIVE,
+  ).length;
+  // Indicadores sobre o resultado inteiro, sem a paginação (SPEC-011, FR-011).
+  const indicators = {
+    activeCount,
+    inactiveCount: totalItems - activeCount,
+    totalCount: totalItems,
+    collaboratorsCount: isMockJobTitleUsersServiceAvailable()
+      ? filtered.reduce((sum, jobTitle) => sum + jobTitleUsage(jobTitle.id).linkedUsersCount, 0)
+      : null,
+  };
+
   return {
-    items: filtered.slice(start, start + pageSize),
+    items: filtered.slice(start, start + pageSize).map(withCollaboratorsCount),
+    indicators,
     pagination: { page: safePage, pageSize, totalItems, totalPages },
   };
 }
@@ -178,13 +194,43 @@ function findJobTitleOrThrow(id) {
   return jobTitle;
 }
 
+/** Colaboradores do cargo, ou `null` com o Serviço de Usuários fora (SPEC-011, D3). */
+function withCollaboratorsCount(jobTitle) {
+  return {
+    ...jobTitle,
+    collaboratorsCount: isMockJobTitleUsersServiceAvailable()
+      ? jobTitleUsage(jobTitle.id).linkedUsersCount
+      : null,
+  };
+}
+
+/** Prévia de "Colaboradores vinculados": até três pessoas e o total (SPEC-011, D6). */
+function linkedUsersOf(jobTitle) {
+  if (!isMockJobTitleUsersServiceAvailable()) return null;
+
+  const totalCount = jobTitleUsage(jobTitle.id).linkedUsersCount;
+
+  return { items: MOCK_JOB_TITLE_LINKED_PEOPLE.slice(0, totalCount), totalCount };
+}
+
 /** `getJobTitle`: ativo ou inativo (RN-ORG-167). */
 export async function getJobTitle(id, { roles } = {}) {
   await mockLatency();
 
   assertPermission({ roles }, PERMISSIONS.JOB_TITLES_READ);
 
-  return findJobTitleOrThrow(id);
+  const jobTitle = withCollaboratorsCount(findJobTitleOrThrow(id));
+  const count = jobTitle.collaboratorsCount;
+  const detail = {
+    ...jobTitle,
+    propertiesCount: count === null ? null : Math.min(count, MOCK_JOB_TITLE_PROPERTIES),
+  };
+  // Sem `users.users.read`, a prévia não vem (FR-017).
+  if (findPermissionsByRoles(roles).includes(PERMISSIONS.USERS_READ)) {
+    detail.linkedUsers = linkedUsersOf(jobTitle);
+  }
+
+  return detail;
 }
 
 const JOB_TITLE_INPUT_FIELDS = ["name", "description"];

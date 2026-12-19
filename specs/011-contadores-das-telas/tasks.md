@@ -22,7 +22,7 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 ## Fase 1: Preparação
 
-- [ ] T001 [P] Regenerar os mocks dos contratos de Usuários e de Estrutura em `infra/compose/mocks/` (ADR-021)
+- [X] T001 [P] Regenerar os mocks dos contratos de Usuários e de Estrutura em `infra/compose/mocks/` (ADR-021)
 - [ ] T002 [P] Acrescentar os campos e a operação nova às fachadas e aos mocks de propriedades, cargos, setores e vínculos em `apps/mobile/src/services/`
 
 ---
@@ -31,12 +31,12 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 **⚠️ CRÍTICO**: nenhuma história começa antes desta fase.
 
-- [ ] T003 `countJobTitleUserLinks` (até 100 cargos, `sectorId` opcional, `FORBIDDEN` com escopo `property`) em `services/users-api/src/users_api/application/job_title_link_count_queries.py` e na rota de `api/routes.py`, só para o token de `estrutura-organizacional`
-- [ ] T004 [P] `listPropertyUserPreviews` (até 100 propriedades, `limit` 3, só colaboradores com nome, escopo de `users.users.read` sem `FORBIDDEN` para fora do alcance) em `application/property_user_preview_queries.py` e `api/routes.py`
-- [ ] T005 [P] `listJobTitleUserPreviews` (sem convidados, `totalCount` omitido com escopo `property`) em `application/job_title_link_count_queries.py` e `api/routes.py`
-- [ ] T006 Testes de contrato das três rotas (inclusive serviço não autorizado, convidado fora das contagens e das prévias) em `services/users-api/tests/contract/test_link_counts_and_previews_contract.py`, e de integração da consulta em `tests/integration/test_link_counts_and_previews.py`
-- [ ] T007 As três chamadas no cliente `services/org-api/src/org_api/infrastructure/clients/users_api_collaborator_counter.py` (timeout, retentativa em leitura, circuit breaker, lotes de 100), traduzindo 503, timeout e 404 em indisponível e 403 de escopo em fora do alcance (D3 e D8)
-- [ ] T008 Testes unitários da regra de representação (`null`, omitido, nunca 0) e do cliente em `services/org-api/tests/unit/test_aggregate_representation.py`
+- [X] T003 `countJobTitleUserLinks` (até 100 cargos, `sectorId` opcional, `FORBIDDEN` com escopo `property`) em `services/users-api/src/users_api/application/job_title_link_count_queries.py` e na rota de `api/routes.py`, só para o token de `estrutura-organizacional`
+- [X] T004 [P] `listPropertyUserPreviews` (até 100 propriedades, `limit` 3, só colaboradores com nome, escopo de `users.users.read` sem `FORBIDDEN` para fora do alcance) em `application/property_user_preview_queries.py` e `api/routes.py`
+- [X] T005 [P] `listJobTitleUserPreviews` (sem convidados, `totalCount` omitido com escopo `property`) em `application/job_title_link_count_queries.py` e `api/routes.py`
+- [X] T006 Testes de contrato das três rotas (inclusive serviço não autorizado, convidado fora das contagens e das prévias) em `services/users-api/tests/contract/test_link_counts_and_previews_contract.py`, e de integração da consulta em `tests/integration/test_link_counts_and_previews.py`
+- [X] T007 As três chamadas no cliente `services/org-api/src/org_api/infrastructure/clients/users_api_collaborator_counter.py` (timeout, retentativa em leitura, circuit breaker, lotes de 100), traduzindo 503, timeout e 404 em indisponível e 403 de escopo em fora do alcance (D3 e D8)
+- [X] T008 Testes unitários da regra de representação (`null`, omitido, nunca 0) e do cliente em `services/org-api/tests/unit/test_aggregate_representation.py`
 
 **Ponto de verificação**: o `org-api` obtém as contagens e distingue indisponível de fora do alcance.
 
@@ -48,14 +48,14 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 ### Testes
 
-- [ ] T009 [US1] Integração de 1.1, 1.2 (inclusive mais de 100 cargos), 1.4, 1.5 e 1.6 em `services/org-api/tests/integration/test_job_title_counts.py`
-- [ ] T010 [P] [US1] Contrato de `listJobTitles` (1.1 e 1.3) e `getJobTitle` (1.4, 1.5 e 1.6) em `services/org-api/tests/contract/test_job_title_counts_contract.py`
+- [X] T009 [US1] Integração de 1.1, 1.2 (inclusive mais de 100 cargos), 1.4, 1.5 e 1.6 em `services/org-api/tests/integration/test_job_title_counts.py`
+- [X] T010 [P] [US1] Contrato de `listJobTitles` (1.1 e 1.3) e `getJobTitle` (1.4, 1.5 e 1.6) em `services/org-api/tests/contract/test_job_title_counts_contract.py`
 - [ ] T011 [P] [US1] App: indicadores, "N vinculados" e "Nenhum vinculado" (1.3), resumo, prévia com **Ver todos (N)** e sem número ou sem seção (1.5 e 1.6) em `apps/mobile/src/features/job-titles/__tests__/job-title-counts.test.js`
 
 ### Implementação
 
-- [ ] T012 [US1] `indicators` (soma sobre o resultado filtrado, sem paginação) e `collaboratorsCount` por item em `services/org-api/src/org_api/application/job_title_service.py` e nos apresentadores
-- [ ] T013 [US1] `propertiesCount` e `linkedUsers` em `getJobTitle`, com o nome da propriedade do banco de Estrutura, em `job_title_service.py` e `api/job_title_presenters.py`
+- [X] T012 [US1] `indicators` (soma sobre o resultado filtrado, sem paginação) e `collaboratorsCount` por item em `services/org-api/src/org_api/application/job_title_service.py` e nos apresentadores
+- [X] T013 [US1] `propertiesCount` e `linkedUsers` em `getJobTitle`, com o nome da propriedade do banco de Estrutura, em `job_title_service.py` e `api/job_title_presenters.py`
 - [ ] T014 [US1] Indicadores, "N vinculados", "Resumo do cargo" e "Colaboradores vinculados" em `apps/mobile/src/features/job-titles/components/` e nas telas de cargos; **Ver todos** abre a lista de usuários filtrada pelo cargo
 - [ ] T015 [US1] **Conferência com o Figma**: CARG 11.01 e 11.03 pelo MCP, com o resultado no PR; a seção sem colaborador não tem frame (pedido à UX/UI)
 
