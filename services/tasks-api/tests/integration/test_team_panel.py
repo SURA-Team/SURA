@@ -239,3 +239,23 @@ def test_cargo_e_foto_degradam_sem_derrubar_o_painel(tasks_app: TasksTestApp) ->
 
 def test_generated_at_e_a_hora_do_calculo(tasks_app: TasksTestApp) -> None:
     assert panel(tasks_app)["generatedAt"] == "2026-12-08T15:00:00Z"
+
+
+def test_equipe_acima_de_200_pessoas_conta_todas_nos_indicadores(
+    tasks_app: TasksTestApp,
+) -> None:
+    # D9: a lista para em 200 pessoas, mas os indicadores sao da equipe inteira.
+    for number in range(200):
+        tasks_app.users.put(
+            f"extra-{number:03d}", "active", HOTEL, RECEPTION, name=f"Zz Pessoa {number:03d}"
+        )
+    # A ultima pela ordem do nome fica fora da lista, mas a tarefa atrasada dela conta.
+    _give(tasks_app, "extra-199", due_date=YESTERDAY)
+    _give(tasks_app, "ana")
+
+    data = panel(tasks_app)
+
+    assert len(data["members"]) == 200
+    assert "extra-199" not in members_of(data)
+    assert data["indicators"]["open"] == 2
+    assert data["indicators"]["overdue"] == 1

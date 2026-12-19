@@ -5,7 +5,7 @@ terceira via e a do gestor organizacional do responsavel (SPEC-038, D5; ADR-061,
 le a tarefa atribuida a alguem da equipe dele agora, nunca o lembrete, e nao ganha acao
 nenhuma, porque as acoes saem do papel na tarefa (`task_actions.py`): a alteracao dele numa
 tarefa que nao criou e HTTP 409. A equipe e conferida a cada pedido; Estrutura ou Usuarios
-fora do ar devolvem HTTP 503 (*fail closed*).
+fora do ar devolvem HTTP 503 (*fail closed*), e a recusa vai para a auditoria antes do 503.
 
 Para qualquer outra pessoa, para a inexistente e para a excluida, o erro e o mesmo: "nao
 encontrada" (HTTP 404 `TASK_NOT_FOUND`). Quando a tarefa existe e quem pede nao a ve, o
@@ -18,7 +18,7 @@ from __future__ import annotations
 from uuid import uuid4
 
 from tasks_api.application.create_task import TASK_RESOURCE
-from tasks_api.application.errors import TaskNotFoundError
+from tasks_api.application.errors import DependencyUnavailableError, TaskNotFoundError
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.team_scope import TeamScope
@@ -50,24 +50,37 @@ def read_visible_task(
         raise TaskNotFoundError
 
     # Sem usuario, ninguem ve: o responsavel nulo da devolvida nao pode casar com ele.
-    if principal.user_id is None or not (
-        roles_of(task, principal.user_id)
-        or _read_by_manager(task, principal.user_id, team, correlation_id)
-    ):
-        audit_trail.record(
-            AuditEvent(
-                event_id=str(uuid4()),
-                action=AuditAction.TASK_ACCESS_DENIED,
-                resource_type=TASK_RESOURCE,
-                resource_id=task.id,
-                user_id=principal.user_id,
-                correlation_id=correlation_id,
-                success=False,
-            )
+    if principal.user_id is not None and roles_of(task, principal.user_id):
+        return task
+    try:
+        allowed = principal.user_id is not None and _read_by_manager(
+            task, principal.user_id, team, correlation_id
         )
+    except DependencyUnavailableError:
+        # Sem a equipe, o acesso fecha (503), mas a tentativa negada fica na auditoria.
+        _record_denied(audit_trail, principal, task, correlation_id)
+        raise
+    if not allowed:
+        _record_denied(audit_trail, principal, task, correlation_id)
         raise TaskNotFoundError
 
     return task
+
+
+def _record_denied(
+    audit_trail: AuditTrail, principal: Principal, task: Task, correlation_id: str | None
+) -> None:
+    audit_trail.record(
+        AuditEvent(
+            event_id=str(uuid4()),
+            action=AuditAction.TASK_ACCESS_DENIED,
+            resource_type=TASK_RESOURCE,
+            resource_id=task.id,
+            user_id=principal.user_id,
+            correlation_id=correlation_id,
+            success=False,
+        )
+    )
 
 
 def _read_by_manager(

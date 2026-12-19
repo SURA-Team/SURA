@@ -44,8 +44,9 @@ class TeamMemberRef:
 
 @dataclass(frozen=True, slots=True)
 class Team:
-    """A equipe de um gestor: todas as unidades dele, para o filtro, e as pessoas das
-    unidades pedidas, pelo nome."""
+    """A equipe de um gestor: todas as unidades dele, para o filtro, e todas as pessoas das
+    unidades pedidas, pelo nome. O corte de `MAX_TEAM_MEMBERS` e so da lista do painel: os
+    indicadores contam a equipe inteira."""
 
     units: tuple[ManagedUnitRef, ...]
     members: tuple[TeamMemberRef, ...]
@@ -123,7 +124,7 @@ class TeamScope:
                     and entry.property_id == manager_property,
                     property_name=property_names[entry.property_id or ""],
                 )
-                for entry in members[:MAX_TEAM_MEMBERS]
+                for entry in members
             ),
         )
 

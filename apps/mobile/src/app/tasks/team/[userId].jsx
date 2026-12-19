@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import PageHeading from "@/components/ui/PageHeading";
 import { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -25,6 +25,8 @@ import { setAssignTarget } from "@/features/tasks/team/assign-target";
 import {
   assignNoticeOf,
   firstNameOf,
+  hasFilter,
+  NO_FILTER,
   openCountOf,
   TEAM_FAILURE,
   teamFailureOf,
@@ -71,10 +73,16 @@ const BOX = TASK_BOXES.RECEIVED;
  * novo (cenário 3.2).
  *
  * Quem deixou a equipe (cenário 2.5) não é mais mostrado: a tela avisa e volta para o
- * painel.
+ * painel. O painel sem filtro para em 200 pessoas (plan.md, D9): quem não está nele é
+ * procurado de novo na unidade do filtro com que o painel abriu a pessoa, antes de se
+ * concluir que saiu.
  */
 export default function TeamMemberScreen() {
-  const { userId: memberId } = useLocalSearchParams();
+  const { userId: memberId, propertyId = null, sectorId = null } = useLocalSearchParams();
+  const routeFilter = useMemo(
+    () => (propertyId ? { propertyId, sectorId: sectorId ?? null } : NO_FILTER),
+    [propertyId, sectorId],
+  );
   const permissions = usePermissionsState();
   const context = useServiceContext();
   const { online, markOffline } = useConnection();
@@ -106,7 +114,14 @@ export default function TeamMemberScreen() {
     [memberId],
   );
 
-  const { panel, failure: panelFailure, reload: reloadPanel } = useTeamPanel({
+  const {
+    panel,
+    filter: panelFilter,
+    failure: panelFailure,
+    isLoading: isPanelLoading,
+    reload: reloadPanel,
+    applyFilter,
+  } = useTeamPanel({
     context,
     enabled,
     onFailure: handleFailure,
@@ -120,11 +135,19 @@ export default function TeamMemberScreen() {
   });
 
   const member = panel?.members.find((candidate) => candidate.id === memberId) ?? null;
-  // A lista pode ter respondido antes de a pessoa sair da equipe: o painel também diz.
-  const hasLeftTeam = panel !== null && panelFailure === null && member === null;
+  const isPanelSettled = panel !== null && !isPanelLoading && panelFailure === null;
+  // Fora das 200 do painel sem filtro, a pessoa é procurada uma vez na unidade dela.
+  const hasTriedUnitRef = useRef(false);
   useEffect(() => {
-    if (hasLeftTeam) leaveUnavailable();
-  }, [hasLeftTeam, leaveUnavailable, panel]);
+    if (!isPanelSettled || member !== null) return;
+    if (hasFilter(routeFilter) && !hasFilter(panelFilter) && !hasTriedUnitRef.current) {
+      hasTriedUnitRef.current = true;
+      applyFilter(routeFilter);
+      return;
+    }
+    // A lista pode ter respondido antes de a pessoa sair da equipe: o painel também diz.
+    leaveUnavailable();
+  }, [applyFilter, isPanelSettled, leaveUnavailable, member, panel, panelFilter, routeFilter]);
 
   const { open, counts } = list;
   const listFailure = open.error === null ? null : teamFailureOf(open.error);
