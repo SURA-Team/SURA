@@ -13,6 +13,7 @@ from chat_database import requires_postgres
 from chat_mentions import (
     edit_with_mentions,
     everyone_mention,
+    mentions_is_sql_null,
     send_with_mentions,
     stored_mentions,
     user_mention,
@@ -59,7 +60,20 @@ def test_edicao_sem_mencoes_tira_as_mencoes(chat_app: ChatTestApp, clean_engine:
 
     assert response.status_code == 200, response.text
     assert "mentions" not in response.json()["data"]
-    assert stored_mentions(clean_engine, message_id) is None
+    assert mentions_is_sql_null(clean_engine, message_id)
+
+
+def test_envio_sem_mencoes_deixa_a_coluna_nula(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    for user_id in ("dono", "u-ana"):
+        chat_app.users.put(user_id)
+    group_id = create_group(clean_engine, "dono", "u-ana")
+
+    response = send_with_mentions(chat_app, group_id, "dono", "sem mencao", None)
+
+    assert response.status_code == 201, response.text
+    assert mentions_is_sql_null(clean_engine, response.json()["data"]["id"])
 
 
 def test_edicao_com_quem_nao_participa_e_recusada_e_nada_muda(

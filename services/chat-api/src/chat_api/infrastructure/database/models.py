@@ -311,7 +311,11 @@ class MessageModel(Base):
     deletion_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # SPEC-030 (modelo de dados, "Colunas novas em `messages`"). Citacao e thread sem chave
     # estrangeira: a citada ou a raiz podem ser expurgadas antes (pesquisa R9).
-    mentions: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB, nullable=True)
+    # `none_as_null`: sem mencao a coluna fica NULL no SQL, e nao `null` do JSON,
+    # para a restricao `ck_messages_mentions_text` valer.
+    mentions: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     reply_to_message_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
     thread_root_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
     sticker_id: Mapped[str | None] = mapped_column(String(16), nullable=True)

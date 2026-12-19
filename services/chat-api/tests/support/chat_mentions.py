@@ -65,6 +65,17 @@ def stored_mentions(engine: Engine, message_id: str) -> Any:
         ).scalar_one()
 
 
+def mentions_is_sql_null(engine: Engine, message_id: str) -> bool:
+    """A coluna sem mencao e NULL no SQL, e nao `null` do JSON (`ck_messages_mentions_text`)."""
+    with engine.connect() as connection:
+        return bool(
+            connection.execute(
+                text("SELECT mentions IS NULL FROM messages WHERE id = CAST(:id AS uuid)"),
+                {"id": message_id},
+            ).scalar_one()
+        )
+
+
 def message_count(engine: Engine, conversation_id: str) -> int:
     with engine.connect() as connection:
         return connection.execute(
