@@ -80,6 +80,8 @@ def truncate_except_general_channel(engine: Engine) -> None:
             # nao sao ligadas a uma mensagem.
             connection.execute(text("DELETE FROM message_categories"))
             connection.execute(text("DELETE FROM realtime_tickets"))
+            # SPEC-027: linhas de presenca (tabela UNLOGGED, sem chave estrangeira).
+            connection.execute(text("DELETE FROM chat_presence_connections"))
             # SPEC-028: o pedido de envio dos avisos.
             connection.execute(text("DELETE FROM notification_outbox"))
             connection.execute(text("DELETE FROM conversation_participants"))

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -39,6 +39,7 @@ import {
   publicationLabelOf,
 } from "@/features/chat/group-model";
 import useParticipantPages from "@/features/chat/useParticipantPages";
+import usePresence from "@/features/chat/usePresence";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
@@ -49,6 +50,10 @@ import {
   updateConversationParticipant,
 } from "@/services/chat/chat-service";
 import { colors, fontVariants, typography } from "@/theme";
+
+// SPEC-027 (T037; CHAT 27.05): canais não assinam nem mostram presença (FR-005b).
+export const CHANNEL_PRESENCE_CAPTION =
+  "Canais não mostram quem está online, porque podem ter centenas de pessoas.";
 
 const AUTOMATIC_KINDS = new Set([CONVERSATION_KIND.GENERAL_CHANNEL, CONVERSATION_KIND.PROPERTY_CHANNEL]);
 
@@ -124,6 +129,14 @@ export default function ConversationDetailsScreen() {
   const participants = useParticipantPages(conversationId, context, {
     enabled: Boolean(conversation) && !isAutomatic,
   });
+
+  // SPEC-027 (T036): presença dos participantes exibidos, só no grupo.
+  const isGroupConversation = presentation?.kind === CONVERSATION_KIND.GROUP;
+  const presenceIds = useMemo(
+    () => participants.items.map((participant) => participant.profile?.id).filter(Boolean),
+    [participants.items],
+  );
+  const presenceOf = usePresence(presenceIds, { enabled: isGroupConversation });
 
   function reloadAll() {
     reload();
@@ -299,6 +312,7 @@ export default function ConversationDetailsScreen() {
                   : undefined
               }
               participant={participant}
+              presence={isGroup ? presenceOf(participant.profile?.id) : null}
               publication={publicationLabelOf(conversation, participant) ?? undefined}
               viewerId={viewerId}
             />
@@ -331,6 +345,7 @@ export default function ConversationDetailsScreen() {
           />
         ) : null}
         {isGroup && !actions.canAdd ? <Caption>Só o dono adiciona e remove participantes.</Caption> : null}
+        {isGroup ? null : <Caption>{CHANNEL_PRESENCE_CAPTION}</Caption>}
         {canToggleAny ? <Caption>Toque em um participante para liberar ou retirar a publicação.</Caption> : null}
       </>
     );
@@ -356,6 +371,7 @@ export default function ConversationDetailsScreen() {
             />
           </ListCard>
         ) : null}
+        <Caption>{CHANNEL_PRESENCE_CAPTION}</Caption>
       </>
     );
   }

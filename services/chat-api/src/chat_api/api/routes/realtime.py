@@ -10,6 +10,10 @@
   mensagem para o usuario da conexao, sem resposta. E tratada no mesmo laco do `ping`,
   uma de cada vez, com o banco fora do laco de eventos; a invalida e ignorada sem fechar
   a conexao.
+- `presence.subscribe` (SPEC-027; ADR-062, item 1): troca a assinatura de presenca da
+  conexao e envia o estado inicial em `presence.updated`. A invalida e ignorada, sem
+  resposta. A presenca grava a conexao na abertura e a poe em carencia sempre no fim do
+  laco, inclusive quando o registro ja fechou o socket.
 - Cada conexao recebe um identificador de correlacao proprio, usado nos logs dela.
 """
 
@@ -25,6 +29,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
+import anyio
 from fastapi import APIRouter, Depends, Request, Response, WebSocket, status
 from fastapi.responses import JSONResponse
 from sura_common.responses import SuccessResponse, build_success_response
@@ -50,7 +55,8 @@ from chat_api.application.ports.permission_resolver import AccessTokenRejectedEr
 from chat_api.application.ports.realtime import RealtimeConnection
 from chat_api.application.realtime_connection_service import RealtimeConnectionService
 from chat_api.application.receipt_service import ReceiptService
-from chat_api.domain.permissions import Principal
+from chat_api.domain.permissions import RESTRICTED_PROFILES_CONTACT, Principal
+from chat_api.domain.presence import SUBSCRIBE_ACTION, parse_subscription
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Mensagens"])
 
@@ -89,7 +95,13 @@ def create_realtime_ticket(
     claims = session_claims(access_token)
     if claims is None or principal.user_id is None:
         raise AccessTokenRejectedError
-    view = service.issue_ticket(principal.user_id, claims.session_id, claims.expires_at)
+    view = service.issue_ticket(
+        principal.user_id,
+        claims.session_id,
+        claims.expires_at,
+        # SPEC-027 (ADR-062, item 2): a concessao com escopo nao conta (falha fechada).
+        principal.has_unrestricted(RESTRICTED_PROFILES_CONTACT),
+    )
     response.headers["Cache-Control"] = "no-store"
     return build_success_response(present_ticket(view))
 
@@ -145,26 +157,42 @@ async def realtime_connection(
         expires_at=grant.connection_expires_at,
         socket=websocket,
         correlation_id=correlation_id,
+        # SPEC-027 (ADR-062, item 2): a permissao de quem recebe vem do ticket.
+        can_contact_restricted=grant.can_contact_restricted,
     )
     runtime.registry.register(connection)
     runtime.log.connection_opened(
         correlation_id=correlation_id, connection_id=connection.connection_id
     )
     try:
+        await _presence_step(runtime, "open", runtime.presence.connection_opened, connection)
         # O socket pode ser fechado pelo registro (prazo, inativacao) ou pela rede.
         with contextlib.suppress(Exception):
             while True:
                 message = await websocket.receive()
                 if message["type"] == "websocket.disconnect":
                     break
-                action, message_id = _client_message(message.get("text"))
+                payload = _client_payload(message.get("text"))
+                action, message_id = _client_message(payload)
                 if action == "ping":
                     await websocket.send_json(pong_event())
                 elif action == "confirmDelivery" and message_id is not None:
                     await asyncio.to_thread(
                         receipts.confirm_delivery, connection.user_id, message_id, correlation_id
                     )
+                elif action == SUBSCRIBE_ACTION and payload is not None:
+                    user_ids = parse_subscription(payload)
+                    if user_ids is not None:
+                        await runtime.presence.subscribe(connection, user_ids)
     finally:
+        # Sempre, mesmo se o registro ja fechou o socket (prazo, envio, inativacao): a
+        # carencia e idempotente e nao depende de `is_registered` (SPEC-027, T027).
+        # Protegido do cancelamento da tarefa (desligamento do servidor, cliente de teste):
+        # sem isso, a linha ficaria aberta ate vencer e a conexao, no registro.
+        with anyio.CancelScope(shield=True):
+            await _presence_step(
+                runtime, "close", runtime.presence.connection_closed, connection
+            )
         # Se o registro ja a fechou (prazo, inativacao, falha), o log ja foi feito.
         if runtime.registry.is_registered(connection):
             runtime.registry.unregister(connection)
@@ -204,20 +232,37 @@ def session_claims(access_token: str) -> SessionClaims | None:
     return SessionClaims(session_id=session_id, expires_at=expires_at)
 
 
-def _client_message(text: Any) -> tuple[str | None, str | None]:
-    """A `action` da mensagem do aparelho e, em `confirmDelivery`, o `messageId` valido.
+async def _presence_step(
+    runtime: RealtimeRuntime, step: str, function: Any, connection: RealtimeConnection
+) -> None:
+    """A presenca nunca derruba a conexao: a falha do banco fica no log (pesquisa R2)."""
 
-    Texto que nao e JSON, sem `action` ou com `messageId` fora do contrato vira
-    `(None, None)` ou `("confirmDelivery", None)`, e e ignorado.
-    """
+    try:
+        await asyncio.to_thread(function, connection)
+    except Exception as exc:  # noqa: BLE001
+        runtime.log.presence_failure(step=step, error_type=type(exc).__name__)
+
+
+def _client_payload(text: Any) -> dict[str, Any] | None:
+    """A mensagem do aparelho como objeto JSON; `None` quando nao e."""
 
     if not isinstance(text, str):
-        return None, None
+        return None
     try:
         payload = json.loads(text)
     except ValueError:
-        return None, None
-    if not isinstance(payload, dict) or not isinstance(payload.get("action"), str):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _client_message(payload: dict[str, Any] | None) -> tuple[str | None, str | None]:
+    """A `action` da mensagem do aparelho e, em `confirmDelivery`, o `messageId` valido.
+
+    Mensagem que nao e objeto JSON, sem `action` ou com `messageId` fora do contrato vira
+    `(None, None)` ou `("confirmDelivery", None)`, e e ignorada.
+    """
+
+    if payload is None or not isinstance(payload.get("action"), str):
         return None, None
     message_id = payload.get("messageId")
     valid_id = (

@@ -943,6 +943,15 @@ fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
 conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
 `viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
 
+Presença (SPEC-027): o mock da conexão responde a `presence.subscribe` com
+`presence.updated`, primeiro o estado de cada colega assinado e depois só as
+mudanças. Fica online quem tem conexão aberta no mock ou está em
+`MOCK_ONLINE_USER_IDS`; os demais colegas ativos ficam ausentes. Inativado,
+desconhecido e perfil restrito, para quem não tem a permissão de conversar com
+ele, ficam `hidden`, com a mesma regra do servidor. Nos testes,
+`setMockPresence` troca o estado de um colega, e a assinatura fora do contrato
+é ignorada sem resposta.
+
 ### Tarefas (SPEC-035, SPEC-036 e SPEC-038)
 
 `src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,

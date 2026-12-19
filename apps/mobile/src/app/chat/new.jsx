@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -28,6 +28,7 @@ import {
 } from "@/features/chat/new-conversation-model";
 import { RESTRICTED_CONTACT_TAG } from "@/features/chat/request-model";
 import useDirectorySearch from "@/features/chat/useDirectorySearch";
+import usePresence from "@/features/chat/usePresence";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
@@ -35,6 +36,10 @@ import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { openDirectConversation } from "@/services/chat/chat-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors } from "@/theme";
+
+// SPEC-027 (T043; CHAT 27.03): a página tem pessoa de perfil restrito, que
+// aparece sem indicador para quem não pode conversar com ela (FR-005a).
+export const RESTRICTED_PRESENCE_NOTICE = "Só quem pode conversar com estas pessoas vê se elas estão online.";
 
 const OFFLINE_SEARCH_DESCRIPTION =
   "Verifique sua internet. A busca de colegas e a criação de conversas voltam assim que a conexão voltar.";
@@ -64,6 +69,10 @@ export default function NewConversationScreen() {
   const term = useDebouncedValue(search.trim(), 300, { isImmediate: (value) => !isSearchable(value) });
   const results = useDirectorySearch(term, context);
   const [openingId, setOpeningId] = useState(null);
+  // SPEC-027 (T033): presença dos colegas exibidos, até 100.
+  const presenceIds = useMemo(() => (results.items ?? []).map((profile) => profile.id), [results.items]);
+  const presenceOf = usePresence(presenceIds);
+  const hasRestricted = (results.items ?? []).some((profile) => profile.contactRestricted);
   const [openFailure, setOpenFailure] = useState(null);
 
   const isOfflineBlocked = openFailure?.failure === OPEN_FAILURE.OFFLINE;
@@ -151,11 +160,13 @@ export default function NewConversationScreen() {
               isLast={index === results.items.length - 1}
               key={profile.id}
               onPress={openWith}
+              presence={presenceOf(profile.id)}
               profile={profile}
               tag={profile.contactRestricted ? RESTRICTED_CONTACT_TAG : undefined}
             />
           ))}
         </ListCard>
+        {hasRestricted ? <InlineAlert description={RESTRICTED_PRESENCE_NOTICE} /> : null}
         {loadMoreFailure ? (
           <InlineAlert
             description={
