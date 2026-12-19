@@ -29,6 +29,8 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `exportPropertySectorHistory` | `GET /api/v1/properties/{id}/sectors/{sectorId}/history/export` |
 | `checkUserPropertyManagerChange` | `POST /api/v1/property-managers/user-changes/check` (consumo interno do Serviço de Usuários) |
 | `applyUserPropertyManagerChange` | `PUT /api/v1/property-managers/user-changes/{operationId}` (consumo interno do Serviço de Usuários) |
+| `getUserManagedUnits` | `GET /api/v1/managed-units/{userId}` (consumo interno do Serviço de Arquivos, SPEC-002) |
+| `listPropertyDirectory` | `GET /api/v1/properties/directory` (consumo interno do Serviço de Arquivos, SPEC-002) |
 | `listJobTitles` | `GET /api/v1/job-titles` |
 | `createJobTitle` | `POST /api/v1/job-titles` |
 | `getJobTitle` | `GET /api/v1/job-titles/{id}` |

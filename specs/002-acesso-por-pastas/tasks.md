@@ -136,9 +136,9 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 
 ### Implementação da história de usuário 1
 
-- [ ] T040 [US1] Aplicar o predicado único de leitura por pasta em services/files-api/src/files_api/application/file_query_service.py (`getFile` e `getFilePreviewUrl`) e services/files-api/src/files_api/application/file_read_url_service.py (`getFileReadUrls`) (ADR-054, item 9) ⏳ E6
+- [X] T040 [US1] Aplicar o predicado único de leitura por pasta em services/files-api/src/files_api/application/file_query_service.py (`getFile` e `getFilePreviewUrl`) e services/files-api/src/files_api/application/file_read_url_service.py (`getFileReadUrls`) (ADR-054, item 9) ⏳ E6
 - [X] T041 [US1] Acrescentar `folderId` e `withoutFolder` e a regra de pasta em services/files-api/src/files_api/application/file_search_service.py, com o predicado SQL de T028 ⏳ E6
-- [ ] T042 [US1] Aplicar a regra de pasta em services/files-api/src/files_api/application/file_uploader_options.py ⏳ E6
+- [X] T042 [US1] Aplicar a regra de pasta em services/files-api/src/files_api/application/file_uploader_options.py ⏳ E6
 - [X] T043 [US1] `createFile` com `folderId` só com `general`, acesso à pasta e `access_mode = folder` em services/files-api/src/files_api/application/file_service.py e services/files-api/src/files_api/api/schemas/file.py (`data-model.md` `files.folder_id`) ⏳ E6
 - [X] T044 [US1] Implementar listar, criar (só responsável da unidade dona, FR-001; unidade dona da subpasta, FR-002; nome sem repetição, FR-023), consultar e renomear em services/files-api/src/files_api/application/folder_service.py, com `canCreateFolder`, o histórico em `folder_history` na mesma transação e o evento de "Alterações de cadastro" (ADR-054, item 10; tabela de auditoria do plano) (`data-model.md` `folder_history.action`, `folder_history.details`)
 - [X] T045 [US1] Criar os schemas em services/files-api/src/files_api/api/schemas/folder.py e as rotas `listFolders`, `createFolder`, `getFolder` e `renameFolder` em services/files-api/src/files_api/api/routes/folders.py, registradas em services/files-api/src/files_api/main.py
@@ -299,14 +299,14 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 
 **Objetivo**: trocar os mocks do `files-api` pelas rotas reais do `org-api`. ⏳ E1
 
-- [ ] T110 [P] Testes de contrato de `getUserManagedUnits` (token de serviço, consumidor `arquivos`, listas vazias para pessoa desconhecida) em services/org-api/tests/contract/test_managed_units_contract.py ⏳ E2
-- [ ] T111 [P] Testes de contrato de `listPropertyDirectory` (só propriedades e setores ativos, com nomes e tipo) em services/org-api/tests/contract/test_property_directory_contract.py ⏳ E3
-- [ ] T112 [P] Testes de integração das consultas de `getUserManagedUnits` e de `listPropertyDirectory` contra o PostgreSQL do `org-api` em services/org-api/tests/integration/test_ManagedUnitsIntegration.py (princípio VI) ⏳ E2 ⏳ E3
-- [ ] T113 Ler o contrato da SPEC-013 e da SPEC-009 na `dev` depois do merge e confirmar que `property_managers` e `property_sector_managers` respondem ao que `getUserManagedUnits` pede, sem copiar nada delas ⏳ E2
-- [ ] T114 Implementar `getUserManagedUnits` em services/org-api/src/org_api/api/routes/managed_units.py e o caso de uso em services/org-api/src/org_api/application/ (passa T110) ⏳ E2
-- [ ] T115 `arquivos` como consumidor de `getUserManagedUnits` e de `listPropertyDirectory` em services/org-api/src/org_api/api/internal_auth.py ⏳ E2
-- [ ] T116 Teste de integração do cliente do `files-api` contra o `org-api` real em services/files-api/tests/integration/test_OrgApiManagedUnitsIntegration.py ⏳ E2
-- [ ] T117 Implementar `listPropertyDirectory` em services/org-api/src/org_api/api/routes/property_directory.py (passa T111) ⏳ E3
+- [X] T110 [P] Testes de contrato de `getUserManagedUnits` (token de serviço, consumidor `arquivos`, listas vazias para pessoa desconhecida) em services/org-api/tests/contract/test_managed_units_contract.py ⏳ E2
+- [X] T111 [P] Testes de contrato de `listPropertyDirectory` (só propriedades e setores ativos, com nomes e tipo) em services/org-api/tests/contract/test_property_directory_contract.py ⏳ E3
+- [X] T112 [P] Testes de integração das consultas de `getUserManagedUnits` e de `listPropertyDirectory` contra o PostgreSQL do `org-api` em services/org-api/tests/integration/test_ManagedUnitsIntegration.py (princípio VI) ⏳ E2 ⏳ E3
+- [X] T113 Ler o contrato da SPEC-013 e da SPEC-009 na `dev` depois do merge e confirmar que `property_managers` e `property_sector_managers` respondem ao que `getUserManagedUnits` pede, sem copiar nada delas ⏳ E2
+- [X] T114 Implementar `getUserManagedUnits` em services/org-api/src/org_api/api/routes/managed_units.py e o caso de uso em services/org-api/src/org_api/application/ (passa T110) ⏳ E2
+- [X] T115 `arquivos` como consumidor de `getUserManagedUnits` e de `listPropertyDirectory` em services/org-api/src/org_api/api/internal_auth.py ⏳ E2
+- [X] T116 Teste de integração do cliente do `files-api` contra o `org-api` real em services/files-api/tests/integration/test_OrgApiManagedUnitsIntegration.py ⏳ E2
+- [X] T117 Implementar `listPropertyDirectory` em services/org-api/src/org_api/api/routes/property_directory.py (passa T111) ⏳ E3
 - [ ] T118 Apontar `ORG_API_BASE_URL` do `files-api` para o `org-api` em infra/compose/docker-compose.yml quando E2 e E3 estiverem cumpridas e repetir os cenários 1, 2, 4 e 15 do [quickstart](quickstart.md) ⏳ E2 ⏳ E3
 
 ---
