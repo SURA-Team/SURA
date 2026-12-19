@@ -57,7 +57,7 @@ O pedido aceito (`accepted` ou `duplicate`) é apagado. O de mais de 30 dias tam
 
 ## Catálogo do `notifications-api` (em código)
 
-Uma entrada por tipo, como na [SPEC-040](../040-notificacoes-do-sura/data-model.md), seção "Catálogo". Os textos são os provisórios de [D11](research.md).
+Uma entrada por tipo, como na [SPEC-040](../040-notificacoes-do-sura/data-model.md), seção "Catálogo". Os textos são os do TAR 37.10, listados em [D11](research.md).
 
 | Tipo | Módulo | Central | `params` | Destino do toque | Som |
 | --- | --- | --- | --- | --- | --- |

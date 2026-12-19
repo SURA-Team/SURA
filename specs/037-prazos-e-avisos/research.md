@@ -109,22 +109,22 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 
 **Como desfazer:** tirar a chave.
 
-## D11. Textos provisórios
+## D11. Textos dos avisos
 
-**Decisão:** o catálogo traz estes textos, até a conferência com o TAR 37.10:
+**Decisão:** o catálogo traz os textos do TAR 37.10, conferidos na T035. Onde o frame pede um dado que o aviso não leva (a hora do prazo, D2) ou não desenha o caso, o texto fica como abaixo, com o pedido à UX/UI na descrição do PR:
 
-| Tipo | Título do push | Texto do push e resumo na central |
-| --- | --- | --- |
-| `tasks.taskAssigned` | Nova tarefa | "{autor} te enviou uma tarefa"; sem autor, "Uma tarefa foi passada para você" |
-| `tasks.taskCompleted` | Tarefa concluída | "{autor} concluiu uma tarefa que você enviou" |
-| `tasks.taskReturned` | Tarefa devolvida | "{autor} devolveu uma tarefa que você enviou" |
-| `tasks.taskReassigned` | Tarefa passada a outra pessoa | "{autor} passou uma tarefa sua para outra pessoa" |
-| `tasks.dueDateChanged` | Prazo alterado | "{autor} mudou o prazo de uma tarefa sua" |
-| `tasks.dueEve` | Prazo amanhã | "Uma tarefa sua vence amanhã"; agrupado: "{n} tarefas suas vencem amanhã" |
-| `tasks.dueToday` | Prazo hoje | "Uma tarefa sua vence hoje"; agrupado: "{n} tarefas suas vencem hoje" |
-| `tasks.taskOverdue` | Tarefa atrasada | "Uma tarefa sua venceu"; agrupado: "{n} tarefas suas venceram" |
+| Tipo | Título do push | Texto do push | Resumo na central |
+| --- | --- | --- | --- |
+| `tasks.taskAssigned` | "{autor} te enviou uma tarefa"; sem autor, "Nova tarefa" | "Toque para ver os detalhes." | "{autor} te enviou uma tarefa."; sem autor, "Uma tarefa foi passada para você." |
+| `tasks.taskCompleted` | "{autor} concluiu uma tarefa"; sem autor, "Tarefa concluída" | "Uma tarefa que você enviou foi concluída." | "{autor} concluiu uma tarefa que você enviou."; sem autor, o texto do push |
+| `tasks.taskReturned` | "{autor} devolveu uma tarefa"; sem autor, "Tarefa devolvida" | "Toque para ver o motivo." | "{autor} devolveu uma tarefa que você enviou."; sem autor, "Uma tarefa que você enviou foi devolvida." |
+| `tasks.taskReassigned` | "{autor} passou uma tarefa para outra pessoa"; sem autor, "Tarefa passada a outra pessoa" | "Essa tarefa não está mais com você." | "{autor} passou uma tarefa sua para outra pessoa."; sem autor, "Uma tarefa sua foi passada para outra pessoa." |
+| `tasks.dueDateChanged` | "{autor} mudou o prazo de uma tarefa"; sem autor, "Prazo alterado" | "Toque para ver o novo prazo." | "{autor} mudou o prazo de uma tarefa sua."; sem autor, "O prazo de uma tarefa sua mudou." |
+| `tasks.dueEve` | "Prazo amanhã"; agrupado, "{n} tarefas com prazo amanhã" | "Você tem uma tarefa com prazo para amanhã."; agrupado, "Toque para ver em Minhas tarefas." | O texto do push de um aviso |
+| `tasks.dueToday` | "Prazo hoje"; agrupado, "{n} tarefas com prazo hoje" | "Uma tarefa sua vence hoje."; agrupado, como o anterior | O texto do push de um aviso |
+| `tasks.taskOverdue` | "Tarefa atrasada"; agrupado, "{n} tarefas atrasadas" | "O prazo de uma tarefa sua venceu."; agrupado, como o anterior | O texto do push de um aviso |
 
-**Motivo:** o `spec.md` dá só o exemplo "Fulano te enviou uma tarefa" e manda os textos para o TAR 37.10, que não foi aberto neste plano. Nenhum texto leva título nem descrição (FR-007).
+**Motivo:** o `spec.md` dá só o exemplo "Fulano te enviou uma tarefa" e manda os textos para o TAR 37.10. Os textos provisórios deste plano foram trocados pelos do frame na conferência. Nenhum texto leva título nem descrição (FR-007).
 
 **Como desfazer:** editar as entradas do catálogo; nenhuma outra peça depende do texto.
 

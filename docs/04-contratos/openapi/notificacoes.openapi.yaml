@@ -622,8 +622,16 @@ components:
         | `tasks.dueDateChanged` | O responsável | Quem mudou o prazo |
         | `tasks.dueEve`, `tasks.dueToday`, `tasks.taskOverdue` | O responsável | Ausente: é o sistema |
 
-        O aviso de prazo é publicado uma vez por tarefa e por etapa, no horário previsto, e
-        `occurredAt` é esse horário. O toque abre o detalhe da tarefa (`taskDetail`).
+        Na coluna Push da primeira tabela está o título do tipo. Nos avisos de mudança, o
+        push com o nome de quem agiu leva esse nome no título ("{autor} te enviou uma
+        tarefa", "{autor} concluiu uma tarefa" e assim por diante), e o título do tipo vale
+        quando o aviso não tem autor. O push agrupado de prazo tem o título "n tarefas com
+        prazo amanhã", "n tarefas com prazo hoje" ou "n tarefas atrasadas".
+
+        O aviso de prazo é publicado uma vez por etapa cada vez que os avisos da tarefa são
+        armados (quando ela nasce, quando o prazo muda, quando é reaberta e quando muda o
+        responsável), no horário previsto, e `occurredAt` é esse horário. O toque abre o
+        detalhe da tarefa (`taskDetail`).
 
         Os tipos do Chat (SPEC-028) têm `itemId` igual à conversa e `actorId` igual a quem
         enviou a mensagem. `conversationType` é o tipo da conversa do Chat: `direct`,

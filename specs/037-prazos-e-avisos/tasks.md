@@ -132,6 +132,12 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 - [x] T042 Detalhe: ler a tarefa de novo no push dela e na volta do app, manter a faixa e tentar sozinho até uma leitura dar certo, e só marcar os avisos como lidos com a tarefa na tela, em `apps/mobile/src/app/tasks/[id]/index.jsx`, com os testes em `task-detail-and-edit.test.js` e `task-news.test.js`
 - [x] T043 Marcar como lidos os avisos da tarefa indisponível, ler as marcas de novo quando o "lido" termina e descartar os últimos dados no logout, em `apps/mobile/src/app/tasks/unavailable.jsx`, `useTasksNews.js` e `AuthProvider.jsx`, com os testes em `task-news.test.js`, `task-targets.test.js` e `home-navigation.test.js`
 
+### Correções da segunda revisão (2026-12-19)
+
+- [x] T044 `tasks-api`: descartar o aviso de prazo à espera quando a rotina já gravou uma etapa mais avançada (D7), calcular o "1 hora antes" em UTC, não pular na reconciliação a tarefa cuja etapa a rotina avançou e testar que a alteração lida antes da rotina não volta a etapa, em `domain/deadline_notices.py` e `application/reconcile_assignees.py`, com os testes em `test_deadline_notices.py`, `test_reconcile_assignees_job.py`, `test_publish_deadline_notices.py` e `test_notification_events_contract.py` (os oito tipos)
+- [x] T045 App: no detalhe, a releitura do push e da volta do app não troca a tarefa pelo erro quando o servidor falha, o tempo esgotado da leitura vale como falta de conexão (TAR 37.06), a tarefa devolvida ou excluída sai dos últimos dados e a resposta que chega depois de a tela sair é descartada; em Minhas tarefas, o resumo segue o limite de 30 s (D13 da SPEC-040), em `useTask.js`, `app/tasks/[id]/index.jsx` e `useTasksNews.js`, com os testes em `task-news.test.js`, `task-detail-and-edit.test.js` e `return-task.test.js`
+- [x] T046 Contrato de Notificações e documentos da spec: o título do push com autor e a frase do aviso de prazo armado de novo em `notificacoes.openapi.yaml`, e os textos do TAR 37.10 em D11 (`research.md`) e no `data-model.md`
+
 ---
 
 ## Dependências e ordem
