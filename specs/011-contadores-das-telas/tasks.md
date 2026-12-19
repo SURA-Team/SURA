@@ -57,7 +57,7 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 - [X] T012 [US1] `indicators` (soma sobre o resultado filtrado, sem paginação) e `collaboratorsCount` por item em `services/org-api/src/org_api/application/job_title_service.py` e nos apresentadores
 - [X] T013 [US1] `propertiesCount` e `linkedUsers` em `getJobTitle`, com o nome da propriedade do banco de Estrutura, em `job_title_service.py` e `api/job_title_presenters.py`
 - [X] T014 [US1] Indicadores, "N vinculados", "Resumo do cargo" e "Colaboradores vinculados" em `apps/mobile/src/features/job-titles/components/` e nas telas de cargos; **Ver todos** abre a lista de usuários filtrada pelo cargo
-- [ ] T015 [US1] **Conferência com o Figma**: CARG 11.01 e 11.03 pelo MCP, com o resultado no PR; a seção sem colaborador não tem frame (pedido à UX/UI). Falta ver as telas rodando; até aqui, só o código foi comparado com os frames.
+- [x] T015 [US1] **Conferência com o Figma**: CARG 11.01 e 11.03 pelo MCP, com o resultado no PR; a seção sem colaborador não tem frame (pedido à UX/UI). Conferido no emulador Android em 2026-12-19 (Expo Go, modo API).
 
 ---
 
@@ -77,7 +77,7 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 - [X] T020 [US2] "Gestão por unidade" (os cinco passos de D7) em `application/sector_property_management_service.py`
 - [X] T021 [US2] Rota `GET /sectors/{id}/property-management` em `services/org-api/src/org_api/api/routes/sectors.py`, com parâmetros estritos (ADR-011)
 - [X] T022 [US2] "Cargos do setor" e o bloco "Gestão por unidade" em `apps/mobile/src/features/sectors/components/`
-- [ ] T023 [US2] **Conferência com o Figma**: SET 11.01 pelo MCP, com o resultado no PR; busca, filtros e estados sem frame seguem a lista de propriedades (DEC-067 q3). Falta ver a tela rodando. "Presente em" e o bloco de inativar, que o frame não desenha, ficaram depois de "Cargos do setor" (pedido à UX/UI).
+- [x] T023 [US2] **Conferência com o Figma**: SET 11.01 pelo MCP, com o resultado no PR; busca, filtros e estados sem frame seguem a lista de propriedades (DEC-067 q3). Conferido no emulador Android em 2026-12-19 (Expo Go, modo API). "Presente em" e o bloco de inativar, que o frame não desenha, ficaram depois de "Cargos do setor" (pedido à UX/UI).
 
 ---
 
@@ -89,7 +89,7 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 - [X] T025 [US4] Integração de 4.2 (`collaboratorsCount` `null` na lista de propriedades) em `services/org-api/tests/integration/test_property_counts_unavailable.py`
 - [X] T026 [P] [US4] App: "indisponível" nunca como zero, avisos de CARG 11.02, 11.04 e SET 11.02, **Tentar novamente** e número omitido sem aviso, em `apps/mobile/src/features/job-titles/__tests__/unavailable.test.js` e `features/sectors/__tests__/unavailable.test.js`
 - [X] T027 [US4] Esses estados nos componentes das histórias 1 e 2
-- [ ] T028 [US4] **Conferência com o Figma**: CARG 11.02, 11.04 e SET 11.02, com o resultado no PR. Falta ver as três telas rodando sem o Serviço de Usuários (no modo API, com o `users-api` parado).
+- [x] T028 [US4] **Conferência com o Figma**: CARG 11.02, 11.04 e SET 11.02, com o resultado no PR. Conferido no emulador Android em 2026-12-19 (Expo Go, modo API), com o `users-api` parado.
 
 ---
 
@@ -99,7 +99,7 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 - [X] T030 [P] [US5] App: iniciais e "N colaboradores" (5.1), "Nenhum colaborador" (5.2) e sem avatar sem permissão (5.3) em `apps/mobile/src/features/properties/__tests__/property-card-collaborators.test.js`
 - [X] T031 [US5] `collaboratorPreviews` em `services/org-api/src/org_api/application/property_service.py` e `api/presenters.py`
 - [X] T032 [US5] Avatares e estados do card em `apps/mobile/src/features/properties/components/`
-- [ ] T033 [US5] **Conferência com o Figma**: PROP 11.01 a 11.03, com o resultado no PR. Falta ver as três telas rodando. O frame desenha a lista num cartão só, e o app mantém os cartões separados (pedido à UX/UI).
+- [x] T033 [US5] **Conferência com o Figma**: PROP 11.01 a 11.03, com o resultado no PR. Conferido no emulador Android em 2026-12-19 (Expo Go, modo API). O frame desenha a lista num cartão só, e o app mantém os cartões separados (pedido à UX/UI).
 
 ---
 
@@ -111,16 +111,16 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 - [X] T035 [US3] Integração e contrato de 3.1 (DEC-067 q1, com o `users-api` fora) em `services/org-api/tests/integration/test_property_type_counts.py`
 - [X] T036 [P] [US3] Conferir que `replacePropertyTypeSectors` não devolve o campo, em `services/org-api/tests/contract/test_property_type_counts_contract.py`
 - [X] T037 [US3] **Depois da SPEC-008**: quantidade na escolha do tipo e no aviso de alcance, com e sem o número (3.1 e 3.2), em `apps/mobile/src/features/links/`, com teste em `features/links/__tests__/property-type-counts.test.js`
-- [ ] T038 [US3] **Depois da SPEC-008**: **Conferência com o Figma** de VINC 11.01, 11.02 e 11.04, com o resultado no PR. Falta ver as três telas rodando.
+- [x] T038 [US3] **Depois da SPEC-008**: **Conferência com o Figma** de VINC 11.01, 11.02 e 11.04, com o resultado no PR. Conferido no emulador Android em 2026-12-19 (Expo Go, modo API); o 11.04 foi visto retirando a quantidade da resposta por um proxy local.
 
 ---
 
 ## Fase 8: Acabamento
 
-- [ ] T039 [P] Conferir FR-007: nenhuma tela mostra dado fora do MVP nem reserva espaço para ele (SC-005), na conferência com o Figma, com o resultado no PR. Falta conferir nas telas rodando. A tabela da spec não marca nenhum dado como fora do MVP.
+- [x] T039 [P] Conferir FR-007: nenhuma tela mostra dado fora do MVP nem reserva espaço para ele (SC-005), na conferência com o Figma, com o resultado no PR. Conferido no emulador Android em 2026-12-19 (Expo Go, modo API). A tabela da spec não marca nenhum dado como fora do MVP.
 - [X] T040 [P] Atualizar os `README.md` de `org-api` e `users-api` e `apps/mobile/docs/architecture.md`
 - [X] T041 Conferir SC-004 por amostra e SC-002 (sem consulta por item: número de chamadas a Usuários por página, teste em `services/org-api/tests/integration/test_aggregate_calls.py`)
-- [ ] T042 Rodar `ruff` e `pytest` dos dois serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR. Feitos o `ruff`, o `pytest` dos dois serviços, os testes, o lint e os tipos do app e o lint dos contratos. As verificações foram repetidas depois de trazer a `dev`; os erros que o lint ainda aponta no contrato de Usuários vêm dela. Falta o `quickstart.md` com os serviços no ar e a integração do `users-api` contra um PostgreSQL (pulada sem o banco).
+- [x] T042 Rodar `ruff` e `pytest` dos dois serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR. Feito, inclusive o `quickstart.md` com os serviços no ar e a integração do `users-api` contra um PostgreSQL. Os erros que o lint ainda aponta no contrato de Usuários vêm da `dev`.
 
 ---
 
