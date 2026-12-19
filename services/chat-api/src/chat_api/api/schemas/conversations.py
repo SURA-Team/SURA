@@ -17,6 +17,7 @@ from pydantic import (
     field_validator,
 )
 
+from chat_api.api.schemas.notifications import present_mute
 from chat_api.api.validation import StrictModel
 from chat_api.application.conversation_queries import (
     DEFAULT_LIMIT,
@@ -172,6 +173,10 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         body["lastMessage"] = _present_preview(view.last_message)
     body["lastSeq"] = view.last_seq
     body["hasUnread"] = view.has_unread
+    # SPEC-028: sempre o contador; o silencio so enquanto vale.
+    body["unreadCount"] = view.unread_count
+    if view.mute is not None:
+        body["mute"] = present_mute(view.mute)
     if view.pinned_messages is not None:
         # Importado aqui: `schemas/saved_messages.py` usa `present_profile` deste modulo.
         from chat_api.api.schemas.saved_messages import present_pinned_messages

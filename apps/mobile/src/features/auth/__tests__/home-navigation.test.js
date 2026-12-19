@@ -39,6 +39,7 @@ const LandingScreen = require("@/app/index").default;
 const HomeScreen = require("@/app/home").default;
 const AuthProvider = require("@/providers/AuthProvider").default;
 const { AuthContext } = require("@/providers/AuthProvider");
+const { rememberedTask, rememberTask } = require("@/features/tasks/task-cache");
 const { login } = require("@/services/auth/auth-service");
 const {
   attemptSessionResume,
@@ -340,6 +341,22 @@ describe("login e home integrada", () => {
     expect(clearSession.mock.invocationCallOrder[0]).toBeLessThan(
       revokeServerSession.mock.invocationCallOrder[0],
     );
+  });
+
+  it("Sair descarta os últimos dados das tarefas (SPEC-037, TAR 37.06)", async () => {
+    await render(SessionState);
+    login.mockResolvedValueOnce(SESSION);
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+    rememberTask("user-1", { id: "tarefa-1", title: "Repor o frigobar" });
+    expect(rememberedTask("user-1", "tarefa-1")).not.toBeNull();
+
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signOut();
+    });
+
+    expect(rememberedTask("user-1", "tarefa-1")).toBeNull();
   });
 
   it("logout durante a renovação silenciosa não autentica o usuário de novo", async () => {

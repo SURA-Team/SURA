@@ -92,16 +92,19 @@ export default function InlineAlert({
         size={20}
       />
       <View style={[styles.texts, usersAction && actionStyles.texts]}>
-        <Text
-          style={[
-            styles.title,
-            usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
-            isErrorWithAction && actionStyles.errorText,
-            titleStyle,
-          ]}
-        >
-          {title}
-        </Text>
+        {/* Sem título, o texto fica alinhado ao ícone, sem uma linha vazia. */}
+        {title ? (
+          <Text
+            style={[
+              styles.title,
+              usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
+              isErrorWithAction && actionStyles.errorText,
+              titleStyle,
+            ]}
+          >
+            {title}
+          </Text>
+        ) : null}
         {description ? (
           <Text
             style={[

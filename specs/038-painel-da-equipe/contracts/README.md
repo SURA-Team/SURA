@@ -21,7 +21,7 @@ As rotas `/tasks/team/*` são registradas antes de `/tasks/{taskId}`, como `assi
 
 ## Contrato de Estrutura Organizacional, nesta branch
 
-`getUserManagedUnits` (nova): `GET /organizational-managers/managed-units?userId=`, interna, `x-sura-consumidor: [gerenciamento-de-tarefas]`. Devolve `units` com `propertyId`, `propertyName`, `sectorId`, `sectorName` e `source`, e `sectorManagers`, os principais de setor que respondem à pessoa, com `userId` no lugar de `source` (D2 e DEC-093).
+`getOrganizationalManagerUnits` (nova): `GET /organizational-managers/managed-units?userId=`, interna, `x-sura-consumidor: [gerenciamento-de-tarefas]`. Devolve `units` com `propertyId`, `propertyName`, `sectorId`, `sectorName` e `source`, e `sectorManagers`, os principais de setor que respondem à pessoa, com `userId` no lugar de `source` (D2 e DEC-093).
 
 `resolveOrganizationalManager` (alterada): parâmetro opcional `userId`, para o principal do setor não ser gestor de si mesmo (DEC-093). Sem ele, a operação responde como antes. A versão 1.0.0 fica.
 
@@ -81,5 +81,5 @@ Os testes automatizados ficam em `tests/unit`, `tests/contract` e `tests/integra
 | Caso | Camada |
 | --- | --- |
 | DEC-093: o principal do setor entra sozinho na equipe do principal da propriedade, e a tarefa dele passa a este na inativação | `org-api` unitário e contrato; `tasks-api` unitário e integração |
-| `getUserManagedUnits`: principal da propriedade, principal do setor, adicionais fora, propriedade e setor inativos fora, não gestor com lista vazia, serviço não autorizado com 403 | `org-api` unitário e contrato |
+| `getOrganizationalManagerUnits`: principal da propriedade, principal do setor, adicionais fora, propriedade e setor inativos fora, não gestor com lista vazia, serviço não autorizado com 403 | `org-api` unitário e contrato |
 | `listUserDirectory` com `propertyId` e `sectorId`: só os setores informados, `sectorId` sem `propertyId` devolve 400 | `users-api` contrato |

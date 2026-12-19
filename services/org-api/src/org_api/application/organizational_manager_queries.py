@@ -2,7 +2,7 @@
 ADR-061).
 
 Atende `resolveOrganizationalManager`, chamada pelo Servico de Gerenciamento de Tarefas para
-passar ao gestor a tarefa cujo responsavel foi inativado, e `getUserManagedUnits`, o inverso:
+passar ao gestor a tarefa cujo responsavel foi inativado, e `getOrganizationalManagerUnits`, o inverso:
 as unidades (propriedade, setor) de que uma pessoa e gestor e os principais de setor que
 respondem a ela, para o Painel da equipe. Nao confere permissao de usuario: o chamador e
 autenticado pelo token de servico (ADR-031).

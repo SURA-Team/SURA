@@ -22,6 +22,20 @@ O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow
 Para o que não é automatizado, toda entrega deve executar o checklist manual
 deste documento e registrar plataforma e resultado no pull request.
 
+### Rascunho dos formulários (SPEC-014)
+
+Os testes ficam em `src/features/drafts/__tests__/` (gancho, cinco tipos,
+validade e telas sem rascunho) e em `src/services/__tests__/` (`draft-*`,
+`auth-draft-cleanup`, `fresh-install-drafts` e `draft-sweep`). Eles usam o
+formulário de teste `src/features/drafts/__fixtures__/DraftTestForm.jsx` e o
+ambiente simulado `draft-test-env.js` (armazenamento seguro e arquivos em
+memória, relógio simulado). Nenhum cadastro real usa o rascunho ainda.
+
+A verificação manual em Android e iOS segue o
+[quickstart da SPEC-014](../../../specs/014-rascunho-de-formularios/quickstart.md),
+com a medição das metas de desempenho do plano. Registre plataforma e resultado
+no pull request.
+
 ### Validação da home — 18/09/2026
 
 - `npm test -- --runInBand`: 28 suítes e 411 testes aprovados.
@@ -573,8 +587,11 @@ no [quickstart da SPEC-008](../../../specs/008-vinculos/quickstart.md):
 Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
 `src/features/files/__tests__/` cobrem os estados das telas sobre o mock: a
 lista e a pré-visualização em `file-screens.test.js`, o envio em
-`file-upload-flow.test.js` e o resultado em `file-upload-result.test.js`; o
-checklist confere o que eles não alcançam.
+`file-upload-flow.test.js`, o resultado em `file-upload-result.test.js`, as
+pastas em `folder-screens.test.js`, o acesso em `folder-access-screens.test.js`,
+o acesso por pessoa em `individual-grant-screens.test.js` e o acesso de
+emergência em `emergency-access-screens.test.js`; o checklist confere o que eles
+não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
@@ -595,6 +612,14 @@ checklist confere o que eles não alcançam.
 - [ ] Um arquivo com `falha-envio` no nome mostra "Não foi possível enviar o
       arquivo" e "Tentar novamente", com o nome preenchido mantido.
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
+- [ ] Pastas (SPEC-002), com as contas de [mocks.md](mocks.md#pastas-spec-002):
+      com `rh@sura.test`, "Dar acesso" abre a folha e as abas Perfil, Unidade e
+      Pessoa trocam pelo toque, no Android e no iOS; o aviso "Acesso de … salvo."
+      não cobre a barra de ações.
+- [ ] Com `gestor@sura.test`, "Quem pode acessar" de Contratos fica só para
+      leitura, sem rodapé (ARQ 02.21).
+- [ ] Com `admin@sura.test`, o acesso de emergência mostra o aviso com o horário
+      do fim, e a tela não mostra as ações da pasta (ARQ 02.40).
 - [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
       o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido

@@ -18,6 +18,10 @@ tarefas abertas com o diretorio de Usuarios a cada ciclo. Uma passagem tem duas 
 
 A tarefa que mudou entre as duas fases fica para a passagem seguinte. O colaborador que
 nao volta do diretorio (sem cadastro) tambem: a tarefa nao muda.
+
+A troca do responsavel grava, na mesma transacao, o pedido de envio do aviso de atribuicao
+ao novo responsavel, sem autor, e arma de novo os avisos de prazo, que passam a ir para ele
+(SPEC-037, cenario 2.1 e caso de borda do responsavel transferido; D5).
 """
 
 from __future__ import annotations
@@ -28,11 +32,16 @@ from datetime import datetime
 from uuid import uuid4
 
 from tasks_api.application.create_task import TASK_RESOURCE, utc_now
+from tasks_api.application.notice_publisher import publish_after_commit, stage_notices
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from tasks_api.application.ports.organizational_manager import OrganizationalManagers
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import LOOKUP_MAX_IDS, UserDirectory
 from tasks_api.domain.audit import AuditAction, AuditEvent
+from tasks_api.domain.deadline_notices import rearm_if_needed
 from tasks_api.domain.history import (
     ActorType,
     HistoryAction,
@@ -48,6 +57,7 @@ from tasks_api.domain.reassignment import (
     decide_returned,
 )
 from tasks_api.domain.task import Task
+from tasks_api.domain.task_notices import system_assignment_notices
 
 # Propriedade e setor guardados, e de quem se procura o gestor (DEC-093).
 ManagerKey = tuple[str, str | None, str]
@@ -73,6 +83,7 @@ class _Counters:
     links_updated: int = 0
     skipped_changed: int = 0
     without_active_owner: list[str] = field(default_factory=list)
+    notice_keys: list[str] = field(default_factory=list)
 
 
 class ReconcileAssignees:
@@ -84,12 +95,14 @@ class ReconcileAssignees:
         managers: OrganizationalManagers,
         *,
         now: Callable[[], datetime] = utc_now,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._audit_trail = audit_trail
         self._users = users
         self._managers = managers
         self._now = now
+        self._notifications = notifications
 
     def run_pass(self, correlation_id: str | None) -> ReconciliationReport:
         # Fase 1: leitura. Qualquer `DependencyUnavailableError` sobe sem mudar nada.
@@ -110,6 +123,9 @@ class ReconcileAssignees:
                     counters.without_active_owner.append(task.id)
                 continue
             self._apply(task, decision, counters, correlation_id)
+        # Um envio so no fim: com o Servico de Notificacoes lento, a passagem nao espera por
+        # tarefa.
+        publish_after_commit(self._notifications, counters.notice_keys, correlation_id)
 
         return ReconciliationReport(
             checked_tasks=len(tasks),
@@ -212,17 +228,28 @@ class ReconcileAssignees:
     ) -> None:
         with self._unit_of_work() as repositories:
             current = repositories.tasks.get_for_update(task.id)
-            if current != task:
+            # A etapa do aviso de prazo que a rotina avancou depois da leitura nao e mudanca
+            # da tarefa, e a gravacao mantem a do banco (SPEC-037, D7).
+            if current is None or replace(
+                current, deadline_notice_stage=task.deadline_notice_stage
+            ) != task:
                 # Mudou desde a leitura: fica para a passagem seguinte.
                 counters.skipped_changed += 1
                 return
             updated = decision.task
             if decision.kind is not ReassignmentKind.UPDATE_LINKS:
                 updated = replace(updated, version=current.version + 1)
+            updated = rearm_if_needed(current, updated, updated.updated_at)
             repositories.tasks.update(updated)
             entry = _history_entry(decision, correlation_id)
             if entry is not None:
                 repositories.history.add(entry)
+            notice_keys = stage_notices(
+                repositories.outbox,
+                system_assignment_notices(current, updated),
+                updated.updated_at,
+            )
+        counters.notice_keys.extend(notice_keys)
 
         if decision.kind is ReassignmentKind.UPDATE_LINKS:
             counters.links_updated += 1

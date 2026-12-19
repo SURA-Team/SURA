@@ -18,6 +18,7 @@ from sura_common.tracing import (
 
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
+from org_api.application.files_structure_queries import FilesStructureQueries
 from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.history_service import HistoryService
 from org_api.application.job_title_service import JobTitleService
@@ -851,6 +852,26 @@ def get_structure_lookup_queries(
     """Consultas internas por identificador, para o Servico de Chat (SPEC-022)."""
 
     return StructureLookupQueries(properties=properties, job_titles=job_titles)
+
+
+def get_files_structure_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
+) -> FilesStructureQueries:
+    """Consultas internas do Servico de Arquivos para o acesso as pastas (SPEC-002)."""
+
+    return FilesStructureQueries(
+        properties=properties,
+        sectors=sectors,
+        type_sectors=type_sectors,
+        sector_managers=sector_managers,
+    )
 
 
 def get_organizational_manager_queries(

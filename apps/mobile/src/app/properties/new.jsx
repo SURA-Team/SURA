@@ -69,8 +69,15 @@ export default function NewPropertyScreen() {
     else router.replace("/properties");
   }
 
-  function handleCancel() {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
+  /**
+   * Com rascunho, "Cancelar" sai sem perguntar e mantém o rascunho (SPEC-014,
+   * FR-008); só pergunta quando há campos fora do rascunho preenchidos, que se
+   * perderiam (DEC-129; SPEC-041). Sem rascunho, segue como antes.
+   */
+  function handleCancel({ hasDraft = false, hasFieldsOutsideDraft = false } = {}) {
+    const shouldConfirm = hasDraft ? hasFieldsOutsideDraft : isDirty;
+
+    if (shouldConfirm) setDialog(discardChangesDialog(leaveForm));
     else leaveForm();
   }
 
@@ -99,6 +106,9 @@ export default function NewPropertyScreen() {
         onCreateAnother: () => setFormKey((key) => key + 1),
       }),
     );
+
+    // Confirmado pelo servidor: o formulário apaga o rascunho (SPEC-014, FR-010).
+    return true;
   }
 
   function renderBlocked() {
@@ -138,6 +148,7 @@ export default function NewPropertyScreen() {
       {canShowForm ? (
         <PropertyForm
           key={formKey}
+          draftUserId={user?.id ?? null}
           onCancel={handleCancel}
           onDirtyChange={setIsDirty}
           onSubmit={handleSubmit}

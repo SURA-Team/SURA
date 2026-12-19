@@ -141,7 +141,7 @@ def test_consulta_de_cargos(toxiproxy: httpx.Client) -> None:
 
 
 def test_unidades_do_gestor_no_formato_do_contrato(toxiproxy: httpx.Client) -> None:
-    # SPEC-038, T001 e T007: `getUserManagedUnits` servido pelo mock do contrato.
+    # SPEC-038, T001 e T007: `getOrganizationalManagerUnits` servido pelo mock do contrato.
     units = OrgApiManagedUnitsClient(_caller("org-api")).units_of("user-1", "corr-mock")
     assert all(unit.property_id and unit.sector_id for unit in units)
     assert all(unit.source in {"sector", "property"} for unit in units)

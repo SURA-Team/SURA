@@ -9,7 +9,7 @@ process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
 const mockSession = { user: null };
-const mockPermissions = { granted: [] };
+const mockPermissions = { granted: [], hasError: false };
 // Pilha de rotas: a última é a tela em foco.
 const mockNavigation = { stack: [], onChange: () => {}, Route: null };
 
@@ -30,6 +30,7 @@ jest.mock("expo-router", () => {
       canGoBack: () => mockNavigation.stack.length > 1,
     },
     useLocalSearchParams: () => useContext(Route).params,
+    usePathname: () => mockNavigation.stack.at(-1) ?? "/",
     useFocusEffect: (effect) => {
       const { focused } = useContext(Route);
       useEffect(() => (focused ? effect() : undefined), [effect, focused]);
@@ -51,12 +52,20 @@ jest.mock("expo-crypto", () => {
   };
 });
 jest.mock("@/hooks/useHardwareBack", () => () => {});
-jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+// A sessão pronta também serve ao provedor de notificações (SPEC-037, T029).
+jest.mock("@/hooks/useAuth", () => () => ({
+  isAuthenticated: Boolean(mockSession.user),
+  accessStage: "ready",
+  user: mockSession.user,
+}));
 jest.mock("@/hooks/useUserPermissions", () => ({
+  __esModule: true,
+  // O cabeçalho lê a lista de permissões (SPEC-037, T029).
+  default: () => mockPermissions.granted,
   usePermissionsState: () => ({
     can: (permission) => mockPermissions.granted.includes(permission),
     isLoading: false,
-    hasError: false,
+    hasError: mockPermissions.hasError,
     reload: () => {},
   }),
 }));
@@ -115,6 +124,7 @@ const MyTasksScreen = require("../../../app/tasks/index").default;
 const NewTaskScreen = require("../../../app/tasks/new").default;
 const TeamPanelScreen = require("../../../app/tasks/team/index").default;
 const TeamMemberScreen = require("../../../app/tasks/team/[userId]").default;
+const TaskUnavailableScreen = require("../../../app/tasks/unavailable").default;
 
 // As rotas fixas antes da tarefa, como no Expo Router.
 const ROUTES = [
@@ -122,6 +132,7 @@ const ROUTES = [
   [/^\/tasks\/new$/, NewTaskScreen],
   [/^\/tasks\/team$/, TeamPanelScreen],
   [/^\/tasks\/team\/(?<userId>[^/]+)$/, TeamMemberScreen],
+  [/^\/tasks\/unavailable$/, TaskUnavailableScreen],
   [/^\/tasks\/(?<id>[^/]+)\/edit$/, EditTaskScreen],
   [/^\/tasks\/(?<id>[^/]+)$/, TaskDetailScreen],
 ];
@@ -191,15 +202,17 @@ function unmount() {
 
 /**
  * Abre a pilha de telas com a conta; a da conta anterior sai. `granted` troca as
- * permissões de `setUp`.
+ * permissões de `setUp`, e `wrapper` envolve a pilha, como o `NotificationsProvider`
+ * do app.
  */
-async function render(user, stack = ["/tasks"], { granted } = {}) {
+async function render(user, stack = ["/tasks"], { granted, wrapper = null } = {}) {
   unmount();
   mockSession.user = user;
   if (granted) mockPermissions.granted = granted;
   mockNavigation.stack = stack;
+  const app = React.createElement(App);
   await act(async () => {
-    renderer = create(React.createElement(App));
+    renderer = create(wrapper ? React.createElement(wrapper, null, app) : app);
   });
 }
 
@@ -211,7 +224,13 @@ function setUp() {
     PERMISSIONS.TASKS_CREATE,
     PERMISSIONS.TASKS_UPDATE,
   ];
+  mockPermissions.hasError = false;
   isOnline.mockImplementation(async () => true);
+}
+
+/** A leitura das permissões falha nas telas abertas a partir daqui. */
+function failPermissions() {
+  mockPermissions.hasError = true;
 }
 
 function tearDown() {
@@ -246,6 +265,8 @@ const apiError = (status, code, details) =>
   new ApiRequestError("Falha.", { status, code, details });
 
 const screen = () => renderer.root.findAllByType(StackScreen).at(-1);
+/** A árvore inteira, com o que o `wrapper` de `render` acrescenta. */
+const root = () => renderer.root;
 const path = () => mockNavigation.stack.at(-1);
 const detailPath = (task) => `/tasks/${task.id}`;
 const texts = () =>
@@ -296,6 +317,7 @@ module.exports = {
   createTask,
   detailPath,
   editElsewhere,
+  failPermissions,
   goOffline,
   input,
   items,
@@ -304,6 +326,7 @@ module.exports = {
   press,
   pressable,
   render,
+  root,
   screen,
   setUp,
   tasksMock,

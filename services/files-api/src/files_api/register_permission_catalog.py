@@ -8,7 +8,10 @@ registro falha, com o motivo em uma linha JSON no logger `files_api.permission_c
 
 As permissoes vao com os escopos de `PERMISSION_ALLOWED_SCOPES`, hoje todos vazios
 (`allowedScopes: []`), por decisao de Eduardo Kipper em 2026-10-22. A SPEC-001 acrescenta
-`files.chatAttachments.create`, tambem sem escopo (ADR-054, item 4).
+`files.chatAttachments.create`, tambem sem escopo (ADR-054, item 4). A SPEC-002 acrescenta
+`files.folders.readAll`, sem escopo e com `includedInAdmin: false`, para o `admin` nao a
+receber pelo acesso implicito (ADR-054, item 5; pesquisa, R3).
+
 
 Com `SERVICE_CLIENT_SECRET`, o pedido leva o token de servico do Servico de Arquivos para
 `usuarios` em `Authorization` (ADR-031, TASK-USER-034); sem ele, so `local` e `test`
@@ -31,6 +34,7 @@ from files_api.domain.permissions import (
     PERMISSION_ALLOWED_SCOPES,
     PERMISSION_CATALOG,
     PERMISSION_DESCRIPTIONS,
+    PERMISSIONS_EXCLUDED_FROM_ADMIN,
 )
 from files_api.infrastructure.clients.service_token import (
     USERS_AUDIENCE,
@@ -71,6 +75,7 @@ def catalog_payload() -> dict[str, Any]:
                 "code": code,
                 "description": PERMISSION_DESCRIPTIONS[code],
                 "allowedScopes": list(PERMISSION_ALLOWED_SCOPES[code]),
+                "includedInAdmin": code not in PERMISSIONS_EXCLUDED_FROM_ADMIN,
             }
             for code in PERMISSION_CATALOG
         ]

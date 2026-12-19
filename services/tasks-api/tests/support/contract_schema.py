@@ -1,5 +1,8 @@
 """Confere uma resposta com o esquema do contrato oficial de Gerenciamento de Tarefas.
 
+`assert_matches_notifications` confere, do mesmo jeito, o evento que o tasks-api publica
+no contrato de Notificacoes (SPEC-037).
+
 Cobre so o que o contrato usa: `$ref`, `type`, `required`, `additionalProperties: false`,
 `nullable`, `enum`, `minLength`, `maxLength`, `pattern`, `maxItems` e os formatos `date`,
 `date-time` e `uri`. O esquema e lido do YAML do contrato, sem copia nos testes: uma
@@ -18,21 +21,36 @@ from typing import Any
 import yaml
 from httpx import Response
 
-CONTRACT = (
-    Path(__file__).resolve().parents[4]
-    / "docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml"
-)
+CONTRACTS_DIR = Path(__file__).resolve().parents[4] / "docs/04-contratos/openapi"
+CONTRACT = CONTRACTS_DIR / "gerenciamento-de-tarefas.openapi.yaml"
+NOTIFICATIONS_CONTRACT = CONTRACTS_DIR / "notificacoes.openapi.yaml"
 
 
 @lru_cache
+def _load(path: Path) -> dict[str, Any]:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
 def _contract() -> dict[str, Any]:
-    return yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    return _load(CONTRACT)
+
+
+def notifications_contract() -> dict[str, Any]:
+    return _load(NOTIFICATIONS_CONTRACT)
 
 
 def assert_matches(value: Any, schema_name: str) -> None:
     """Falha com a lista de diferencas se `value` nao segue `components.schemas.<nome>`."""
 
     errors = list(_check(value, {"$ref": f"#/components/schemas/{schema_name}"}, "$"))
+    assert not errors, errors
+
+
+def assert_matches_notifications(value: Any, schema_name: str) -> None:
+    """Como `assert_matches`, no contrato de Notificacoes."""
+
+    schema = {"$ref": f"#/components/schemas/{schema_name}"}
+    errors = list(_check(value, schema, "$", notifications_contract()))
     assert not errors, errors
 
 
@@ -52,17 +70,19 @@ def assert_error_example(response: Response, status_code: int, response_name: st
     assert (error["code"], error["message"]) == (example["code"], example["message"])
 
 
-def _resolve(schema: dict[str, Any]) -> dict[str, Any]:
+def _resolve(schema: dict[str, Any], root: dict[str, Any] | None = None) -> dict[str, Any]:
     while "$ref" in schema:
-        node: Any = _contract()
+        node: Any = root if root is not None else _contract()
         for part in schema["$ref"].removeprefix("#/").split("/"):
             node = node[part]
         schema = node
     return schema
 
 
-def _check(value: Any, schema: dict[str, Any], path: str) -> Iterator[str]:
-    schema = _resolve(schema)
+def _check(
+    value: Any, schema: dict[str, Any], path: str, root: dict[str, Any] | None = None
+) -> Iterator[str]:
+    schema = _resolve(schema, root)
     # `nullable: true` do OpenAPI 3.0, como `onTimePercent` (SPEC-038).
     if value is None and schema.get("nullable"):
         return
@@ -70,7 +90,7 @@ def _check(value: Any, schema: dict[str, Any], path: str) -> Iterator[str]:
         yield f"{path}: fora do enum"
     kind = schema.get("type")
     if kind == "object":
-        yield from _check_object(value, schema, path)
+        yield from _check_object(value, schema, path, root)
     elif kind == "array":
         if not isinstance(value, list):
             yield f"{path}: nao e lista"
@@ -78,7 +98,7 @@ def _check(value: Any, schema: dict[str, Any], path: str) -> Iterator[str]:
         if len(value) > schema.get("maxItems", len(value)):
             yield f"{path}: itens demais"
         for index, item in enumerate(value):
-            yield from _check(item, schema["items"], f"{path}[{index}]")
+            yield from _check(item, schema["items"], f"{path}[{index}]", root)
     elif kind == "string":
         yield from _check_string(value, schema, path)
     elif kind == "boolean" and not isinstance(value, bool):
@@ -87,7 +107,9 @@ def _check(value: Any, schema: dict[str, Any], path: str) -> Iterator[str]:
         yield f"{path}: nao e inteiro"
 
 
-def _check_object(value: Any, schema: dict[str, Any], path: str) -> Iterator[str]:
+def _check_object(
+    value: Any, schema: dict[str, Any], path: str, root: dict[str, Any] | None = None
+) -> Iterator[str]:
     if not isinstance(value, dict):
         yield f"{path}: nao e objeto"
         return
@@ -97,7 +119,7 @@ def _check_object(value: Any, schema: dict[str, Any], path: str) -> Iterator[str
             yield f"{path}.{name}: obrigatorio ausente"
     for name, item in value.items():
         if name in properties:
-            yield from _check(item, properties[name], f"{path}.{name}")
+            yield from _check(item, properties[name], f"{path}.{name}", root)
         elif schema.get("additionalProperties") is False:
             yield f"{path}.{name}: campo fora do contrato"
 

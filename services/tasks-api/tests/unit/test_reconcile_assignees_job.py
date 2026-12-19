@@ -184,6 +184,25 @@ def test_tarefa_que_mudou_desde_a_leitura_fica_para_a_proxima(scenario: Scenario
     assert scenario.uow.history.entries == []
 
 
+def test_etapa_do_aviso_de_prazo_avancada_depois_da_leitura_nao_pula_a_tarefa(
+    scenario: Scenario,
+) -> None:
+    # A rotina de prazo grava a etapa sem somar a versao (SPEC-037, D7): isso nao e mudanca
+    # da tarefa, e a reconciliacao segue.
+    original = scenario.uow.tasks.get_for_update
+
+    def advanced(task_id: str) -> Task | None:
+        task = original(task_id)
+        return None if task is None else replace(task, deadline_notice_stage=2)
+
+    scenario.uow.tasks.get_for_update = advanced  # type: ignore[method-assign]
+
+    report = scenario.use_case.run_pass(None)
+
+    assert report.skipped_changed == 0
+    assert scenario.uow.history.entries != []
+
+
 def test_so_a_propriedade_e_o_setor_guardados_nao_somam_versao(scenario: Scenario) -> None:
     # SPEC-036, D19: a pessoa que esta editando nao recebe 412 por isso.
     scenario.uow.tasks.rows.clear()

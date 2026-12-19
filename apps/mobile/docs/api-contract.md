@@ -671,6 +671,40 @@ Comportamento do app:
   bloco "Informações" da pré-visualização mostra a linha "Tamanho", depois de
   "Tipo", com `formatFileSize` ("2,4 MB"); sem o campo, a linha não aparece.
 
+### Pastas (SPEC-002)
+
+`src/services/files/folders-service.js` consome as 15 operações de pasta do
+[contrato de Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml)
+(tag `Pastas`), pela API real ou pelo mock, com o mesmo nome de função de cada
+operação (`listFolders`, `createFolder`, `getFolder`, `renameFolder`,
+`deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`,
+`getFolderGrantOptions`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`,
+`getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`). As
+regras ficam no
+[ADR-054](../../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)
+e na [SPEC-002](../../../specs/002-acesso-por-pastas/spec.md); o app só mostra o
+que o servidor decide.
+
+- **Arquivos da pasta.** O conteúdo da pasta usa `searchFiles` com `folderId`, e
+  "Arquivos fora de pastas" usa `withoutFolder`. O envio iniciado dentro de uma
+  pasta manda o `folderId` no `createFile`; o iniciado na raiz não manda.
+- **O que a tela oferece.** "Nova pasta" na raiz só aparece com `canCreateFolder`
+  de `listFolders`; "Quem pode acessar" só é editável com `canManageAccess`. A
+  tela de conceder usa `getFolderGrantOptions` para os perfis e as unidades e o
+  `listUsers` de Usuários para escolher a pessoa.
+- **Gravação do acesso.** "Salvar acesso" manda as retiradas e depois as
+  concessões, uma por vez, e para no primeiro erro; o que falta continua na tela
+  para "Tentar novamente". `ACCESS_GRANT_ALREADY_EXISTS` conta como feito. O
+  acesso por pessoa e a troca do arquivo entre seguir a pasta e ter acesso
+  próprio são gravados na hora.
+- **Recusas.** `FOLDER_ACCESS_DENIED` vira "Você não tem acesso a esta pasta" e,
+  para o `admin`, a opção de abrir o acesso de emergência;
+  `FOLDER_NAME_ALREADY_EXISTS`, a mensagem do ARQ 02.11 no campo;
+  `FOLDER_NOT_EMPTY`, o ARQ 02.14; `EMERGENCY_ACCESS_ALREADY_OPEN` leva à pasta,
+  porque o acesso já está aberto.
+- **Acesso de emergência.** O fim vem de `viewerAccess.emergencyAccess.expiresAt`
+  em `getFolder`; a tela confere a cada 30 s e, no fim, mostra o ARQ 02.41.
+
 ## Chat
 
 `src/services/chat/chat-service.js` consome as 18 operações públicas do
@@ -877,6 +911,25 @@ categorias não têm evento.
 O código não diverge do contrato nas operações das mensagens fixadas, favoritas
 e categorias.
 
+### Não lidas e silêncio (SPEC-028)
+
+`chat-service.js` consome, pela API real ou pelo mock, as três operações da SPEC-028 do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml), todas
+autenticadas, e lê `unreadCount` e `mute` de `listConversations` e `getConversation`.
+
+| Função | Operação |
+| --- | --- |
+| `getChatUnreadSummary` | `GET /chat/unread-summary`; devolve `{ unreadTotal }`, o número da aba "Conversas" |
+| `muteConversation` | `PUT /chat/conversations/{conversationId}/mute`, com `duration` (`MUTE_DURATION`); devolve o silêncio vigente |
+| `unmuteConversation` | `DELETE /chat/conversations/{conversationId}/mute` (HTTP 204) |
+
+`useUnreadCounters` busca o total a cada foco da lista e ao reconectar, soma 1 na linha
+(e no total, se a conversa não está silenciada) ao receber `message.created` de outro
+autor fora da conversa aberta e troca a linha e o total pelos valores do evento
+`notificationState.updated`. Sem conexão, fica o último valor; nada é guardado no
+aparelho (DEC-017 q4). `useConversationMute` silencia, tira o silêncio e acompanha o
+evento vindo de outro aparelho.
+
 ## Notificações
 
 `src/services/notifications/notifications-service.js` consome as sete operações
@@ -914,8 +967,10 @@ Comportamento do app:
   o 40.10. O arquivo recusado abre a tela de recusado sem consultar o arquivo.
   `notificationCenter` com `groupId` (push agrupado) abre a central com o grupo
   no topo; tocado na central, o aviso com esse destino, como o convite
-  cancelado, só fica lido (DEC-115 q1 e q2). A tela que o app não conhece abre
-  a central.
+  cancelado, só fica lido (DEC-115 q1 e q2). A tela `conversation`, dos avisos
+  do Chat, confere o `conversationId` com `getConversation` e abre `/chat/[id]`,
+  com o 40.10 em 404 ou 403 e a conversa sem conexão (SPEC-028, D7). A tela que
+  o app não conhece abre a central.
 - **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
   (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
   login, a cada volta ao primeiro plano e quando o sistema troca o token; com a
@@ -1036,3 +1091,4 @@ código ainda precisa mudar.
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
 | 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |
 | 2026-12-18 | Notificações: `groupId` opcional em `Notification` e em `params` de `notificationCenter`, e o toque no convite cancelado na própria central (SPEC-040, DEC-115 q1 e q2) | Compatível: campo opcional |
+| 2026-12-18 | Não lidas e silêncio no Chat: `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` nas conversas e o evento `notificationState.updated` (SPEC-028, bloco A) | Compatível: operações novas e campos opcionais |

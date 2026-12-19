@@ -26,7 +26,7 @@ Da [SPEC-038](../../specs/038-painel-da-equipe/spec.md), as três operações do
 | `getTeamPanel` | `GET /tasks/team` | Indicadores, unidades e pessoas da equipe, com o filtro por unidade |
 | `listTeamMemberTasks` | `GET /tasks/team/members/{userId}/tasks` | As tarefas atribuídas a uma pessoa da equipe, só para leitura |
 
-A equipe não é guardada: `application/team_scope.py` a deriva a cada pedido, das unidades de que a pessoa é gestor (`getUserManagedUnits`, em Estrutura) e de quem está ativo nelas (`listUserDirectory` com `sectorId`, em Usuários), sem o próprio gestor. O principal de um setor responde ao principal da propriedade (DEC-093) e entra sozinho na equipe dele, sem os demais colaboradores do setor. Com qualquer um dos dois fora do ar, a resposta é 503. Os indicadores e os números de cada pessoa saem de uma consulta agregada por responsável, sobre as tarefas atribuídas à equipe por outra pessoa, sem lembretes, devolvidas nem excluídas; o percentual no prazo, de `domain/team_indicators.py`. `getTask` ganhou a terceira via de leitura, a do gestor do responsável (`application/visible_task.py`): ele lê, e qualquer alteração que não seja dele responde 409. O log `tasks_team_panel` leva só contagens e latências, sem nomes nem títulos.
+A equipe não é guardada: `application/team_scope.py` a deriva a cada pedido, das unidades de que a pessoa é gestor (`getOrganizationalManagerUnits`, em Estrutura) e de quem está ativo nelas (`listUserDirectory` com `sectorId`, em Usuários), sem o próprio gestor. O principal de um setor responde ao principal da propriedade (DEC-093) e entra sozinho na equipe dele, sem os demais colaboradores do setor. Com qualquer um dos dois fora do ar, a resposta é 503. Os indicadores e os números de cada pessoa saem de uma consulta agregada por responsável, sobre as tarefas atribuídas à equipe por outra pessoa, sem lembretes, devolvidas nem excluídas; o percentual no prazo, de `domain/team_indicators.py`. `getTask` ganhou a terceira via de leitura, a do gestor do responsável (`application/visible_task.py`): ele lê, e qualquer alteração que não seja dele responde 409. O log `tasks_team_panel` leva só contagens e latências, sem nomes nem títulos.
 
 As quatro alterações exigem o cabeçalho `If-Match` com a versão lida: a do `ETag` de `getTask`, no formato `"v3"`, ou o `version` do item da lista. O formato está em `api/etag.py`; a gravação por versão, em `save_if_version`; e as respostas 412 e 428, no [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml).
 
@@ -44,14 +44,24 @@ src/tasks_api/
 ```
 
 - O banco é o `sura_tarefas`, com migrações em `alembic/`. A migração cria `tasks` e `task_history` e dá as permissões de cada papel: o serviço (`sura_tarefas_app`) só lê e inclui no histórico; só o expurgo (`sura_tarefas_expurgo`) apaga. O dono (`sura_tarefas`) roda as migrações.
-- O serviço não guarda nome, foto nem cargo dos colaboradores: busca-os em Usuários (`lookupUserDirectory` e `listUserDirectory`), Estrutura Organizacional (`lookupJobTitlesByIds`, `resolveOrganizationalManager` e `getUserManagedUnits`) e Arquivos (`issueFileReadUrl`).
+- O serviço não guarda nome, foto nem cargo dos colaboradores: busca-os em Usuários (`lookupUserDirectory` e `listUserDirectory`), Estrutura Organizacional (`lookupJobTitlesByIds`, `resolveOrganizationalManager` e `getOrganizationalManagerUnits`) e Arquivos (`issueFileReadUrl`).
 - Os clientes HTTP (`infrastructure/clients/`) têm timeout, retentativa só de leitura, circuit breaker por serviço e propagam `X-Correlation-ID`. Com `SERVICE_CLIENT_SECRET`, enviam o token de serviço (ADR-031), um por destino; sem ele, as chamadas saem sem o token, o que só `local` e `test` aceitam.
 - O access token é validado pela Auth API, em `getCurrentUserPermissions`, como no `org-api` e no `chat-api`.
 - A auditoria sai em log estruturado (`StructuredLogAuditTrail`, ADR-008) e nunca leva título, descrição nem motivo da devolução da tarefa.
 
+## Avisos de tarefa
+
+Da [SPEC-037 — Prazos e avisos](../../specs/037-prazos-e-avisos/spec.md), com as decisões no [plano](../../specs/037-prazos-e-avisos/plan.md) e no [modelo de dados](../../specs/037-prazos-e-avisos/data-model.md). O tasks-api só publica eventos em `publishNotifications`, do [Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml); a central, o push e o agrupamento são do `notifications-api`.
+
+- **Avisos de mudança** (`tasks.taskAssigned`, `taskCompleted`, `taskReturned`, `taskReassigned` e `dueDateChanged`): as regras de quem recebe estão em `domain/task_notices.py`. Os casos de uso gravam o pedido em `notification_outbox`, na mesma transação da alteração, e o publicam logo depois da resposta, em segundo plano (`application/notice_publisher.py`, `api/deferred_notifications.py` e `infrastructure/immediate_notification_publisher.py`). A ação nunca depende do Serviço de Notificações nem espera por ele: o que falhar fica no pedido. A reconciliação do responsável avisa o novo responsável sem `actorId` e publica os avisos da passagem juntos, no fim.
+- **Avisos de prazo** (`tasks.dueEve`, `dueToday` e `taskOverdue`): a rotina `publish_deadline_notices` lê o estado vigente das tarefas abertas com responsável e prazo, sem fila de agendamento. Os horários e a etapa devida estão em `domain/deadline_notices.py`, no fuso `TASKS_TIME_ZONE`. As colunas `tasks.notice_anchor_at` e `tasks.deadline_notice_stage` guardam desde quando os avisos valem e a última etapa tratada; voltam ao começo quando o prazo muda, quando a tarefa é reaberta e quando muda o responsável, sem mudar a `version`. O aviso de horário anterior à âncora ou passado há mais de 2 horas não sai.
+- **Pedido de envio**: a rotina `publish_notifications` repete o que não foi aceito, com espera de 5 segundos a 5 minutos (uma hora quando o Serviço de Notificações recusou com 400 ou 403), e apaga o pedido aceito ou com mais de 30 dias (`application/notification_outbox.py`). Antes de cada tentativa, o aviso de prazo é conferido com o estado vigente da tarefa (`application/stale_deadline_notices.py`): o de tarefa concluída, devolvida, excluída, passada a outra pessoa ou com outro prazo, e o de horário passado há mais de 2 horas, é apagado sem sair.
+- O evento leva só identificadores: o tipo, a tarefa (`itemId`), quem recebe, quem agiu e a hora, sem `params`, título, descrição nem motivo da devolução. A chave é `{tarefa}:{tipo}:{versão}` nos avisos de mudança e `{tarefa}:{tipo}:{âncora}` nos de prazo; o `groupKey` dos avisos de prazo junta os do mesmo tipo e horário num push só.
+- Os logs das duas rotinas (`infrastructure/notice_log.py`) levam só contagens, chaves, tipos, códigos de erro e a correlação.
+
 ## Como rodar
 
-Com o Compose da raiz, o serviço sobe com o banco, as migrações (`tasks-api-init`), o registro do catálogo (`tasks-api-catalogo`) e a rotina `tasks-assignee-reconciliation`; o acesso é pelo gateway, em `/api/v1/tasks`. Veja o [README da raiz](../../README.md).
+Com o Compose da raiz, o serviço sobe com o banco, as migrações (`tasks-api-init`), o registro do catálogo (`tasks-api-catalogo`) e as rotinas `tasks-assignee-reconciliation`, `tasks-notifications` (pedido de envio, a cada 30 segundos) e `tasks-deadline-notices` (avisos de prazo, a cada 60 segundos); o acesso é pelo gateway, em `/api/v1/tasks`. Veja o [README da raiz](../../README.md).
 
 Fora do Docker:
 
@@ -74,8 +84,12 @@ Lidas em `src/tasks_api/settings.py`.
 | `SERVICE_CLIENT_SECRET` | — | Segredo do cliente de serviço `gerenciamento-de-tarefas` na Auth API |
 | `AUTH_API_BASE_URL`, `USERS_API_BASE_URL`, `ORG_API_BASE_URL`, `FILES_API_BASE_URL` | `http://localhost:<porta>/api/v1` | URLs-base das dependências, já com `/api/v1` |
 | `<DEPENDÊNCIA>_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_CIRCUIT_FAILURE_THRESHOLD`, `_CIRCUIT_RESET_SECONDS` | `2`, `1`, `5`, `30` | Limites de cada dependência (prefixos `AUTH_API`, `USERS_API`, `ORG_API` e `FILES_API`) |
-| `TASKS_TIME_ZONE` | `America/Sao_Paulo` | Fuso do cálculo de atraso (`overdue`) |
+| `NOTIFICATIONS_API_BASE_URL` | `http://localhost:8060/api/v1` | URL-base do Serviço de Notificações, já com `/api/v1` |
+| `NOTIFICATIONS_API_TIMEOUT_SECONDS` | `3` | Timeout da publicação dos avisos |
+| `TASKS_TIME_ZONE` | `America/Sao_Paulo` | Fuso do cálculo de atraso (`overdue`) e dos horários dos avisos de prazo |
 | `TASKS_RECONCILIATION_INTERVAL_SECONDS` | `900` | Intervalo da reconciliação no Compose |
+| `TASKS_NOTIFICATIONS_INTERVAL_SECONDS` | `30` | Intervalo do pedido de envio no Compose |
+| `TASKS_DEADLINE_NOTICES_INTERVAL_SECONDS` | `60` | Intervalo dos avisos de prazo no Compose |
 | `TASKS_RETENTION_YEARS` | `5` | Anos de guarda depois da conclusão ou da exclusão |
 
 ### Comandos
@@ -93,12 +107,19 @@ python -m users_api.grant_permissions_to_all_roles
 # Sai com 1 quando Usuários ou Estrutura não respondem; nada muda nesse caso.
 python -m tasks_api.jobs.reconcile_assignees
 
+# Uma passagem do pedido de envio: publica os avisos que não foram aceitos logo depois
+# da alteração e apaga os aceitos ou com mais de 30 dias. Sai com 0 mesmo com falha.
+python -m tasks_api.jobs.publish_notifications
+
+# Uma passagem dos avisos de prazo: grava e publica a etapa devida de cada tarefa aberta.
+python -m tasks_api.jobs.publish_deadline_notices
+
 # Apaga as tarefas concluídas ou excluídas há mais de TASKS_RETENTION_YEARS anos,
 # com o histórico. Usa TASKS_PURGE_DATABASE_URL. No ambiente local, roda à mão.
 python -m tasks_api.jobs.purge_expired
 ```
 
-As duas rotinas imprimem uma linha JSON com o resumo da passagem.
+Cada rotina imprime uma linha JSON com o resumo da passagem.
 
 ## Testes
 

@@ -8,10 +8,10 @@
 
 | Dado | Origem | Regra |
 | --- | --- | --- |
-| Unidades do gestor | `getUserManagedUnits` (Estrutura Organizacional) | Pares (propriedade, setor) em que a pessoa é gestor organizacional, com os nomes e a fonte (`RN-ORG-113` a `RN-ORG-116`) |
+| Unidades do gestor | `getOrganizationalManagerUnits` (Estrutura Organizacional) | Pares (propriedade, setor) em que a pessoa é gestor organizacional, com os nomes e a fonte (`RN-ORG-113` a `RN-ORG-116`) |
 | Pessoas da equipe | `listUserDirectory` (Usuários), por propriedade e `sectorId` | Só ativos, pelo vínculo oficial vigente, sem o próprio gestor |
 | Cargo | Estrutura Organizacional, pelo `jobTitleId` | Ausente sem cargo ou com o serviço fora do ar |
-| Propriedade (`propertyName`) | `getUserManagedUnits`, pela unidade da pessoa | Nome da propriedade do vínculo oficial vigente, para a linha da pessoa e o aviso do TAR 38.16 |
+| Propriedade (`propertyName`) | `getOrganizationalManagerUnits`, pela unidade da pessoa | Nome da propriedade do vínculo oficial vigente, para a linha da pessoa e o aviso do TAR 38.16 |
 | Foto | Serviço de Arquivos, pelo `photoFileId` | URL assinada de curta validade; ausente sem foto ou com o serviço fora do ar |
 | `canAssign` | `propertyId` da pessoa e o do vínculo oficial do gestor | Verdadeiro quando iguais |
 
@@ -45,7 +45,7 @@ Terceira via de `read_visible_task`, depois de quem criou e do responsável: só
 
 | Passo | Fonte |
 | --- | --- |
-| Unidades do gestor | `getUserManagedUnits` |
+| Unidades do gestor | `getOrganizationalManagerUnits` |
 | Propriedade e setor atuais do responsável | `lookupUserDirectory` |
 | Decisão | o par do responsável está nas unidades do gestor |
 

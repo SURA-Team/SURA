@@ -46,8 +46,8 @@ def resolve_organizational_manager(request: Request, queries: QueriesDep) -> Suc
 
 @router.get(
     "/managed-units",
-    operation_id="getUserManagedUnits",
-    dependencies=[Depends(require_internal_consumer("getUserManagedUnits"))],
+    operation_id="getOrganizationalManagerUnits",
+    dependencies=[Depends(require_internal_consumer("getOrganizationalManagerUnits"))],
 )
 def get_user_managed_units(request: Request, queries: QueriesDep) -> SuccessResponse:
     """Unidades de que a pessoa e gestor, para o Painel da equipe (SPEC-038, ADR-061).

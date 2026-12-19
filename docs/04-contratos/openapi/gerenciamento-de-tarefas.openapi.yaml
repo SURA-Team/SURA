@@ -701,7 +701,7 @@ paths:
         de que quem pede é gestor, sem o próprio gestor. O responsável principal de um setor
         responde ao responsável principal da propriedade (DEC-093): na equipe deste, entra só
         ele, e não os demais colaboradores do setor. Estrutura Organizacional diz as
-        unidades (`getUserManagedUnits`) e o Serviço de Usuários diz quem está ativo nelas
+        unidades (`getOrganizationalManagerUnits`) e o Serviço de Usuários diz quem está ativo nelas
         (`listUserDirectory`), a cada pedido e sem cache; qualquer um fora do ar devolve
         HTTP 503 `SERVICE_UNAVAILABLE` (*fail closed*).
 

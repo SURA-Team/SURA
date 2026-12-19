@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { Fragment, useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { AppState, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -22,7 +22,12 @@ import {
   TASK_CHANGE_MESSAGES,
 } from "@/features/tasks/task-actions-model";
 import { taskButtonStyles } from "@/features/tasks/task-button-styles";
+import { forgetTask } from "@/features/tasks/task-cache";
 import { requestTaskChange } from "@/features/tasks/task-change-request";
+import {
+  TASK_NEEDS_INTERNET_TEXTS,
+  TaskNeedsInternetCard,
+} from "@/features/tasks/components/TaskUnavailable";
 import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
 import {
   assigneeLineOf,
@@ -42,11 +47,18 @@ import useConversationAbsence from "@/features/tasks/useConversationAbsence";
 import { useBackOnce } from "@/features/tasks/useLeaveOnce";
 import useTask from "@/features/tasks/useTask";
 import useTaskStatusChange from "@/features/tasks/useTaskStatusChange";
+import useNotifications from "@/features/notifications/useNotifications";
+import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import useServiceContext from "@/features/users/useServiceContext";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
+import { subscribeNotificationsReceived } from "@/services/notifications/notification-handler";
+import { NOTIFICATION_MODULES } from "@/services/notifications/notification-types";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { deleteTask, TASK_STATUS } from "@/services/tasks/tasks-service";
 import { colors, fontVariants } from "@/theme";
+
+// Espera antes de ler de novo, com a rede no ar, a tarefa aberta sem internet.
+const READ_AGAIN_DELAY_MS = 1000;
 
 // Textos dos frames TAR 36.11 a 36.16, 36.23 a 36.26 e 38.13. Os marcados com PENDENTE não
 // estão nos frames e ficam para a UX/UI confirmar (conferência da T052, da T062 e da
@@ -195,7 +207,11 @@ function SecondaryAction({ label, onPress, isOffline, isBusy, isDanger = false }
  * edição (D18). Quando uma alteração é recusada porque a tarefa mudou, aqui ou na
  * edição, a tela mostra a tarefa atualizada e o aviso (D4 e D25). Quando ela não
  * está mais disponível, avisa e volta para a lista. Sem conexão, os dados
- * continuam na tela, e as ações ficam indisponíveis.
+ * continuam na tela, e as ações ficam indisponíveis; aberta pelo aviso sem
+ * conexão, mostra os últimos dados lidos ou avisa que precisa de internet
+ * (SPEC-037, TAR 37.06). Abrir a tarefa marca os avisos dela como lidos. Com a tela
+ * aberta, o push da tarefa não aparece: a tela lê a tarefa de novo quando ele chega e
+ * quando o aplicativo volta ao primeiro plano.
  *
  * Devolver e excluir tiram a tarefa da vista de quem pede: no sucesso, a tela volta
  * para a lista, com o aviso.
@@ -216,19 +232,32 @@ export default function TaskDetailScreen() {
   const [actionBarHeight, setActionBarHeight] = useState(0);
   const [isReturning, setIsReturning] = useState(false);
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
+  const [canRetryPermissions, setCanRetryPermissions] = useState(false);
   const { userId } = context;
   const isPermissionsReady = !permissions.isLoading && !permissions.hasError;
   const canRead = isPermissionsReady && permissions.can(PERMISSIONS.TASKS_READ);
-  const canUpdate = isPermissionsReady && permissions.can(PERMISSIONS.TASKS_UPDATE);
+  // As permissões são lidas a cada tela, e sem internet essa leitura também falha. A
+  // tarefa é pedida mesmo assim: quem decide quem vê é o servidor, e sem ele a tela
+  // mostra os últimos dados ou o aviso de que precisa de internet (TAR 37.06).
+  const canLoad = canRead || permissions.hasError;
+
+  const { markItemsRead } = useNotifications();
+  const markItemsReadRef = useRef(markItemsRead);
+  useEffect(() => {
+    markItemsReadRef.current = markItemsRead;
+  }, [markItemsRead]);
 
   const leaveUnavailable = useCallback(() => {
+    // Os avisos da tarefa que saiu da vista também ficam lidos: ela não abre mais, e o
+    // contador de Minhas tarefas ficaria com um item que a lista não mostra.
+    markItemsReadRef.current?.(NOTIFICATION_MODULES.TASKS, [id])?.catch?.(() => {});
     // A tela já saiu, pelo toque ou por outra resposta: este motivo não vale mais.
     if (!canLeave()) return;
     showTaskNotice(TASK_CHANGE_MESSAGES[TASK_CHANGE_FAILURE.UNAVAILABLE], {
       tone: FLOATING_NOTICE_TONES.ATTENTION,
     });
     leave();
-  }, [canLeave, leave]);
+  }, [canLeave, id, leave]);
 
   const handleLoadFailure = useCallback(
     (loadFailure) => {
@@ -237,21 +266,70 @@ export default function TaskDetailScreen() {
     },
     [leaveUnavailable, markOffline],
   );
-  const { task, failure, isLoading, load, setTask } = useTask({
+  const { task, failure, isLoading, load, refresh, setTask } = useTask({
     taskId: id,
     context,
     onFailure: handleLoadFailure,
+    keepLastData: true,
   });
+  const isLoadOffline = failure === TASK_CHANGE_FAILURE.OFFLINE;
+  // O servidor pode voltar entre as duas leituras: a das permissões falha, e a da tarefa
+  // dá certo. Depois de uma falha de conexão, as permissões têm mais uma tentativa.
+  if (isLoadOffline && !canRetryPermissions) setCanRetryPermissions(true);
+  const isWaitingServer = isLoadOffline || (canRetryPermissions && permissions.hasError);
+  // Sem conexão, a tarefa já carregada continua na tela (TAR 36.16), também a aberta
+  // pelo aviso com os últimos dados (TAR 37.06). As outras falhas ocupam o lugar dela.
+  const isTaskShown = Boolean(task) && (isWaitingServer || !(failure || permissions.hasError));
+  // Os avisos da tarefa ficam lidos quando ela aparece, em todos os aparelhos, e o push
+  // dela não aparece com a tela aberta (SPEC-037, cenário 3.4 e D13).
+  useOpenNotificationItem(NOTIFICATION_MODULES.TASKS, isTaskShown ? [task.id] : []);
 
   const isOnlyManager = task !== null && isManagerView(task, userId);
   const isOutsideChat = useConversationAbsence(isOnlyManager ? task.source : null, context);
 
   useFocusEffect(
     useCallback(() => {
-      if (!canRead) return;
+      if (!canLoad) return undefined;
       setIsRefused(takeTaskRefusal(id));
       load();
-    }, [canRead, id, load]),
+      // O push desta tarefa não aparece e já fica lido: quem mostra a mudança é a tela.
+      // Lida sem a pessoa pedir, a falha do servidor deixa a tarefa como estava.
+      const stopListening = subscribeNotificationsReceived((data) => {
+        if (data?.module === NOTIFICATION_MODULES.TASKS && String(data?.itemId) === id) refresh();
+      });
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") refresh();
+      });
+
+      return () => {
+        stopListening();
+        subscription?.remove?.();
+      };
+    }, [canLoad, id, load, refresh]),
+  );
+
+  // Sem as permissões lidas, as ações aparecem indisponíveis, como no TAR 36.16, até
+  // elas chegarem.
+  const canUpdate = isPermissionsReady
+    ? permissions.can(PERMISSIONS.TASKS_UPDATE)
+    : isWaitingServer;
+  // Com as permissões de volta, a tarefa é pedida de novo pelo efeito do foco.
+  const retry = permissions.hasError ? permissions.reload : load;
+
+  // A tarefa aberta sem internet é lida de novo sozinha, até uma leitura dar certo.
+  // Depois de cada falha, `online` só volta quando o aparelho está na rede
+  // (`useConnection`): vale também para o servidor que não respondeu com a rede no ar.
+  const isReading = isLoading || permissions.isLoading;
+  const shouldReadAgain = isWaitingServer && online && !isReading;
+  useFocusEffect(
+    useCallback(() => {
+      if (!shouldReadAgain) return undefined;
+      const timer = setTimeout(() => {
+        if (!isLoadOffline) setCanRetryPermissions(false);
+        retry();
+      }, READ_AGAIN_DELAY_MS);
+      return () => clearTimeout(timer);
+    }, [isLoadOffline, retry, shouldReadAgain]),
   );
 
   function showChanged(next, refused) {
@@ -287,6 +365,8 @@ export default function TaskDetailScreen() {
    * mesmo que uma consulta paralela já tenha recebido 404 e saído, e troca o dela.
    */
   function leaveToList(message) {
+    // Devolvida ou excluída, ela não abre mais com os últimos dados (TAR 37.06).
+    forgetTask(userId, id);
     showTaskNotice(message, LIST_NOTICE_OPTIONS);
     leave();
   }
@@ -318,13 +398,10 @@ export default function TaskDetailScreen() {
     // Nestas duas, a tela já está saindo.
     const isLeaving =
       failure === TASK_CHANGE_FAILURE.UNAVAILABLE || failure === TASK_CHANGE_FAILURE.SESSION_ENDED;
-    if (permissions.hasError || (failure && !isLeaving)) {
+    if (!isLoading && (permissions.hasError || (failure && !isLeaving))) {
       return (
         <StateCard
-          action={{
-            label: TEXTS.retry,
-            onPress: permissions.hasError ? permissions.reload : load,
-          }}
+          action={{ label: TEXTS.retry, onPress: retry }}
           description={TEXTS.errorDescription}
           icon="alert-triangle"
           title={TEXTS.errorTitle}
@@ -336,8 +413,26 @@ export default function TaskDetailScreen() {
     return <SkeletonList count={3} label={TEXTS.loading} />;
   }
 
-  // Sem conexão, a tarefa já carregada continua na tela (TAR 36.16).
-  if (!task || (failure && failure !== TASK_CHANGE_FAILURE.OFFLINE)) {
+  // Sem conexão e sem dados da tarefa, o aviso de que precisa de internet (TAR 37.06).
+  if (!task && isLoadOffline) {
+    return (
+      <View style={styles.screen}>
+        <View style={styles.content}>
+          <PageHeading onBack={leave} variant="frame" />
+          <OfflineBanner
+            icon="wifi-off"
+            iconSize={20}
+            message={TASK_NEEDS_INTERNET_TEXTS.banner}
+            style={taskOfflineBannerStyles.banner}
+            textStyle={taskOfflineBannerStyles.text}
+          />
+          <TaskNeedsInternetCard isRetrying={isReading} onRetry={retry} />
+        </View>
+      </View>
+    );
+  }
+
+  if (!isTaskShown) {
     return (
       <View style={styles.screen}>
         <View style={[styles.content, isFromTeam && styles.contentFromTeam]}>
@@ -348,7 +443,8 @@ export default function TaskDetailScreen() {
     );
   }
 
-  const isOffline = !online;
+  // Os dados da última leitura que falhou são antigos, mesmo com a rede de volta.
+  const isOffline = !online || isWaitingServer;
   const isDone = task.status === TASK_STATUS.DONE;
   const actions = canUpdate ? detailActionsOf(task, userId) : null;
   const hasActionBar = Boolean(actions && (actions.canComplete || actions.canReopen));
