@@ -40,7 +40,7 @@ const {
 } = require("@/features/tasks/test-support/task-screens");
 
 const React = require("react");
-const { Text } = require("react-native");
+const { AppState, Text } = require("react-native");
 const { router } = require("expo-router");
 const AppHeader = require("@/components/layout/AppHeader").default;
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
@@ -251,6 +251,41 @@ describe("marca de novo em Minhas tarefas (TAR 37.09)", () => {
     await flush();
 
     expect(itemOf(fresh).props.isNew).toBe(true);
+  });
+
+  // Cenário 3.4: a marca some em todos os aparelhos, também com a lista já aberta.
+  it("a volta ao primeiro plano atualiza a marca sem sair da tela", async () => {
+    const listeners = new Set();
+    const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((event, listener) => {
+      if (event === "change") listeners.add(listener);
+      return { remove: () => listeners.delete(listener) };
+    });
+    const goTo = async (state) => {
+      await act(async () => {
+        for (const listener of [...listeners]) listener(state);
+      });
+      await flush();
+    };
+    try {
+      const read = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+      const fresh = await createTask({ title: "Trocar a lâmpada", assigneeId: BRUNO.id });
+      await markRead(fresh);
+      await renderList();
+      expect(itemOf(read).props.isNew).toBe(true);
+      expect(itemOf(fresh).props.isNew).toBe(false);
+
+      // Lida em outro aparelho, e um aviso novo da outra, com o app em segundo plano.
+      await markRead(read);
+      notice(fresh, "aviso-2");
+      await goTo("background");
+      expect(itemOf(read).props.isNew).toBe(true);
+
+      await goTo("active");
+      expect(itemOf(read).props.isNew).toBe(false);
+      expect(itemOf(fresh).props.isNew).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

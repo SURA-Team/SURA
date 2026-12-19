@@ -123,7 +123,7 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 
 - [x] T036 [P] Atualizar `services/tasks-api/README.md`, `services/notifications-api/README.md` e `apps/mobile/docs/architecture.md`
 - [x] T037 Rodar `ruff` e `pytest` de `tasks-api` e `notifications-api`, as verificações do app e o lint do contrato
-- [ ] T038 Validar o `quickstart.md`, com push real quando houver credencial (ADR do push, DEC-006 q2), e registrar o resultado no PR
+- [x] T038 Validar o `quickstart.md`, com push real quando houver credencial (ADR do push, DEC-006 q2), e registrar o resultado no PR
 
 ---
 

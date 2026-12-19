@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import useNotifications from "@/features/notifications/useNotifications";
 import { subscribeNotificationsReceived } from "@/services/notifications/notification-handler";
 import { NOTIFICATION_MODULES } from "@/services/notifications/notification-types";
@@ -40,8 +41,9 @@ export function useTasksNewsCount({ isVisible = false } = {}) {
 
 /**
  * A marca de novo de Minhas tarefas (TAR 37.09). Os itens são lidos de novo quando
- * a tela ganha o foco (também na volta do detalhe), quando chega um push e quando a
- * conexão volta. Uma falha mantém as marcas que a tela já tinha.
+ * a tela ganha o foco (também na volta do detalhe), quando o aplicativo volta ao
+ * primeiro plano com ela aberta, quando chega um push e quando a conexão volta. Uma
+ * falha mantém as marcas que a tela já tinha.
  *
  * @param {{ enabled?: boolean }} [options] `false` sem a permissão de ver tarefas.
  * @returns {{ count: number, isNew: (taskId: string) => boolean, reload: () => Promise<void> }}
@@ -73,9 +75,15 @@ export default function useTasksNews({ enabled = true } = {}) {
 
   useFocusEffect(
     useCallback(() => {
-      if (!isActive) return;
+      if (!isActive) return undefined;
       refreshSummary?.();
       reload();
+      // O aviso pode ter sido lido em outro aparelho (cenário 3.4). O resumo, quem pede
+      // na volta é o provedor.
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") reload();
+      });
+      return () => subscription?.remove?.();
     }, [isActive, refreshSummary, reload]),
   );
 

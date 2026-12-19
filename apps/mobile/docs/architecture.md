@@ -206,16 +206,18 @@ Fachada dos serviços (escolhe a implementação)
   "Ir para Minhas tarefas"; sem conexão, abre o detalhe, que mostra os últimos dados
   lidos nesta sessão (`features/tasks/task-cache.js`, só em memória e por conta) ou,
   sem eles, o aviso de que precisa de internet (TAR 37.06,
-  `features/tasks/components/TaskUnavailable`). O push traz o `taskId` solto nos
-  dados, e o push agrupado de prazo abre a central com o `groupId`.
+  `features/tasks/components/TaskUnavailable`). As permissões são lidas a cada tela, e
+  sem conexão essa leitura também falha: o detalhe pede a tarefa mesmo assim, com as
+  ações indisponíveis, e lê tudo de novo quando a conexão volta. O push traz o `taskId`
+  solto nos dados, e o push agrupado de prazo abre a central com o `groupId`.
 - Novidades de Tarefas (SPEC-037, D13): `features/tasks/useTasksNews.js` lê do
   Serviço de Notificações o contador da entrada "Tarefas > Minhas tarefas" do menu
   (`unreadItemCount` do módulo `tasks` no resumo, pedido de novo quando o menu
   abre; TAR 37.07 e 37.08) e a marca de novo dos itens de Minhas tarefas
-  (`listUnreadNotificationItems("tasks")`, lida de novo no foco, no push e na volta
-  da conexão; TAR 37.09). O detalhe chama `useOpenNotificationItem("tasks", [id])`,
-  que marca os avisos da tarefa como lidos em todos os aparelhos. O app não guarda
-  outro estado de lido.
+  (`listUnreadNotificationItems("tasks")`, lida de novo no foco, na volta do app ao
+  primeiro plano, no push e na volta da conexão; TAR 37.09). O detalhe chama
+  `useOpenNotificationItem("tasks", [id])`, que marca os avisos da tarefa como lidos
+  em todos os aparelhos. O app não guarda outro estado de lido.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas

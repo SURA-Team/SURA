@@ -10,7 +10,8 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(20000);
 
 const mockSession = { user: null };
-const mockPermissions = { granted: [], isLoading: false };
+const mockPermissions = { granted: [], isLoading: false, hasError: false, reload: jest.fn() };
+const mockConnection = { version: 0 };
 // Pilha de rotas: a última é a tela em foco.
 const mockNavigation = { stack: [], onChange: () => {}, Route: null };
 
@@ -43,10 +44,23 @@ jest.mock("@/hooks/useUserPermissions", () => ({
   usePermissionsState: () => ({
     can: (permission) => mockPermissions.granted.includes(permission),
     isLoading: mockPermissions.isLoading,
-    hasError: false,
-    reload: () => {},
+    hasError: mockPermissions.hasError,
+    reload: mockPermissions.reload,
   }),
 }));
+// Só a volta da conexão é controlada pelo teste; o resto é o estado sem provedor.
+jest.mock("@/features/notifications/useNotifications", () => {
+  const { default: useNotifications } = jest.requireActual(
+    "@/features/notifications/useNotifications",
+  );
+
+  return {
+    __esModule: true,
+    default: function useNotificationsWithConnection() {
+      return { ...useNotifications(), connectionVersion: mockConnection.version };
+    },
+  };
+});
 // O controle usa Reanimated e gestos, que não rodam no Jest: aqui, só as opções.
 jest.mock("@/components/ui/SegmentedControl", () => {
   const { createElement } = require("react");
@@ -86,6 +100,7 @@ const AssigneePicker = require("@/features/tasks/components/AssigneePicker").def
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
 const TaskSourceLink = require("@/features/tasks/components/TaskSourceLink").default;
 const TaskStatusBadge = require("@/features/tasks/components/TaskStatusBadge").default;
+const { clearTaskCache } = require("@/features/tasks/task-cache");
 const { clearTaskNotice, currentTaskNotice } = require("@/features/tasks/task-notice");
 const { takeTaskRefusal } = require("@/features/tasks/task-refusal");
 const { ApiRequestError } = require("@/services/http/errors");
@@ -261,6 +276,10 @@ beforeEach(() => {
     PERMISSIONS.TASKS_UPDATE,
   ];
   mockPermissions.isLoading = false;
+  mockPermissions.hasError = false;
+  mockPermissions.reload = jest.fn();
+  mockConnection.version = 0;
+  clearTaskCache();
   isOnline.mockImplementation(async () => true);
 });
 
@@ -546,6 +565,89 @@ describe("detalhe", () => {
     );
     expect(button("Concluir tarefa").props.disabled).toBe(true);
     expect(button("Editar").props.disabled).toBe(true);
+  });
+
+  // Na API, as permissões são lidas a cada tela: sem internet, a leitura delas também
+  // falha, e o detalhe aberto pelo aviso não pode parar nela (SPEC-037, "Sem conexão").
+  describe("aberto pelo aviso sem internet (TAR 37.06)", () => {
+    const NEEDS_INTERNET = "Você precisa de internet para abrir esta tarefa";
+    const ERROR_TITLE = "Não foi possível carregar a tarefa";
+    let getTask;
+
+    function disconnect() {
+      mockPermissions.hasError = true;
+      isOnline.mockImplementation(async () => false);
+      getTask = jest
+        .spyOn(tasksService, "getTask")
+        .mockImplementation(async () => Promise.reject(apiError(0, "NETWORK_ERROR")));
+    }
+
+    async function reconnect() {
+      getTask.mockRestore();
+      isOnline.mockImplementation(async () => true);
+      // Como no gancho real: ler de novo volta a "carregando" até a resposta.
+      mockPermissions.reload.mockImplementation(() => {
+        Object.assign(mockPermissions, { hasError: false, isLoading: true });
+      });
+      mockConnection.version += 1;
+      await rerender();
+      await rerender();
+      mockPermissions.isLoading = false;
+      await rerender();
+    }
+
+    it("a tarefa já aberta mostra os últimos dados, com as ações indisponíveis", async () => {
+      const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+      await render(BRUNO, ["/tasks", detailPath(task)]);
+      disconnect();
+      await render(BRUNO, [detailPath(task)]);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Repor o frigobar",
+          "Sem internet. Concluir, mudar o status e devolver voltam quando a internet voltar.",
+        ]),
+      );
+      expect(texts()).not.toContain(ERROR_TITLE);
+      expect(button("Concluir tarefa").props.disabled).toBe(true);
+      expect(button("Devolver a quem criou").props.disabled).toBe(true);
+
+      await tasksMock.updateTask(task.id, { title: "Repor o cofre" }, task.version, contextOf(ANA));
+      await reconnect();
+      expect(mockPermissions.reload).toHaveBeenCalledTimes(1);
+      expect(texts()).toContain("Repor o cofre");
+    });
+
+    it("a tarefa nunca aberta avisa que precisa de internet e abre quando ela volta", async () => {
+      const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+      disconnect();
+      await render(BRUNO, [detailPath(task)]);
+
+      expect(texts()).toContain(NEEDS_INTERNET);
+      expect(texts()).not.toContain(ERROR_TITLE);
+      expect(texts()).not.toContain("Levar berço");
+
+      // Ainda sem internet, o botão tenta de novo, e o aviso continua.
+      await act(async () => screen().findByType(StateCard).props.action.onPress());
+      expect(mockPermissions.reload).toHaveBeenCalledTimes(1);
+      expect(texts()).toContain(NEEDS_INTERNET);
+
+      await reconnect();
+      expect(texts()).toContain("Levar berço");
+      expect(texts()).not.toContain(NEEDS_INTERNET);
+    });
+
+    it("com internet, a falha das permissões continua no erro com nova tentativa", async () => {
+      const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+      mockPermissions.hasError = true;
+      await render(BRUNO, ["/tasks", detailPath(task)]);
+
+      const { title, action } = screen().findByType(StateCard).props;
+      expect(title).toBe(ERROR_TITLE);
+      expect(texts()).not.toContain("Levar berço");
+      await act(async () => action.onPress());
+      expect(mockPermissions.reload).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
