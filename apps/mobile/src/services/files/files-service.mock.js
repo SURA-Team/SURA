@@ -604,3 +604,29 @@ export async function uploadImage({
 export function findMockUploadedFileUri(fileId) {
   return uploadedFiles.get(fileId) ?? null;
 }
+
+/**
+ * SPEC-029: o anexo do Chat no mock do Serviço de Arquivos, como o Chat o
+ * consulta pelo resumo interno (`getFileSummary`): `{ id, name, purpose,
+ * contentType, sizeBytes, status, uploadedById }`, com a verificação simulada
+ * já aplicada, ou `null`. `readUrl` traz o conteúdo enviado nesta execução, só
+ * com o arquivo liberado.
+ */
+export function mockChatAttachmentFile(fileId) {
+  const file = findFile(fileId);
+  if (!file) return null;
+
+  return {
+    id: file.id,
+    name: file.name,
+    purpose: file.purpose,
+    contentType: file.contentType,
+    sizeBytes: file.sizeBytes,
+    status: file.status,
+    uploadedById: file.uploadedById,
+    readUrl:
+      file.status === FILE_STATUS.RELEASED
+        ? (uploadedContent.get(file.id)?.uri ?? previewImageUrl(file.previewKey))
+        : null,
+  };
+}

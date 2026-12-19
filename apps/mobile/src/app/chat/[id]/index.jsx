@@ -8,6 +8,8 @@ import OptionSheet from "@/components/ui/OptionSheet";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { FloatingNotice, OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
+import { ChatAttachmentLayer, useChatAttachments } from "@/features/chat/components/ChatAttachments";
+import { ATTACH_OFFLINE_NOTICE } from "@/features/chat/attachment-model";
 import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
@@ -421,6 +423,17 @@ export default function ConversationScreen() {
   // o comando mostra o aviso do CHAT 30.19 (cenário 5.4).
   const { can } = usePermissionsState();
   const canCreateTask = can(PERMISSIONS.TASKS_CREATE);
+  // SPEC-029 (T029, T038 e T046): anexar, para quem escreve aqui e tem
+  // `files.chatAttachments.create` (pesquisa, R9); a citação em andamento vai junto.
+  const attach = useChatAttachments({
+    enabled: canReplyHere && can(PERMISSIONS.FILES_CHAT_ATTACHMENTS_CREATE),
+    context,
+    isOffline,
+    viewerId: context.userId,
+    sendAttachments: messages.sendAttachments,
+    replyTo,
+    onSent: cancelReply,
+  });
   const [isTaskForbiddenOpen, setTaskForbiddenOpen] = useState(false);
   const createTaskFromMessage = useCallback(
     (message) => {
@@ -719,6 +732,8 @@ export default function ConversationScreen() {
         <OfflineBanner
           message={
             offlineNoticeOfSection(changeSection) ??
+            // SPEC-029 (CHAT 29.14): depois de tentar anexar sem conexão.
+            (attach.offlineAttempt ? ATTACH_OFFLINE_NOTICE : null) ??
             (messages.isWaiting ? OFFLINE_NOTICE : RECEIPTS_OFFLINE_NOTICE)
           }
         />
@@ -777,6 +792,9 @@ export default function ConversationScreen() {
             // original, e o selo da contagem abre a thread.
             onJumpToReply={goToMessage}
             onOpenThread={isFormerParticipant(conversation) ? undefined : openThread}
+            // SPEC-029 (CHAT 29.08 e 29.14): a imagem em tela cheia; sem conexão, nada é pedido.
+            onOpenImage={attach.openImage}
+            isOffline={isOffline}
             onRetry={messages.retry}
             onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
@@ -832,7 +850,11 @@ export default function ConversationScreen() {
           onSend={sendWithReply}
           onSendSticker={sendStickerWithReply}
           reply={replyTo ? { replyTo, onCancel: cancelReply } : undefined}
+          attachments={attach.composer}
         />
+      ) : null}
+      {conversation ? (
+        <ChatAttachmentLayer attach={attach} conversationTitle={describeConversation(conversation).title} />
       ) : null}
       <MessageActions
         header={

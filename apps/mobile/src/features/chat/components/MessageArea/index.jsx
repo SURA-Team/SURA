@@ -78,6 +78,9 @@ const INITIAL_ROWS = 100;
  * - `onFollowingChange(isAtEnd)`: se a pessoa está vendo o fim.
  * - `anchorSeq` (SPEC-034, T036 e T051): depois de cada carga, a posição na
  *   mensagem desse `seq`, quando ela veio; senão, a posição de sempre.
+ *
+ * SPEC-029 (T029): `onOpenImage({ message, attachment, url })` abre a imagem
+ * em tela cheia (CHAT 29.08); `isOffline` deixa de pedir as URLs dos anexos.
  */
 export default function MessageArea({
   notices = [],
@@ -116,6 +119,8 @@ export default function MessageArea({
   onOpenReactions,
   onJumpToReply,
   onOpenThread,
+  onOpenImage,
+  isOffline = false,
 }) {
   const listRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -297,6 +302,8 @@ export default function MessageArea({
             onSendAsNew={onSendAsNew}
             onJumpToReply={onJumpToReply}
             onOpenThread={!entry.pending && onOpenThread ? () => onOpenThread(entry.message) : undefined}
+            onOpenImage={!entry.pending ? onOpenImage : undefined}
+            isOffline={isOffline}
             showAuthor={showAuthors}
             showDelivery={showDeliveryStatus}
             status={entry.status}

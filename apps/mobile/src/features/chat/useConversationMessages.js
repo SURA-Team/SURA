@@ -28,6 +28,8 @@ import { MESSAGE_KIND } from "@/services/chat/message-change-types";
 import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
 import { applyReceiptItems, keepDeliveryStatus } from "./receipt-model";
 import { keepViewerMarks } from "./saved-messages-model";
+import { sendFile } from "@/services/files/files-service";
+import { uploadAttachments } from "./useAttachmentUpload";
 import { applyReactionsEvent, keepReactions } from "./reaction-model";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
@@ -87,6 +89,19 @@ import { applyReactionsEvent, keepReactions } from "./reaction-model";
  * figurinha (`stickerId`, SPEC-030, T061), sem texto.
  */
 function sendInputOf(entry) {
+  // SPEC-029: o anexo vai pelos `fileId` já enviados ao armazenamento.
+  if (entry.attachments) {
+    return {
+      clientMessageId: entry.clientMessageId,
+      kind: entry.kind,
+      attachments: entry.attachments.map((item) => ({
+        fileId: item.fileId,
+        ...(Number.isInteger(item.durationSeconds) ? { durationSeconds: item.durationSeconds } : {}),
+      })),
+      ...(entry.body ? { body: entry.body } : {}),
+      ...(entry.replyTo?.messageId ? { replyToMessageId: entry.replyTo.messageId } : {}),
+    };
+  }
   if (entry.sticker?.id) {
     return {
       clientMessageId: entry.clientMessageId,
@@ -128,6 +143,8 @@ export const PAGE_STATUS = Object.freeze({
 const DEFAULT_DEPS = Object.freeze({
   listMessages: (...args) => listConversationMessages(...args),
   sendMessage: (...args) => sendMessage(...args),
+  // SPEC-029: o envio de cada arquivo ao armazenamento (`sendFile`, SPEC-001).
+  uploadFile: (...args) => sendFile(...args),
   markRead: (...args) => markConversationRead(...args),
   randomUUID: () => Crypto.randomUUID(),
   hasRecentInteraction: () => hasRecentInteraction(),
@@ -575,6 +592,10 @@ export function createConversationMessagesStore(conversationId, context, options
   function deliver(clientMessageId) {
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry) return;
+    if (entry.attachments && entry.attachments.some((item) => !item.fileId)) {
+      deliverAttachments(clientMessageId);
+      return;
+    }
 
     deps.sendMessage(conversationId, sendInputOf(entry), context).then(
       (message) => {
@@ -722,6 +743,90 @@ export function createConversationMessagesStore(conversationId, context, options
     return true;
   }
 
+  // --- SPEC-029: anexos ----------------------------------------------------------
+
+  function updateAttachment(clientMessageId, index, changes) {
+    const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
+    if (!entry?.attachments) return;
+    updatePending(clientMessageId, {
+      attachments: entry.attachments.map((item, position) => (position === index ? { ...item, ...changes } : item)),
+    });
+  }
+
+  /**
+   * Envia os arquivos ao armazenamento, no máximo 3 ao mesmo tempo, e só
+   * depois a mensagem (pesquisa, R8). A queda no meio deixa a mensagem "não
+   * enviada", com tentar de novo, guardando os `fileId` já criados.
+   */
+  function deliverAttachments(clientMessageId) {
+    const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
+    uploadAttachments(entry.attachments, context, {
+      upload: deps.uploadFile,
+      onItem: (index, changes) => {
+        if (started) updateAttachment(clientMessageId, index, changes);
+      },
+    }).then(
+      () => {
+        if (started) deliver(clientMessageId);
+      },
+      (error) => {
+        if (!started) return;
+        // A recusa do arquivo (tipo, tamanho ou finalidade, HTTP 4xx) não tem
+        // nova tentativa; a queda de conexão e o erro do servidor têm.
+        const refused = isMessageRefusal(error);
+        updatePending(clientMessageId, { status: MESSAGE_STATUS.FAILED, canRetry: !refused });
+      },
+    );
+  }
+
+  /**
+   * Envia imagens (1 a 10, com legenda opcional), um documento ou um áudio
+   * (SPEC-029, T028 e T030). `items`: `{ uri, name, contentType, sizeBytes,
+   * durationSeconds? }`. Sem conexão, anexar fica indisponível (CHAT 29.14), e
+   * nada é enviado. `rejection` (`localRejectionOf`) deixa a mensagem recusada
+   * na hora, sem envio, com o texto do CHAT 29.07. Devolve `false` quando nada
+   * foi feito.
+   */
+  function sendAttachments({ kind, items, caption, replyTo, rejection } = {}) {
+    if (!kind || !items?.length || state.refusal || readOnly === true) return false;
+    if (!rejection && isOffline()) return false;
+
+    deps.markInteraction();
+    if (state.hasMoreAfter) goToEnd();
+    const clientMessageId = deps.randomUUID();
+    const body = caption && caption.trim() ? caption : null;
+    setState({
+      pending: [
+        ...state.pending,
+        {
+          clientMessageId,
+          kind,
+          body,
+          attachments: items.map((item) => ({
+            localUri: item.uri,
+            uri: item.uri,
+            name: item.name,
+            contentType: item.contentType,
+            sizeBytes: item.sizeBytes,
+            ...(Number.isInteger(item.durationSeconds) ? { durationSeconds: item.durationSeconds } : {}),
+            sentBytes: 0,
+            totalBytes: item.sizeBytes ?? 0,
+            fileId: null,
+            pendingUpload: null,
+          })),
+          createdAt: new Date().toISOString(),
+          status: rejection ? MESSAGE_STATUS.FAILED : MESSAGE_STATUS.SENDING,
+          canRetry: false,
+          ...(rejection ? { rejection } : {}),
+          ...(replyTo?.messageId ? { replyTo } : {}),
+        },
+      ],
+    });
+    if (!rejection) deliver(clientMessageId);
+
+    return true;
+  }
+
   /** "Tentar novamente": o mesmo `clientMessageId`, e o servidor grava uma vez só. */
   function retry(clientMessageId) {
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
@@ -859,6 +964,7 @@ export function createConversationMessagesStore(conversationId, context, options
     load,
     send,
     sendSticker,
+    sendAttachments,
     retry,
     loadBefore: () => loadSide("older"),
     loadAfter: () => loadSide("newer"),
@@ -937,6 +1043,7 @@ export default function useConversationMessages(
     isWaiting: state.pending.some((item) => item.status === MESSAGE_STATUS.WAITING),
     send: store.send,
     sendSticker: store.sendSticker,
+    sendAttachments: store.sendAttachments,
     retry: store.retry,
     reload: store.load,
     hideFlushed: store.hideFlushed,

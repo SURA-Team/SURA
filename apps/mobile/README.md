@@ -43,6 +43,24 @@ notificações, lembretes e atividade recente são estáticos, sem integração.
 Use sempre a [documentação versionada do Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
 ao alterar dependências, configuração ou APIs do Expo.
 
+### Anexos do Chat (SPEC-029)
+
+- O "+" do campo de escrever abre a folha "Anexar" (câmera, galeria até 10
+  imagens, documento e áudio). Aparece para quem escreve na conversa e tem
+  `files.chatAttachments.create`.
+- As opções seguem a política de `getFileUploadPolicy` para `chatAttachment`:
+  o tipo que o ambiente ainda não aceita fica "Em breve". Documento e áudio
+  dependem do antivírus no Serviço de Arquivos de cada ambiente; sem ele, a
+  política só traz imagens.
+- Cada arquivo vai ao armazenamento pelo `sendFile` da SPEC-001, no máximo 3
+  ao mesmo tempo, e a mensagem vai depois, com os `fileId`. Tipo e tamanho são
+  recusados no aparelho antes do envio; a regra vale no servidor.
+- A gravação usa o `expo-audio` (AAC em MPEG-4), para sozinha em 5 minutos e
+  só existe no Android e no iOS; na web, o áudio recebido só toca. A permissão
+  do microfone está no plugin `expo-audio` do `app.json`.
+- As URLs dos anexos ficam só na memória (DEC-017 q4). Nos testes, o
+  `__mocks__/expo-audio.js` substitui o módulo nativo.
+
 ## Pré-requisitos
 
 - Node.js 22.13 ou superior;

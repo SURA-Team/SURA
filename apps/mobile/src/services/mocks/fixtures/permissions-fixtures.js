@@ -72,6 +72,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.personalData.read",
     "files.files.read",
     "files.files.create",
+    // SPEC-029: só o administrador a recebe sem inclusão no perfil (ADR-054, item 4).
+    "files.chatAttachments.create",
     "chat.generalChannel.publish",
     "chat.channels.create",
     "chat.channels.manage",

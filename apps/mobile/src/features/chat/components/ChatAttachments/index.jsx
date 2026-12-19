@@ -1,0 +1,260 @@
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
+import AttachMenu, { AttachPermissionModal } from "@/features/chat/components/AttachMenu";
+import AttachmentPreview from "@/features/chat/components/AttachmentPreview";
+import ImageViewer from "@/features/chat/components/ImageViewer";
+import VoiceRecorder, { isRecorderActive } from "@/features/chat/components/VoiceRecorder";
+import {
+  ATTACH_OPTION,
+  acceptedTypesOf,
+  albumOf,
+  attachOptionsOf,
+  canRecordOnThisDevice,
+  localRejectionOf,
+  remainingAlbumSlots,
+} from "@/features/chat/attachment-model";
+import { counterpartNameOf } from "@/features/chat/conversation-presentation";
+import { formatReceiptTime } from "@/features/chat/message-info-model";
+import useVoiceRecorder from "@/features/chat/useVoiceRecorder";
+import { VOICE_RECORDER_STATUS } from "@/features/chat/voice-recorder-model";
+import { toSelectedDocument } from "@/features/files/file-upload-model";
+import { MESSAGE_ATTACHMENT_TYPE } from "@/services/chat/chat-types";
+import { getFileUploadPolicy, IMAGES_ONLY_POLICY } from "@/services/files/files-service";
+
+// Anexar na conversa (SPEC-029, T029, T038 e T046): a folha "Anexar", a
+// câmera, a galeria e o documento, a prévia e o álbum, a tela cheia, o
+// gravador e os pop-ups de permissão. A tela da conversa usa o hook e põe a
+// camada (`ChatAttachmentLayer`) uma vez.
+
+/** O arquivo escolhido no formato do envio (`sendAttachments`). */
+function itemOf(asset) {
+  const selected = toSelectedDocument(asset);
+  return { uri: selected.uri, name: selected.fileName, contentType: selected.contentType, sizeBytes: selected.sizeBytes };
+}
+
+/**
+ * @param {{ enabled: boolean, context: object, isOffline: boolean, viewerId?: string,
+ *   sendAttachments: (input: object) => boolean, replyTo?: object | null, onSent?: () => void }} options
+ *   `enabled`: quem pode escrever e tem `files.chatAttachments.create` (pesquisa, R9).
+ */
+export function useChatAttachments({ enabled, context, isOffline, viewerId, sendAttachments, replyTo, onSent }) {
+  const [policy, setPolicy] = useState(IMAGES_ONLY_POLICY);
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const [images, setImages] = useState([]);
+  const [viewer, setViewer] = useState(null);
+  const [permission, setPermission] = useState(null);
+  // Tentou anexar sem conexão: a faixa do CHAT 29.14.
+  const [offlineAttempt, setOfflineAttempt] = useState(false);
+  const pickingRef = useRef(false);
+  const recorder = useVoiceRecorder();
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let active = true;
+    getFileUploadPolicy(context)
+      .then((loaded) => active && setPolicy(loaded))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [enabled, context]);
+
+  // A conexão voltou: a tentativa sem conexão deixa de valer.
+  const [lastOffline, setLastOffline] = useState(isOffline);
+  if (lastOffline !== isOffline) {
+    setLastOffline(isOffline);
+    if (!isOffline) setOfflineAttempt(false);
+  }
+
+  // Microfone negado: o pop-up do CHAT 29.13.
+  const shownPermission = recorder.status === VOICE_RECORDER_STATUS.DENIED ? "microphone" : permission;
+
+  const menu = attachOptionsOf(policy);
+  const audioAvailable =
+    canRecordOnThisDevice() && acceptedTypesOf(policy, MESSAGE_ATTACHMENT_TYPE.AUDIO).length > 0;
+
+  const send = useCallback(
+    (input) => {
+      const sent = sendAttachments({ ...input, ...(replyTo ? { replyTo } : {}) });
+      if (sent) onSent?.();
+      return sent;
+    },
+    [sendAttachments, replyTo, onSent],
+  );
+
+  /** Imagens escolhidas: recusa local ou prévia (CHAT 29.02, 29.03 e 29.07). */
+  const acceptImages = useCallback(
+    (assets) => {
+      const items = albumOf(assets.map(itemOf));
+      const rejected = items.find((item) => localRejectionOf(item, policy, MESSAGE_ATTACHMENT_TYPE.IMAGE));
+      if (rejected) {
+        send({
+          kind: MESSAGE_ATTACHMENT_TYPE.IMAGE,
+          items: [rejected],
+          rejection: localRejectionOf(rejected, policy, MESSAGE_ATTACHMENT_TYPE.IMAGE),
+        });
+        return;
+      }
+      setImages((current) => albumOf([...current, ...items]));
+    },
+    [policy, send],
+  );
+
+  const pick = useCallback(
+    async (option) => {
+      if (pickingRef.current) return;
+      pickingRef.current = true;
+      setMenuOpen(false);
+      try {
+        if (option === ATTACH_OPTION.AUDIO) {
+          await recorder.start();
+          return;
+        }
+        if (option === ATTACH_OPTION.CAMERA) {
+          const granted = (await ImagePicker.requestCameraPermissionsAsync())?.granted;
+          if (!granted) {
+            setPermission("camera");
+            return;
+          }
+          const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
+          if (!result?.canceled && result?.assets?.length) acceptImages(result.assets.slice(0, 1));
+          return;
+        }
+        if (option === ATTACH_OPTION.GALLERY) {
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: true,
+            selectionLimit: remainingAlbumSlots(images.length),
+            orderedSelection: true,
+          });
+          if (!result?.canceled && result?.assets?.length) acceptImages(result.assets);
+          return;
+        }
+        if (option === ATTACH_OPTION.DOCUMENT) {
+          const result = await DocumentPicker.getDocumentAsync({
+            type: "*/*",
+            multiple: false,
+            copyToCacheDirectory: Platform.OS !== "android",
+          });
+          if (result?.canceled || !result?.assets?.length) return;
+          const item = itemOf(result.assets[0]);
+          const rejection = localRejectionOf(item, policy, MESSAGE_ATTACHMENT_TYPE.DOCUMENT);
+          send({ kind: MESSAGE_ATTACHMENT_TYPE.DOCUMENT, items: [item], ...(rejection ? { rejection } : {}) });
+        }
+      } catch {
+        // O seletor fechou com erro: nada foi escolhido.
+      } finally {
+        pickingRef.current = false;
+      }
+    },
+    [acceptImages, images.length, policy, recorder, send],
+  );
+
+  const openMenu = useCallback(() => {
+    if (isOffline) {
+      setOfflineAttempt(true);
+      return;
+    }
+    setMenuOpen(true);
+  }, [isOffline]);
+
+  const startRecording = useCallback(() => {
+    if (isOffline) {
+      setOfflineAttempt(true);
+      return;
+    }
+    pick(ATTACH_OPTION.AUDIO);
+  }, [isOffline, pick]);
+
+  const sendRecording = useCallback(
+    (recording) => {
+      send({
+        kind: MESSAGE_ATTACHMENT_TYPE.AUDIO,
+        items: [{ uri: recording.uri, name: recording.name, contentType: recording.contentType, durationSeconds: recording.durationSeconds }],
+      });
+    },
+    [send],
+  );
+
+  const openImage = useCallback(
+    ({ message, url }) => {
+      setViewer({
+        url,
+        authorName: message.author?.id === viewerId ? "Você" : counterpartNameOf(message.author),
+        when: formatReceiptTime(message.createdAt),
+        caption: message.body ?? null,
+      });
+    },
+    [viewerId],
+  );
+
+  return {
+    enabled,
+    menu,
+    isMenuOpen,
+    closeMenu: () => setMenuOpen(false),
+    pick,
+    images,
+    addMoreImages: () => pick(ATTACH_OPTION.GALLERY),
+    closePreview: () => setImages([]),
+    sendImages: (caption) => {
+      const items = images;
+      setImages([]);
+      if (items.length) send({ kind: MESSAGE_ATTACHMENT_TYPE.IMAGE, items, caption });
+    },
+    viewer,
+    openImage,
+    closeViewer: () => setViewer(null),
+    permission: shownPermission,
+    closePermission: () => {
+      setPermission(null);
+      recorder.dismissDenied();
+    },
+    recorder,
+    offlineAttempt: isOffline && offlineAttempt,
+    // Para o `Composer` (`attachments`).
+    composer: enabled
+      ? {
+          onAttach: openMenu,
+          onRecordAudio: audioAvailable ? startRecording : undefined,
+          recorder: isRecorderActive(recorder) ? <VoiceRecorder onSend={sendRecording} recorder={recorder} /> : null,
+        }
+      : undefined,
+  };
+}
+
+/** As folhas e telas de anexo da conversa. */
+export function ChatAttachmentLayer({ attach, conversationTitle }) {
+  if (!attach.enabled) return null;
+
+  return (
+    <>
+      <AttachMenu
+        onClose={attach.closeMenu}
+        onSelect={attach.pick}
+        options={attach.menu.options}
+        showsSoonNote={attach.menu.showsSoonNote}
+        visible={attach.isMenuOpen}
+      />
+      <AttachmentPreview
+        conversationTitle={conversationTitle}
+        images={attach.images}
+        onAddMore={attach.addMoreImages}
+        onClose={attach.closePreview}
+        onSend={attach.sendImages}
+        visible={attach.images.length > 0}
+      />
+      <ImageViewer
+        authorName={attach.viewer?.authorName}
+        caption={attach.viewer?.caption}
+        onClose={attach.closeViewer}
+        url={attach.viewer?.url}
+        visible={Boolean(attach.viewer)}
+        when={attach.viewer?.when}
+      />
+      <AttachPermissionModal kind={attach.permission} onClose={attach.closePermission} />
+    </>
+  );
+}

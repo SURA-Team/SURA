@@ -23,6 +23,9 @@ module.exports = defineConfig([
       // O campo de escrever do Chat fica fixo no rodapé da conversa, fora de
       // uma rolagem, e sobe com o teclado por conta própria (SPEC-024).
       "src/features/chat/components/Composer/index.jsx",
+      // A legenda da prévia do anexo, fixa na base da tela cheia escura, sobe
+      // com o teclado pelo `KeyboardAvoidingView` da própria prévia (SPEC-029).
+      "src/features/chat/components/AttachmentPreview/index.jsx",
     ],
     rules: {
       "no-restricted-imports": [

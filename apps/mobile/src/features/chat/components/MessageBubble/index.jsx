@@ -27,6 +27,15 @@ import { replyJumpSeqOf } from "@/features/chat/reply-model";
 import { ThreadBadge } from "@/features/chat/components/ThreadScreen";
 import { StickerImage } from "@/features/chat/components/StickerPicker";
 import { isStickerMessage, stickerOf, STICKER_PREVIEW_TEXT } from "@/features/chat/sticker-model";
+import AttachmentBubble from "@/features/chat/components/AttachmentBubble";
+import {
+  ATTACHMENT_ERROR_TEXT,
+  attachmentsOf,
+  isAttachmentMessage,
+  isRejected,
+  spokenAttachmentOf,
+} from "@/features/chat/attachment-model";
+import { MESSAGE_KIND } from "@/services/chat/message-change-types";
 
 // A figurinha enviada: 120 pontos, sem balão (CHAT 30.22).
 const STICKER_SIZE = 120;
@@ -165,6 +174,17 @@ export const OPEN_REPLY_ACTION = Object.freeze({ name: "openReply", label: "Ir p
  *
  * @param {(seq: number) => void} [props.onJumpToReply]
  * @param {() => void} [props.onOpenThread]
+ *
+ * SPEC-029 (T029, T038 e T046; CHAT 29.04 a 29.07): a mensagem de imagem,
+ * documento ou áudio mostra os anexos (`AttachmentBubble`) e, na imagem, a
+ * legenda abaixo. No envio, o andamento e a hora com o relógio (CHAT 29.04). A
+ * recusa local por tipo ou tamanho (`rejection`) e o anexo reprovado na
+ * verificação aparecem abaixo do balão, no lugar de "Não enviada" (CHAT 29.07).
+ * `onOpenImage` abre a imagem em tela cheia (CHAT 29.08); com `isOffline`, a
+ * URL não é pedida, e o anexo já carregado continua (CHAT 29.14).
+ *
+ * @param {(args: { message: object, attachment: object, url: string }) => void} [props.onOpenImage]
+ * @param {boolean} [props.isOffline]
  */
 export default function MessageBubble({
   message,
@@ -188,6 +208,8 @@ export default function MessageBubble({
   onOpenReactions,
   onJumpToReply,
   onOpenThread,
+  onOpenImage,
+  isOffline = false,
 }) {
   const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
   const inactiveAuthor = message.author?.status === "inactive";
@@ -203,7 +225,13 @@ export default function MessageBubble({
   const marks = viewerMarksOf(message);
   const onBubble = isOwn && !isStickerMessage(message);
   const markColor = onBubble ? colors.palette.primary[100] : colors.palette.grey[500];
-  const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
+  // SPEC-029: o anexo em envio mostra o andamento no balão e a hora com o relógio (CHAT 29.04).
+  const isAttachment = isAttachmentMessage(message);
+  const sendingLabel = isAttachment ? time : "Enviando…";
+  const pendingLabel = isSending ? sendingLabel : isWaiting ? "Esperando a internet" : null;
+  const rejectionText =
+    message.rejection?.text ??
+    (isOwn && attachmentsOf(message).some(isRejected) ? ATTACHMENT_ERROR_TEXT.REJECTED : null);
   const delivery =
     showDelivery && isOwn && status === MESSAGE_STATUS.SENT ? DELIVERY_INDICATORS[message.deliveryStatus] ?? null : null;
   let situation = [day, time].filter(Boolean).join(", ");
@@ -223,7 +251,8 @@ export default function MessageBubble({
   // SPEC-030 (T061): a figurinha fica sem balão, com a hora embaixo.
   const isSticker = isStickerMessage(message);
   const sticker = isSticker ? stickerOf(message.sticker?.id) : null;
-  const spokenBody = isSticker ? `${STICKER_PREVIEW_TEXT} ${sticker?.name ?? ""}`.trim() : plainText(message.body);
+  let spokenBody = isSticker ? `${STICKER_PREVIEW_TEXT} ${sticker?.name ?? ""}`.trim() : plainText(message.body);
+  if (isAttachment) spokenBody = [spokenAttachmentOf(message), plainText(message.body ?? "")].filter(Boolean).join(". ");
 
   const replySeq = onJumpToReply ? replyJumpSeqOf(message.replyTo) : null;
   const replyLabel = replyQuoteLabelOf(message.replyTo);
@@ -273,6 +302,7 @@ export default function MessageBubble({
               mentionsMe && styles.bubbleMentioned,
               previewWrap,
               isSticker && styles.stickerBubble,
+              isAttachment && message.kind !== MESSAGE_KIND.AUDIO && styles.attachmentBubble,
             ]}
             testID={isSticker ? "sticker-message" : undefined}
           >
@@ -294,7 +324,25 @@ export default function MessageBubble({
                 variant={LINK_PREVIEW_CARD_VARIANTS.BUBBLE}
               />
             ) : null}
-            {isSticker ? (
+            {isAttachment ? (
+              <>
+                <AttachmentBubble
+                  context={context}
+                  isOffline={isOffline}
+                  isOwn={isOwn}
+                  message={message}
+                  onOpenImage={onOpenImage ? (args) => onOpenImage({ message, ...args }) : undefined}
+                  status={status}
+                />
+                {message.body ? (
+                  <FormattedText
+                    style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, styles.caption]}
+                    text={message.body}
+                    tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
+                  />
+                ) : null}
+              </>
+            ) : isSticker ? (
               sticker ? (
                 <StickerImage size={STICKER_SIZE} source={sticker.source} />
               ) : (
@@ -307,7 +355,7 @@ export default function MessageBubble({
                 tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
               />
             )}
-            <View style={[styles.meta, inset]}>
+            <View style={[styles.meta, inset, isAttachment && styles.attachmentMeta]}>
               {pendingLabel ? (
                 <>
                   <Text style={[styles.time, isSticker ? styles.timeReceived : styles.timeOwn]}>{pendingLabel}</Text>
@@ -352,7 +400,13 @@ export default function MessageBubble({
           />
         ) : null}
         {!notice && onOpenThread ? <ThreadBadge message={message} onPress={onOpenThread} /> : null}
-        {isFailed ? (
+        {rejectionText && (isFailed || !message.rejection) ? (
+          <View accessibilityLiveRegion="polite" style={styles.failure} testID="attachment-rejection">
+            <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+            <Text style={styles.failureText}>{rejectionText}</Text>
+          </View>
+        ) : null}
+        {isFailed && !message.rejection ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />
             <Text style={styles.failureText}>Não enviada</Text>
@@ -487,6 +541,10 @@ const styles = StyleSheet.create({
   },
   timeOwn: { color: colors.palette.primary[100] },
   timeReceived: { color: colors.palette.grey[500] },
+  // SPEC-029: imagem e documento a 4 pontos da borda do balão (CHAT 29.04 a 29.07).
+  attachmentBubble: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6, gap: 4 },
+  caption: { paddingHorizontal: 8 },
+  attachmentMeta: { paddingHorizontal: 8 },
   // A figurinha sem fundo nem cantos de balão (CHAT 30.22).
   stickerBubble: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 4, backgroundColor: "transparent" },
   failure: { flexDirection: "row", alignItems: "center", gap: 4 },

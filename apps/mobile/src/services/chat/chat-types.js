@@ -216,3 +216,31 @@ export const SEARCH_REQUEST_STATUS = Object.freeze({
   PENDING: "pending",
   ARCHIVED: "archived",
 });
+
+// --- SPEC-029: envio de arquivos ----------------------------------------------
+
+/** `MessageAttachment.type` (SPEC-029). */
+export const MESSAGE_ATTACHMENT_TYPE = Object.freeze({
+  IMAGE: "image",
+  DOCUMENT: "document",
+  AUDIO: "audio",
+});
+
+/**
+ * `MessageAttachment.status` (SPEC-029; ADR-023): em verificação, disponível ou
+ * reprovado. O reprovado só chega ao autor.
+ */
+export const MESSAGE_ATTACHMENT_STATUS = Object.freeze({
+  VERIFYING: "verifying",
+  AVAILABLE: "available",
+  REJECTED: "rejected",
+});
+
+/** Até 10 imagens por álbum, numa única mensagem (`SendMessageInput.attachments`; FR-001). */
+export const CHAT_ALBUM_MAX_IMAGES = 10;
+
+/** Duração máxima do áudio, em segundos (DEC-005 q3; `durationSeconds`). */
+export const CHAT_AUDIO_MAX_SECONDS = 300;
+
+/** Código da resposta 409 de `getMessageAttachmentUrl`: o anexo ainda está em verificação. */
+export const FILE_IN_QUARANTINE = "FILE_IN_QUARANTINE";

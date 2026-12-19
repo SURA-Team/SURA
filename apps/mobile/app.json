@@ -58,6 +58,13 @@
           "defaultChannel": "avisos",
           "enableBackgroundRemoteNotifications": false
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O S.U.R.A. acessa seu microfone para você gravar áudios no Chat.",
+          "recordAudioAndroid": true
+        }
       ]
     ],
     "experiments": {

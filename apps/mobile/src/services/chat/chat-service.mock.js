@@ -1,6 +1,7 @@
 import { ApiRequestError } from "../http/errors";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import { mockLatency, mockTimeoutLatency } from "../mocks/mock-latency";
+import { getMockLatencyMs } from "../../config/env";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import {
   buildInitialChatConversations,
@@ -34,6 +35,11 @@ import {
   VIEWER_LEFT_REASON,
   REQUEST_FOLDER,
   REQUEST_STATUS,
+  CHAT_ALBUM_MAX_IMAGES,
+  CHAT_AUDIO_MAX_SECONDS,
+  FILE_IN_QUARANTINE,
+  MESSAGE_ATTACHMENT_STATUS,
+  MESSAGE_ATTACHMENT_TYPE,
 } from "./chat-types";
 import { messageWindowOf, readMessageWindowMode } from "./chat-message-window.mock";
 import {
@@ -70,6 +76,8 @@ import {
 } from "./saved-messages-service.mock";
 import { withMockReactions } from "./reactions-service.mock";
 import { stickerOf } from "@/features/chat/sticker-model";
+import { mockChatAttachmentFile } from "../files/files-service.mock";
+import { FILE_STATUS } from "../files/file-types";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -805,6 +813,11 @@ function presentMessage(message, viewerId) {
   if (message.threadRootId) presented.threadRootId = message.threadRootId;
   if (message.stickerId) presented.sticker = { id: message.stickerId };
   if (message.task) presented.task = { ...message.task };
+  // SPEC-029: `kind` e os anexos que quem lê pode ver.
+  if (message.attachments) {
+    presented.kind = message.kind;
+    presented.attachments = presentAttachments(message, viewerId);
+  }
   const thread = threadSummaryOf(message, viewerId);
   if (thread) presented.thread = thread;
 
@@ -1656,7 +1669,7 @@ function writeMessage(
   authorFlags,
   linkPreviewId = null,
   mentions = null,
-  { replyToMessageId, threadRootId, stickerId, task } = {},
+  { replyToMessageId, threadRootId, stickerId, task, attachmentKind, attachments } = {},
 ) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
@@ -1676,6 +1689,8 @@ function writeMessage(
     ...(stickerId ? { kind: MESSAGE_KIND.STICKER, stickerId } : {}),
     // SPEC-030 (T076): o aviso de tarefa criada, com o título daquele momento.
     ...(task ? { kind: TASK_CREATED_KIND, task: { ...task } } : {}),
+    // SPEC-029: os anexos, com o `fileId` só no mock (nunca devolvido).
+    ...(attachments ? { kind: attachmentKind, attachments } : {}),
   };
   messages.push(message);
   // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
@@ -1697,6 +1712,7 @@ function writeMessage(
   );
 
   publishMessageCreated(message);
+  if (attachments) watchAttachmentVerification(message);
   // SPEC-030 (R5): a raiz vai de novo, com `thread.replyCount` novo.
   if (threadRootId) {
     const root = messages.find((item) => item.id === threadRootId);
@@ -1715,12 +1731,20 @@ function writeMessage(
  */
 export async function sendMessage(
   conversationId,
-  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, kind, stickerId } = {},
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, kind, stickerId, attachments } = {},
   context = {},
 ) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
   const id = readClientMessageId(clientMessageId);
+  // SPEC-029: a mensagem com anexo.
+  if (ATTACHMENT_KINDS.has(kind) || attachments !== undefined) {
+    return sendAttachmentMessage(
+      conversationId,
+      { id, body, kind, attachments, linkPreviewId, mentions, replyToMessageId, threadRootId, stickerId },
+      context,
+    );
+  }
   const sticker = readSticker(kind, stickerId, body);
   if (sticker && mentions?.length) throw validationError("mentions");
   const text = sticker ? null : readBody(body);
@@ -1752,6 +1776,179 @@ export async function sendMessage(
     }),
     viewerId,
   );
+}
+
+// --- SPEC-029: anexos ------------------------------------------------------------
+
+const ATTACHMENT_KINDS = new Set(Object.values(MESSAGE_ATTACHMENT_TYPE));
+const IMAGE_CONTENT_TYPES = new Set(["image/jpeg", "image/png", "image/heic", "image/webp"]);
+const DOCUMENT_CONTENT_TYPES = new Set([
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+]);
+const AUDIO_CONTENT_TYPES = new Set(["audio/mp4"]);
+const CONTENT_TYPES_BY_KIND = Object.freeze({
+  [MESSAGE_ATTACHMENT_TYPE.IMAGE]: IMAGE_CONTENT_TYPES,
+  [MESSAGE_ATTACHMENT_TYPE.DOCUMENT]: DOCUMENT_CONTENT_TYPES,
+  [MESSAGE_ATTACHMENT_TYPE.AUDIO]: AUDIO_CONTENT_TYPES,
+});
+// A rotina de verificação do Chat (pesquisa, R4) passa a cada 5 s no servidor;
+// no mock, a cada 4 vezes a latência, até 30 vezes.
+const VERIFY_INTERVAL_FACTOR = 4;
+const VERIFY_MAX_ROUNDS = 30;
+
+/** Situação do anexo pelo estado do arquivo no Serviço de Arquivos (pesquisa, R4). */
+function attachmentStatusOf(fileStatus) {
+  if (fileStatus === FILE_STATUS.RELEASED) return MESSAGE_ATTACHMENT_STATUS.AVAILABLE;
+  if (fileStatus === FILE_STATUS.REMOVED || !fileStatus) return MESSAGE_ATTACHMENT_STATUS.REJECTED;
+  return MESSAGE_ATTACHMENT_STATUS.VERIFYING;
+}
+
+/**
+ * Confere os anexos do envio como o Chat confere pelo resumo do arquivo
+ * (pesquisa, R3): quantidade por `kind`, tipo do conteúdo, finalidade, autor,
+ * legenda só em imagem e duração só (e sempre) em áudio. Qualquer falha é o
+ * mesmo HTTP 400 em `attachments`, sem dizer qual caso.
+ */
+function readAttachments(kind, attachments, body, viewerId) {
+  if (!ATTACHMENT_KINDS.has(kind)) throw validationError("kind");
+  if (!Array.isArray(attachments) || attachments.length < 1) throw validationError("attachments");
+  const max = kind === MESSAGE_ATTACHMENT_TYPE.IMAGE ? CHAT_ALBUM_MAX_IMAGES : 1;
+  if (attachments.length > max) throw validationError("attachments");
+  if (body !== undefined && kind !== MESSAGE_ATTACHMENT_TYPE.IMAGE) throw validationError("body");
+  const fileIds = new Set();
+
+  return attachments.map((item, position) => {
+    const file = mockChatAttachmentFile(item?.fileId);
+    const accepted =
+      file &&
+      !fileIds.has(file.id) &&
+      file.purpose === "chatAttachment" &&
+      file.uploadedById === viewerId &&
+      file.status !== FILE_STATUS.REMOVED &&
+      CONTENT_TYPES_BY_KIND[kind].has(file.contentType);
+    if (!accepted) throw validationError("attachments");
+    fileIds.add(file.id);
+    const isAudio = kind === MESSAGE_ATTACHMENT_TYPE.AUDIO;
+    const duration = item.durationSeconds;
+    if (isAudio && !(Number.isInteger(duration) && duration >= 1 && duration <= CHAT_AUDIO_MAX_SECONDS)) {
+      throw validationError("attachments");
+    }
+    if (!isAudio && duration !== undefined) throw validationError("attachments");
+
+    return {
+      id: nextId("att"),
+      fileId: file.id,
+      type: kind,
+      contentType: file.contentType,
+      sizeBytes: file.sizeBytes,
+      position,
+      ...(kind === MESSAGE_ATTACHMENT_TYPE.DOCUMENT ? { name: file.name } : {}),
+      ...(isAudio ? { durationSeconds: duration } : {}),
+    };
+  });
+}
+
+/** O anexo como quem lê o vê: sem `fileId`; o reprovado só para o autor. */
+function presentAttachments(message, viewerId) {
+  return message.attachments
+    .map((attachment) => {
+      const status = attachmentStatusOf(mockChatAttachmentFile(attachment.fileId)?.status);
+      const { fileId: _fileId, position: _position, ...visible } = attachment;
+      return { ...visible, status };
+    })
+    .filter((attachment) => attachment.status !== MESSAGE_ATTACHMENT_STATUS.REJECTED || message.authorId === viewerId);
+}
+
+/** Assinatura das situações dos anexos, para saber quando mudaram. */
+function attachmentStatesOf(message) {
+  return message.attachments.map((item) => attachmentStatusOf(mockChatAttachmentFile(item.fileId)?.status)).join(",");
+}
+
+/**
+ * A rotina de verificação do Chat (pesquisa, R4): quando a situação de algum
+ * anexo muda, a mensagem vai de novo por `message.updated`.
+ */
+function watchAttachmentVerification(message) {
+  let rounds = 0;
+  let last = attachmentStatesOf(message);
+  if (!last.includes(MESSAGE_ATTACHMENT_STATUS.VERIFYING)) return;
+
+  const check = () => {
+    rounds += 1;
+    if (!messages.includes(message) || message.deletion) return;
+    const current = attachmentStatesOf(message);
+    if (current !== last) {
+      last = current;
+      publishMessageUpdated(message);
+    }
+    if (current.includes(MESSAGE_ATTACHMENT_STATUS.VERIFYING) && rounds < VERIFY_MAX_ROUNDS) schedule();
+  };
+  const schedule = () => setTimeout(check, Math.max(50, getMockLatencyMs() * VERIFY_INTERVAL_FACTOR));
+  schedule();
+}
+
+/** `sendMessage` com anexo (SPEC-029): imagem (1 a 10, legenda opcional), documento ou áudio. */
+async function sendAttachmentMessage(conversationId, input, context) {
+  const viewerId = viewerIdOf(context);
+  const { id, body, kind, attachments } = input;
+  if (input.stickerId !== undefined || input.mentions?.length || input.linkPreviewId) {
+    throw validationError("attachments");
+  }
+  if (!ATTACHMENT_KINDS.has(kind)) throw validationError("kind");
+  const caption = body === undefined ? null : readBody(body);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+
+  const existing = messages.find((item) => item.authorId === viewerId && item.clientMessageId === id);
+  if (existing) {
+    if (existing.conversationId !== conversation.id || (existing.body ?? null) !== caption || existing.kind !== kind) {
+      throw messageClientIdConflict();
+    }
+    return presentMessage(existing, viewerId);
+  }
+
+  // Quem pode escrever vem antes de qualquer conferência do arquivo (FR-007).
+  const period = currentPeriod(conversation.id, viewerId);
+  requireCanSend(conversation, period, viewerId, context);
+  const checked = readAttachments(kind, attachments, body, viewerId);
+  readReplyTarget(conversation, viewerId, input.replyToMessageId, input.threadRootId);
+
+  return presentMessage(
+    writeMessage(conversation, viewerId, caption, id, viewerFlagsOf(context), null, null, {
+      replyToMessageId: input.replyToMessageId,
+      threadRootId: input.threadRootId,
+      attachmentKind: kind,
+      attachments: checked,
+    }),
+    viewerId,
+  );
+}
+
+/**
+ * `getMessageAttachmentUrl` (SPEC-029): a URL de 15 minutos a quem lê a
+ * mensagem. Fora dos períodos, excluída, anexo de outra mensagem ou reprovado
+ * para quem não é o autor: 404 `MESSAGE_NOT_FOUND`; em verificação: 409.
+ */
+export async function getMessageAttachmentUrl(conversationId, messageId, attachmentId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findReadableConversation(conversationId, viewerId);
+  const message = messages.find((item) => item.id === messageId && item.conversationId === conversation.id);
+  if (!message || message.deletion || !isInPeriodsOf(message, viewerId)) throw messageNotFound();
+  const attachment = message.attachments?.find((item) => item.id === attachmentId);
+  if (!attachment) throw messageNotFound();
+  const file = mockChatAttachmentFile(attachment.fileId);
+  const status = attachmentStatusOf(file?.status);
+  if (status === MESSAGE_ATTACHMENT_STATUS.REJECTED) throw messageNotFound();
+  if (status === MESSAGE_ATTACHMENT_STATUS.VERIFYING) {
+    throw error(409, FILE_IN_QUARANTINE, "O arquivo ainda está em verificação.");
+  }
+
+  return { url: file.readUrl, expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() };
 }
 
 /**
