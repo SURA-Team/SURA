@@ -15,11 +15,18 @@ from dataclasses import dataclass
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import sessionmaker
-from stubs import FakeJobTitles, FakeManagers, FakePhotoUrls, FakeUsers
+from stubs import (
+    FakeJobTitles,
+    FakeManagedUnits,
+    FakeManagers,
+    FakePhotoUrls,
+    FakeUsers,
+)
 
 from tasks_api.api.dependencies import (
     get_audit_trail,
     get_job_titles,
+    get_managed_units,
     get_permission_resolver,
     get_photo_urls,
     get_session_factory,
@@ -81,6 +88,7 @@ class TasksTestApp:
     photos: FakePhotoUrls
     managers: FakeManagers
     audit: InMemoryAuditTrail
+    managed_units: FakeManagedUnits
     session_factory: sessionmaker
 
 
@@ -96,6 +104,8 @@ def build_tasks_app(engine: Engine) -> TasksTestApp:
     app.dependency_overrides[get_user_directory] = lambda: users
     app.dependency_overrides[get_job_titles] = lambda: job_titles
     app.dependency_overrides[get_photo_urls] = lambda: photos
+    managed_units = FakeManagedUnits()
+    app.dependency_overrides[get_managed_units] = lambda: managed_units
     return TasksTestApp(
         client=TestClient(app),
         auth=auth,
@@ -104,5 +114,6 @@ def build_tasks_app(engine: Engine) -> TasksTestApp:
         photos=photos,
         managers=FakeManagers(),
         audit=audit,
+        managed_units=managed_units,
         session_factory=session_factory,
     )

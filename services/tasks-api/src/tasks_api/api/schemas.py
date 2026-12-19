@@ -23,6 +23,7 @@ from pydantic import (
 from pydantic_core import PydanticCustomError
 
 from tasks_api.api.validation import StrictModel
+from tasks_api.application.get_team_panel import TeamPanelView
 from tasks_api.application.list_assignee_options import AssigneeOptionPageView
 from tasks_api.application.list_my_tasks import TaskListItemView, TaskListPageView
 from tasks_api.application.task_people import TaskPersonView
@@ -476,4 +477,136 @@ def _person(person: TaskPersonView | None) -> TaskPerson | None:
         name=person.name,
         jobTitleName=person.job_title_name,
         photoUrl=person.photo_url,
+    )
+
+
+# Painel da equipe (SPEC-038, T009)
+
+
+class TeamPanelQuery(StrictModel):
+    """Parametros de `getTeamPanel`: a unidade filtrada, opcional (FR-008)."""
+
+    propertyId: IdentifierStr | None = None
+    sectorId: IdentifierStr | None = None
+
+
+class TeamMemberTasksQuery(StrictModel):
+    """Parametros de `listTeamMemberTasks`: os de `listMyTasks`, sem o bloco."""
+
+    section: TaskSection = TaskSection.OPEN
+    page: int = Field(default=1, ge=1, le=MAX_PAGE)
+    pageSize: int = Field(default=MY_TASKS_PAGE_SIZE, ge=1, le=100)
+
+
+class TeamAccessData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    isManager: bool
+
+
+class TeamAccessEnvelope(BaseModel):
+    """`TeamAccessEnvelope` do contrato."""
+
+    success: Literal[True] = True
+    data: TeamAccessData
+
+    def to_json(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+class TeamIndicatorsOut(BaseModel):
+    """`TeamIndicators` do contrato: `onTimePercent` nulo sem dado, e nao 0 (FR-004)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    open: int
+    overdue: int
+    completedLast30Days: int
+    onTimePercent: int | None
+
+
+class TeamUnitOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: str
+    propertyName: str
+    sectorId: str
+    sectorName: str
+
+
+class TeamMemberOut(BaseModel):
+    """`TeamMember` do contrato."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: str
+    jobTitleName: str | None = None
+    propertyName: str
+    photoUrl: str | None = None
+    openCount: int
+    overdueCount: int
+    canAssign: bool
+
+
+class TeamPanelData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    indicators: TeamIndicatorsOut
+    units: list[TeamUnitOut]
+    members: list[TeamMemberOut]
+    generatedAt: str
+
+
+class TeamPanelEnvelope(BaseModel):
+    """`TeamPanelEnvelope` do contrato."""
+
+    success: Literal[True] = True
+    data: TeamPanelData
+
+    def to_json(self) -> dict[str, Any]:
+        body = self.model_dump(exclude_none=True)
+        # `onTimePercent` e `nullable`: o nulo vai na resposta (TAR 38.03).
+        body["data"]["indicators"]["onTimePercent"] = self.data.indicators.onTimePercent
+        return body
+
+
+def present_team_access(is_manager: bool) -> TeamAccessEnvelope:
+    return TeamAccessEnvelope(data=TeamAccessData(isManager=is_manager))
+
+
+def present_team_panel(view: TeamPanelView) -> TeamPanelEnvelope:
+    indicators = view.indicators
+    return TeamPanelEnvelope(
+        data=TeamPanelData(
+            indicators=TeamIndicatorsOut(
+                open=indicators.open,
+                overdue=indicators.overdue,
+                completedLast30Days=indicators.completed_last_30_days,
+                onTimePercent=indicators.on_time_percent,
+            ),
+            units=[
+                TeamUnitOut(
+                    propertyId=unit.property_id,
+                    propertyName=unit.property_name,
+                    sectorId=unit.sector_id,
+                    sectorName=unit.sector_name,
+                )
+                for unit in view.units
+            ],
+            members=[
+                TeamMemberOut(
+                    id=member.id,
+                    name=member.name,
+                    jobTitleName=member.job_title_name,
+                    propertyName=member.property_name,
+                    photoUrl=member.photo_url,
+                    openCount=member.open_count,
+                    overdueCount=member.overdue_count,
+                    canAssign=member.can_assign,
+                )
+                for member in view.members
+            ],
+            generatedAt=_timestamp(view.generated_at),
+        )
     )

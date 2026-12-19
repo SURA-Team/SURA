@@ -1,11 +1,13 @@
+import * as Network from "expo-network";
 import { useCallback, useEffect, useState } from "react";
 import { isOnline } from "@/services/network/network-service";
 
 const RECHECK_INTERVAL_MS = 3000;
 
 /**
- * Se o aparelho está conectado (frame 35.09). Confere ao abrir e, quando está
- * sem conexão, de novo a cada poucos segundos, até a conexão voltar.
+ * Se o aparelho está conectado (frame 35.09). Confere ao abrir, acompanha a queda e a
+ * volta da rede com a tela aberta e, quando está sem conexão, confere de novo a cada
+ * poucos segundos, até a conexão voltar.
  * `markOffline` é chamado quando um envio não chega ao servidor.
  */
 export default function useConnection() {
@@ -20,6 +22,20 @@ export default function useConnection() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    let subscription = null;
+    try {
+      subscription = Network.addNetworkStateListener((state) => {
+        setOnline(state?.isConnected !== false && state?.isInternetReachable !== false);
+      });
+    } catch {
+      // Sem como escutar, ficam a conferência ao abrir e a falha do pedido.
+      subscription = null;
+    }
+
+    return () => subscription?.remove?.();
   }, []);
 
   useEffect(() => {

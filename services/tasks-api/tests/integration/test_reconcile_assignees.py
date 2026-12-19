@@ -143,7 +143,7 @@ def test_quem_criou_tambem_inativo_passa_ao_gestor_de_quem_criou(team: TasksTest
     _run(team)
 
     assert _row(team, task_id).assignee_id == "gestor-ana"
-    assert ("p-1", "s-recepcao") in team.managers.calls
+    assert ("p-1", "s-recepcao", "ana") in team.managers.calls
 
 
 def test_quem_criou_inativo_e_sem_gestor_nao_muda_nada(team: TasksTestApp) -> None:

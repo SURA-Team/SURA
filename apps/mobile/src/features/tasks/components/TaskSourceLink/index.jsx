@@ -9,6 +9,8 @@ import { colors, fontVariants, typography } from "@/theme";
 export const TASK_SOURCE_TEXTS = Object.freeze({
   title: "Mensagem de origem",
   detail: "Mensagem do Chat",
+  // Frame TAR 38.13: o gestor que vê a tarefa pelo Painel da equipe.
+  absent: "Você não participa desta conversa.",
 });
 
 /**
@@ -17,18 +19,27 @@ export const TASK_SOURCE_TEXTS = Object.freeze({
  * "Mensagem apagada" são da história 5 da SPEC-030 (DEC-034).
  *
  * No detalhe, `isInline` mostra só o texto, dentro da linha "Origem" dos dados da
- * tarefa, como no TAR 35.17.
+ * tarefa, como no TAR 35.17; com `isAbsent`, diz também que quem vê não participa da
+ * conversa (TAR 38.13).
  *
  * Sem `source`, não mostra nada.
  */
-export default function TaskSourceLink({ source, isInline = false }) {
+export default function TaskSourceLink({ source, isInline = false, isAbsent = false }) {
   if (!source) return null;
 
   if (isInline) {
     return (
-      <Text style={styles.inline} testID="task-source">
-        {TASK_SOURCE_TEXTS.detail}
-      </Text>
+      <>
+        <Text style={styles.inline} testID="task-source">
+          {TASK_SOURCE_TEXTS.detail}
+        </Text>
+        {isAbsent ? (
+          <View style={styles.absent}>
+            <Icon color={colors.text.black} name="lock" size={16} />
+            <Text style={styles.absentText}>{TASK_SOURCE_TEXTS.absent}</Text>
+          </View>
+        ) : null}
+      </>
     );
   }
 
@@ -64,6 +75,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.palette.grey[900],
+  },
+  absent: { flexDirection: "row", alignItems: "center", gap: 6 },
+  absentText: {
+    ...fontVariants.inter.regular,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
   detail: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
 });

@@ -199,6 +199,25 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
+- `src/app/tasks/team/index.jsx`: Painel da equipe (SPEC-038, TAR 38.01 a 38.10),
+  com os indicadores, as pessoas pelo nome e o filtro por propriedade e setor, que só
+  aparece para quem responde por mais de uma unidade. Os textos e as opções do filtro
+  ficam em `features/tasks/team/team-panel-model.js`, e a carga, em
+  `features/tasks/team/useTeamPanel.js`: recarrega quando a tela ganha o foco, mantém
+  os últimos números quando a atualização falha e volta a todas as unidades quando a
+  do filtro deixa de ser do gestor. Os números são os do servidor.
+- `src/app/tasks/team/[userId].jsx`: as tarefas de uma pessoa da equipe (TAR 38.11,
+  38.12 e 38.16), só para leitura. Usa a mesma lista por prazo de Minhas tarefas
+  (`features/tasks/components/TaskGroupList`) e o mesmo `useMyTasks`, com
+  `listTeamMemberTasks` no lugar de `listMyTasks`. O detalhe é o de
+  `src/app/tasks/[id]/index.jsx`, aberto com `?from=team`: sem papel na tarefa, o
+  gestor vê os dados e o aviso "Só para ver", sem nenhuma ação, e
+  `features/tasks/useConversationAbsence.js` pergunta ao Chat se ele participa da
+  conversa de origem.
+- "Atribuir tarefa" abre `src/app/tasks/new.jsx` com `?assigneeId=`. A rota leva só o
+  `id`; o nome, a foto e o cargo vão em memória
+  (`features/tasks/team/assign-target.js`). Sem eles, como depois de recarregar a
+  página na web, a tela abre na escolha do responsável.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas

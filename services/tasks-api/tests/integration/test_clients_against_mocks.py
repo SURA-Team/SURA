@@ -29,6 +29,9 @@ from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from tasks_api.infrastructure.clients.files_api_read_url import FilesApiReadUrlClient
 from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
 from tasks_api.infrastructure.clients.org_api_job_titles import OrgApiJobTitlesClient
+from tasks_api.infrastructure.clients.org_api_managed_units import (
+    OrgApiManagedUnitsClient,
+)
 from tasks_api.infrastructure.clients.users_api_directory import UsersApiDirectoryClient
 
 TOXIPROXY_ENV = "TASKS_TEST_TOXIPROXY_URL"
@@ -135,6 +138,21 @@ def test_consulta_de_cargos(toxiproxy: httpx.Client) -> None:
         ["job-title-receptionist"], "corr-mock"
     )
     assert refs and all(ref.name and ref.status for ref in refs)
+
+
+def test_unidades_do_gestor_no_formato_do_contrato(toxiproxy: httpx.Client) -> None:
+    # SPEC-038, T001 e T007: `getUserManagedUnits` servido pelo mock do contrato.
+    units = OrgApiManagedUnitsClient(_caller("org-api")).units_of("user-1", "corr-mock")
+    assert all(unit.property_id and unit.sector_id for unit in units)
+    assert all(unit.source in {"sector", "property"} for unit in units)
+
+
+def test_diretorio_por_setores_no_formato_do_contrato(toxiproxy: httpx.Client) -> None:
+    # SPEC-038, T001 e T006: `listUserDirectory` com `sectorId` repetido.
+    entries = UsersApiDirectoryClient(_caller("users-api")).list_in_sectors(
+        "property-1", ["sector-reception", "sector-kitchen"], "corr-mock"
+    )
+    assert all(entry.id and entry.status for entry in entries)
 
 
 def test_url_de_leitura_da_foto(toxiproxy: httpx.Client) -> None:
