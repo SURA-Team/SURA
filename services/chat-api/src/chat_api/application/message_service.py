@@ -407,6 +407,8 @@ class MessageService:
                         # SPEC-030 (T041): quem foi mencionado e o @todos.
                         mentioned_user_ids=mention_facts.mentioned_user_ids,
                         mentions_everyone=mention_facts.mentions_everyone,
+                        # SPEC-030 (N7): a resposta em thread avisa só a plateia.
+                        thread_audience_user_ids=audience if thread_root_id is not None else None,
                     )
                 # SPEC-025 (pesquisa R3): quem responde viu o que estava acima.
                 if advance is not None and self._receipts is not None:

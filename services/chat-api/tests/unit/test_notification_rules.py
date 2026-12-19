@@ -215,3 +215,40 @@ def test_mais_de_500_destinatarios_dividem_o_evento() -> None:
 def test_nao_lidas_nunca_abaixo_de_um() -> None:
     [event] = plan_notifications(_facts(), [RecipientFacts("u-2", 0, False)])
     assert event.recipients == (("u-2", 1),)
+
+
+# Resposta em thread (SPEC-030, N7)
+
+
+def _all() -> list[RecipientFacts]:
+    return [RecipientFacts(uid, 1, muted) for uid, muted in (("u-2", False), ("u-3", True), ("u-4", False))]
+
+
+def test_thread_avisa_so_a_plateia() -> None:
+    [event] = plan_notifications(_facts(thread_audience_user_ids=frozenset({"u-2"})), _all())
+
+    assert event.type is T.MESSAGE
+    assert event.recipients == (("u-2", 1),)
+
+
+def test_thread_sem_plateia_nao_avisa() -> None:
+    assert plan_notifications(_facts(thread_audience_user_ids=frozenset()), _all()) == []
+
+
+def test_thread_silenciado_na_plateia_so_recebe_se_mencionado() -> None:
+    facts = _facts(
+        thread_audience_user_ids=frozenset({"u-2", "u-3"}), mentioned_user_ids=frozenset({"u-3"})
+    )
+
+    by_type = {event.type: event for event in plan_notifications(facts, _all())}
+    assert by_type[T.MESSAGE].recipients == (("u-2", 1),)
+    assert by_type[T.MENTION].recipients == (("u-3", None),)
+
+
+def test_thread_com_todos_chama_todos() -> None:
+    # Decisão da Bianca (2026-12-19): o @todos na thread vale como fora dela.
+    facts = _facts(thread_audience_user_ids=frozenset({"u-2"}), mentions_everyone=True)
+
+    [event] = plan_notifications(facts, _all())
+    assert event.type is T.EVERYONE_MENTION
+    assert [r[0] for r in event.recipients] == ["u-2", "u-3", "u-4"]
