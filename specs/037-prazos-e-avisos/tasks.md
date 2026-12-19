@@ -103,17 +103,17 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 ### Testes
 
 - [x] T027 [P] [US3] Testes do push dos oito tipos sem título nem descrição (3.1), sem silêncio de conversa (3.5) em `services/notifications-api/tests/unit/test_task_push.py`, e um push só para avisos de prazo do mesmo tipo e horário (TAR 37.03, D10), e sem push a inativado ou sessão encerrada (3.6) em `services/notifications-api/tests/integration/test_dispatch_recipients.py`
-- [ ] T028 [P] [US3] Testes do destino `taskDetail`: abre o detalhe, "indisponível" em 403 ou 404, últimos dados sem internet (3.2) e o push agrupado abrindo a central com o `groupId` em `apps/mobile/src/services/notifications/__tests__/task-targets.test.js`
-- [ ] T029 [P] [US3] Testes do contador na entrada e da marca de novo (3.3) e do lido ao abrir o detalhe (3.4) em `apps/mobile/src/features/tasks/__tests__/task-news.test.js`
+- [x] T028 [P] [US3] Testes do destino `taskDetail`: abre o detalhe, "indisponível" em 403 ou 404, últimos dados sem internet (3.2) e o push agrupado abrindo a central com o `groupId` em `apps/mobile/src/services/notifications/__tests__/task-targets.test.js`
+- [x] T029 [P] [US3] Testes do contador na entrada e da marca de novo (3.3) e do lido ao abrir o detalhe (3.4) em `apps/mobile/src/features/tasks/__tests__/task-news.test.js`
 
 ### Implementação
 
-- [ ] T030 [US3] Tipos `tasks.*` e `TASK_DETAIL` em `apps/mobile/src/services/notifications/notification-types.js`, com o mock em `notifications-service.mock.js`
-- [ ] T031 [US3] Destino `taskDetail` com `getTask` em `apps/mobile/src/services/notifications/notification-targets.js` e a rota em `notification-routes.js`, reaproveitando o indisponível de Notificações (pendência UX/UI)
-- [ ] T032 [US3] Contador `unreadItemCount` e itens novos do módulo `tasks` (D13) em `apps/mobile/src/features/tasks/useTasksNews.js`
-- [ ] T033 [US3] Marca de novo em `apps/mobile/src/features/tasks/components/TaskListItem/` e o contador na entrada de Minhas tarefas (`apps/mobile/src/app/tasks/index.jsx` e a entrada do menu que já existir)
-- [ ] T034 [US3] `useOpenNotificationItem("tasks", [id])` em `apps/mobile/src/app/tasks/[id]/index.jsx`
-- [ ] T035 [US3] **Conferência com o Figma**: TAR 37.01 a 37.10 pelo MCP, tela por tela, com o resultado no PR; conferir os textos do catálogo com o TAR 37.10 e registrar o que o frame não cobrir como pedido à UX/UI
+- [x] T030 [US3] Tipos `tasks.*` e `TASK_DETAIL` em `apps/mobile/src/services/notifications/notification-types.js`, com o mock em `notifications-service.mock.js`
+- [x] T031 [US3] Destino `taskDetail` com `getTask` em `apps/mobile/src/services/notifications/notification-targets.js` e a rota em `notification-routes.js`, reaproveitando o indisponível de Notificações (pendência UX/UI)
+- [x] T032 [US3] Contador `unreadItemCount` e itens novos do módulo `tasks` (D13) em `apps/mobile/src/features/tasks/useTasksNews.js`
+- [x] T033 [US3] Marca de novo em `apps/mobile/src/features/tasks/components/TaskListItem/` e o contador na entrada de Minhas tarefas (`apps/mobile/src/app/tasks/index.jsx` e a entrada do menu que já existir)
+- [x] T034 [US3] `useOpenNotificationItem("tasks", [id])` em `apps/mobile/src/app/tasks/[id]/index.jsx`
+- [x] T035 [US3] **Conferência com o Figma**: TAR 37.01 a 37.10 pelo MCP, tela por tela, com o resultado no PR; conferir os textos do catálogo com o TAR 37.10 e registrar o que o frame não cobrir como pedido à UX/UI
 
 **Ponto de verificação**: as três histórias funcionam.
 
@@ -121,8 +121,8 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 
 ## Fase 6: Acabamento
 
-- [ ] T036 [P] Atualizar `services/tasks-api/README.md`, `services/notifications-api/README.md` e `apps/mobile/docs/architecture.md`
-- [ ] T037 Rodar `ruff` e `pytest` de `tasks-api` e `notifications-api`, as verificações do app e o lint do contrato
+- [x] T036 [P] Atualizar `services/tasks-api/README.md`, `services/notifications-api/README.md` e `apps/mobile/docs/architecture.md`
+- [x] T037 Rodar `ruff` e `pytest` de `tasks-api` e `notifications-api`, as verificações do app e o lint do contrato
 - [ ] T038 Validar o `quickstart.md`, com push real quando houver credencial (ADR do push, DEC-006 q2), e registrar o resultado no PR
 
 ---

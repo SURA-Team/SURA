@@ -887,6 +887,12 @@ colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
   aparelho substitui o anterior. `getMockPushDevices()` mostra os registros.
 - **Push:** não há push no modo mock. `addMockNotification(userId, aviso)` põe
   um aviso na central, como se o servidor o tivesse processado; serve aos testes.
+- **Avisos de tarefa (SPEC-037):** o mock de Tarefas põe os avisos de mudança na
+  central de quem recebe, com as regras e os textos do servidor: criar para um
+  colega e trocar o responsável ("Nova tarefa" e, para o antigo, "Tarefa passada a
+  outra pessoa"), concluir e devolver (para quem criou) e mudar o prazo (para o
+  responsável). Quem agiu não é avisado, e o lembrete não avisa ninguém. Os avisos
+  de prazo não são simulados: dependem da rotina do `tasks-api`.
 - **Variações:** `setNotificationsMockScenario("empty")` (central vazia),
   `"error"` (HTTP 503) e `"offline"` (sem conexão, `status: 0`), até
   `resetNotificationsMock()` ou `setNotificationsMockScenario(null)`.

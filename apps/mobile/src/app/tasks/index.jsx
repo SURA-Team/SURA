@@ -15,6 +15,7 @@ import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-st
 import { TASK_FAILURE, taskFailureOf } from "@/features/tasks/task-form-model";
 import useConnection from "@/features/tasks/useConnection";
 import useMyTasks from "@/features/tasks/useMyTasks";
+import useTasksNews from "@/features/tasks/useTasksNews";
 import useTaskCompletion from "@/features/tasks/useTaskCompletion";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -215,6 +216,9 @@ export default function MyTasksScreen() {
     onFailure: handleFailure,
   });
 
+  // Marca de novo dos itens com aviso não lido (SPEC-037, TAR 37.09).
+  const news = useTasksNews({ enabled: isPermissionsReady && canRead });
+
   useBackTo("/home");
 
   const isOffline = !online;
@@ -281,6 +285,7 @@ export default function MyTasksScreen() {
           box={box}
           isCompleting={isCompleting(item.id)}
           isJustCompleted={section.key !== COMPLETED_KEY && item.status === TASK_STATUS.DONE}
+          isNew={news.isNew(item.id)}
           isOffline={isOffline}
           item={item}
           onComplete={canUpdate ? (task) => complete(task, box) : undefined}

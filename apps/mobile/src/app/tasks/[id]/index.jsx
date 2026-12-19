@@ -22,6 +22,10 @@ import {
 } from "@/features/tasks/task-actions-model";
 import { taskButtonStyles } from "@/features/tasks/task-button-styles";
 import { requestTaskChange } from "@/features/tasks/task-change-request";
+import {
+  TASK_NEEDS_INTERNET_TEXTS,
+  TaskNeedsInternetCard,
+} from "@/features/tasks/components/TaskUnavailable";
 import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
 import {
   assigneeLineOf,
@@ -39,6 +43,7 @@ import useConnection from "@/features/tasks/useConnection";
 import { useBackOnce } from "@/features/tasks/useLeaveOnce";
 import useTask from "@/features/tasks/useTask";
 import useTaskStatusChange from "@/features/tasks/useTaskStatusChange";
+import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import useServiceContext from "@/features/users/useServiceContext";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -204,7 +209,9 @@ function SecondaryAction({ label, onPress, isOffline, isBusy, isDanger = false }
  * edição (D18). Quando uma alteração é recusada porque a tarefa mudou, aqui ou na
  * edição, a tela mostra a tarefa atualizada e o aviso (D4 e D25). Quando ela não
  * está mais disponível, avisa e volta para a lista. Sem conexão, os dados
- * continuam na tela, e as ações ficam indisponíveis.
+ * continuam na tela, e as ações ficam indisponíveis; aberta pelo aviso sem
+ * conexão, mostra os últimos dados lidos ou avisa que precisa de internet
+ * (SPEC-037, TAR 37.06). Abrir a tarefa marca os avisos dela como lidos.
  *
  * Devolver e excluir tiram a tarefa da vista de quem pede: no sucesso, a tela volta
  * para a lista, com o aviso.
@@ -244,7 +251,11 @@ export default function TaskDetailScreen() {
     taskId: id,
     context,
     onFailure: handleLoadFailure,
+    keepLastData: true,
   });
+  // Os avisos da tarefa ficam lidos ao abrir, em todos os aparelhos, e o push dela
+  // não aparece com a tela aberta (SPEC-037, cenário 3.4 e D13).
+  useOpenNotificationItem("tasks", task ? [task.id] : []);
 
   useFocusEffect(
     useCallback(() => {
@@ -336,7 +347,27 @@ export default function TaskDetailScreen() {
     return <SkeletonList count={3} label={TEXTS.loading} />;
   }
 
-  // Sem conexão, a tarefa já carregada continua na tela (TAR 36.16).
+  // Sem conexão e sem dados da tarefa, o aviso de que precisa de internet (TAR 37.06).
+  if (!task && failure === TASK_CHANGE_FAILURE.OFFLINE) {
+    return (
+      <View style={styles.screen}>
+        <View style={styles.content}>
+          <PageHeading onBack={leave} variant="frame" />
+          <OfflineBanner
+            icon="wifi-off"
+            iconSize={20}
+            message={TASK_NEEDS_INTERNET_TEXTS.banner}
+            style={taskOfflineBannerStyles.banner}
+            textStyle={taskOfflineBannerStyles.text}
+          />
+          <TaskNeedsInternetCard onRetry={load} />
+        </View>
+      </View>
+    );
+  }
+
+  // Sem conexão, a tarefa já carregada continua na tela (TAR 36.16), também a
+  // aberta pelo aviso com os últimos dados (TAR 37.06).
   if (!task || (failure && failure !== TASK_CHANGE_FAILURE.OFFLINE)) {
     return (
       <View style={styles.screen}>

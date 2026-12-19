@@ -1,4 +1,5 @@
 import { getFile } from "../files/files-service";
+import { getTask } from "../tasks/tasks-service";
 import { getMyProfile } from "../users/users-service";
 import { NOTIFICATION_ROUTES } from "./notification-routes";
 import { NOTIFICATION_SCREENS } from "./notification-types";
@@ -14,6 +15,8 @@ export { NOTIFICATION_ROUTES };
 
 const CENTER = Object.freeze({ pathname: NOTIFICATION_ROUTES.CENTER });
 const UNAVAILABLE = Object.freeze({ pathname: NOTIFICATION_ROUTES.UNAVAILABLE });
+// A tarefa tem o indisponível próprio, que leva a Minhas tarefas (TAR 37.05).
+const TASK_UNAVAILABLE = Object.freeze({ pathname: NOTIFICATION_ROUTES.TASK_UNAVAILABLE });
 const UNAVAILABLE_STATUSES = new Set([403, 404]);
 
 /** Erro que significa "o item não existe mais ou a pessoa não o vê mais". */
@@ -26,12 +29,12 @@ export function isItemUnavailable(error) {
  * disponível, ou a rota do item, sem conferir, quando a conferência não chega
  * ao servidor ou falha por outro motivo: a tela do item mostra o erro.
  */
-async function checked(route, check) {
+async function checked(route, check, unavailable = UNAVAILABLE) {
   try {
     await check();
     return route;
   } catch (error) {
-    return isItemUnavailable(error) ? UNAVAILABLE : route;
+    return isItemUnavailable(error) ? unavailable : route;
   }
 }
 
@@ -55,6 +58,19 @@ const TARGETS = {
     return fileId
       ? { pathname: NOTIFICATION_ROUTES.REJECTED_FILE, params: { fileId } }
       : { pathname: NOTIFICATION_ROUTES.REJECTED_FILE };
+  },
+
+  // Aviso de tarefa (SPEC-037, D12): o servidor do módulo aplica a regra de quem vê
+  // da SPEC-035. Sem conexão, o detalhe abre com os últimos dados ou avisa que
+  // precisa de internet (TAR 37.06).
+  [NOTIFICATION_SCREENS.TASK_DETAIL]: async ({ params, itemId }, context) => {
+    const taskId = params?.taskId ?? itemId;
+    if (!taskId) return TASK_UNAVAILABLE;
+    return checked(
+      { pathname: NOTIFICATION_ROUTES.TASK, params: { id: taskId } },
+      () => getTask(taskId, context),
+      TASK_UNAVAILABLE,
+    );
   },
 
   // A foto do aviso precisa ser a recusada que está no perfil; a foto já

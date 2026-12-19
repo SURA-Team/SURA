@@ -10,6 +10,9 @@ import {
 import { TASK_STATUS } from "@/services/tasks/tasks-service";
 import { colors, fontVariants } from "@/theme";
 
+// Leitura da marca de novo (TAR 37.09), que não tem texto na tela.
+const NEW_LABEL = "nova";
+
 /**
  * Item de Minhas tarefas (componente "Tarefas / Item de tarefa", TAR 36.01 a
  * 36.04, 36.09 e 36.10): o círculo, o título, o prazo ou a conclusão, o selo e a
@@ -25,6 +28,8 @@ import { colors, fontVariants } from "@/theme";
  * círculo só mostra a situação.
  * @param {boolean} [isCompleting] a conclusão foi pedida e ainda não respondeu.
  * @param {boolean} [isJustCompleted] concluída agora, ainda no lugar (TAR 36.10).
+ * @param {boolean} [isNew] tem aviso não lido: a marca de novo depois do título
+ * (TAR 37.09; SPEC-037, D13).
  */
 export default function TaskListItem({
   item,
@@ -34,6 +39,7 @@ export default function TaskListItem({
   onComplete,
   isCompleting = false,
   isJustCompleted = false,
+  isNew = false,
 }) {
   const isDone = item.status === TASK_STATUS.DONE;
   const isOverdue = item.overdue && !isDone;
@@ -42,7 +48,13 @@ export default function TaskListItem({
   const dateLabel = isDone ? doneLabel : dueLabelOf(item);
   const personLine = personLineOf(item, box);
   const badge = listBadgeOf(item);
-  const accessibilityLabel = [item.title, dateLabel, taskBadgeLabelOf(badge), personLine]
+  const accessibilityLabel = [
+    item.title,
+    isNew ? NEW_LABEL : null,
+    dateLabel,
+    taskBadgeLabelOf(badge),
+    personLine,
+  ]
     .filter(Boolean)
     .join(", ");
 
@@ -88,9 +100,12 @@ export default function TaskListItem({
         style={({ pressed }) => [styles.content, pressed && styles.pressed]}
       >
         <View style={styles.texts}>
-          <Text numberOfLines={1} style={[styles.title, isDone && styles.titleDone]}>
-            {item.title}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text numberOfLines={1} style={[styles.title, isDone && styles.titleDone]}>
+              {item.title}
+            </Text>
+            {isNew ? <View style={styles.newMark} testID="task-new-mark" /> : null}
+          </View>
           <View style={styles.dateRow}>
             <View style={styles.date}>
               <Icon
@@ -135,7 +150,17 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   texts: { flex: 1, minWidth: 0, gap: 4 },
+  // O título ocupa a linha, e a marca de novo fica no fim, a 8 dele (TAR 37.09).
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  newMark: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.palette.primary[600],
+  },
   title: {
+    flex: 1,
+    minWidth: 0,
     ...fontVariants.inter.medium,
     fontSize: 16,
     lineHeight: 22,
