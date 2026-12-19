@@ -1,4 +1,4 @@
-"""Repositorio PostgreSQL da senha temporaria do convite (TASK-AUTH-037)."""
+"""Repositorio PostgreSQL da senha temporaria do convite e da reativacao (ADR-026, ADR-056)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,11 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from auth_api.domain.temporary_password import REISSUED_REASON, TemporaryPassword
+from auth_api.domain.temporary_password import (
+    REISSUED_REASON,
+    TemporaryPassword,
+    TemporaryPasswordPurpose,
+)
 from auth_api.infrastructure.database.models import TemporaryPasswordModel, UserModel
 
 
@@ -32,17 +36,25 @@ class PostgresTemporaryPasswordRepository:
             )
             return model.to_domain() if model else None
 
+    def has_definitive_password(self, user_id: str) -> bool:
+        with self._session_factory() as session:
+            model = session.get(UserModel, user_id)
+            return model is not None and model.password_hash is not None
+
     def issue(
         self,
         temporary_password: TemporaryPassword,
         before_commit: Callable[[], None],
+        *,
+        purpose: TemporaryPasswordPurpose = TemporaryPasswordPurpose.INVITATION,
     ) -> TemporaryPassword:
         user_id = temporary_password.user_id
 
         try:
             with self._session_factory.begin() as session:
                 # A linha do usuario serializa as emissoes simultaneas dele (FOR UPDATE).
-                if session.get(UserModel, user_id, with_for_update=True) is None:
+                user = session.get(UserModel, user_id, with_for_update=True)
+                if user is None:
                     # Convidado sem senha definitiva: so a credencial, para a FK das sessoes.
                     session.add(UserModel.create(user_id=user_id, password_hash=None, roles=()))
                     session.flush()
@@ -50,6 +62,11 @@ class PostgresTemporaryPasswordRepository:
                 existing = _by_key(session, user_id, temporary_password.idempotency_key)
                 if existing is not None:
                     return existing.to_domain()
+
+                # Na mesma transacao da emissao: a senha anterior a inativacao nunca volta a
+                # valer, e a falha no envio a mantem como estava (ADR-056, item 3).
+                if user is not None and purpose is TemporaryPasswordPurpose.REACTIVATION:
+                    user.password_hash = None
 
                 session.execute(
                     update(TemporaryPasswordModel)

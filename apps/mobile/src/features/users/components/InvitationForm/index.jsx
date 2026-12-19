@@ -35,7 +35,8 @@ function FormNotice({ title, description }) {
   );
 }
 
-function CorrectionNotice() {
+/** Aviso de campos por corrigir no topo do cartão (USR 15.23 e 16.10). */
+export function CorrectionNotice({ message = "Corrija os campos destacados para enviar." }) {
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -43,16 +44,26 @@ function CorrectionNotice() {
       style={[styles.notice, styles.correction]}
     >
       <Icon color={colors.wireframe.alertErrorText} name="alert-circle" size={20} />
-      <Text style={styles.correctionText}>Corrija os campos destacados para enviar.</Text>
+      <Text style={styles.correctionText}>{message}</Text>
     </View>
   );
 }
 
-function FieldLink({ label, onPress }) {
+export function FieldLink({ label, onPress }) {
   return (
     <Pressable accessibilityRole="link" hitSlop={12} onPress={onPress} style={styles.linkButton}>
       <Text style={styles.link}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** "Etapa única · cerca de 1 min" (USR 15.17 e 16.04). */
+export function SingleStep() {
+  return (
+    <View style={styles.step}>
+      <Text style={styles.stepName}>Etapa única</Text>
+      <Text style={styles.stepTime}>cerca de 1 min</Text>
+    </View>
   );
 }
 
@@ -141,10 +152,7 @@ export default function InvitationForm({
 
   return (
     <View style={styles.container}>
-      <View style={styles.step}>
-        <Text style={styles.stepName}>Etapa única</Text>
-        <Text style={styles.stepTime}>cerca de 1 min</Text>
-      </View>
+      <SingleStep />
 
       <FormSection description="Informe onde o colaborador vai trabalhar." title="Dados do convite">
         {/* O USR 15.23 traz o aviso com mais de um campo em erro; os de um só

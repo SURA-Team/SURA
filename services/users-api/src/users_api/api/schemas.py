@@ -406,6 +406,14 @@ class InvitationInput(BaseModel):
     admissionDate: date
 
 
+class ReactivationInput(BaseModel):
+    """`ReactivationInput` do contrato: so o novo vinculo oficial, completo (SPEC-016)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    officialLink: OfficialLinkInput
+
+
 class PendingInvitationTargetInput(BaseModel):
     """`PendingInvitationTarget` do contrato: pelo menos um campo, e nenhum nulo."""
 

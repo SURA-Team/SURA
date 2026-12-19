@@ -125,6 +125,35 @@ class UserInactivationModel(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class UserReactivationModel(Base):
+    """Reativacao do usuario (SPEC-016, ADR-056). Sem `confirmed_at` e `superseded_at`, esta
+    pendente, e o `id` e a chave idempotente da emissao na Auth API. A concluida e o
+    historico funcional da reativacao (ADR-029). `requested_by` nao tem FK, como
+    `invited_by`."""
+
+    __tablename__ = "user_reactivations"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "idempotency_key", name="uq_user_reactivations_user_id_idempotency_key"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    # Chave recebida do cliente; vale por usuario.
+    idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    property_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    sector_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    job_title_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    requested_by: Mapped[str | None] = mapped_column(String(64))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Outra chave substituiu esta pendente: ela nao conta como reativacao.
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    previous_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    new_status: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
 class InvitationSendModel(Base):
     """Cada envio ou reenvio do convite (TASK-USER-005). Sem `completed_at`, a Auth API ou
     o e-mail de download ainda nao confirmaram, e o `id` e a chave idempotente da emissao

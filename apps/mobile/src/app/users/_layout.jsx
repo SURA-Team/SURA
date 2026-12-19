@@ -36,6 +36,7 @@ export default function UsersLayout() {
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="[id]/inactivate" />
           <Stack.Screen name="[id]/transfer" />
+          <Stack.Screen name="[id]/reactivate" />
         </Stack>
       </View>
     </View>

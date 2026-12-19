@@ -11,6 +11,7 @@ from auth_api.domain.temporary_password import (
     INVITATION_CANCELLED_REASON,
     REISSUED_REASON,
     TemporaryPassword,
+    TemporaryPasswordPurpose,
 )
 from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.database import (
@@ -141,3 +142,59 @@ def test_InvalidacaoEIdempotente(repos) -> None:
     assert repository.invalidate_active("user-1", NOW, INVITATION_CANCELLED_REASON) == 0
     assert repository.find_active("user-1") is None
     assert repository.invalidate_active("sem-senha", NOW, INVITATION_CANCELLED_REASON) == 0
+
+
+# Finalidade `reactivation` (SPEC-016, cenario 1.4; ADR-056, item 3) ------------------------
+
+
+def test_ReativacaoApagaSoASenhaDefinitiva(repos) -> None:
+    """Cenario 1.4: a definitiva sai na emissao; os perfis da credencial ficam."""
+    repository, credentials = repos
+    credentials.save(UserCredential("user-1", "definitiva", ("recepcao",)))
+    repository.issue(_issue("convite"), before_commit=lambda: None)
+    assert repository.has_definitive_password("user-1") is True
+
+    issued = repository.issue(
+        _issue("reativacao"),
+        before_commit=lambda: None,
+        purpose=TemporaryPasswordPurpose.REACTIVATION,
+    )
+
+    assert credentials.get_by_id("user-1") == UserCredential("user-1", None, ("recepcao",))
+    assert repository.has_definitive_password("user-1") is False
+    assert repository.find_active("user-1") == issued
+    assert repository.find_by_idempotency_key("user-1", "convite").invalidated_at == NOW
+
+
+def test_ReativacaoSemCredencialCriaACredencialSemSenha(repos) -> None:
+    repository, credentials = repos
+    assert repository.has_definitive_password("user-1") is False
+
+    repository.issue(
+        _issue("reativacao"),
+        before_commit=lambda: None,
+        purpose=TemporaryPasswordPurpose.REACTIVATION,
+    )
+
+    assert credentials.get_by_id("user-1") == UserCredential("user-1", None)
+
+
+def test_FalhaNoEnvioDaReativacaoDesfazAsDuas(repos) -> None:
+    """E-mail da reativacao: a definitiva e a temporaria anterior continuam como estavam."""
+    repository, credentials = repos
+    credentials.save(UserCredential("user-1", "definitiva"))
+    repository.issue(_issue("convite"), before_commit=lambda: None)
+
+    def falha() -> None:
+        raise RuntimeError("SMTP recusou")
+
+    with pytest.raises(RuntimeError):
+        repository.issue(
+            _issue("reativacao"),
+            before_commit=falha,
+            purpose=TemporaryPasswordPurpose.REACTIVATION,
+        )
+
+    assert credentials.get_by_id("user-1").password_hash == "definitiva"
+    assert repository.find_active("user-1").idempotency_key == "convite"
+    assert repository.find_by_idempotency_key("user-1", "reativacao") is None

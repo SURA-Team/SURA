@@ -15,7 +15,7 @@ import useServiceLoad from "@/hooks/useServiceLoad";
 import useAuth from "@/hooks/useAuth";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS, isAdmin } from "@/services/permissions/permissions-service";
-import { getUser } from "@/services/users/users-service";
+import { USER_STATUS, getUser } from "@/services/users/users-service";
 
 export default function UserDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -29,6 +29,7 @@ export default function UserDetailsScreen() {
     reload: reloadPermissions,
   } = usePermissionsState();
   const canInactivate = permissions.includes(PERMISSIONS.USERS_INACTIVATE);
+  const canReactivate = permissions.includes(PERMISSIONS.USERS_REACTIVATE);
   const { user: currentUser } = useAuth();
   // A transferência é conferida com o vínculo do usuário como alvo: com escopo,
   // só dentro do alcance de quem transfere (SPEC-020, pesquisa D11).
@@ -70,6 +71,11 @@ export default function UserDetailsScreen() {
         canInactivate={canInactivateUser(user, canInactivate)}
         canTransfer={canTransferUser(user, transferAccessFor(user))}
         onInactivate={() => router.push(`/users/${user.id}/inactivate`)}
+        onReactivate={
+          canReactivate && user.status === USER_STATUS.INACTIVE
+            ? () => router.push(`/users/${user.id}/reactivate`)
+            : undefined
+        }
         onTransfer={() => router.push(`/users/${user.id}/transfer`)}
         user={user}
       />

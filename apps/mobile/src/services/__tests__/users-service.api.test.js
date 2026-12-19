@@ -155,6 +155,23 @@ describe("users-service.api", () => {
     });
   });
 
+  it("reativa com o vínculo no corpo e a chave em `Idempotency-Key` (SPEC-016, cenário 1.1)", async () => {
+    const reactivated = { id: "user/1", status: "active" };
+    apiRequest.mockResolvedValue(reactivated);
+    const officialLink = { propertyId: "p1", sectorId: "s1", jobTitleId: "j1" };
+
+    await expect(api.reactivateUser("user/1", { officialLink }, "chave-1")).resolves.toBe(
+      reactivated,
+    );
+
+    expect(apiRequest).toHaveBeenCalledWith("/users/user%2F1/reactivate", {
+      method: "POST",
+      authenticated: true,
+      headers: { "Idempotency-Key": "chave-1" },
+      body: { officialLink },
+    });
+  });
+
   it("lista, reenvia e cancela convites", async () => {
     apiRequest.mockResolvedValue({});
 
@@ -227,6 +244,16 @@ describe("users-service.api", () => {
       properties: [TREE[1]],
     });
     expect(apiRequest.mock.calls).toEqual([["/users/invitation-options", { authenticated: true }]]);
+  });
+
+  // A rota da transferência recusa o usuário inativo (SPEC-016, research D10).
+  it("pede as opções da reativação à rota do filtro, com a árvore inteira", async () => {
+    apiRequest.mockResolvedValue({ properties: TREE, fixed: null });
+
+    await expect(api.getReactivationOptions({ roles: ["admin"] })).resolves.toEqual({
+      properties: TREE,
+    });
+    expect(apiRequest.mock.calls).toEqual([["/users/filter-options", { authenticated: true }]]);
   });
 
   it("pede as opções da transferência numa só chamada", async () => {

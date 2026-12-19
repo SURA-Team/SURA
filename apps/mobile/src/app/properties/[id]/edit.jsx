@@ -187,12 +187,16 @@ export default function EditPropertyScreen() {
     setRecord(latest);
   }
 
+  // Lido aqui, e não dentro de `closeChanges`: ali, o React Compiler leria
+  // `changesView.draft` sem o `?.` a cada renderização, e a tela quebraria ao abrir.
+  const draftInChanges = changesView?.draft ?? null;
+
   // Volta à edição como ela estava: o `ETag` continua o antigo, e salvar de novo
   // mostra o conflito outra vez.
   const closeChanges = useCallback(() => {
-    setRestoredDraft(changesView?.draft ?? null);
+    setRestoredDraft(draftInChanges);
     setChangesView(null);
-  }, [changesView]);
+  }, [draftInChanges]);
 
   // As mudanças de quem edita entram sobre a versão atual, com o `ETag` dela.
   function reviewChanges() {
