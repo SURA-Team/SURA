@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.errors import register_error_handlers
+from users_api.api.reactivation import reactivation_router
 from users_api.api.routes import (
     catalog_router,
     job_title_roles_router,
@@ -36,6 +37,7 @@ app.include_router(roles_router)
 app.include_router(permissions_router)
 register_transfer_error_handlers(app)
 app.include_router(transfer_router)
+app.include_router(reactivation_router)
 
 
 @app.get("/health", tags=["health"])

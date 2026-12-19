@@ -62,7 +62,8 @@ def _indexes(engine: Engine) -> set[str]:
 
 def test_vem_sobre_a_030_e_e_a_cabeca() -> None:
     script = ScriptDirectory.from_config(_config())
-    assert script.get_heads() == [REVISION]
+    # Uma ponta so; a migracao seguinte (SPEC-027) vem sobre esta.
+    assert len(script.get_heads()) == 1
     assert script.get_revision(REVISION).down_revision == BEFORE
 
 

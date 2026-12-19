@@ -38,6 +38,12 @@ DEFAULT_REALTIME_PUBLIC_URL = ""
 DEFAULT_REALTIME_FANOUT_CONCURRENCY = 50
 DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS = 2.0
 DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
+# Presenca (SPEC-027, pesquisa R2 e R3; decisao D3): batimento, validade da linha aberta,
+# carencia depois do fechamento e varredura das linhas vencidas.
+DEFAULT_PRESENCE_HEARTBEAT_SECONDS = 10.0
+DEFAULT_PRESENCE_TTL_SECONDS = 30.0
+DEFAULT_PRESENCE_GRACE_SECONDS = 15.0
+DEFAULT_PRESENCE_SWEEP_SECONDS = 5.0
 # Expurgo das mensagens (SPEC-026, pesquisa R7; ADR-059, itens 1 e 2): prazo de guarda em
 # meses, contado do envio, e tamanho de cada lote apagado numa transacao.
 DEFAULT_MESSAGE_RETENTION_MONTHS = 60
@@ -118,6 +124,10 @@ class ChatSettings:
     realtime_fanout_concurrency: int = DEFAULT_REALTIME_FANOUT_CONCURRENCY
     realtime_fanout_timeout_seconds: float = DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS
     realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+    presence_heartbeat_seconds: float = DEFAULT_PRESENCE_HEARTBEAT_SECONDS
+    presence_ttl_seconds: float = DEFAULT_PRESENCE_TTL_SECONDS
+    presence_grace_seconds: float = DEFAULT_PRESENCE_GRACE_SECONDS
+    presence_sweep_seconds: float = DEFAULT_PRESENCE_SWEEP_SECONDS
     message_retention_months: int = DEFAULT_MESSAGE_RETENTION_MONTHS
     message_purge_batch_size: int = DEFAULT_MESSAGE_PURGE_BATCH_SIZE
     link_preview: LinkPreviewSettings = LinkPreviewSettings()
@@ -135,6 +145,17 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
     if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
         raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
     link_preview = _read_link_preview(source, sura_env)
+    presence_heartbeat = _read_positive_float(
+        source, "CHAT_PRESENCE_HEARTBEAT_SECONDS", DEFAULT_PRESENCE_HEARTBEAT_SECONDS
+    )
+    presence_ttl = _read_positive_float(
+        source, "CHAT_PRESENCE_TTL_SECONDS", DEFAULT_PRESENCE_TTL_SECONDS
+    )
+    if presence_ttl <= presence_heartbeat:
+        # A linha aberta venceria entre dois batimentos e o colega piscaria (pesquisa R2).
+        raise ValueError(
+            "CHAT_PRESENCE_TTL_SECONDS deve ser maior que CHAT_PRESENCE_HEARTBEAT_SECONDS."
+        )
 
     return ChatSettings(
         database_url=_normalize_database_url(
@@ -166,6 +187,14 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         ),
         realtime_expiry_check_seconds=_read_positive_int(
             source, "CHAT_REALTIME_EXPIRY_CHECK_SECONDS", DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+        ),
+        presence_heartbeat_seconds=presence_heartbeat,
+        presence_ttl_seconds=presence_ttl,
+        presence_grace_seconds=_read_positive_float(
+            source, "CHAT_PRESENCE_GRACE_SECONDS", DEFAULT_PRESENCE_GRACE_SECONDS
+        ),
+        presence_sweep_seconds=_read_positive_float(
+            source, "CHAT_PRESENCE_SWEEP_SECONDS", DEFAULT_PRESENCE_SWEEP_SECONDS
         ),
         # Valor invalido (zero, negativo ou texto) impede a carga e, com ela, a rotina de
         # expurgo de comecar, sem apagar nada (pesquisa R7).

@@ -180,3 +180,28 @@ def test_auth_login_rejeita_73_bytes_sem_verificar_senha(
     assert password not in caplog.text
     assert password not in repr(auth_http_context.AuditRepository.list_events())
     assert auth_http_context.PasswordService.VerificationCalls == 0
+
+
+def test_auth_login_do_reativado_so_aceita_a_temporaria_com_troca_obrigatoria(
+    reactivated_http_context,
+) -> None:
+    """SPEC-016, cenario 1.4: a senha anterior nao entra; a temporaria abre a sessao restrita."""
+    old = reactivated_http_context.login(reactivated_http_context.OldPassword)
+    temporary = reactivated_http_context.login(reactivated_http_context.TemporaryPassword)
+
+    assert old.status_code == 401
+    assert old.json()["error"]["code"] == "AUTH_LOGIN_FAILED"
+    assert temporary.status_code == 200
+    assert temporary.json()["data"]["passwordChangeRequired"] is True
+
+
+def test_auth_login_do_reativado_com_temporaria_vencida_tem_codigo_proprio(
+    reactivated_http_context,
+) -> None:
+    """SPEC-016, cenario 1.4: vencida e correta, para orientar a redefinicao de senha."""
+    reactivated_http_context.expire_temporary_password()
+
+    response = reactivated_http_context.login(reactivated_http_context.TemporaryPassword)
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "AUTH_TEMPORARY_PASSWORD_EXPIRED"

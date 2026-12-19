@@ -95,7 +95,8 @@ class AuditEventType(str, Enum):
     PASSWORD_RESET_SUCCEEDED = "passwordResetSucceeded"
     # Falha no uso do codigo ou do `resetToken` (`RN-AUTH-23`).
     PASSWORD_RESET_DENIED = "passwordResetDenied"
-    # Senha temporaria do convite (ADR-026, TASK-AUTH-037).
+    # Senha temporaria do convite (ADR-026, TASK-AUTH-037) e da reativacao (ADR-056); a
+    # finalidade vai em `purpose`, nos metadados.
     TEMPORARY_PASSWORD_ISSUED = "temporaryPasswordIssued"
     TEMPORARY_PASSWORD_REISSUED = "temporaryPasswordReissued"
     TEMPORARY_PASSWORD_REVOKED = "temporaryPasswordRevoked"

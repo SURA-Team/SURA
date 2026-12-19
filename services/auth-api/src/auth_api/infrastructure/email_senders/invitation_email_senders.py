@@ -1,4 +1,4 @@
-"""Envio do e-mail unico do convite: SMTP (Mailpit local) e no-op (ADR-026, TASK-AUTH-041)."""
+"""Envio dos e-mails do convite e da reativacao: SMTP (Mailpit local) e no-op (ADR-026, ADR-056)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,12 @@ from auth_api.infrastructure.email_senders.invitation_email_templates import (
     INVITATION_EMAIL_SUBJECT,
     render_invitation_email_html,
     render_invitation_email_text,
+)
+from auth_api.infrastructure.email_senders.reactivation_email_templates import (
+    REACTIVATION_EMAIL_IMAGES,
+    REACTIVATION_EMAIL_SUBJECT,
+    render_reactivation_email_html,
+    render_reactivation_email_text,
 )
 from auth_api.infrastructure.email_senders.smtp_mailer import SmtpMailer
 
@@ -47,9 +53,34 @@ class SmtpInvitationEmailSender:
 
         self._mailer.send(message)
 
+    def send_reactivation_email(self, *, email: str, temporary_password: str) -> None:
+        """E-mail da reativacao, com o mesmo link de download do convite (ADR-056)."""
+
+        message = build_message(
+            subject=REACTIVATION_EMAIL_SUBJECT,
+            sender=self._sender_address,
+            recipient=email,
+            text=render_reactivation_email_text(
+                email=email,
+                temporary_password=temporary_password,
+                app_download_url=self._app_download_url,
+            ),
+            html=render_reactivation_email_html(
+                email=email,
+                temporary_password=temporary_password,
+                app_download_url=self._app_download_url,
+            ),
+            images=REACTIVATION_EMAIL_IMAGES,
+        )
+
+        self._mailer.send(message)
+
 
 class NoOpInvitationEmailSender:
     """Descarta o e-mail, como o no-op do reset; proibido em producao."""
 
     def send_invitation_email(self, *, email: str, temporary_password: str) -> None:
+        del email, temporary_password
+
+    def send_reactivation_email(self, *, email: str, temporary_password: str) -> None:
         del email, temporary_password

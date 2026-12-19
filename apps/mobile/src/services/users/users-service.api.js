@@ -206,3 +206,27 @@ export async function getTransferOptions(userId) {
 
   return toTransferOptions(data);
 }
+
+/**
+ * `reactivateUser`: `POST /users/{id}/reactivate` com `ReactivationInput` e a
+ * chave da confirmação em `Idempotency-Key` (ADR-056).
+ */
+export async function reactivateUser(id, { officialLink } = {}, idempotencyKey) {
+  return apiRequest(`/users/${encodeURIComponent(id)}/reactivate`, {
+    method: "POST",
+    authenticated: true,
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: { officialLink },
+  });
+}
+
+/**
+ * Vínculos da reativação: a árvore de `getUserFilterOptions`, inteira para quem
+ * tem `users.users.read` sem escopo, exigida de quem reativa (ADR-056). A da
+ * transferência recusa o usuário inativo (SPEC-016, research D10).
+ */
+export async function getReactivationOptions() {
+  const { tree } = await getUserFilterOptions();
+
+  return { properties: tree };
+}

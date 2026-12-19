@@ -82,7 +82,10 @@ from auth_api.domain.password_reset_request import (
 )
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
-from auth_api.domain.temporary_password import TemporaryPassword
+from auth_api.domain.temporary_password import (
+    PASSWORD_RESET_REASON,
+    TemporaryPassword,
+)
 from auth_api.domain.user import User, UserStatus, normalize_role_codes
 from auth_api.settings import AuthSettings, load_auth_settings
 
@@ -142,6 +145,26 @@ AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE = (
     "Sua senha temporaria venceu. Peca um novo convite ao seu gestor ou a quem cuidou "
     "da sua contratacao."
 )
+
+
+# Convidado: entra com a senha temporaria e a troca por `changePassword` (ADR-026).
+_INVITED_STATUS = "invited"
+
+
+def _can_reset_password(user: User) -> bool:
+    """So quem pode iniciar sessao redefine, menos o convidado ainda sem senha definitiva.
+
+    Sem ela, a situacao separa o convidado, que entra com a temporaria, do reativado, que
+    redefine quando a temporaria vence (ADR-056, item 5). O convidado que ja trocou a senha
+    continua `invited` ate a primeira leitura do proprio perfil, e redefine (SPEC-016, D5).
+    O convite expirado nao inicia sessao (RN-AUTH-01) e nao redefine, com ou sem senha.
+    """
+
+    awaits_first_password = (
+        user.directory_status == _INVITED_STATUS and user.password_hash is None
+    )
+
+    return user.status == UserStatus.ACTIVE and not awaits_first_password
 
 
 class UserRepository(Protocol):
@@ -372,10 +395,7 @@ class AuthService:
 
         user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
 
-        # O convidado so tem a senha temporaria (password_hash nulo) e nao redefine senha:
-        # a troca e pela `changePassword` (ADR-026), como antes da TASK-AUTH-037 criar a
-        # credencial dele na emissao.
-        if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
+        if user is None or not _can_reset_password(user):
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
                 correlation_id=correlation_id,
@@ -491,7 +511,7 @@ class AuthService:
 
         user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
 
-        if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
+        if user is None or not _can_reset_password(user):
             self._record_password_code_failure(email_key)
             return self._deny_password_code(
                 CodeVerificationOutcome.INVALID,
@@ -575,7 +595,7 @@ class AuthService:
 
         user = self._user_repository.get_by_id(found.user_id, correlation_id=correlation_id)
 
-        if user is None or user.status != UserStatus.ACTIVE:
+        if user is None or not _can_reset_password(user):
             return self._deny_password_reset(
                 ResetTokenOutcome.INVALID,
                 reason="user_not_eligible",
@@ -601,6 +621,12 @@ class AuthService:
             )
 
         new_password_hash = self._password_service.hash_password(new_password)
+        # Antes de gravar a nova: se algo falhar no meio, nenhuma senha antiga continua valendo.
+        # Sem a temporaria vigente, a troca obrigatoria fica desligada (ADR-056, item 4).
+        if self._temporary_password_repository is not None:
+            self._temporary_password_repository.invalidate_active(
+                user.user_id, now, PASSWORD_RESET_REASON
+            )
         updated_user = User(
             user_id=user.user_id,
             email=user.email,

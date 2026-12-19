@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { rowDivider, SelectionMark } from "@/features/chat/components/ChatParts";
+import PresenceIndicator, { PRESENCE_LABEL } from "@/features/chat/components/PresenceIndicator";
 import {
   colleagueAccessibilityLabel,
   describeColleague,
@@ -31,6 +32,10 @@ export const COLLEAGUE_SELECTION = Object.freeze({
  * `tag` mostra uma etiqueta ao lado do nome e o cadeado no lugar da seta, como
  * "Contato pela liderança" da pessoa de perfil restrito (SPEC-023, CHAT 23.14);
  * o toque continua chamando `onPress`.
+ *
+ * `presence` (SPEC-027, CHAT 27.03): `"online"` ou `"away"` mostra "Online" ou
+ * "Ausente" no lugar da seta, na linha que abre a conversa; `null` mantém a
+ * seta, sem indicador.
  */
 export default function ColleagueRow({
   profile,
@@ -43,10 +48,12 @@ export default function ColleagueRow({
   isLast = false,
   accessibilityHint,
   tag,
+  presence = null,
 }) {
   const { name, detail, avatar } = describeColleague(profile);
   const isSelectable = typeof selected === "boolean";
   const isLocked = Boolean(note);
+  const presenceLabel = !isSelectable && !tag && !isLocked ? PRESENCE_LABEL[presence] : undefined;
   const hint =
     accessibilityHint ??
     (isSelectable
@@ -61,7 +68,7 @@ export default function ColleagueRow({
       accessibilityLabel={
         isLocked
           ? `${name}, ${note}`
-          : [colleagueAccessibilityLabel(profile), tag].filter(Boolean).join(", ")
+          : [colleagueAccessibilityLabel(profile), tag, presenceLabel].filter(Boolean).join(", ")
       }
       accessibilityRole={isSelectable ? selection : "button"}
       accessibilityState={
@@ -103,6 +110,8 @@ export default function ColleagueRow({
           checked={selected}
           single={selection === COLLEAGUE_SELECTION.SINGLE}
         />
+      ) : presenceLabel ? (
+        <PresenceIndicator presence={presence} />
       ) : (
         <Icon color={colors.icon.faint} name="chevron-right" size={18} />
       )}
