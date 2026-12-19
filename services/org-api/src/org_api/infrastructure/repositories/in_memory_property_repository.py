@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import nullcontext
+from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.history_repository import HistoryWriter
@@ -37,30 +39,45 @@ class InMemoryPropertyRepository:
         history: InMemoryHistoryRepository | None = None,
     ) -> None:
         self._properties: dict[str, Property] = {}
+        self._lock = RLock()
         self.sector_managers = sector_managers
         self.history = history or InMemoryHistoryRepository()
         for prop in properties or []:
             self.write(prop)
 
-    def write(self, prop: Property) -> Property | None:
+    def write(
+        self, prop: Property, before_commit: Callable[[], None] | None = None
+    ) -> Property | None:
         """Grava a propriedade, sem historico, e devolve a anterior, como `save_property`."""
 
-        stored = self._properties.get(prop.property_id)
-        if stored is not None and stored.version != prop.version - 1:
-            raise PreconditionFailedError
+        with self._lock:
+            stored = self._properties.get(prop.property_id)
+            if stored is not None and stored.version != prop.version - 1:
+                raise PreconditionFailedError
+            if before_commit is not None:
+                before_commit()
 
-        self._properties[prop.property_id] = prop
+            self._properties[prop.property_id] = prop
 
-        return stored
+            return stored
 
-    def save(self, prop: Property, history: HistoryWriter) -> None:
-        self.history.append(None, history(self.write(prop), prop))
+    def save(
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
+    ) -> None:
+        with self._lock:
+            self.history.append(None, history(self.write(prop, before_commit), prop))
 
     def inactivate(
-        self, prop: Property, history: HistoryWriter
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> tuple[EndedSectorManagers, ...]:
         with self.sector_managers.lock if self.sector_managers is not None else nullcontext():
-            previous = self.write(prop)
+            previous = self.write(prop, before_commit)
             ended = (
                 self.sector_managers.end_where(property_id=prop.property_id)
                 if self.sector_managers is not None

@@ -256,29 +256,23 @@ export function countPropertyLinks(propertyId) {
   };
 }
 
-function pendingInvitationsOfSector(sectorId) {
-  return users.filter(
+/**
+ * Cancela os convites pendentes da propriedade inativada e devolve quantos eram
+ * (ADR-052; SPEC-010, D19). Só o mock de propriedades a usa: no servidor, é a
+ * operação interna `cancelPendingInvitations`.
+ */
+export function cancelPropertyPendingInvitations(propertyId) {
+  const pending = users.filter(
     (user) =>
-      user.officialLink?.sector.id === sectorId && PENDING_INVITATION_STATUSES.includes(user.status),
+      user.officialLink?.property.id === propertyId &&
+      PENDING_INVITATION_STATUSES.includes(user.status),
   );
-}
 
-/**
- * Convites pendentes associados a um setor, pelo estado atual deste mock. É o
- * `details.effects.pendingInvitationsCount` da inativação no mock de setores.
- */
-export function countSectorPendingInvitations(sectorId) {
-  return pendingInvitationsOfSector(sectorId).length;
-}
-
-/**
- * Cancela os convites pendentes do setor inativado (SPEC-006, D15; FR-013).
- * A notificação a quem convidou depende da SPEC-028 e não é simulada.
- */
-export function cancelSectorPendingInvitations(sectorId) {
-  for (const user of pendingInvitationsOfSector(sectorId)) {
+  pending.forEach((user) => {
     user.status = USER_STATUS.INVITATION_CANCELLED;
-  }
+  });
+
+  return pending.length;
 }
 
 /** O usuário pelo id, em qualquer situação, inclusive o convite cancelado. */

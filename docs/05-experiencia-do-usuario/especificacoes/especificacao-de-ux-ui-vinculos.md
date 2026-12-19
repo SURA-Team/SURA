@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-19
 tags:
   - tipo/ux
   - status/aprovado
@@ -189,8 +189,8 @@ O comportamento fica nesta seção, e não mais na seção 5.6 da Especificaçã
 
 - a lista enviada é sempre a completa (`replacePropertyTypeSectors`, com `If-Match`), e todas as propriedades do tipo passam a ter exatamente os setores marcados; setor repetido é considerado uma vez, sem erro;
 - ao menos um setor marcado: com nenhum, a gravação não é enviada, o contador mostra "0 de <total> selecionados" e aparece a mensagem "Marque pelo menos um setor para salvar." (VINC 08.11);
-- antes de gravar, o aviso de alcance (VINC 08.08) pede confirmação, porque a lista vale para todas as propriedades do tipo: "A mudança vale para todas as propriedades deste tipo" / "Os setores marcados passam a valer em todas as propriedades do tipo <tipo>.", com "Salvar alterações" e "Voltar". "Voltar" fecha o aviso sem gravar e mantém a seleção;
-- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`, VINC 08.20): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de pessoas ativas de `details`, e tem só "Entendi", pela UX/UI (Bee) em 2026-12-09, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q5), que substitui o "Ver colaboradores" da DOC-066 (b6 e b8). Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisão do Tech Lead de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). O pop-up tem uma nota fixa que diz que os convites serão cancelados, sem a quantidade e sem dizer que quem enviou será avisado, até o aviso existir (SPEC-028; [DEC-033](https://suricatotask.lovable.app/decisoes) q4);
+- antes de gravar, o aviso de alcance (VINC 08.08, com as linhas do setor que sai e dos convites a cancelar nos VINC 10.01 e VINC 10.02) pede confirmação, porque a lista vale para todas as propriedades do tipo: "A mudança vale para todas as propriedades deste tipo" / "Os setores marcados passam a valer em todas as propriedades do tipo <tipo>.", com "Salvar alterações" e "Voltar". "Voltar" fecha o aviso sem gravar e mantém a seleção;
+- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`, VINC 10.03, no lugar do VINC 08.20): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de pessoas ativas de `details`, e tem só "Entendi", pela UX/UI (Bee) em 2026-12-09, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q5), que substitui o "Ver colaboradores" da DOC-066 (b6 e b8). Os convites pendentes não impedem a retirada nem são citados no bloqueio: são cancelados, por decisão do Tech Lead de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). O aviso de alcance com e sem convites, o bloqueio, o salvo com convites cancelados e o serviço indisponível estão nos frames VINC 10.01 a VINC 10.03, VINC 10.07 e VINC 10.08 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md);
 - setor inexistente (HTTP 400), setor não permitido (HTTP 403) e erro ao salvar: nada é alterado, com as mensagens da seção 4 das Mensagens;
 - conflito de edição: seção 5.4.
 
@@ -212,7 +212,7 @@ A lista das propriedades que impediram a retirada, exigida pela FEAT-ORG-008, é
 | --- | --- |
 | Sucesso | O setor passa a ter exatamente os cargos marcados; aviso de 5.2 |
 | Nenhum cargo marcado | Permitido: o contrato aceita a lista vazia. Antes de gravar, a confirmação "O setor vai ficar sem cargos" / "Tudo bem, isso é permitido.", com "Salvar mesmo assim" e "Voltar", que fecha sem gravar (VINC 08.31; pela UX/UI (Bee) em 2026-12-09, na [DEC-064](https://suricatotask.lovable.app/decisoes) q2) |
-| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" lista os cargos que impediram a retirada, com a quantidade de pessoas ativas de `details.jobTitles`, e tem só "Entendi" (VINC 08.41), pela UX/UI (Bee) em 2026-12-09, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q5), que substitui o "Ver colaboradores" da DOC-066 (b7 e b8). Com vários cargos, o título é "Não é possível retirar os cargos". Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo (`RN-ORG-203`, decisão do Tech Lead de 2026-10-31); o pop-up tem uma nota fixa que diz que eles serão cancelados, sem o aviso a quem enviou ([DEC-033](https://suricatotask.lovable.app/decisoes) q4). Texto em 5.1 das Mensagens |
+| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" lista os cargos que impediram a retirada, com a quantidade de pessoas ativas de `details.jobTitles`, e tem só "Entendi" (VINC 10.06, no lugar do VINC 08.41), pela UX/UI (Bee) em 2026-12-09, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q5), que substitui o "Ver colaboradores" da DOC-066 (b7 e b8). Com vários cargos, o título é "Não é possível retirar os cargos". Os convites pendentes não impedem a retirada nem são citados no bloqueio: são cancelados (`RN-ORG-203`, decisão do Tech Lead de 2026-10-31). Texto em 5.1 das Mensagens; confirmação, salvo com convites cancelados e serviço indisponível nos frames VINC 10.04, VINC 10.05, VINC 10.07 e VINC 10.08 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md) |
 | Cargo inexistente ou inativo (HTTP 400) | Nada é alterado; texto em 5.1 das Mensagens |
 | Setor inativo (`SECTOR_ALREADY_INACTIVE`) | Nada é alterado; o setor inativo não recebe cargos; pop-up "Este setor está inativo", com "Entendi" (VINC 08.42); texto em 5.1 das Mensagens |
 | Versão desatualizada | Seção 5.4 |
@@ -220,7 +220,7 @@ A lista das propriedades que impediram a retirada, exigida pela FEAT-ORG-008, é
 
 > O código `JOB_TITLE_HAS_LINKED_USERS` foi decidido pelo Tech Lead em 2026-10-31, registrado na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); o uso de `SECTOR_ALREADY_INACTIVE` continua desenho provisório no contrato. As mensagens seguem esses códigos.
 
-> **PENDENTE:** definir, com UX, como as telas informam o cancelamento dos convites e a notificação a quem enviou cada convite, como pedido pelo Tech Lead em 2026-10-31. A notificação vai, no aplicativo, para quem enviou cada convite, por decisão do Tech Lead de 2026-11-05.
+As telas informam o cancelamento dos convites na confirmação, pela quantidade a cancelar, e no aviso de salvo, pela quantidade cancelada, conforme a [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md) (DEC-048 q2 e DEC-061 q2, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). Nenhuma tela promete aviso a quem enviou o convite: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060).
 
 ### 6.4 Cargos
 

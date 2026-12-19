@@ -1,6 +1,6 @@
-// Textos das retiradas bloqueadas de Vínculos (VINC 08.20 e 08.41; D8 e D16 da
+// Textos das retiradas bloqueadas de Vínculos (VINC 10.03 e 10.06; D8 e D16 da
 // pesquisa da SPEC-008; TASK-DOC-066). Os convites pendentes não impedem a
-// retirada: ficam fora das linhas e só aparecem na nota fixa do pop-up.
+// retirada e não são citados no bloqueio (SPEC-010, FR-020).
 import {
   describeBlockedJobTitles,
   describeBlockedRemoval,
@@ -11,7 +11,7 @@ function property(id, name, linkedUsersCount, pendingInvitationsCount = 0) {
   return { id, name, linkedUsersCount, effects: { pendingInvitationsCount } };
 }
 
-describe("describeBlockedRemoval (VINC 08.20)", () => {
+describe("describeBlockedRemoval (VINC 10.03)", () => {
   it("cita o setor e traz uma linha por propriedade com as pessoas ativas", () => {
     expect(
       describeBlockedRemoval({
@@ -30,7 +30,7 @@ describe("describeBlockedRemoval (VINC 08.20)", () => {
     ).toEqual({
       title: "Não é possível retirar o setor",
       description:
-        "Governança tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar o setor. Nada foi alterado.",
+        "Governança tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar. Nada foi alterado.",
       items: [
         { key: "p1", title: "Hotel Centro — Curitiba", detail: "3 pessoas" },
         { key: "p2", title: "Hotel Batel — Curitiba", detail: "1 pessoa" },
@@ -91,7 +91,7 @@ describe("typeSectorsErrorMessage", () => {
   });
 });
 
-describe("describeBlockedJobTitles (VINC 08.41)", () => {
+describe("describeBlockedJobTitles (VINC 10.06)", () => {
   it("traz uma linha por cargo com as pessoas ativas, com o nome do setor", () => {
     expect(
       describeBlockedJobTitles(

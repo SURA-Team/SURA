@@ -43,6 +43,7 @@ from users_api.settings import UsersSettings
 SERVICE_IDENTIFIER = "usuarios"
 _STRUCTURE = frozenset({"estrutura-organizacional"})
 _AUTH = frozenset({"autenticacao-e-acessos"})
+_FILES = frozenset({"arquivos"})
 # Arquivos mostra o nome de quem enviou o arquivo (SPEC-001, T089).
 _STRUCTURE_AND_FILES = frozenset({"estrutura-organizacional", "arquivos"})
 _CHAT_AND_TASKS = frozenset({"chat", "gerenciamento-de-tarefas"})
@@ -54,13 +55,20 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "listPropertyUserLinks": _STRUCTURE,
     "countPropertyUserLinks": _STRUCTURE,
     "countSectorUserLinks": _STRUCTURE,
+    "countStructureUserLinks": _STRUCTURE,
+    "cancelPendingInvitations": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
+    # O Servico de Arquivos mostra o nome de quem enviou (SPEC-001, T089) e de quem recebeu
+    # ou abriu o acesso (SPEC-002).
     "lookupUsersByIds": _STRUCTURE_AND_FILES,
-    "getUserOfficialLink": _STRUCTURE,
+    # O Servico de Arquivos resolve a unidade e os perfis de quem pede (SPEC-002, ADR-054).
+    "getUserOfficialLink": _STRUCTURE | _FILES,
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,
-    "getUserAuthorization": _AUTH,
+    "getUserAuthorization": _AUTH | _FILES,
+    # Opcoes e nomes de perfil da concessao de acesso as pastas (SPEC-002).
+    "listRoleDirectory": _FILES,
     # Diretorio de colaboradores do Chat (SPEC-022) e de Tarefas (SPEC-035).
     "listUserDirectory": _CHAT_AND_TASKS,
     "lookupUserDirectory": _CHAT_TASKS_AND_NOTIFICATIONS,

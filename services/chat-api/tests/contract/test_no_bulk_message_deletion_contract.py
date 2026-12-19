@@ -18,8 +18,14 @@ PREFIX = "/api/v1"
 MESSAGE_PATH = "/chat/conversations/{conversationId}/messages/{messageId}"
 # SPEC-034: desafixar e desfavoritar tiram a marcacao de uma mensagem, sem excluir
 # mensagem; `deleteMessageCategory` exclui a categoria, e as mensagens ficam.
-SAVED_MARK_SUFFIXES = ("/pin", "/favorite")
-SAVED_DELETES = {"unpinMessage", "unfavoriteMessage", "deleteMessageCategory"}
+# SPEC-030: a reacao da pessoa (`removeMessageReaction`) nao apaga mensagens.
+SAVED_MARK_SUFFIXES = ("/pin", "/favorite", "/reaction")
+SAVED_DELETES = {
+    "unpinMessage",
+    "unfavoriteMessage",
+    "deleteMessageCategory",
+    "removeMessageReaction",
+}
 # Tira a solicitacao so da caixa de quem recebe, sem apagar mensagens (SPEC-023, FR-004).
 REQUEST_PATH = "/chat/conversation-requests/{conversationId}"
 

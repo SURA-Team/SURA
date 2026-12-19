@@ -119,7 +119,8 @@ it("(cenários 3.1 e 3.4) o texto pode ser mudado; salvar envia a origem, avisa 
     { roles: ANA.roles, userId: ANA.id },
   );
   await expect(spy.mock.results[0].value).resolves.toMatchObject({ source: SOURCE });
-  expect(currentTaskNotice()).toBe("Lembrete criado.");
+  // SPEC-030 (CHAT 30.17): aberta do Chat, a confirmação traz o título da tarefa.
+  expect(currentTaskNotice()).toBe("Tarefa “Late checkout do 304” criada.");
   // Volta para a tela de onde a criação foi aberta: a conversa (DEC-034 q2).
   expect(router.back).toHaveBeenCalledTimes(1);
 });

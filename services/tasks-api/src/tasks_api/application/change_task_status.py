@@ -8,6 +8,10 @@ A tarefa e o item `status_changed` sao gravados na mesma transacao (ADR-029), e 
 `TaskStatusChanged` sai depois do commit (ADR-008). Quando a gravacao falha pela versao, a
 tarefa e lida de novo, noutra unidade de trabalho e com a regra de quem ve: se outro pedido
 ja deixou o status pedido, ele vale para os dois; senao, "versao divergente".
+
+A conclusao grava, na mesma transacao, o pedido de envio do aviso a quem criou, publicado
+logo depois do commit (SPEC-037, cenario 2.2). A reabertura nao avisa ninguem (2.7), mas
+arma de novo os avisos de prazo (cenario 1.9, D5).
 """
 
 from __future__ import annotations
@@ -23,10 +27,15 @@ from tasks_api.application.errors import (
     PreconditionRequiredError,
     TaskActionNotAllowedError,
 )
+from tasks_api.application.notice_publisher import publish_after_commit, stage_notices
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.visible_task import read_visible_task
 from tasks_api.domain.audit import AuditAction, AuditEvent
+from tasks_api.domain.deadline_notices import rearm_if_needed
 from tasks_api.domain.history import (
     ActorType,
     HistoryAction,
@@ -36,6 +45,7 @@ from tasks_api.domain.history import (
 from tasks_api.domain.permissions import Principal
 from tasks_api.domain.task import Task, TaskStatus
 from tasks_api.domain.task_actions import ActionDecision, can_change_status
+from tasks_api.domain.task_notices import status_notices
 
 
 class ChangeTaskStatus:
@@ -45,10 +55,12 @@ class ChangeTaskStatus:
         audit_trail: AuditTrail,
         *,
         now: Callable[[], datetime] = utc_now,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._audit = audit_trail
         self._now = now
+        self._notifications = notifications
 
     def __call__(
         self,
@@ -79,6 +91,7 @@ class ChangeTaskStatus:
             completed_at=now if target is TaskStatus.DONE else None,
             updated_at=now,
         )
+        changed = rearm_if_needed(task, changed, now)
         try:
             with self._unit_of_work() as repos:
                 saved = repos.tasks.save_if_version(changed, expected_version)
@@ -92,6 +105,9 @@ class ChangeTaskStatus:
                         changes=status_changes(task, saved),
                         correlation_id=correlation_id,
                     )
+                )
+                notice_keys = stage_notices(
+                    repos.outbox, status_notices(task, saved, actor_id, now), now
                 )
         except PreconditionFailedError:
             current = self._read(principal, task_id, correlation_id)
@@ -109,6 +125,7 @@ class ChangeTaskStatus:
                 correlation_id=correlation_id,
             )
         )
+        publish_after_commit(self._notifications, notice_keys, correlation_id)
         return saved
 
     def _read(self, principal: Principal, task_id: str, correlation_id: str | None) -> Task:

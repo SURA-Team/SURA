@@ -8,7 +8,7 @@ process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
 const mockSession = { user: null };
-const mockPermissions = { granted: [] };
+const mockPermissions = { granted: [], hasError: false };
 // Pilha de rotas: a última é a tela em foco.
 const mockNavigation = { stack: [], onChange: () => {}, Route: null };
 
@@ -29,6 +29,7 @@ jest.mock("expo-router", () => {
       canGoBack: () => mockNavigation.stack.length > 1,
     },
     useLocalSearchParams: () => useContext(Route).params,
+    usePathname: () => mockNavigation.stack.at(-1) ?? "/",
     useFocusEffect: (effect) => {
       const { focused } = useContext(Route);
       useEffect(() => (focused ? effect() : undefined), [effect, focused]);
@@ -40,12 +41,20 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock("@/hooks/useHardwareBack", () => () => {});
-jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+// A sessão pronta também serve ao provedor de notificações (SPEC-037, T029).
+jest.mock("@/hooks/useAuth", () => () => ({
+  isAuthenticated: Boolean(mockSession.user),
+  accessStage: "ready",
+  user: mockSession.user,
+}));
 jest.mock("@/hooks/useUserPermissions", () => ({
+  __esModule: true,
+  // O cabeçalho lê a lista de permissões (SPEC-037, T029).
+  default: () => mockPermissions.granted,
   usePermissionsState: () => ({
     can: (permission) => mockPermissions.granted.includes(permission),
     isLoading: false,
-    hasError: false,
+    hasError: mockPermissions.hasError,
     reload: () => {},
   }),
 }));
@@ -93,6 +102,7 @@ const tasksMock = require("@/services/tasks/tasks-service.mock");
 const TaskDetailScreen = require("../../../app/tasks/[id]/index").default;
 const EditTaskScreen = require("../../../app/tasks/[id]/edit").default;
 const MyTasksScreen = require("../../../app/tasks/index").default;
+const TaskUnavailableScreen = require("../../../app/tasks/unavailable").default;
 
 // Das fixtures do Chat: user-2, user-3 e user-6 são ativos da mesma propriedade.
 const ANA = Object.freeze({ id: "user-2", roles: ["employee"] });
@@ -110,7 +120,8 @@ let sequence = 0;
 /** Uma tela da pilha. As de baixo continuam montadas, como no app. */
 function StackScreen({ href, focused }) {
   const [, id, page, query] = /^\/tasks(?:\/([^/?]+))?(?:\/(edit))?(?:\?(.*))?$/.exec(href);
-  const Screen = page ? EditTaskScreen : id ? TaskDetailScreen : MyTasksScreen;
+  const DetailScreen = id === "unavailable" ? TaskUnavailableScreen : TaskDetailScreen;
+  const Screen = page ? EditTaskScreen : id ? DetailScreen : MyTasksScreen;
   const value = React.useMemo(
     () => ({
       params: {
@@ -153,13 +164,17 @@ function unmount() {
   renderer = null;
 }
 
-/** Abre a pilha de telas com a conta; a da conta anterior sai. */
-async function render(user, stack = ["/tasks"]) {
+/**
+ * Abre a pilha de telas com a conta; a da conta anterior sai. `wrapper` envolve a
+ * pilha, como o `NotificationsProvider` do app.
+ */
+async function render(user, stack = ["/tasks"], { wrapper = null } = {}) {
   unmount();
   mockSession.user = user;
   mockNavigation.stack = stack;
+  const app = React.createElement(App);
   await act(async () => {
-    renderer = create(React.createElement(App));
+    renderer = create(wrapper ? React.createElement(wrapper, null, app) : app);
   });
 }
 
@@ -171,7 +186,13 @@ function setUp() {
     PERMISSIONS.TASKS_CREATE,
     PERMISSIONS.TASKS_UPDATE,
   ];
+  mockPermissions.hasError = false;
   isOnline.mockImplementation(async () => true);
+}
+
+/** A leitura das permissões falha nas telas abertas a partir daqui. */
+function failPermissions() {
+  mockPermissions.hasError = true;
 }
 
 function tearDown() {
@@ -198,6 +219,8 @@ const apiError = (status, code, details) =>
   new ApiRequestError("Falha.", { status, code, details });
 
 const screen = () => renderer.root.findAllByType(StackScreen).at(-1);
+/** A árvore inteira, com o que o `wrapper` de `render` acrescenta. */
+const root = () => renderer.root;
 const path = () => mockNavigation.stack.at(-1);
 const detailPath = (task) => `/tasks/${task.id}`;
 const texts = () =>
@@ -242,6 +265,7 @@ module.exports = {
   createTask,
   detailPath,
   editElsewhere,
+  failPermissions,
   goOffline,
   input,
   items,
@@ -250,6 +274,7 @@ module.exports = {
   press,
   pressable,
   render,
+  root,
   screen,
   setUp,
   tasksMock,

@@ -34,6 +34,11 @@ class ConversationActionNotAllowedError(Exception):
     """
 
 
+class KindNotEditableError(Exception):
+    """Figurinha ou aviso de tarefa: o `kind` nao tem texto a editar (HTTP 409
+    `KIND_NOT_EDITABLE`, SPEC-030, T062)."""
+
+
 class ConversationUserUnavailableError(Exception):
     """Colega inexistente, inativo ou ainda nao ativo (HTTP 409).
 
@@ -82,6 +87,11 @@ class InvalidFieldError(Exception):
     def __init__(self, field: str) -> None:
         super().__init__(field)
         self.field = field
+
+
+class TaskNotFoundError(Exception):
+    """A tarefa do aviso nao confere: inexistente, de outra pessoa, antiga ou de outra
+    conversa (HTTP 404 `TASK_NOT_FOUND`; SPEC-030, N9). A resposta nao diz qual."""
 
 
 class InvalidCursorError(Exception):

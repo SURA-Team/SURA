@@ -25,8 +25,12 @@ function formatTime(timestamp) {
 // e USR 14.01). O convite segue o modelo dos outros (DEC-112 q2), e o envio
 // com 1 arquivo usa o singular (DEC-112 q1).
 export const OFFER_BODY = Object.freeze({
+  // Sem nome (só CNPJ ou endereço preenchidos), o texto não leva aspas vazias
+  // (DEC-129; SPEC-041).
   property: ({ label, savedAt }) =>
-    `Encontramos um rascunho da propriedade "${label}", salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
+    label
+      ? `Encontramos um rascunho da propriedade "${label}", salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`
+      : `Encontramos um rascunho de propriedade, salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
   sector: ({ label, savedAt }) =>
     `Encontramos um rascunho do setor "${label}", salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
   jobTitle: ({ label, savedAt }) =>

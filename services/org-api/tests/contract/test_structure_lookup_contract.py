@@ -1,6 +1,7 @@
-"""Contrato de `lookupPropertiesByIds` e `lookupJobTitlesByIds` (SPEC-022, T026).
+"""Contrato de `lookupPropertiesByIds` e `lookupJobTitlesByIds` (SPEC-022, T026; SPEC-002, T033).
 
-Operacoes internas consumidas pelo Servico de Chat, com o token de servico do ADR-031.
+Operacoes internas consumidas pelo Servico de Chat, com o token de servico do ADR-031. O
+Servico de Arquivos tambem consome `lookupPropertiesByIds` (SPEC-002).
 Os campos, os limites e a lista de consumidores sao copias do contrato de Estrutura
 Organizacional (`PropertyLookupItem`, `JobTitleLookupItem`, `LookupIds` e
 `x-sura-consumidor`), conferidas aqui.
@@ -44,6 +45,7 @@ JOB_TITLE_LOOKUP_ITEM_FIELDS = {"id", "name", "status"}
 PROPERTY_TYPES = {"hotel", "headquarters"}
 STATUSES = {"active", "inactive"}
 CHAT = "chat"
+FILES = "arquivos"
 TASKS = "gerenciamento-de-tarefas"
 USERS = "usuarios"
 # O `org-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
@@ -120,8 +122,8 @@ def _error(response: Any) -> dict[str, Any]:
 
 
 def test_ConsumidoresSaoOsDoContrato() -> None:
-    # `x-sura-consumidor` das duas operacoes (SPEC-013, research D10; SPEC-035, ADR-047).
-    assert INTERNAL_OPERATION_CONSUMERS["lookupPropertiesByIds"] == {CHAT, USERS}
+    # `x-sura-consumidor` das operacoes (SPEC-013, research D10; SPEC-002; SPEC-035, ADR-047).
+    assert INTERNAL_OPERATION_CONSUMERS["lookupPropertiesByIds"] == {CHAT, USERS, FILES}
     assert INTERNAL_OPERATION_CONSUMERS["lookupJobTitlesByIds"] == {CHAT, USERS, TASKS}
     # SPEC-035, T072: conferida em `test_organizational_manager_contract.py`.
     assert INTERNAL_OPERATION_CONSUMERS["resolveOrganizationalManager"] == {TASKS}
@@ -309,6 +311,20 @@ def test_ConsumidorChatComTokenDeServicoEAtendido(
 
 
 @pytest.mark.parametrize("env", PROTECTED_ENVS)
+def test_ConsumidorArquivosComTokenDeServicoEAtendidoNaConsultaDePropriedades(
+    seeded: ContractContext, env: str
+) -> None:
+    # SPEC-002: o Servico de Arquivos le o tipo da propriedade (ADR-054, item 2).
+    _use_environment(env)
+    token = ISSUER.issue(caller=FILES, audience=SERVICE_IDENTIFIER)
+
+    [item] = _items(_call(seeded.raw_client, "lookupPropertiesByIds", token))
+
+    assert item["id"] == "property-1"
+    assert item["type"] == "hotel"
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
 def test_ConsumidorTarefasComTokenDeServicoEAtendidoNosCargos(
     seeded: ContractContext, env: str
 ) -> None:
@@ -335,9 +351,17 @@ def test_ConsumidorUsuariosComTokenDeServicoEAtendido(
     assert len(_items(_call(seeded.raw_client, operation, token))) == 1
 
 
+# Cada operacao com os servicos fora do `x-sura-consumidor` dela.
+OUTSIDERS = [
+    (operation, caller)
+    for operation in OPERATIONS
+    for caller in [FILES, "autenticacao-e-acessos"]
+    if caller not in INTERNAL_OPERATION_CONSUMERS[operation]
+]
+
+
 @pytest.mark.parametrize("env", PROTECTED_ENVS)
-@pytest.mark.parametrize("operation", OPERATIONS)
-@pytest.mark.parametrize("caller", ["arquivos", "autenticacao-e-acessos"])
+@pytest.mark.parametrize(("operation", "caller"), OUTSIDERS)
 def test_OutroConsumidorERecusadoCom403(
     seeded: ContractContext, env: str, operation: str, caller: str
 ) -> None:

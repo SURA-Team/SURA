@@ -65,6 +65,8 @@ export default function NotificationsProvider({ children }) {
   const [cachedList, setCachedList] = useState(null);
   const [permission, setPermission] = useState(PUSH_PERMISSION.UNSUPPORTED);
   const [connectionVersion, setConnectionVersion] = useState(0);
+  // Soma 1 a cada "lido" aceito: quem mostra marcas por item lê de novo.
+  const [readVersion, setReadVersion] = useState(0);
   const lastRefreshRef = useRef(0);
   // Muda a cada sessão: a resposta pedida antes do logout é descartada.
   const sessionRef = useRef(0);
@@ -111,7 +113,9 @@ export default function NotificationsProvider({ children }) {
   // O contador da resposta já é o atualizado; a divisão por módulo vem na
   // próxima consulta do resumo.
   const applyUnreadCount = useCallback((result, session) => {
-    if (session !== sessionRef.current || !Number.isFinite(result?.unreadCount)) return;
+    if (session !== sessionRef.current) return;
+    setReadVersion((version) => version + 1);
+    if (!Number.isFinite(result?.unreadCount)) return;
     setSummary((current) => ({ ...current, unreadCount: result.unreadCount }));
   }, []);
 
@@ -234,6 +238,7 @@ export default function NotificationsProvider({ children }) {
       modules: isEnabled ? summary.modules : [],
       permission: isEnabled ? permission : PUSH_PERMISSION.UNSUPPORTED,
       connectionVersion,
+      readVersion,
       cachedList: isEnabled ? cachedList : null,
       serviceContext,
       setCachedList,
@@ -251,6 +256,7 @@ export default function NotificationsProvider({ children }) {
       markItemsRead,
       markNotificationsRead,
       permission,
+      readVersion,
       refreshOnMainScreen,
       refreshSummary,
       serviceContext,

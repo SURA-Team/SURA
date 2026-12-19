@@ -102,6 +102,8 @@ def test_cenario_3_2_edita_com_um_item_no_historico_e_auditoria(scenario: Scenar
         description="Andar 3",
         updated_at=LATER,
         version=2,
+        # O prazo mudou: os avisos de prazo valem a partir da edicao (SPEC-037, D5).
+        notice_anchor_at=LATER,
         **DUE,
     )
     [entry] = scenario.uow.history.entries

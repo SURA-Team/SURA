@@ -19,6 +19,7 @@ import {
 } from "../services/auth/auth-service";
 import { clearRejectedPhotoNotices } from "../features/first-access/rejected-photo-notice";
 import { revokeServerSession } from "../services/auth/session-logout";
+import { clearTaskCache } from "../features/tasks/task-cache";
 import { resetUploadPolicyCache } from "../services/files/files-service";
 import {
   isPushDeviceRegistered,
@@ -94,6 +95,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       resetSessionActivity();
       // A política de envio é da sessão: outra pessoa pode entrar depois.
       resetUploadPolicyCache();
+      // Os últimos dados das tarefas também (SPEC-037, TAR 37.06).
+      clearTaskCache();
       applySession(null);
       setIsAuthenticated(false);
       applyAccessStage(ACCESS_STAGE.READY);

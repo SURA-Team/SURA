@@ -1,4 +1,8 @@
-"""Token de servico nas operacoes internas do contrato de Usuarios (ADR-031, TASK-USER-034)."""
+"""Token de servico nas operacoes internas do contrato de Usuarios (ADR-031, TASK-USER-034).
+
+O Servico de Arquivos consome `getUserOfficialLink`, `getUserAuthorization` e
+`listRoleDirectory` (SPEC-002, T032 e T068).
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,8 @@ from sura_common.service_auth import ServiceTokenVerifier
 from sura_common.service_auth.testing import ServiceTokenIssuer
 
 from users_api.api.dependencies import (
+    get_authorization_repository,
+    get_invitation_repository,
     get_official_link_repository,
     get_permission_resolver,
     get_user_link_repository,
@@ -28,8 +34,17 @@ from users_api.application.ports.permission_resolver import AccessTokenRejectedE
 from users_api.domain.permissions import Principal
 from users_api.infrastructure.database import (
     Base,
+    RoleModel,
+    UserModel,
+    UserRoleModel,
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.postgres_authorization_repository import (
+    PostgresAuthorizationRepository,
+)
+from users_api.infrastructure.postgres_invitation_repository import (
+    PostgresInvitationRepository,
 )
 from users_api.infrastructure.postgres_official_link_repository import (
     PostgresOfficialLinkRepository,
@@ -67,6 +82,27 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         "/api/v1/users/sector-link-counts",
         {"params": {"sectorId": "s-1", "propertyId": "p-1"}},
     ),
+    "countStructureUserLinks": (
+        "GET",
+        "/api/v1/users/structure-link-counts",
+        {"params": {"sectorId": "s-1"}},
+    ),
+    "cancelPendingInvitations": (
+        "POST",
+        "/api/v1/users/invitations/pending-cancellations",
+        {
+            "json": {
+                "operationKey": "op-1",
+                "reason": "sector_inactivated",
+                "origin": {
+                    "operation": "inactivateSector",
+                    "resourceType": "sector",
+                    "resourceId": "s-1",
+                },
+                "targets": [{"sectorId": "s-1"}],
+            }
+        },
+    ),
     "listPropertyJobTitles": (
         "GET",
         "/api/v1/users/property-job-titles",
@@ -89,12 +125,14 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         "/api/v1/permission-catalogs/users",
         {"json": {"permissions": []}},
     ),
+    "listRoleDirectory": ("GET", "/api/v1/roles/directory", {}),
 }
 # Operacoes que conferem uma permissao do usuario (`x-sura-permissao`).
 USER_PERMISSION_OPERATIONS = [
     "listPropertyUserLinks",
     "countPropertyUserLinks",
     "countSectorUserLinks",
+    "countStructureUserLinks",
     "listPropertyJobTitles",
 ]
 OPERATIONS = sorted(REQUESTS)
@@ -128,6 +166,9 @@ def resolver(client: TestClient) -> RecordingResolver:
     links = PostgresUserLinkRepository(create_session_factory(engine))
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_user_link_repository] = lambda: links
+    app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(
+        create_session_factory(engine)
+    )
     app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
         create_session_factory(engine)
     )
@@ -179,18 +220,22 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "listPropertyUserLinks": {STRUCTURE},
         "countPropertyUserLinks": {STRUCTURE},
         "countSectorUserLinks": {STRUCTURE},
+        "countStructureUserLinks": {STRUCTURE},
+        "cancelPendingInvitations": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
         "lookupUsersByIds": {STRUCTURE, FILES},
-        "getUserOfficialLink": {STRUCTURE},
+        "getUserOfficialLink": {STRUCTURE, FILES},
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},
-        "getUserAuthorization": {AUTH},
+        "getUserAuthorization": {AUTH, FILES},
         "listUserDirectory": {CHAT, TASKS},
         # O Servico de Notificacoes so consulta o diretorio por identificador (SPEC-040).
         "lookupUserDirectory": {CHAT, TASKS, NOTIFICATIONS},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
         "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT, TASKS},
+        # SPEC-002: o Servico de Arquivos le os perfis para a concessao de acesso as pastas.
+        "listRoleDirectory": {FILES},
     }
     assert set(REQUESTS) == set(INTERNAL_OPERATION_CONSUMERS)
 
@@ -303,6 +348,47 @@ def test_ComCredencialValidaRespondeEmTodosOsAmbientes(
     assert resolver.tokens == []
 
 
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+def test_ArquivosComCredencialValidaConsultaVinculoPerfisEDiretorio(
+    client: TestClient, resolver: RecordingResolver, env: str
+) -> None:
+    # SPEC-002 (T032 e T068): o Servico de Arquivos resolve a unidade e os perfis de quem
+    # pede e monta as opcoes da concessao, sem credencial de usuario.
+    engine = create_database_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = create_session_factory(engine)
+    with factory.begin() as session:
+        session.add(RoleModel(code="recepcao", name="Recepção", protected=False))
+        session.add(UserModel(id="user-1", email="user-1@exemplo.com", status="active"))
+        session.flush()
+        session.add(UserRoleModel(user_id="user-1", role_code="recepcao"))
+    app.dependency_overrides[get_authorization_repository] = (
+        lambda: PostgresAuthorizationRepository(factory)
+    )
+    app.dependency_overrides[get_official_link_repository] = (
+        lambda: PostgresOfficialLinkRepository(factory)
+    )
+    _use_environment(env)
+    token = _service_token(FILES)
+
+    official_link = _call(client, "getUserOfficialLink", token)
+    authorization = _call(client, "getUserAuthorization", token)
+    directory = _call(client, "listRoleDirectory", token)
+
+    assert official_link.status_code == 200
+    assert official_link.json()["data"]["id"] == "user-1"
+    assert authorization.status_code == 200
+    assert authorization.json()["data"]["roles"] == ["recepcao"]
+    assert directory.status_code == 200
+    assert directory.json()["data"]["items"] == [{"code": "recepcao", "name": "Recepção"}]
+    # Nenhuma das tres confere permissao de usuario.
+    assert resolver.tokens == []
+
+
 @pytest.mark.parametrize("operation", USER_PERMISSION_OPERATIONS)
 def test_PermissaoDoUsuarioELidaDeXForwardedAuthorization(
     client: TestClient, resolver: RecordingResolver, operation: str
@@ -320,6 +406,28 @@ def test_PermissaoDoUsuarioELidaDeXForwardedAuthorization(
     assert without_permission.status_code == 403
     assert _error(without_permission)["details"]["requiredPermission"]
     assert resolver.tokens == ["recusado", "sem-permissao"]
+
+
+def test_CancelamentoEmLoteExigeOUsuarioMasNenhumaPermissaoDele(
+    client: TestClient, resolver: RecordingResolver
+) -> None:
+    """SPEC-010, D14: o usuario so identifica o autor; quem autoriza e o servico."""
+
+    _use_environment("production")
+    service_token = _service_token(STRUCTURE)
+
+    without_user = _call(client, "cancelPendingInvitations", service_token)
+    rejected_user = _call(
+        client, "cancelPendingInvitations", service_token, user_token="recusado"
+    )
+    without_permission = _call(
+        client, "cancelPendingInvitations", service_token, user_token="sem-permissao"
+    )
+
+    assert without_user.status_code == 401
+    assert rejected_user.status_code == 401
+    assert without_permission.status_code == 200
+    assert without_permission.json()["data"] == {"operationKey": "op-1", "cancelledCount": 0}
 
 
 @pytest.mark.parametrize("env", ["local", "test"])

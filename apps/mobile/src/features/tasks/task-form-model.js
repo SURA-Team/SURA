@@ -133,6 +133,14 @@ export function chatSourceOf({ conversationId, messageId } = {}) {
   return { type: TASK_SOURCE_TYPES.CHAT_MESSAGE, conversationId: conversation, messageId: message };
 }
 
+/**
+ * A conversa em que o aviso "Fulano criou a tarefa X" sai (SPEC-030, T079): a da
+ * mensagem de origem ou, pelo /tarefa, só `conversationId`. `null` fora do Chat.
+ */
+export function noticeConversationOf({ conversationId } = {}) {
+  return sourceId(conversationId);
+}
+
 function digitsOf(text, max) {
   return String(text ?? "").replace(/\D/g, "").slice(0, max);
 }

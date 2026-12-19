@@ -43,8 +43,10 @@ class PermissionCatalogService:
         """Substitui o catalogo do servico.
 
         Com permissao descontinuada, so conclui depois que a Auth API confirma a
-        invalidacao de todo o cache; sem a confirmacao, nada muda. Depois do commit, a
-        invalidacao e repetida como melhor esforco.
+        invalidacao de todo o cache; sem a confirmacao, nada muda. Quando so muda o
+        `includedInAdmin` de uma permissao ja registrada, a invalidacao confirmada e a do
+        cache dos usuarios com o `admin` (SPEC-002); a de todo o cache ja os abrange.
+        Depois do commit, a invalidacao e repetida como melhor esforco.
         """
 
         codes = [permission.code for permission in permissions]
@@ -53,18 +55,20 @@ class PermissionCatalogService:
         if any(code.split(".", 1)[0] != service for code in codes):
             raise InvalidCatalogError("code")
 
-        def invalidate_if_discontinued(change: CatalogChange) -> None:
+        def invalidate(change: CatalogChange) -> None:
             if change.discontinued:
                 self._invalidator.invalidate_all(correlation_id)
+            elif change.admin_access_changed:
+                self._invalidator.invalidate_users(change.admin_user_ids, correlation_id)
 
-        change = self._repository.replace_catalog(service, permissions, invalidate_if_discontinued)
+        change = self._repository.replace_catalog(service, permissions, invalidate)
 
-        if change.discontinued:
+        if change.discontinued or (change.admin_access_changed and change.admin_user_ids):
             # Entre a primeira invalidacao e o commit, a Auth API pode ter recarregado o
             # cache com o estado anterior. A segunda, depois do commit, fecha essa janela;
             # e de melhor esforco, porque a mudanca ja foi gravada.
             try:
-                self._invalidator.invalidate_all(correlation_id)
+                invalidate(change)
             except AuthorizationCacheUnavailableError:
                 logger.warning(
                     "Segunda invalidacao do cache de autorizacao falhou",

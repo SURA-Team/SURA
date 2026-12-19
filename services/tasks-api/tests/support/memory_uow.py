@@ -1,6 +1,7 @@
 """Repositorios e unidade de trabalho em memoria para os testes unitarios dos casos de uso.
 
 `MemoryTasks.concurrent` simula o pedido concorrente com a mesma `Idempotency-Key`.
+`MemoryOutbox` guarda os pedidos de envio dos avisos (SPEC-037, D3).
 """
 
 from __future__ import annotations
@@ -9,6 +10,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, date, datetime, time
+
+from sura_common.notifications import NotificationEvent
 
 from tasks_api.application.errors import PreconditionFailedError, TaskNotFoundError
 from tasks_api.application.ports.repositories import (
@@ -59,6 +62,29 @@ class MemoryTasks:
 
     def update(self, task: Task) -> None:
         self.rows[task.id] = task
+
+    def claim_deadline_candidates(
+        self, due_until: date, after: tuple[date, str] | None, limit: int
+    ) -> list[Task]:
+        rows = sorted(
+            (
+                task
+                for task in self.rows.values()
+                if task.status is not TaskStatus.DONE
+                and task.deleted_at is None
+                and task.assignee_id is not None
+                and task.due_date is not None
+                and task.deadline_notice_stage < 3
+                and task.due_date <= due_until
+            ),
+            key=lambda task: (task.due_date, task.id),
+        )
+        if after is not None:
+            rows = [task for task in rows if (task.due_date, task.id) > after]
+        return rows[:limit]
+
+    def set_deadline_notice_stage(self, task_id: str, stage: int) -> None:
+        self.rows[task_id] = replace(self.rows[task_id], deadline_notice_stage=int(stage))
 
     def save_if_version(self, task: Task, expected_version: int) -> Task:
         if task.version != expected_version:
@@ -140,11 +166,25 @@ class MemoryHistory:
         return [entry for entry in self.entries if entry.task_id == task_id]
 
 
+class MemoryOutbox:
+    """Pedidos de envio gravados, pela chave; a chave repetida nao grava outro."""
+
+    def __init__(self) -> None:
+        self.events: dict[str, NotificationEvent] = {}
+
+    def stage(self, event: NotificationEvent, now: datetime) -> None:
+        self.events.setdefault(event.event_key, event)
+
+    def of_type(self, notification_type: str) -> list[NotificationEvent]:
+        return [event for event in self.events.values() if event.type == notification_type]
+
+
 class MemoryUnitOfWork:
     def __init__(self) -> None:
         self.tasks = MemoryTasks()
         self.history = MemoryHistory()
+        self.outbox = MemoryOutbox()
 
     @contextmanager
     def __call__(self) -> Iterator[Repositories]:
-        yield Repositories(tasks=self.tasks, history=self.history)
+        yield Repositories(tasks=self.tasks, history=self.history, outbox=self.outbox)

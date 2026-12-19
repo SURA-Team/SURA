@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Any, Protocol
 
 from chat_api.application.ports.link_preview import LinkPreviewRepository
@@ -30,8 +31,10 @@ from chat_api.domain.message_window import MessageWindow, WindowMode
 from chat_api.domain.mute import ConversationMute, MuteDuration
 from chat_api.domain.notification_rules import RecipientFacts
 from chat_api.domain.participation import LeftReason, Participation, SeqRange
+from chat_api.domain.reaction import ReactionCount, ReactionRow
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 from chat_api.domain.receipts import ParticipationPeriod, Receipt
+from chat_api.domain.reply import ThreadSummary
 from chat_api.domain.saved_messages import PinDuration, ViewerMarks
 
 
@@ -291,7 +294,13 @@ class MessageRepository(Protocol):
         body: str | None,
         *,
         kind: MessageKind = MessageKind.TEXT,
+        mentions: tuple[dict[str, object], ...] | None = None,
+        reply_to_message_id: str | None = None,
+        thread_root_id: str | None = None,
+        sticker_id: str | None = None,
         search_text: str | None = None,
+        task_id: str | None = None,
+        task_title: str | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
 
@@ -306,6 +315,35 @@ class MessageRepository(Protocol):
         ...
 
     def get(self, message_id: str) -> Message | None: ...
+
+    # --- SPEC-030 (T050 a T052): citacao e thread ---------------------------------------
+
+    def get_many(self, message_ids: Sequence[str]) -> dict[str, Message]:
+        """As mensagens dos ids, numa consulta; as que nao existem (expurgadas) ficam fora."""
+        ...
+
+    def thread_summaries(
+        self, conversation_id: str, root_ids: Sequence[str], ranges: Sequence[SeqRange]
+    ) -> dict[str, ThreadSummary]:
+        """Por raiz, as respostas nao excluidas dentro das faixas e a mais recente, numa
+        consulta (`GROUP BY thread_root_id`); raiz sem resposta visivel fica fora."""
+        ...
+
+    def thread_reply_author_ids(self, root_id: str) -> list[str]:
+        """Autores das respostas da thread, na ordem da primeira resposta de cada um."""
+        ...
+
+    def list_thread(
+        self,
+        conversation_id: str,
+        root_id: str,
+        ranges: Sequence[SeqRange],
+        after_seq: int,
+        limit: int,
+    ) -> tuple[list[Message], bool]:
+        """Respostas da thread dentro das faixas, com `seq > after_seq`, da mais antiga
+        para a mais recente, e se ha mais."""
+        ...
 
     def list_window(
         self,
@@ -388,11 +426,12 @@ class MessageRepository(Protocol):
         message_id: str,
         body: str,
         edited_at: datetime,
+        mentions: tuple[dict[str, object], ...] | None = None,
         *,
         search_text: str | None = None,
     ) -> None:
-        """Grava o texto novo e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
-        nao mudam (pesquisa R5).
+        """Grava o texto novo, as mencoes dele (SPEC-030; nenhuma, sem lista) e `edited_at`.
+        `seq`, `last_message_at` e `last_activity_at` nao mudam (pesquisa R5).
 
         `search_text` (SPEC-033) e sempre regravado: o texto da versao anterior nunca fica
         no indice (ADR-059, item 6). Sem ele, a coluna fica nula ate o preenchimento."""
@@ -633,12 +672,16 @@ class Repositories:
     message_versions: MessageVersionRepository
     # SPEC-025 (T009): recibos de entrega e leitura.
     receipts: ReceiptRepository
+    # SPEC-030 (T021): reacoes as mensagens.
+    reactions: ReactionRepository
     # SPEC-033 (T011): busca no historico, so leitura.
     message_search: MessageSearchRepository
     # SPEC-028 (T005): silencio das conversas e total de nao lidas.
     mutes: MuteRepository
     # SPEC-028 (T032): o aviso da mensagem entra na transacao dela (pesquisa R4).
     notification_outbox: NotificationOutboxWriter
+    # SPEC-030 (T075): um aviso "criou a tarefa" por tarefa e conversa (N9).
+    task_notices: TaskNoticeRepository
 
 
 class UnitOfWork(Protocol):
@@ -810,6 +853,68 @@ class MessageReader(Protocol):
         Ate o merge da SPEC-026, so o periodo vigente, com o filtro da SPEC-024; a SPEC-026
         troca pela leitura dos periodos dela.
         """
+        ...
+
+
+# SPEC-030: reacoes (modelo de dados, `message_reactions`; pesquisa R1).
+
+
+class ReactionChange(StrEnum):
+    """O que a gravacao da reacao mudou."""
+
+    SET = "set"
+    CHANGE = "change"
+    UNCHANGED = "unchanged"
+
+
+@dataclass(frozen=True, slots=True)
+class ReactionPageRecord:
+    """Pagina de quem reagiu, da reacao mais recente para a mais antiga."""
+
+    items: tuple[ReactionRow, ...]
+    has_more: bool
+
+
+class ReactionRepository(Protocol):
+    """Reacoes das mensagens (`message_reactions`), uma por pessoa por mensagem."""
+
+    def save(self, message_id: str, user_id: str, emoji: str) -> ReactionChange:
+        """Grava ou troca a reacao na mesma instrucao; o mesmo emoji nao muda nada."""
+        ...
+
+    def delete(self, message_id: str, user_id: str) -> bool:
+        """Retira; devolve False se a pessoa nao tinha reacao."""
+        ...
+
+    def counts_for(self, message_ids: Sequence[str]) -> dict[str, list[ReactionCount]]:
+        """Totais por emoji de cada mensagem, em uma consulta; sem reacao, fora do dicionario."""
+        ...
+
+    def mine_for(self, user_id: str, message_ids: Sequence[str]) -> dict[str, str]:
+        """O emoji da pessoa em cada mensagem a que reagiu."""
+        ...
+
+    def list_page(
+        self,
+        message_id: str,
+        emoji: str | None,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> ReactionPageRecord:
+        """`after` e o cursor `(created_at, user_id)` da ultima reacao vista."""
+        ...
+
+
+# SPEC-030 (T075): avisos de tarefa criada (`task_notices`; pesquisa R7).
+
+
+class TaskNoticeRepository(Protocol):
+    def find_message_id(self, conversation_id: str, task_id: str) -> str | None:
+        """A mensagem do aviso ja publicado para a tarefa nesta conversa."""
+        ...
+
+    def add(self, conversation_id: str, task_id: str, message_id: str) -> None:
+        """Registra o aviso; chamado na transacao da mensagem, sob a trava da conversa."""
         ...
 
 

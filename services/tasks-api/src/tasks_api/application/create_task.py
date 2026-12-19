@@ -13,6 +13,10 @@ A tarefa e o item `created` do historico sao gravados na mesma transacao (ADR-02
 evento `TaskCreated` sai depois do commit (ADR-008). O pedido repetido com a mesma
 `Idempotency-Key` devolve a tarefa ja criada, sem historico nem auditoria novos, e o
 corpo dele e ignorado (D8).
+
+A tarefa criada para um colega grava, na mesma transacao, o pedido de envio do aviso de
+atribuicao, publicado logo depois do commit (SPEC-037, cenario 2.1, D3). Os avisos de prazo
+valem a partir da criacao (D5).
 """
 
 from __future__ import annotations
@@ -23,7 +27,11 @@ from datetime import UTC, date, datetime, time
 from uuid import uuid4
 
 from tasks_api.application.assignee_eligibility import with_eligible_assignee
+from tasks_api.application.notice_publisher import publish_after_commit, stage_notices
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from tasks_api.application.ports.repositories import (
     DuplicateIdempotencyKeyError,
     UnitOfWork,
@@ -33,6 +41,7 @@ from tasks_api.domain.audit import AuditAction, AuditEvent
 from tasks_api.domain.history import creation_entry
 from tasks_api.domain.permissions import Principal
 from tasks_api.domain.task import Task, TaskSource, new_task
+from tasks_api.domain.task_notices import creation_notices
 
 TASK_RESOURCE = "task"
 
@@ -75,12 +84,14 @@ class CreateTask:
         *,
         now: Callable[[], datetime] = utc_now,
         new_id: Callable[[], str] = new_task_id,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._audit = audit_trail
         self._users = users
         self._now = now
         self._new_id = new_id
+        self._notifications = notifications
 
     def __call__(
         self,
@@ -125,6 +136,7 @@ class CreateTask:
                 assert winner is not None, "a chave repetida ja foi gravada"
                 return CreateTaskResult(winner, created=False)
             repos.history.add(creation_entry(task, correlation_id=correlation_id))
+            notice_keys = stage_notices(repos.outbox, creation_notices(task), task.created_at)
 
         self._audit.record(
             AuditEvent(
@@ -136,4 +148,5 @@ class CreateTask:
                 correlation_id=correlation_id,
             )
         )
+        publish_after_commit(self._notifications, notice_keys, correlation_id)
         return CreateTaskResult(task, created=True)

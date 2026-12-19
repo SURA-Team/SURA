@@ -146,3 +146,117 @@ def test_destinatario_repetido_recebe_um_aviso(dispatch_app: NotificationsTestAp
 
     assert _recipients(dispatch_app) == ["user-3"]
     assert len(dispatch_app.push.sent) == 1
+
+
+# --- Avisos de tarefa (SPEC-037, T027; cenario 3.6 e TAR 37.03) ------------------------
+
+DUE_TODAY = "tasks.dueToday"
+
+
+def _publish_tasks(app: NotificationsTestApp, *events: dict[str, object]) -> None:
+    publish(app, *events)
+
+
+def test_aviso_de_tarefa_nao_vai_a_inativado_nem_a_sessao_encerrada(
+    dispatch_app: NotificationsTestApp,
+) -> None:
+    # Cenario 3.6 (FR-010): o inativado nao recebe; o aparelho removido no fim da sessao
+    # tambem nao; o colega ativo recebe.
+    dispatch_app.users.put("user-3")
+    dispatch_app.users.put("user-4", status="inactive")
+    dispatch_app.users.put("user-5")
+    dispatch_app.users.put("user-7", name="Carla Souza")
+    register_device(dispatch_app, "user-3", "aparelho-3", "token-3")
+    register_device(dispatch_app, "user-4", "aparelho-4", "token-4")
+    register_device(dispatch_app, "user-5", "aparelho-5", "token-5")
+    response = dispatch_app.client.post(
+        "/api/v1/notifications/push-device/remove",
+        json={"deviceIdentifier": "aparelho-5"},
+        headers=user_token("user-5"),
+    )
+    assert response.status_code == 204
+
+    _publish_tasks(
+        dispatch_app,
+        *(
+            event(
+                f"t-{recipient}",
+                "tasks.taskAssigned",
+                dispatch_app.clock.now,
+                [recipient],
+                f"task-{recipient}",
+                actor_id="user-7",
+            )
+            for recipient in ("user-3", "user-4", "user-5")
+        ),
+    )
+
+    assert [item.device.push_token for item in dispatch_app.push.sent] == ["token-3"]
+    assert dispatch_app.push.sent[0].message.title == "Carla Souza te enviou uma tarefa"
+    # O inativado fica fora da central; a sessao encerrada so perde o push.
+    assert _recipients(dispatch_app) == ["user-3", "user-5"]
+
+
+def test_avisos_de_prazo_do_mesmo_horario_saem_num_push_so(
+    dispatch_app: NotificationsTestApp,
+) -> None:
+    # TAR 37.03 (SPEC-037, D10): mesmo tipo e mesmo horario previsto, um push agrupado,
+    # que abre a central com o grupo.
+    dispatch_app.users.put("user-3")
+    register_device(dispatch_app, "user-3", "aparelho-3", "token-3")
+    group_key = f"{DUE_TODAY}:2026-12-04T12:00:00Z"
+
+    _publish_tasks(
+        dispatch_app,
+        *(
+            event(
+                f"task-{n}:{DUE_TODAY}:1",
+                DUE_TODAY,
+                dispatch_app.clock.now,
+                ["user-3"],
+                f"task-{n}",
+                group_key=group_key,
+            )
+            for n in (1, 2, 3)
+        ),
+    )
+
+    [sent] = dispatch_app.push.sent
+    assert (sent.message.title, sent.message.body) == (
+        "3 tarefas com prazo hoje",
+        "Toque para ver em Minhas tarefas.",
+    )
+    assert sent.message.data["screen"] == "notificationCenter"
+    assert "groupId" in sent.message.data
+    assert "itemId" not in sent.message.data
+    assert _recipients(dispatch_app) == ["user-3", "user-3", "user-3"]
+
+
+def test_avisos_de_mudanca_de_tarefas_diferentes_nao_se_juntam(
+    dispatch_app: NotificationsTestApp,
+) -> None:
+    # Cada aviso de mudanca tem autor e sai sozinho (TAR 37.10).
+    dispatch_app.users.put("user-3")
+    dispatch_app.users.put("user-7", name="Carla Souza")
+    register_device(dispatch_app, "user-3", "aparelho-3", "token-3")
+
+    _publish_tasks(
+        dispatch_app,
+        *(
+            event(
+                f"task-{n}:tasks.taskAssigned:1",
+                "tasks.taskAssigned",
+                dispatch_app.clock.now,
+                ["user-3"],
+                f"task-{n}",
+                actor_id="user-7",
+            )
+            for n in (1, 2)
+        ),
+    )
+
+    assert sorted(item.message.data["taskId"] for item in dispatch_app.push.sent) == [
+        "task-1",
+        "task-2",
+    ]
+    assert {item.message.data["screen"] for item in dispatch_app.push.sent} == {"taskDetail"}

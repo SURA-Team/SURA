@@ -19,6 +19,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_repository import JobTitleQuery, JobTitleSortBy
 from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
 from org_api.domain.status_filter import StatusFilter, selected_statuses
@@ -75,9 +76,9 @@ def _query(status: StatusFilter | None, limit: int = 20) -> JobTitleQuery:
 def test_StatusAllDevolveAtivosEInativosComOTotalDosDois(
     repositorio: PostgresJobTitleRepository,
 ) -> None:
-    repositorio.save(_job_title(1, "Auxiliar"))
-    repositorio.save(_job_title(2, "Camareira").inactivate(NOW))
-    repositorio.save(_job_title(3, "Recepcionista"))
+    repositorio.save(_job_title(1, "Auxiliar"), NO_HISTORY)
+    repositorio.save(_job_title(2, "Camareira").inactivate(NOW), NO_HISTORY)
+    repositorio.save(_job_title(3, "Recepcionista"), NO_HISTORY)
 
     every = repositorio.list_page(_query(StatusFilter.ALL, limit=2))
     default = repositorio.list_page(_query(None))
@@ -95,9 +96,9 @@ def test_StatusAllDevolveAtivosEInativosComOTotalDosDois(
 
 
 def test_UpdatedAtLidoEOGravado(repositorio: PostgresJobTitleRepository) -> None:
-    repositorio.save(_job_title(1, "Recepcionista"))
+    repositorio.save(_job_title(1, "Recepcionista"), NO_HISTORY)
     later = NOW + timedelta(hours=2, microseconds=123456)
-    repositorio.save(repositorio.get_by_id("jt-1").inactivate(later))
+    repositorio.save(repositorio.get_by_id("jt-1").inactivate(later), NO_HISTORY)
 
     job_title = repositorio.get_by_id("jt-1")
 

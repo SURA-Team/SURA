@@ -12,12 +12,15 @@ from dataclasses import dataclass, field, fields
 from datetime import UTC, datetime
 from typing import Any
 
+from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from org_api.application.history_recorder import NO_HISTORY, HistoryRecorder
 from org_api.application.job_title_service import JobTitleService
+from org_api.application.ports.collaborator_counter import PropertyLinkCount
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.application.ports.user_lookup import UserLookupItem
 from org_api.application.property_sector_service import PropertySectorService
 from org_api.application.property_service import PropertyService
@@ -108,12 +111,25 @@ class _NoLinks:
         del use_cache
         return dict.fromkeys(property_ids, 0)
 
+    def count_property_links(self, property_ids: Sequence[str]) -> dict[str, PropertyLinkCount]:
+        return {property_id: PropertyLinkCount(0, 0) for property_id in property_ids}
+
     def count_by_sector(self, sector_ids: Sequence[str]) -> dict[str, int]:
         return dict.fromkeys(sector_ids, 0)
 
     def find_blocking_links(self, sector_id: str) -> SectorBlockingLinks:
         del sector_id
         return SectorBlockingLinks()
+
+    def count_sector(self, sector_id: str) -> StructureLinkCount:
+        del sector_id
+        return StructureLinkCount(0, 0)
+
+    def count_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> dict[str, StructureLinkCount]:
+        del sector_id
+        return {job_title_id: StructureLinkCount(0, 0) for job_title_id in job_title_ids}
 
     def resolve_read_url(self, file_id: str) -> str | None:
         del file_id
@@ -131,6 +147,7 @@ class StructureServices:
     session_factory: sessionmaker[Session]
     entry_id_factory: Callable[[], str]
     audit: InMemoryAuditTrail = field(default_factory=InMemoryAuditTrail)
+    canceller: FakeInvitationCanceller = field(default_factory=FakeInvitationCanceller)
 
     def __post_init__(self) -> None:
         factory, links, users = self.session_factory, _NoLinks(), _Users()
@@ -145,6 +162,10 @@ class StructureServices:
             "history_recorder": HistoryRecorder(users, self.entry_id_factory),
             "clock": lambda: NOW,
         }
+        cancelling: dict[str, Any] = {
+            **common,
+            "cancellations": build_cancellations(self.audit, self.canceller),
+        }
         self.properties = PropertyService(
             repository=properties,
             code_sequence=InMemoryCodeSequence(100),
@@ -154,7 +175,7 @@ class StructureServices:
             user_lookup=users,
             sector_managers=lists,
             property_id_factory=lambda: "p-new",
-            **common,
+            **cancelling,
         )
         self.sectors = SectorService(
             repository=sectors,
@@ -164,19 +185,19 @@ class StructureServices:
             code_sequence=InMemoryCodeSequence(100),
             collaborator_counter=links,
             sector_id_factory=lambda: "s-new",
-            **common,
+            **cancelling,
         )
         self.job_titles = JobTitleService(
             repository=job_titles,
             code_sequence=InMemoryCodeSequence(100),
             job_title_id_factory=lambda: "c-new",
-            **common,
+            **cancelling,
         )
         self.types = PropertyTypeSectorService(
-            repository=types, sector_catalog=RepositorySectorCatalog(sectors), **common
+            repository=types, sector_catalog=RepositorySectorCatalog(sectors), **cancelling
         )
         self.sector_job_titles = SectorJobTitleService(
-            repository=sector_job_titles, sectors=sectors, job_titles=job_titles, **common
+            repository=sector_job_titles, sectors=sectors, job_titles=job_titles, link_counter=links, **cancelling
         )
         self.sector_managers = PropertySectorService(
             properties=properties,
@@ -406,3 +427,60 @@ def entry_summary(entry: StructureHistoryEntryModel) -> tuple[str, str, str | No
     keys = (entry.property_id, entry.sector_id, entry.job_title_id)
 
     return "/".join(key for key in keys if key is not None), entry.action, entry.origin
+
+
+# --- Efeitos automaticos das inativacoes e da exclusao (SPEC-010, FR-025) ----------------
+
+
+def _list_with_job_titles(factory: sessionmaker[Session]) -> None:
+    """`s-2`, sem tipo de propriedade, com os cargos `c-1` e `c-2`."""
+
+    PostgresSectorJobTitleRepository(factory).replace("s-2", ("c-1", "c-2"), 1, NO_HISTORY)
+
+
+def _child_below_c1(factory: sessionmaker[Session]) -> None:
+    PostgresJobTitleRepository(factory).update_parent("c-2", "c-1", SEEDED_AT, NO_HISTORY)
+
+
+def _child_below_new_job_title(factory: sessionmaker[Session]) -> None:
+    """`c-2` abaixo de `c-3`, um cargo fora de qualquer lista, que pode ser excluido."""
+
+    job_titles = PostgresJobTitleRepository(factory)
+    parent = JobTitle.new("c-3", "CAR-c-3", JobTitleData(name="Supervisor"), SEEDED_AT)
+    job_titles.save(parent, NO_HISTORY)
+    job_titles.update_parent("c-2", "c-3", SEEDED_AT, NO_HISTORY)
+
+
+# Preparacao, operacao e os itens que ela deixa: `(registro, acao, origem)`.
+EFFECT_OPERATIONS: dict[
+    str,
+    tuple[
+        Callable[[sessionmaker[Session]], None],
+        Callable[[StructureServices], object],
+        list[tuple[str, str, Any]],
+    ],
+] = {
+    "inactivateSectorWithJobTitles": (
+        _list_with_job_titles,
+        lambda st: st.sectors.inactivate(ADMIN, "s-2", expected_version=1),
+        [
+            ("s-2", "inactivated", None),
+            ("s-2", "linksChanged", "sectorInactivated"),
+            ("c-1", "linksChanged", "sectorInactivated"),
+            ("c-2", "linksChanged", "sectorInactivated"),
+        ],
+    ),
+    "inactivateJobTitleWithSubordinate": (
+        _child_below_c1,
+        lambda st: st.job_titles.inactivate(ADMIN, "c-1"),
+        [
+            ("c-1", "inactivated", None),
+            ("c-2", "linksChanged", "parentJobTitleInactivated"),
+        ],
+    ),
+    "deleteJobTitleWithSubordinate": (
+        _child_below_new_job_title,
+        lambda st: st.job_titles.delete(ADMIN, "c-3"),
+        [("c-2", "linksChanged", "parentJobTitleDeleted")],
+    ),
+}

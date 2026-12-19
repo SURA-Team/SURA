@@ -11,6 +11,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
+from org_api.api.completed_operation import (
+    CompletedOperationResponse,
+    build_completed_operation_response,
+)
 from org_api.api.dependencies import (
     get_address_lookup_service,
     get_company_lookup_service,
@@ -25,6 +29,7 @@ from org_api.api.dependencies import (
 from org_api.api.etag import format_etag, parse_if_match
 from org_api.api.history_presenters import present_history_page
 from org_api.api.internal_auth import require_internal_consumer
+from org_api.api.operation_impact_presenters import present_operation_impact
 from org_api.api.presenters import (
     present_linked_user_list,
     present_property,
@@ -41,6 +46,10 @@ from org_api.api.schemas.history import (
     parse_history_query,
 )
 from org_api.api.schemas.listing import SortOrder, reject_repeated_query_params
+from org_api.api.schemas.operation_impact import (
+    InactivationImpactQuery,
+    parse_repeated_query,
+)
 from org_api.api.schemas.property import (
     CompanyLookupQuery,
     PropertyActivateInput,
@@ -431,7 +440,7 @@ def inactivate_property(
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
     if_match: IfMatchDep = None,
-) -> SuccessResponse:
+) -> CompletedOperationResponse:
     view = service.inactivate(
         principal,
         property_id,
@@ -439,7 +448,26 @@ def inactivate_property(
         correlation_id=correlation_id,
     )
 
-    return _with_etag(response, view)
+    response.headers["ETag"] = format_etag(view.property.version)
+
+    return build_completed_operation_response(
+        present_property(view), view.cancelled_invitations_count
+    )
+
+
+@router.get("/{property_id}/inactivation-impact", operation_id="getPropertyInactivationImpact")
+def get_property_inactivation_impact(
+    property_id: str,
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Consulta previa de `inactivateProperty`, so leitura (SPEC-010, FR-017)."""
+
+    parse_repeated_query(InactivationImpactQuery, request)
+    impact = service.preview_inactivation(principal, property_id)
+
+    return build_success_response(present_operation_impact(impact))
 
 
 @router.post("/{property_id}/activate", operation_id="activateProperty")

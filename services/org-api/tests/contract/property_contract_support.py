@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from history_support import HistoryNames, history_recorder
+from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
@@ -14,6 +15,7 @@ from org_api.api.dependencies import (
     get_collaborator_counter,
     get_history_reader,
     get_history_recorder,
+    get_invitation_cancellations,
     get_job_title_repository,
     get_official_link_reader,
     get_permission_resolver,
@@ -31,11 +33,13 @@ from org_api.api.dependencies import (
     get_sector_link_counter,
     get_sector_link_inspector,
     get_sector_repository,
+    get_structure_link_counter,
     get_user_lookup,
 )
 from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+    PropertyLinkCount,
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -68,6 +72,7 @@ from org_api.application.ports.sector_link_counter import (
     SectorLinkCountUnavailableError,
 )
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.application.ports.user_lookup import (
     UserLookupItem,
     UserLookupUnavailableError,
@@ -174,19 +179,29 @@ class ContractPermissionResolver:
 @dataclass
 class ContractCollaboratorCounter:
     counts: dict[str, int] = field(default_factory=dict)
+    pending_invitations: dict[str, int] = field(default_factory=dict)
     available: bool = True
     calls: list[list[str]] = field(default_factory=list)
-    cache_uses: list[bool] = field(default_factory=list)
+    link_calls: list[list[str]] = field(default_factory=list)
 
-    def count_active_collaborators(
-        self, property_ids: Sequence[str], use_cache: bool = True
-    ) -> dict[str, int]:
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
         self.calls.append(list(property_ids))
-        self.cache_uses.append(use_cache)
         if not self.available:
             raise CollaboratorCountUnavailableError
 
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+    def count_property_links(self, property_ids: Sequence[str]) -> dict[str, PropertyLinkCount]:
+        self.link_calls.append(list(property_ids))
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {
+            property_id: PropertyLinkCount(
+                self.counts.get(property_id, 0), self.pending_invitations.get(property_id, 0)
+            )
+            for property_id in property_ids
+        }
 
 
 @dataclass
@@ -394,6 +409,20 @@ class ContractManagerCandidates:
         )
 
 
+class ContractStructureLinkCounter:
+    """Setores e cargos sem usuarios nem convites: nada impede as operacoes da estrutura."""
+
+    def count_sector(self, sector_id: str) -> StructureLinkCount:
+        del sector_id
+        return StructureLinkCount(0, 0)
+
+    def count_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> dict[str, StructureLinkCount]:
+        del sector_id
+        return {job_title_id: StructureLinkCount(0, 0) for job_title_id in job_title_ids}
+
+
 @dataclass
 class ContractSectorLinkCounter:
     """`countSectorUserLinks` do Servico de Usuarios simulado (SPEC-009, D6).
@@ -596,7 +625,11 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_history_recorder] = lambda: recorder
     app.dependency_overrides[get_history_reader] = lambda: history
     app.dependency_overrides[get_property_user_links] = lambda: user_links
+    # Cancelamento dos convites ao concluir (SPEC-010): sem convites e sem rede.
+    cancellations = build_cancellations(audit)
+    app.dependency_overrides[get_invitation_cancellations] = lambda: cancellations
     app.dependency_overrides[get_sector_link_counter] = lambda: sector_link_counts
+    app.dependency_overrides[get_structure_link_counter] = lambda: ContractStructureLinkCounter()
     app.dependency_overrides[get_property_sector_manager_repository] = lambda: sector_managers
     app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
 

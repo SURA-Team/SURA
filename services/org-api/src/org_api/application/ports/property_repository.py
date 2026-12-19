@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -50,18 +51,30 @@ class PropertyPage:
 class PropertyRepository(Protocol):
     """Persistencia das propriedades; a listagem omite as inativas e ordena por nome (`RN-ORG-169`)."""
 
-    def save(self, prop: Property, history: HistoryWriter) -> None:
+    def save(
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
+    ) -> None:
         """Grava a propriedade e, na mesma transacao, os itens de `history(anterior, nova)`
         (SPEC-012, D3); no cadastro, a anterior e None.
+
 
         Lanca PreconditionFailedError quando a propriedade gravada nao esta na versao
         anterior a da recebida, isto e, quando outra escrita aconteceu desde a leitura
         (ADR-017). A propriedade nova nao tem versao anterior.
+
+        `before_commit` roda depois da gravacao e antes da confirmacao, com a propriedade
+        bloqueada; se ele lancar, nada e gravado (SPEC-010, D1).
         """
         ...
 
     def inactivate(
-        self, prop: Property, history: HistoryWriter
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> tuple[EndedSectorManagers, ...]:
         """Grava a propriedade inativa e, na mesma transacao, encerra os responsaveis de
         todos os setores dela, com as versoes das listas incrementadas (`RN-ORG-21`;
@@ -69,7 +82,8 @@ class PropertyRepository(Protocol):
 
         Devolve as listas que tinham responsaveis, para o evento
         `PropertySectorManagersEnded`, e as entrega a `history(anterior, nova, listas)`.
-        Lanca PreconditionFailedError como `save`, e entao nada e gravado.
+        Lanca PreconditionFailedError como `save`, e entao nada e gravado. `before_commit`
+        age como em `save` e roda depois do encerramento dos responsaveis (SPEC-010, D1).
         """
         ...
 

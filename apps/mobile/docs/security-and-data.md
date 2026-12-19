@@ -214,11 +214,14 @@ são as D1 a D12 do [plano](../../../specs/014-rascunho-de-formularios/plan.md).
   caminhos em `console` nem em mensagens de erro.
 - **Configuração:** `services/drafts/draft-config.js` (`DRAFT_CONFIG`, D12) fixa
   a validade, a cópia dos arquivos e os tipos ligados (`enabledFormTypes`). A
-  lista começa vazia (DEC-104): nenhum cadastro guarda rascunho até ser ligado.
+  lista começou vazia (DEC-104). Hoje só o cadastro de propriedade está ligado,
+  e guarda só nome, tipo, CNPJ e endereço; responsáveis, telefone, e-mail,
+  observações e foto não vão para o aparelho (DEC-127 e DEC-129;
+  [SPEC-041](../../../specs/041-rascunho-no-cadastro-de-propriedade/spec.md)).
 
 > **PENDENTE:** o parecer de LGPD do Jurídico sobre guardar o rascunho no
-> aparelho (FR-013). Um cadastro só entra em `enabledFormTypes` com o parecer
-> registrado.
+> aparelho (FR-013). Os demais cadastros, e os campos com dado pessoal da
+> propriedade, só entram com o parecer registrado.
 
 > **PENDENTE (Tech Lead):** confirmar, na documentação do Android e do iOS, que
 > o cache fica fora do backup automático, para o pedido de parecer (nota da T002

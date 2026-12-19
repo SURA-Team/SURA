@@ -15,6 +15,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from history_support import history_recorder
+from invitation_cancellation_support import build_cancellations
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -24,6 +25,7 @@ from org_api.application.errors import (
     UnknownSectorsError,
 )
 from org_api.application.history_recorder import NO_HISTORY
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import SECTORS_UPDATE, GrantedPermission, Principal
 from org_api.domain.property import PropertyType
@@ -36,6 +38,7 @@ from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
+    PostgresSectorJobTitleRepository,
     PostgresSectorRepository,
     PropertyTypeSectorLinkInspector,
 )
@@ -62,8 +65,10 @@ class _ContadorDeLeituras:
     def get(self, property_type):
         return self._repository.get(property_type)
 
-    def replace(self, property_type, sector_ids, expected_version, history):
-        return self._repository.replace(property_type, sector_ids, expected_version, history)
+    def replace(self, property_type, sector_ids, expected_version, history, before_commit=None):
+        return self._repository.replace(
+            property_type, sector_ids, expected_version, history, before_commit=before_commit
+        )
 
     def types_of_sector(self, sector_id):
         self.leituras += 1
@@ -188,7 +193,7 @@ def test_SetorVinculadoNaoPodeSerApagadoDoBanco(banco) -> None:
 
 
 def test_VerificacaoDaGravacaoRodaComOSetorBloqueadoENadaGravaQuandoRecusa(banco) -> None:
-    """TASK-ORG-015: `check` roda dentro da transacao, com a linha do setor bloqueada."""
+    """TASK-ORG-015: `before_commit` roda dentro da transacao, com a linha do setor bloqueada."""
 
     _cadastrar_setores(banco, "recepcao")
     sectors = PostgresSectorRepository(create_session_factory(banco))
@@ -204,7 +209,11 @@ def test_VerificacaoDaGravacaoRodaComOSetorBloqueadoENadaGravaQuandoRecusa(banco
         raise SectorHasLinkedUsersError({"propertyTypes": ["hotel"]})
 
     with pytest.raises(SectorHasLinkedUsersError):
-        sectors.save(lido.inactivated(lido.updated_at), NO_HISTORY, check=tentar_bloquear_para_vincular)
+        sectors.inactivate(
+            lido.inactivated(lido.updated_at),
+            NO_HISTORY,
+            before_commit=tentar_bloquear_para_vincular,
+        )
 
     assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]
 
@@ -221,17 +230,23 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
         repository=sectors,
         audit_trail=InMemoryAuditTrail(),
         history_recorder=history_recorder(),
-        link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
+        link_inspector=PropertyTypeSectorLinkInspector(
+            type_sectors, _SemVinculos(), PostgresSectorJobTitleRepository(session_factory)
+        ),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
         code_sequence=InMemoryCodeSequence(),
         collaborator_counter=_SemColaboradores(),
+        cancellations=build_cancellations(),
     )
 
     with pytest.raises(SectorHasLinkedUsersError) as erro:
         service.inactivate(_ADMIN, "recepcao", expected_version=1)
 
-    assert erro.value.details == {"propertyTypes": ["headquarters"]}
+    assert erro.value.details == {
+        "propertyTypes": ["headquarters"],
+        "effects": {"pendingInvitationsCount": 0, "removedJobTitlesCount": 0},
+    }
     assert type_sectors.leituras == 1
     assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]
 
@@ -289,6 +304,14 @@ def test_ListByTypeLeTodasAsPropriedadesDoTipoNoPostgres(banco) -> None:
     assert [p.property_id for p in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
         "p-sede"
     ]
+
+
+class _SemVinculos:
+    """Contagem por setor do Servico de Usuarios, sempre zerada (SPEC-010)."""
+
+    def count_sector(self, sector_id):  # type: ignore[no-untyped-def]
+        del sector_id
+        return StructureLinkCount(0, 0)
 
 
 class _SemColaboradores:

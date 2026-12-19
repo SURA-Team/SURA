@@ -11,6 +11,10 @@ o responsavel nao consulta Usuarios.
 
 A tarefa e o item `updated` sao gravados na mesma transacao (ADR-029), e o evento
 `TaskUpdated` sai depois do commit, sem titulo nem descricao (ADR-008).
+
+Na mesma transacao vao os pedidos de envio dos avisos de troca de responsavel e de prazo
+alterado, publicados logo depois do commit (SPEC-037, cenarios 2.1, 2.4 e 2.5). A mudanca
+do prazo ou do responsavel arma de novo os avisos de prazo (D5).
 """
 
 from __future__ import annotations
@@ -29,11 +33,16 @@ from tasks_api.application.errors import (
     PreconditionRequiredError,
     TaskActionNotAllowedError,
 )
+from tasks_api.application.notice_publisher import publish_after_commit, stage_notices
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.application.visible_task import read_visible_task
 from tasks_api.domain.audit import AuditAction, AuditEvent
+from tasks_api.domain.deadline_notices import rearm_if_needed
 from tasks_api.domain.history import (
     ActorType,
     HistoryAction,
@@ -48,6 +57,7 @@ from tasks_api.domain.task import (
     validate_due,
 )
 from tasks_api.domain.task_actions import can_edit
+from tasks_api.domain.task_notices import update_notices
 
 
 class Unset(Enum):
@@ -78,11 +88,13 @@ class UpdateTask:
         users: UserDirectory,
         *,
         now: Callable[[], datetime] = utc_now,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._audit = audit_trail
         self._users = users
         self._now = now
+        self._notifications = notifications
 
     def __call__(
         self,
@@ -112,11 +124,10 @@ class UpdateTask:
             changed = with_eligible_assignee(self._users, changed, correlation_id)
 
         now = self._now()
+        changed = rearm_if_needed(task, replace(changed, updated_at=now), now)
         try:
             with self._unit_of_work() as repos:
-                saved = repos.tasks.save_if_version(
-                    replace(changed, updated_at=now), expected_version
-                )
+                saved = repos.tasks.save_if_version(changed, expected_version)
                 repos.history.add(
                     HistoryEntry(
                         task_id=task.id,
@@ -127,6 +138,9 @@ class UpdateTask:
                         changes=update_changes(task, saved),
                         correlation_id=correlation_id,
                     )
+                )
+                notice_keys = stage_notices(
+                    repos.outbox, update_notices(task, saved, actor_id, now), now
                 )
         except PreconditionFailedError:
             # Mudou no meio: quem deixou de ver a tarefa recebe "nao encontrada" (D4).
@@ -143,6 +157,7 @@ class UpdateTask:
                 correlation_id=correlation_id,
             )
         )
+        publish_after_commit(self._notifications, notice_keys, correlation_id)
         return saved
 
     def _read(self, principal: Principal, task_id: str, correlation_id: str | None) -> Task:
