@@ -97,6 +97,7 @@ from chat_api.domain.message import (
     moderation_delete_refusal,
     validate_body,
 )
+from chat_api.domain.message_search import search_document
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
@@ -272,7 +273,10 @@ class MessageChangeService:
             replaced_at=edited_at,
             edited_by_user_id=editor_user_id,
         )
-        repos.messages.save_edit(message.id, body, edited_at, mentions=mentions)
+        # SPEC-033 (T009): o texto buscavel do novo texto, na mesma transacao.
+        repos.messages.save_edit(
+            message.id, body, edited_at, mentions=mentions, search_text=search_document(body)
+        )
         return replace(message, body=body, edited_at=edited_at, mentions=mentions)
 
     def _apply_link_preview(

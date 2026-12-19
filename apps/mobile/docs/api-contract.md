@@ -218,11 +218,16 @@ Como o app monta os corpos (`features/properties/property-form-model.js`):
 
 `apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
 `ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
-quando a leitura não trouxe `ETag`), a tela não repete o envio: recarrega a
-propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
-usa o `ETag` novo. "Ver alterações" lista os campos que mudaram entre a versão
-editada e a recarregada (`describePropertyChanges`); o texto desse pop-up é
-provisório, porque não está nos frames nem no Conteúdo e Mensagens. Na web, o servidor precisa expor o header `ETag` por CORS
+quando a leitura não trouxe `ETag`), a tela não repete o envio. Na inativação e
+na reativação, ela recarrega a propriedade antes de mostrar o pop-up de conflito.
+Na edição (SPEC-012, história 4), o formulário e o `ETag` ficam como estão até a
+pessoa escolher no pop-up, e só então a versão atual é lida. "Ver alterações"
+lista os campos que mudaram entre a versão aberta e a atual
+(`describePropertyChanges`), sem consultar o histórico. "Revisar com a versão
+mais nova" põe o que foi digitado sobre a versão atual e envia com o `ETag` dela
+(`buildRevision`). "Descartar minhas alterações" pede confirmação e fecha a
+edição. Se a leitura da versão atual falhar, a tela oferece nova tentativa, e
+nada do que foi digitado se perde. Na web, o servidor precisa expor o header `ETag` por CORS
 (`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
 no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
 mostra o estado de sem permissão. Com HTTP 503 (`SERVICE_UNAVAILABLE`, quando o
@@ -349,7 +354,7 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
   A tela `/links/properties/[type]` usa as duas operações. Com HTTP
   409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
   propriedades de `details`, com as contagens não zeradas, e resume as demais
-  ("e mais N propriedades").
+  ("E mais N propriedades.").
 
 ### Vínculos
 
@@ -364,19 +369,29 @@ lista completa:
 | Perfis → permissões | `getRole` e `listPermissions` | `replaceRolePermissions` |
 
 - HTTP 412 ou 428 nos setores do tipo e nos cargos do setor: nada foi salvo, a
-  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar" vira
-  "Recarregar", que lê a lista e o `ETag` atuais; o app não repete o envio.
-- `JOB_TITLE_HAS_LINKED_USERS` lista os cargos de `details.jobTitles`, com as
-  contagens; `SECTOR_ALREADY_INACTIVE` e o HTTP 400 aparecem acima da seleção.
+  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar
+  alterações" vira "Atualizar e revisar", que lê a lista e o `ETag` atuais; o
+  app não repete o envio.
+- `SECTOR_HAS_LINKED_USERS` e `JOB_TITLE_HAS_LINKED_USERS` listam as
+  propriedades ou os cargos de `details`, com as contagens de usuários ativos,
+  e só "Entendi" (DEC-033 q5). Os convites pendentes não impedem: o pop-up diz
+  que eles serão cancelados, sem usar a quantidade de `details.effects`.
+  Esse formato de `details` é o do contrato; no modo API, depende do `org-api`
+  da SPEC-010. `SECTOR_ALREADY_INACTIVE` abre o pop-up "Este setor está
+  inativo", e o HTTP 400 aparece acima da seleção.
+- `replaceSectorJobTitles` com `jobTitleIds: []` só é enviado depois da
+  confirmação "O setor vai ficar sem cargos" (DEC-064 q2).
 - O campo "Cargo superior" não oferece o próprio cargo nem os cargos abaixo
   dele, lidos de `listJobTitles` com `descendantOf` (TASK-ORG-067).
 - `JOB_TITLE_HIERARCHY_CYCLE` e o `VALIDATION_ERROR` em `parentJobTitleId`
   aparecem no campo "Cargo superior". O ciclo só ocorre se a árvore mudar depois
-  que a tela carregou: o cargo recusado sai das opções, e o campo volta ao cargo
-  superior gravado.
+  que a tela carregou: a escolha fica no campo, com a mensagem, e o salvar fica
+  desabilitado até outra escolha (SPEC-008, FR-011).
 - `FORBIDDEN` na gravação abre "Sem permissão para esta ação", sem o nome da
-  permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
-  da seleção, e nada é dado como salvo.
+  permissão (ADR-019). Nos setores do tipo, nos cargos do setor e no cargo
+  superior, o HTTP 503 e a falta de resposta mostram um aviso com "Tentar
+  novamente", que repete a gravação; as demais falhas, o erro de gravação da
+  seleção. Nada é dado como salvo.
 - O aviso de administrador único usa `listUsers` com `role=admin` e
   `status=active` (`pagination.totalItems` igual a 1). Se a consulta falha, o
   topo da tela mostra "Não foi possível verificar os administradores.", com
@@ -540,9 +555,40 @@ com o nome. No detalhe da propriedade, os setores
 com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
 todos aparecem.
 
-O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012
-(DEC-020): fica só no mock, e o acesso "Histórico do setor nesta propriedade"
-não aparece no modo API (`isPropertySectorHistoryAvailable`).
+### Histórico da estrutura (SPEC-012)
+
+`src/services/history/history-service.js` escolhe entre a API real e o mock. As
+quatro consultas exigem `structures.history.read` e recebem
+`{ page, pageSize, occurredFrom, occurredTo, actions }`:
+
+| Função | Operação do contrato |
+| --- | --- |
+| `listPropertyHistory(propertyId, query)` | `GET /properties/{id}/history` |
+| `listSectorHistory(sectorId, query)` | `GET /sectors/{id}/history` |
+| `listJobTitleHistory(jobTitleId, query)` | `GET /job-titles/{id}/history` |
+| `listPropertySectorHistory(propertyId, sectorId, query)` | `GET /properties/{id}/sectors/{sectorId}/history` |
+| `exportPropertySectorHistory(propertyId, sectorId, { occurredFrom, occurredTo, actions })` | `GET /properties/{id}/sectors/{sectorId}/history/export`, baixado como arquivo e entregue com `deliverFile` (ADR-018) |
+
+Cada tipo de evento vai em um `action` repetido na query. O período digitado
+vira o primeiro instante do dia inicial e o último do dia final, no fuso do
+aparelho, e segue em UTC; período inválido não gera consulta. A tela não mostra
+código: ação, campo ou origem que o aplicativo não conhece recebe um texto
+neutro, e o nome nulo do autor aparece como "Nome indisponível no momento". O
+HTTP 400 da exportação com `details.reason` igual a `export_limit_exceeded` pede
+um período menor. O 403 mostra o estado de sem permissão, o 404, o de não
+encontrado, e o 503 e o tempo esgotado, o de indisponível.
+
+A rota recebe o nome do registro (`name`, ou `propertyName` e `sectorName` no
+setor na propriedade) para o subtítulo, e quem chega direto o lê no registro.
+Sem a permissão, nenhuma consulta é feita; com a permissão de escopo
+`property`, só a própria propriedade e os setores dela abrem. O acesso
+"Histórico do setor nesta propriedade" só aparece com a permissão.
+
+O bloco "Histórico recente" do detalhe da propriedade usa o campo `history` de
+`getProperty`, com até 5 itens, sem outra consulta. Só `getProperty` traz o campo:
+depois de inativar ou reativar, o detalhe é recarregado. Com a permissão e o
+campo ausente, o bloco mostra o erro, e "Tentar novamente" recarrega o detalhe.
+Sem a permissão naquela propriedade, o bloco não aparece.
 
 ## Arquivos
 
@@ -877,6 +923,88 @@ categorias não têm evento.
 O código não diverge do contrato nas operações das mensagens fixadas, favoritas
 e categorias.
 
+### Não lidas e silêncio (SPEC-028)
+
+`chat-service.js` consome, pela API real ou pelo mock, as três operações da SPEC-028 do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml), todas
+autenticadas, e lê `unreadCount` e `mute` de `listConversations` e `getConversation`.
+
+| Função | Operação |
+| --- | --- |
+| `getChatUnreadSummary` | `GET /chat/unread-summary`; devolve `{ unreadTotal }`, o número da aba "Conversas" |
+| `muteConversation` | `PUT /chat/conversations/{conversationId}/mute`, com `duration` (`MUTE_DURATION`); devolve o silêncio vigente |
+| `unmuteConversation` | `DELETE /chat/conversations/{conversationId}/mute` (HTTP 204) |
+
+`useUnreadCounters` busca o total a cada foco da lista e ao reconectar, soma 1 na linha
+(e no total, se a conversa não está silenciada) ao receber `message.created` de outro
+autor fora da conversa aberta e troca a linha e o total pelos valores do evento
+`notificationState.updated`. Sem conexão, fica o último valor; nada é guardado no
+aparelho (DEC-017 q4). `useConversationMute` silencia, tira o silêncio e acompanha o
+evento vindo de outro aparelho.
+
+## Notificações
+
+`src/services/notifications/notifications-service.js` consome as sete operações
+públicas do
+[Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml)
+([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md)) pela API real ou
+pelo mock. Todas as chamadas são autenticadas, e quem pergunta vem do access
+token. A operação interna `publishNotifications` é dos serviços emissores e não
+existe no app.
+
+| Função | Operação |
+| --- | --- |
+| `listNotifications` | `GET /notifications`, com `cursor` e `limit` (padrão 30) |
+| `getNotificationUnreadSummary` | `GET /notifications/unread-summary` |
+| `listUnreadNotificationItems` | `GET /notifications/unread-items`, com `module` |
+| `markNotificationsAsRead` | `POST /notifications/read`, com `notificationIds` ou `items`, nunca os dois |
+| `markAllNotificationsAsRead` | `POST /notifications/read-all` |
+| `registerPushDevice` | `PUT /notifications/push-device` |
+| `removePushDevice` | `POST /notifications/push-device/remove` |
+
+Comportamento do app:
+
+- **Sino e central.** O `NotificationsProvider` pede o resumo ao entrar, ao
+  voltar ao primeiro plano, ao reconectar e quando chega um push com o app
+  aberto. O `NotificationBell` também o pede a cada troca de tela que mostra o
+  cabeçalho, no máximo uma vez a cada 30 s. Nunca por temporizador (toda chamada
+  autenticada renova a inatividade da sessão, ADR-005). Depois de marcar como
+  lido, o contador vem da resposta. Os textos, o lido e o destino vêm do
+  servidor.
+- **Toque.** `notification-targets.js` confere o item no serviço do módulo
+  antes de navegar: no arquivo liberado, `getFile`, em que 404 ou 403 abre o
+  NOTIF 40.10 e sem conexão ou outro erro abre a tela do arquivo, que trata o
+  estado; na foto de perfil, `getMyProfile`, em que 404 ou 403 abre o 40.10,
+  outro erro abre a central, e a foto que não é mais a recusada do perfil abre
+  o 40.10. O arquivo recusado abre a tela de recusado sem consultar o arquivo.
+  `notificationCenter` com `groupId` (push agrupado) abre a central com o grupo
+  no topo; tocado na central, o aviso com esse destino, como o convite
+  cancelado, só fica lido (DEC-115 q1 e q2). A tela `conversation`, dos avisos
+  do Chat, confere o `conversationId` com `getConversation` e abre `/chat/[id]`,
+  com o 40.10 em 404 ou 403 e a conversa sem conexão (SPEC-028, D7). A tela que
+  o app não conhece abre a central.
+- **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
+  (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
+  login, a cada volta ao primeiro plano e quando o sistema troca o token; com a
+  permissão negada, remove o registro. No logout, remove o registro desta
+  execução antes de apagar os tokens, esperando no máximo 3 s, sem prender o
+  logout numa falha.
+- **Push com o app aberto.** `notification-handler.js` esconde o push do item
+  que está na tela, informado por `useOpenNotificationItem`, e o aviso é marcado
+  como lido por `markNotificationsAsRead`, com `notificationIds` quando o push
+  traz `notificationId` e com `items` quando não traz.
+- **Tela de item aberta.** `useOpenNotificationItem` marca como lidos, com
+  `items`, os avisos dos itens mostrados ao abrir a tela, quando chega um push
+  deles e quando a tela sai. Usam o gancho o detalhe do arquivo, o resultado do
+  envio, a tela de arquivo recusado e a de foto recusada.
+- **Itens não lidos por módulo.** `listUnreadNotificationItems` existe na
+  fachada e no mock, mas nenhuma tela o chama ainda.
+- **Envio de arquivos.** `FileUploadFlow` gera um `uploadBatchId` por envio
+  confirmado e o manda em `createFile`, igual em todos os arquivos do envio,
+  para o Serviço de Notificações agrupar os avisos de verificação.
+
+O código não diverge do contrato nas operações de Notificações.
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no
@@ -973,7 +1101,10 @@ código ainda precisa mudar.
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
-| 2026-12-19 | Figurinhas: `kind: sticker` e `stickerId` opcionais em `sendMessage`, `sticker` lido de `Message` e o 409 `KIND_NOT_EDITABLE` na edição (SPEC-030, história 4) | Compatível: campos opcionais; a versão anterior do app mostra a figurinha como "Mensagem não suportada nesta versão" |
-| 2026-12-19 | Citações e threads: `replyToMessageId` e `threadRootId` opcionais em `sendMessage`, `replyTo`, `threadRootId` e `thread` lidos de `Message` e a operação `listThreadMessages` (SPEC-030, história 3) | Compatível: operação nova e campos opcionais |
-| 2026-12-19 | Menções: `mentions` opcional em `sendMessage` e `editMessage` e lido de `Message.mentions` (SPEC-030, história 2) | Compatível: campo opcional |
+| 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |
+| 2026-12-18 | Notificações: `groupId` opcional em `Notification` e em `params` de `notificationCenter`, e o toque no convite cancelado na própria central (SPEC-040, DEC-115 q1 e q2) | Compatível: campo opcional |
+| 2026-12-18 | Não lidas e silêncio no Chat: `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` nas conversas e o evento `notificationState.updated` (SPEC-028, bloco A) | Compatível: operações novas e campos opcionais |
 | 2026-12-18 | Reações: `setMessageReaction`, `removeMessageReaction`, `listMessageReactions`, `reactions` nas mensagens e o evento `message.reactionsUpdated` (SPEC-030, história 1) | Compatível: operações novas e campos opcionais; os `kind` novos aparecem como "Mensagem não suportada nesta versão" |
+| 2026-12-19 | Menções: `mentions` opcional em `sendMessage` e `editMessage` e lido de `Message.mentions` (SPEC-030, história 2) | Compatível: campo opcional |
+| 2026-12-19 | Citações e threads: `replyToMessageId` e `threadRootId` opcionais em `sendMessage`, `replyTo`, `threadRootId` e `thread` lidos de `Message` e a operação `listThreadMessages` (SPEC-030, história 3) | Compatível: operação nova e campos opcionais |
+| 2026-12-19 | Figurinhas: `kind: sticker` e `stickerId` opcionais em `sendMessage`, `sticker` lido de `Message` e o 409 `KIND_NOT_EDITABLE` na edição (SPEC-030, história 4) | Compatível: campos opcionais; a versão anterior do app mostra a figurinha como "Mensagem não suportada nesta versão" |

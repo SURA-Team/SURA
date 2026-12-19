@@ -1,4 +1,5 @@
-"""Concessao das permissoes de Tarefas contra um PostgreSQL de verdade (SPEC-035, T027).
+"""Concessao das permissoes de Tarefas contra um PostgreSQL de verdade (SPEC-035, T027;
+SPEC-036, T018).
 
 Rodam so quando USERS_TEST_POSTGRES_URL aponta para um banco vazio e descartavel. O banco
 e criado pelas migrations do Alembic.
@@ -97,7 +98,7 @@ def _grants(factory: sessionmaker[Session]) -> set[tuple[str, str]]:
     return {(role, code) for role, code in rows}
 
 
-def test_dois_perfis_recebem_as_duas_e_a_segunda_execucao_nao_muda_nada(
+def test_dois_perfis_recebem_as_tres_e_a_segunda_execucao_nao_muda_nada(
     factory: sessionmaker[Session],
 ) -> None:
     repository = PostgresAuthorizationRepository(factory)
@@ -111,4 +112,29 @@ def test_dois_perfis_recebem_as_duas_e_a_segunda_execucao_nao_muda_nada(
     assert _grants(factory) == expected
     assert set(first.changed) == {"recepcao", "governanca"}
     assert second.changed == ()
+    assert len(audit.events) == 2
+
+
+def test_quem_ja_tem_as_duas_primeiras_recebe_so_a_terceira(
+    factory: sessionmaker[Session],
+) -> None:
+    repository = PostgresAuthorizationRepository(factory)
+    audit = InMemoryAuditTrail()
+    service = RoleService(repository, _Invalidator(), audit)
+    grant_to_all_roles(
+        repository, service, "corr-1", permissions=("tasks.tasks.create", "tasks.tasks.read")
+    )
+    before = _grants(factory)
+    audit.events.clear()
+
+    first = grant_to_all_roles(repository, service, "corr-2")
+    second = grant_to_all_roles(repository, service, "corr-3")
+
+    assert _grants(factory) - before == {
+        ("recepcao", "tasks.tasks.update"),
+        ("governanca", "tasks.tasks.update"),
+    }
+    assert set(first.changed) == {"recepcao", "governanca"}
+    assert second.changed == ()
+    # Um evento por perfil alterado.
     assert len(audit.events) == 2

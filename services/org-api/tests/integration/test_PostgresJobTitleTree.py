@@ -22,6 +22,7 @@ from alembic import command
 from alembic.config import Config
 
 from org_api.application.errors import JobTitleHierarchyCycleError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.infrastructure.database import (
     create_database_engine,
@@ -65,15 +66,15 @@ def _save(repository: PostgresJobTitleRepository, number: int) -> str:
         data=JobTitleData(name=f"Cargo {number}"),
         created_at=NOW,
     )
-    repository.save(job_title)
+    repository.save(job_title, NO_HISTORY)
     return job_title.job_title_id
 
 
 def test_ConsultaRecursivaDevolveTodosOsNiveis(repositorio) -> None:
     a, b, c, d = (_save(repositorio, number) for number in range(1, 5))
-    repositorio.update_parent(b, a, updated_at=NOW)
-    repositorio.update_parent(c, b, updated_at=NOW)
-    repositorio.update_parent(d, c, updated_at=NOW)
+    repositorio.update_parent(b, a, updated_at=NOW, history=NO_HISTORY)
+    repositorio.update_parent(c, b, updated_at=NOW, history=NO_HISTORY)
+    repositorio.update_parent(d, c, updated_at=NOW, history=NO_HISTORY)
 
     assert repositorio.descendant_ids(a) == {b, c, d}
     assert repositorio.descendant_ids(c) == {d}
@@ -81,11 +82,11 @@ def test_ConsultaRecursivaDevolveTodosOsNiveis(repositorio) -> None:
 
 def test_CicloERecusadoSemGravar(repositorio) -> None:
     a, b, c = (_save(repositorio, number) for number in range(1, 4))
-    repositorio.update_parent(b, a, updated_at=NOW)
-    repositorio.update_parent(c, b, updated_at=NOW)
+    repositorio.update_parent(b, a, updated_at=NOW, history=NO_HISTORY)
+    repositorio.update_parent(c, b, updated_at=NOW, history=NO_HISTORY)
 
     with pytest.raises(JobTitleHierarchyCycleError):
-        repositorio.update_parent(a, c, updated_at=NOW)
+        repositorio.update_parent(a, c, updated_at=NOW, history=NO_HISTORY)
 
     assert repositorio.get_by_id(a).parent_job_title_id is None
 
@@ -101,7 +102,7 @@ def test_DefinicoesSimultaneasOpostasNuncaFormamCiclo(repositorio) -> None:
             child, parent = pair
             barrier.wait()
             try:
-                repositorio.update_parent(child, parent, updated_at=NOW)
+                repositorio.update_parent(child, parent, updated_at=NOW, history=NO_HISTORY)
             except JobTitleHierarchyCycleError:
                 return "ciclo"
             return "gravado"

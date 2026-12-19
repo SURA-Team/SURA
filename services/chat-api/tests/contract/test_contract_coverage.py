@@ -177,6 +177,22 @@ EXPECTED = {
         "get",
         "/chat/categories/{categoryId}/messages",
         {"200", "400", "401", "403", "404", "503"},
+    ),    # SPEC-033: busca no historico.
+    "searchMessages": (
+        "get", "/chat/search/messages", {"200", "400", "401", "403", "404", "503"}
+    ),
+    "listSearchPeople": ("get", "/chat/search/people", {"200", "400", "401", "403", "503"}),
+    # SPEC-028: total de nao lidas e silencio das conversas (T006).
+    "getChatUnreadSummary": ("get", "/chat/unread-summary", {"200", "401", "403", "503"}),
+    "muteConversation": (
+        "put",
+        "/chat/conversations/{conversationId}/mute",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "unmuteConversation": (
+        "delete",
+        "/chat/conversations/{conversationId}/mute",
+        {"204", "401", "403", "404", "503"},
     ),
     # SPEC-030: reacoes, thread, origem de tarefa e aviso de tarefa criada.
     "setMessageReaction": (

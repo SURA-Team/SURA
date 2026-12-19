@@ -6,6 +6,7 @@ import {
   buildInitialChatConversations,
   buildInitialChatMembers,
   buildInitialChatMessages,
+  buildInitialChatMutes,
   chatPropertyOf,
   MOCK_CHAT_CONVERSATION_IDS,
   namedPropertyOf,
@@ -25,6 +26,7 @@ import {
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   MESSAGE_DELIVERY_STATUS,
+  MUTE_DURATION,
   PARTICIPANT_ROLE,
   PROPERTY_TYPE,
   PUBLISH_RESTRICTION,
@@ -116,6 +118,9 @@ let receipts;
 let pendingRequests;
 // SPEC-025: variação de `getMessageInfo` (`CHAT_MESSAGE_INFO_MOCK_SCENARIOS`).
 let messageInfoScenario;
+// SPEC-028: período de participação → `{ duration, until? }`. O silêncio acaba
+// com o período: quem sai e volta começa sem silêncio (plano, D1).
+let mutes;
 
 // Validade do ticket e prazo da conexão: o vencimento do access token, de no
 // máximo 15 minutos (ADR-043, item 2; ADR-005).
@@ -131,6 +136,7 @@ export function resetChatMock() {
   receipts = new Map();
   pendingRequests = new Set();
   messageInfoScenario = null;
+  mutes = new WeakMap();
   resetMockRealtime();
   setMockDeliveryConfirmationHandler(confirmMockDelivery);
   resetLinkPreviewMock();
@@ -138,6 +144,15 @@ export function resetChatMock() {
   loadInitialReceipts();
 
   for (const member of members.values()) syncAutomaticChannels(member, null);
+  loadInitialMutes();
+}
+
+/** Silêncios de exemplo (SPEC-028, T002), sempre sem prazo. */
+function loadInitialMutes() {
+  for (const { conversationId, userId, duration } of buildInitialChatMutes()) {
+    const period = currentPeriod(conversationId, userId);
+    if (period) mutes.set(period, { duration });
+  }
 }
 
 /**
@@ -680,6 +695,9 @@ function presentSummary(conversation, context) {
     ...(lastMessage ? { lastMessage: presentPreview(lastMessage) } : {}),
     lastSeq: former ? period.leftSeq ?? 0 : conversation.lastSeq ?? 0,
     hasUnread: !former && hasUnreadFor(conversation, period, viewerId),
+    // SPEC-028: contador e silêncio vigente (`notification-state` no fim do arquivo).
+    unreadCount: former ? 0 : unreadCountFor(conversation, period, viewerId),
+    ...(former ? {} : presentMuteOf(period)),
   };
 }
 
@@ -1810,6 +1828,8 @@ export async function markConversationRead(conversationId, { lastReadSeq } = {},
     period.lastReadSeq = capped;
     // SPEC-025: a leitura das mensagens entre a marca anterior e a nova.
     recordRead(conversation, viewerId, previousReadSeq, capped);
+    // SPEC-028: os aparelhos de quem leu recebem o contador e o total novos.
+    publishNotificationState(conversation, period, viewerId);
   }
 
   return null;
@@ -2506,6 +2526,105 @@ export function simulateRecipientRead(conversationId, userId) {
   const previousReadSeq = period.lastReadSeq ?? 0;
   period.lastReadSeq = Math.max(previousReadSeq, conversation.lastSeq ?? 0);
   recordRead(conversation, userId, previousReadSeq, period.lastReadSeq);
+}
+
+// --- SPEC-028: não lidas e silêncio ---------------------------------------------
+//
+// `unreadCount` é o que passa da marca de leitura entre as mensagens que a
+// pessoa vê; `getChatUnreadSummary` soma as conversas da lista principal de que
+// ela participa hoje, sem as silenciadas (as Solicitações já ficam fora da
+// lista). O silêncio é contado pelo relógio do mock e, vencido, só deixa de
+// valer (pesquisa, R1). Ler, silenciar e tirar o silêncio mandam
+// `notificationState.updated` só às conexões da própria pessoa (R3).
+
+const MUTE_DURATION_MS = Object.freeze({
+  [MUTE_DURATION.EIGHT_HOURS]: 8 * 60 * 60 * 1000,
+  [MUTE_DURATION.ONE_WEEK]: 7 * 24 * 60 * 60 * 1000,
+});
+
+function unreadCountFor(conversation, period, viewerId) {
+  const lastReadSeq = period.lastReadSeq ?? 0;
+
+  return visibleMessages(conversation, viewerId).filter((item) => item.seq > lastReadSeq).length;
+}
+
+/** O silêncio do período, se vale agora; senão, `null`. */
+function activeMuteOf(period) {
+  const mute = period ? mutes.get(period) : null;
+  if (!mute) return null;
+  if (mute.duration !== MUTE_DURATION.ALWAYS && Date.parse(mute.until) <= Date.now()) return null;
+
+  return mute;
+}
+
+/** `{ mute }` para espalhar na resposta, ou nada sem silêncio vigente. */
+function presentMuteOf(period) {
+  const mute = activeMuteOf(period);
+
+  return mute ? { mute: { ...mute } } : {};
+}
+
+function unreadTotalOf(viewerId) {
+  return conversations.reduce((total, conversation) => {
+    const period = currentPeriod(conversation.id, viewerId);
+    if (!period || !isListed(conversation, viewerId) || activeMuteOf(period)) return total;
+
+    return total + unreadCountFor(conversation, period, viewerId);
+  }, 0);
+}
+
+function publishNotificationState(conversation, period, viewerId) {
+  const data = {
+    conversationId: conversation.id,
+    unreadCount: unreadCountFor(conversation, period, viewerId),
+    lastReadSeq: period.lastReadSeq ?? 0,
+    ...presentMuteOf(period),
+    unreadTotal: unreadTotalOf(viewerId),
+  };
+
+  publishMockRealtimeEvent(
+    [viewerId],
+    buildMockRealtimeEvent(REALTIME_EVENT.NOTIFICATION_STATE_UPDATED, data),
+  );
+}
+
+/** `getChatUnreadSummary`: `{ unreadTotal }`. */
+export async function getChatUnreadSummary(context = {}) {
+  await mockLatency();
+
+  return { unreadTotal: unreadTotalOf(viewerIdOf(context)) };
+}
+
+/** `muteConversation`: grava ou substitui o silêncio e devolve `ConversationMute`. */
+export async function muteConversation(conversationId, { duration } = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  if (!Object.values(MUTE_DURATION).includes(duration)) throw validationError("duration");
+
+  const conversation = findVisibleConversation(conversationId, viewerId);
+
+  const period = currentPeriod(conversation.id, viewerId);
+  const mute =
+    duration === MUTE_DURATION.ALWAYS
+      ? { duration }
+      : { duration, until: new Date(Date.now() + MUTE_DURATION_MS[duration]).toISOString() };
+  mutes.set(period, mute);
+  publishNotificationState(conversation, period, viewerId);
+
+  return { ...mute };
+}
+
+/** `unmuteConversation`: sem corpo (HTTP 204), também sem silêncio vigente. */
+export async function unmuteConversation(conversationId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+
+  mutes.delete(period);
+  publishNotificationState(conversation, period, viewerId);
+
+  return null;
 }
 
 resetChatMock();

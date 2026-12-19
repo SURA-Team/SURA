@@ -12,6 +12,7 @@ import { plainText } from "./markdown";
 import { applyUpdatedPreviews } from "./message-change-model";
 import { isThreadReply } from "./reply-model";
 import { isConversationOpen } from "./open-conversation";
+import useUnreadCounters from "./useUnreadCounters";
 
 /**
  * `MessagePreview` a partir do `Message` do evento, como o servidor a monta:
@@ -97,14 +98,17 @@ export default function useConversationPages(context) {
     () => (firstPage ? mergeConversationPages(firstPage.items ?? [], current?.items ?? []) : []),
     [current?.items, firstPage],
   );
+  // SPEC-028 (T014): `unreadCount` e `mute` de cada linha, com o que chegou
+  // em tempo real, e o total da aba (`useUnreadCounters`).
+  const { items: countedItems, unreadTotal } = useUnreadCounters(context, pagedItems);
   // SPEC-031 (T021): as mensagens editadas ou excluídas, pelo `id`.
   const [updatedMessages, setUpdatedMessages] = useState(() => new Map());
   const items = useMemo(
     () =>
       firstPage
-        ? applyUpdatedPreviews(applyRealtime(pagedItems, updates, arrivals), updatedMessages)
+        ? applyUpdatedPreviews(applyRealtime(countedItems, updates, arrivals), updatedMessages)
         : [],
-    [arrivals, firstPage, pagedItems, updates, updatedMessages],
+    [arrivals, countedItems, firstPage, updates, updatedMessages],
   );
   const nextCursor = current?.nextCursor ?? (current ? null : firstPage?.nextCursor ?? null);
   const isLoadingMore = Boolean(current?.isLoading);
@@ -251,5 +255,6 @@ export default function useConversationPages(context) {
     isLoadingMore,
     loadMoreError: current?.error ?? null,
     loadMore,
+    unreadTotal,
   };
 }

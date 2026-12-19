@@ -178,6 +178,36 @@ const colors = {
     successBadgeText: "#1F6B3D",
     acceptedCheck: "#2E7D4F",
   },
+  // Cores dos frames da página SPEC 007 — CARGOS que não estão nas escalas
+  // acima; usadas só nas telas de cargo (SPEC-007, D18).
+  frames: {
+    error: "#B3261E",
+    errorSurface: "#FDECEB",
+    stepTrack: "#E3E5EB",
+    warningIcon: "#B26A00",
+    warningSurface: "#FFF3D6",
+    successIcon: "#2E7D4F",
+    successSurface: "#E7F5EC",
+    successText: "#1F6B3D",
+    scrim: "rgba(19,25,39,0.5)",
+    toastIcon: "#7FD8A2",
+  },
+  // Valores dos frames TAR 36.01 a 36.10 que não estão nas escalas acima
+  // (SPEC-036).
+  tasks: {
+    overdue: "#B3261E",
+    overdueBackground: "#FDECEB",
+    done: "#2E7D4F",
+    doneBackground: "#E7F5EC",
+    doneText: "#1F6B3D",
+    returnedBackground: "#FFF3D6",
+    returnedText: "#7A4A00",
+    attentionIcon: "#B26A00",
+    skeletonSoft: "#EEF0F2",
+    // Aviso flutuante com ação (TAR 36.10).
+    noticeCheck: "#7FD8A2",
+    noticeAction: "#B9B6FF",
+  },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {
     primary: "#4A45C0",

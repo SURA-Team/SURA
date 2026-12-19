@@ -2,7 +2,7 @@
 tipo: hld
 status: aprovado
 area: arquitetura
-atualizado_em: 2026-12-09
+atualizado_em: 2026-12-14
 tags:
   - tipo/hld
   - status/aprovado
@@ -37,6 +37,7 @@ O HLD não descreve regras de negócio, payloads de API, modelos completos de da
 * Backend organizado em microsserviços Python;
 * Comunicação REST síncrona;
 * Comunicação em tempo real do Chat por WebSocket;
+* Push para o aplicativo, por FCM e APNs, e central de notificações, conforme o [ADR-060](../adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md);
 * Autenticação própria baseada em JWT;
 * Persistência em PostgreSQL;
 * Redis gerenciado, para limite de requisições e cache de autorização, conforme o [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
@@ -125,8 +126,11 @@ O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) define `/api/v1` co
 | Arquivos                 | Metadados, autorização, envio, consulta e ciclo de vida dos arquivos armazenados.                               |
 | Chat                     | Conversas, participantes, mensagens, histórico e atualização em tempo real.                                     |
 | Gerenciamento de Tarefas | Criação, atribuição, acompanhamento, atualização e conclusão de tarefas.                                        |
+| Notificações             | Caminho único dos avisos de todos os módulos: registro do aparelho, envio do push e central de notificações de cada colaborador. |
 
 A revisão de 2026-10-02 do [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md) torna o Serviço de Usuários, por meio do braço de Perfis e Permissões, proprietário de perfis, vínculos entre perfil e permissão e vínculos entre usuário e perfil. Cada serviço declara as próprias permissões e as registra no Serviço de Usuários na implantação. A Auth API não é proprietária desses dados: consulta-os no Serviço de Usuários, mantém cache no Redis e os expõe aos demais serviços, que consultam a Auth API e nunca o Serviço de Usuários diretamente para resolver autorização. Estrutura Organizacional resolve quais registros pertencem à cadeia de gestão (`managementChain`).
+
+O Serviço de Notificações não decide quando avisar nem quem recebe: isso é do serviço em que o fato acontece, que publica o aviso nele por API interna. Ele é o único que fala com o FCM e o APNs e o único que guarda avisos e a situação de lido, conforme o [ADR-060](../adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md). O silêncio de conversa e os contadores de mensagens não lidas continuam no Serviço de Chat.
 
 Cada serviço deverá:
 
@@ -154,6 +158,8 @@ Padrões mínimos:
 
 Mensageria não faz parte da arquitetura inicial. Caso surja necessidade de processamento assíncrono, desacoplamento ou grande volume de eventos, a adoção deverá ser registrada em novo ADR.
 
+Quando um serviço não pode perder uma chamada a outro, como a publicação de um aviso no Serviço de Notificações, ele grava o pedido no próprio banco, na mesma transação da operação, e uma rotina o repete até ser aceito. O serviço de destino trata a repetição como idempotente ([ADR-060](../adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md), item 8).
+
 #### Mocks de dependência
 
 O SURA distingue dois tipos de mock, conforme o [ADR-021](../adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) e o [glossário](../../00-governanca/glossario.md):
@@ -178,6 +184,8 @@ Limites de uso:
 ### 5.5 Comunicação em tempo real
 
 O Chat utilizará WebSocket por meio do gateway de API. O Serviço de Chat será responsável por autorizar a conexão, manter o vínculo entre usuário e sessão e distribuir novas mensagens aos participantes.
+
+O WebSocket é só do Chat. O push e a central de notificações não passam por ele: o push sai pelo Serviço de Notificações, e o aplicativo lê a central por REST.
 
 O contrato WebSocket deverá definir separadamente eventos, autenticação da conexão, confirmação de entrega, reconexão e tratamento de mensagens não entregues.
 
@@ -393,6 +401,7 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-021](../adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) | Mocks de dependências entre serviços gerados a partir do contrato OpenAPI | Aceito |
 | [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md) | Ambiente de desenvolvimento local com dependências em contêiner | Aceito |
 | [ADR-044](../adrs/ADR-044-provedor-de-nuvem-em-avaliacao.md) | Provedor de nuvem em avaliação; infraestrutura descrita por capacidade | Aceito |
+| [ADR-060](../adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md) | Push por FCM e APNs e central de avisos, no Serviço de Notificações | Aceito |
 
 Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos. Estrutura Organizacional possui regras de negócio, casos de uso e matriz de permissões, mas nenhum dos três módulos possui Overview ou HLD em `docs/03-modulos/`.
 

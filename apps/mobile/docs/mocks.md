@@ -147,11 +147,11 @@ deriva as permissões do access token.
 | Operação | Resultado |
 | --- | --- |
 | `listProperties({ page, pageSize, search, filters, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`). Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
-| `getProperty(id)` | `{ property, etag }`. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
+| `getProperty(id)` | `{ property, etag }`, com `history`: os 5 itens mais recentes do `history-store`, qualquer que seja o papel. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
 | `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
 | `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
-| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
+| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
 | `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`, sem responsáveis (RN-ORG-21). |
 | `activateProperty(id, { managers }, { etag, roles })` | `{ property, etag }` com `status: "active"` e os responsáveis escolhidos. |
 
@@ -229,7 +229,7 @@ foto é removida.
 ### Setor na propriedade (PROP 05, 05.1 e 05.2)
 
 `property-sectors-service.mock.js` responde no formato do contrato de
-Estrutura Organizacional (SPEC-009). A equipe e o histórico são gerados em
+Estrutura Organizacional (SPEC-009). A equipe é gerada em
 `fixtures/property-sector-fixtures.js` a partir do setor e da propriedade, e o
 estado vale para a execução, por propriedade e setor.
 
@@ -248,12 +248,26 @@ estado vale para a execução, por propriedade e setor.
   troca que não muda nada não gera nova versão.
 - `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })`:
   a equipe paginada, com busca no nome sem diferenciar maiúsculas e acentos.
-- `listPropertySectorHistory` e `exportPropertySectorHistory`: histórico com os
-  filtros de período, tipo de alteração e responsável, e o CSV (`;` e BOM) que
-  a tela só confirma. Só no mock, até a SPEC-012 (DEC-020).
 
 Não há "Inativar" nem "Exportar dados" do setor na propriedade (DOC-068, q11 e
 q15).
+
+### Histórico da estrutura (SPEC-012)
+
+`src/services/history/history-service.mock.js` responde no formato
+`HistoryEntry` do contrato. Os itens são gerados por
+`fixtures/history-fixtures.js` na primeira leitura de cada registro e ficam em
+`src/services/mocks/history-store.js` enquanto o aplicativo estiver aberto.
+
+- `listPropertyHistory`, `listSectorHistory`, `listJobTitleHistory` e
+  `listPropertySectorHistory`: página do item mais recente para o mais antigo,
+  com `occurredFrom`, `occurredTo` (inclusivos) e `actions`. Sem
+  `structures.history.read`, que só o papel `admin` tem no mock: 403. Registro
+  inexistente: 404. Período invertido ou tipo de evento desconhecido: 400.
+- `exportPropertySectorHistory`: o CSV (`;` e BOM) com os mesmos filtros.
+
+Registro cadastrado na execução tem só o item de cadastro. Das operações do
+mock, só a troca de responsáveis do setor na propriedade acrescenta item.
 
 ### `getUserPermissions({ roles })`
 
@@ -351,7 +365,9 @@ nada:
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
-| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+| Retirar setor com colaboradores em alguma propriedade do tipo (só o setor que já estava no tipo nas fixtures; o incluído durante a execução não tem usuários nas propriedades do tipo e é retirado) | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total da operação em `details.effects.pendingInvitationsCount` |
+| Retirar setor só com convites pendentes (`MOCK_TYPE_SECTOR_PENDING_INVITATIONS`) | Grava a retirada: convites não impedem (TASK-DOC-066) |
+| Retirar Jurídico da Sede (`MOCK_TYPE_SECTORS_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar |
 
 Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
 um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
@@ -412,12 +428,13 @@ a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-
 | Sem `etag` / `etag` desatualizado | 428 / 412 |
 | Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
-| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+| Retirar, de setor com colaboradores, cargo com ocupantes (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total em `details.effects.pendingInvitationsCount`; cargo só com convites, como o Concierge na Recepção, é retirado |
+| Retirar Auxiliar de Copa da Copa (`MOCK_SECTOR_JOB_TITLES_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE` |
 
 A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
 
-Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
-Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista na
+Recepção. Para ver o conflito (412), grave a lista de outro
 aparelho, ou pelo serviço, com a tela aberta.
 
 ### Cargos (TASK-ORG-006 e TASK-ORG-013)
@@ -660,6 +677,11 @@ contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a
 mostra só a data.
 Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
 tamanho informado no `createFile`.
+O `createFile` aceita o `uploadBatchId` opcional (SPEC-040): valor que não é
+texto, ou texto vazio, recebe 400 `VALIDATION_ERROR` com `details.field =
+uploadBatchId`. O mock o guarda à parte, sem devolvê-lo nas respostas;
+`getMockUploadBatchId(fileId)` o mostra aos testes. O mock de Arquivos não cria
+avisos na central.
 
 ### Chat (SPEC-022, SPEC-024 e SPEC-032)
 
@@ -817,17 +839,19 @@ fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
 conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
 `viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
 
-### Tarefas (SPEC-035)
+### Tarefas (SPEC-035 e SPEC-036)
 
-`src/services/tasks/tasks-service.js` segue `createTask`, `getTask` e
-`listAssigneeOptions` do
+`src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,
+`listAssigneeOptions`, `listMyTasks`, `updateTask`, `changeTaskStatus`,
+`returnTask` e `deleteTask` do
 [Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
-com a chave do pedido (`Idempotency-Key`) e o contexto de quem pergunta
+com a chave do pedido (`Idempotency-Key`), a versão da tarefa (`If-Match`) nas
+alterações e o contexto de quem pergunta
 (`{ roles, userId }`). O mock (`tasks-service.mock.js`) começa sem tarefas e
 guarda as criadas em memória:
 
-- **Permissões:** todas as contas têm `tasks.tasks.create` e `tasks.tasks.read`,
-  como no backend (ADR-047).
+- **Permissões:** todas as contas têm `tasks.tasks.create`, `tasks.tasks.read` e
+  `tasks.tasks.update`, como no backend (ADR-047).
 - **Lembrete:** sem `assigneeId`, ou com o `id` de quem cria, a tarefa é um
   lembrete (`reminder: true`).
 - **Colegas:** os colaboradores das fixtures do Chat, com a propriedade da
@@ -846,6 +870,17 @@ guarda as criadas em memória:
   `messageId` (frame 35.15).
 - **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
   servidor, vale o fuso `TASKS_TIME_ZONE`.
+- **Minhas tarefas:** `listMyTasks` monta os blocos (`reminders`, `received` e
+  `sent`), os grupos, a ordem, as contagens e as páginas. As concluídas são as
+  dos últimos 30 dias. Como o mock começa sem tarefas, as três abas abrem vazias
+  até a primeira criação; para ver uma tarefa em **Recebidas**, crie-a com uma
+  conta para um colega da mesma propriedade e entre com a conta dele sem
+  recarregar o aplicativo, porque as tarefas ficam em memória.
+- **Pessoas:** `getTask` devolve quem criou, o responsável e quem devolveu, com
+  o cargo; o item da lista, só a pessoa que o bloco mostra, sem o cargo. As
+  alterações respondem sem as pessoas.
+- **Versão:** cada alteração soma 1 à `version`. O pedido que não muda nada
+  devolve a tarefa sem somar.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
@@ -857,6 +892,49 @@ guarda as criadas em memória:
 | Nenhum colega | `setTasksMockScenario("empty")` | Lista vazia em `listAssigneeOptions` |
 | Falha ao carregar colegas | `setTasksMockScenario("error")` | HTTP 503 em `listAssigneeOptions` |
 | Tarefa de outra pessoa | Consultar o lembrete de outra conta, ou um `id` inexistente | HTTP 404 `TASK_NOT_FOUND` |
+| Versão antiga | Alterar a tarefa com a `version` de antes de outra alteração | HTTP 412 `PRECONDITION_FAILED` |
+| Alteração sem versão | Alterar a tarefa sem a `version` | HTTP 428 `PRECONDITION_REQUIRED` |
+| Ação que não cabe | O responsável edita a tarefa que outra pessoa criou; excluir tarefa que não é lembrete; devolver lembrete | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
+| Edição sem campo | Enviar `updateTask` com o corpo vazio | HTTP 400 `VALIDATION_ERROR`, `details.reason = empty_update` |
+| Tarefa devolvida | `returnTask` com o motivo | Sem corpo; quem devolveu deixa de ver a tarefa (404), e quem criou a vê em Enviadas com `returned` |
+
+### Notificações (SPEC-040)
+
+`src/services/notifications/notifications-service.js` segue as sete operações
+públicas do
+[Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
+O mock (`notifications-service.mock.js`) guarda em memória uma central por
+colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
+
+- **Avisos iniciais:** cada conta recebe, na primeira leitura, uma cópia dos
+  avisos de `src/services/mocks/fixtures/notifications-fixtures.js`: dois de
+  hoje, não lidos (arquivo liberado e convite cancelado), e três de ontem e de dias antes,
+  já lidos (arquivo recusado, foto de perfil recusada e um arquivo que não existe
+  mais, cujo toque abre o NOTIF 40.10). As datas contam do momento da leitura, e
+  os textos são os do catálogo do
+  [modelo de dados da SPEC-040](../../../specs/040-notificacoes-do-sura/data-model.md).
+  O convite cancelado existe só no mock: o `users-api` ainda não o publica
+  (história 3 da SPEC-040, que espera a SPEC-010). O toque nele só o marca como
+  lido, e a central continua aberta. Os avisos do mock não trazem `groupId`.
+- **Lido:** idempotente; o aviso de outra conta é ignorado sem erro. A resposta
+  traz o `unreadCount` atualizado.
+- **Aparelho:** um registro por `deviceIdentifier`; o mesmo token em outro
+  aparelho substitui o anterior. `getMockPushDevices()` mostra os registros.
+- **Push:** não há push no modo mock. `addMockNotification(userId, aviso)` põe
+  um aviso na central, como se o servidor o tivesse processado; serve aos testes.
+- **Variações:** `setNotificationsMockScenario("empty")` (central vazia),
+  `"error"` (HTTP 503) e `"offline"` (sem conexão, `status: 0`), até
+  `resetNotificationsMock()` ou `setNotificationsMockScenario(null)`.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Lista de IDs vazia ou com mais de 100 | `markNotificationsAsRead({ notificationIds: [] })` | HTTP 400 `VALIDATION_ERROR`, `details.field = notificationIds` |
+| As duas formas juntas | Enviar `notificationIds` e `items` | HTTP 400 `VALIDATION_ERROR` |
+| Módulo desconhecido | `items.module` fora da lista | HTTP 400 `VALIDATION_ERROR`, `details.field = items.module` |
+| Plataforma inválida | `registerPushDevice` com `platform` diferente de `android` e `ios` | HTTP 400 `VALIDATION_ERROR`, `details.field = platform` |
+| Sem conexão | `setNotificationsMockScenario("offline")` | Falha de rede (`status: 0`); com a central já carregada, NOTIF 40.06; sem nada carregado, 40.07 |
+| Central vazia | `setNotificationsMockScenario("empty")` | Lista vazia e contador zero |
+| Serviço fora do ar | `setNotificationsMockScenario("error")` | HTTP 503 `SERVICE_UNAVAILABLE` |
 
 ## Organização do código
 
@@ -869,7 +947,8 @@ src/services/mocks/
   fixtures/properties-fixtures.js     dataset de propriedades
   fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
   fixtures/permissions-fixtures.js    permissões por papel
-  fixtures/property-sector-fixtures.js equipe e histórico do setor na propriedade
+  fixtures/property-sector-fixtures.js equipe do setor na propriedade
+  fixtures/history-fixtures.js        itens do histórico da estrutura
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
   fixtures/job-titles-fixtures.js     catálogo de cargos
   fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
@@ -937,6 +1016,11 @@ src/services/tasks/
   tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
   tasks-service.mock.js               implementação mockada
   tasks-types.js                      vocabulário do contrato (status, limites e códigos de erro)
+src/services/notifications/
+  notifications-service.js            fachada pública: escolhe entre API e mock
+  notifications-service.api.js        implementação real (contrato de Notificações)
+  notifications-service.mock.js       implementação mockada
+  notification-types.js               vocabulário do contrato (módulos, tipos, telas e limites)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -1002,12 +1086,10 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- O histórico do setor na propriedade ainda usa a implementação local nos dois
-  modos, até a SPEC-012 (DEC-020); no modo API, a tela não o oferece. O perfil
-  próprio e o autocadastro passaram à API real com os mocks desligados
-  (TASK-USER-022). Quando os endpoints
-  existirem, basta criar `*-service.api.js` e trocar o re-export por
-  `selectServiceImplementation`, como em `properties-service.js`.
+- Editar, inativar, reativar ou mudar vínculos no mock não acrescenta item ao
+  histórico; só a troca de responsáveis do setor na propriedade acrescenta.
+- O perfil próprio e o autocadastro passaram à API real com os mocks desligados
+  (TASK-USER-022).
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta
   ao estado inicial das fixtures. Uma propriedade, um setor ou um cargo criado
   vive só na memória da execução atual.

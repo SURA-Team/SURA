@@ -106,3 +106,99 @@ export function formatSectorPropertiesCount(count, presence) {
 export function formatCollaboratorsCount(count) {
   return pluralize(count, "colaborador", "colaboradores");
 }
+
+/**
+ * Se o nome mudou, comparando sem os espaços nas pontas: só a troca de nome
+ * abre "Antes de confirmar" (SPEC-006, D16). A unicidade continua no servidor.
+ */
+export function hasSectorNameChanged(savedName, typedName) {
+  return String(savedName ?? "").trim() !== String(typedName ?? "").trim();
+}
+
+/**
+ * Campos em que a versão aberta difere da atual, relida depois do HTTP 412:
+ * `{ field, label, before, after }` para nome e tipo (SPEC-006, D16).
+ */
+export function describeSectorVersionChanges(opened, current) {
+  if (!opened || !current) return [];
+
+  const changes = [];
+  if (opened.name !== current.name) {
+    changes.push({ field: "name", label: "Nome", before: opened.name, after: current.name });
+  }
+  if (opened.type !== current.type) {
+    changes.push({
+      field: "type",
+      label: "Tipo",
+      before: getSectorTypeLabel(opened.type),
+      after: getSectorTypeLabel(current.type),
+    });
+  }
+
+  return changes;
+}
+
+// Palavras de ligação que a sigla pula, como no SET 06.32 ("Gerente de
+// Recepção" é GR).
+const INITIALS_SKIPPED_WORDS = new Set(["de", "da", "do", "das", "dos", "e"]);
+
+/**
+ * Sigla do cargo em "Cargos do setor" (SET 06.32; SPEC-006, D14): a primeira
+ * letra das duas primeiras palavras, sem as de ligação, ou as duas primeiras
+ * letras de um nome de uma palavra só ("Recepcionista" é RE). As iniciais do
+ * avatar de usuários (`getInitials`) não servem: dariam "GD" e "R".
+ */
+export function getJobTitleInitials(name) {
+  const words = String(name ?? "")
+    .split(/\s+/)
+    .filter((word) => word && !INITIALS_SKIPPED_WORDS.has(word.toLowerCase()));
+  const initials =
+    words.length === 1
+      ? words[0].slice(0, 2)
+      : words
+          .slice(0, 2)
+          .map((word) => word[0])
+          .join("");
+
+  return initials.toUpperCase() || "?";
+}
+
+/**
+ * Linha dos cargos na confirmação da inativação (SET 06.42; D15): nenhuma com
+ * zero cargos ou com a lista sem carregar (`null`).
+ */
+export function describeLeavingJobTitles(count) {
+  if (!Number.isInteger(count) || count <= 0) return null;
+
+  return count === 1
+    ? "1 cargo sai da lista deste setor e continua ativo nos demais setores."
+    : `${count} cargos saem da lista deste setor e continuam ativos nos demais setores.`;
+}
+
+const BLOCKING_TYPE_LABELS = Object.freeze({ hotel: "Hotel", headquarters: "Sede" });
+
+/** Rótulos dos tipos de `details.propertyTypes`, na ordem Hotel e Sede. */
+export function getBlockingPropertyTypeLabels(propertyTypes) {
+  const types = Array.isArray(propertyTypes) ? propertyTypes : [];
+
+  return Object.keys(BLOCKING_TYPE_LABELS)
+    .filter((type) => types.includes(type))
+    .map((type) => BLOCKING_TYPE_LABELS[type]);
+}
+
+/** "Hotel", "Sede" ou "Hotel e Sede" (contracts/regras-do-aplicativo.md, seção 3). */
+export function describeBlockingPropertyTypes(propertyTypes) {
+  return getBlockingPropertyTypeLabels(propertyTypes).join(" e ");
+}
+
+/**
+ * Complemento do bloqueio com os convites que a inativação cancelaria, só com
+ * algum (`details.effects.pendingInvitationsCount`; D15).
+ */
+export function describePendingInvitationsEffect(count) {
+  if (!Number.isInteger(count) || count <= 0) return null;
+
+  return count === 1
+    ? "Ao inativar, 1 convite pendente será cancelado."
+    : `Ao inativar, ${count} convites pendentes serão cancelados.`;
+}

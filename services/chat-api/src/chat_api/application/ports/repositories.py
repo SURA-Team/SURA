@@ -15,6 +15,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from chat_api.application.ports.link_preview import LinkPreviewRepository
+from chat_api.application.ports.notifications import NotificationOutboxWriter
 from chat_api.application.ports.realtime import RealtimeNotifier
 from chat_api.domain.conversation import (
     Conversation,
@@ -25,7 +26,10 @@ from chat_api.domain.conversation_request import RequestState, RequestStatus
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
 from chat_api.domain.message import DeletionReason, Message, MessageKind
+from chat_api.domain.message_search import SearchText
 from chat_api.domain.message_window import MessageWindow, WindowMode
+from chat_api.domain.mute import ConversationMute, MuteDuration
+from chat_api.domain.notification_rules import RecipientFacts
 from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.reaction import ReactionCount, ReactionRow
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
@@ -294,8 +298,13 @@ class MessageRepository(Protocol):
         reply_to_message_id: str | None = None,
         thread_root_id: str | None = None,
         sticker_id: str | None = None,
+        search_text: str | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
+
+        `search_text` (SPEC-033) e o texto buscavel, calculado por `search_document` na
+        camada de aplicacao e gravado na mesma instrucao; nulo, a mensagem so e achada
+        depois da rotina `backfill_search_text`.
 
         Trava a conversa, atualiza `last_seq`, `last_message_at` e `last_activity_at` na
         mesma transacao. Se o mesmo autor ja gravou o mesmo `clientMessageId`, inclusive
@@ -416,9 +425,14 @@ class MessageRepository(Protocol):
         body: str,
         edited_at: datetime,
         mentions: tuple[dict[str, object], ...] | None = None,
+        *,
+        search_text: str | None = None,
     ) -> None:
-        """Grava o texto novo, as mencoes dele (SPEC-030; nenhuma, sem lista) e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
-        nao mudam (pesquisa R5)."""
+        """Grava o texto novo, as mencoes dele (SPEC-030; nenhuma, sem lista) e `edited_at`.
+        `seq`, `last_message_at` e `last_activity_at` nao mudam (pesquisa R5).
+
+        `search_text` (SPEC-033) e sempre regravado: o texto da versao anterior nunca fica
+        no indice (ADR-059, item 6). Sem ele, a coluna fica nula ate o preenchimento."""
         ...
 
     # SPEC-031 (T055): exclusao logica, na transacao do caso de uso.
@@ -604,6 +618,38 @@ class RequestStatusReader(Protocol):
     ) -> str: ...
 
 
+class MuteRepository(Protocol):
+    """Silêncio das conversas (`conversation_mutes`) e total de não lidas (SPEC-028, R1 e
+    R2). Vale só o silêncio do período vigente, ainda no prazo pelo relógio do banco."""
+
+    def save(
+        self, conversation_id: str, user_id: str, duration: MuteDuration
+    ) -> ConversationMute | None:
+        """Grava ou substitui o silêncio do período vigente, com o prazo contado de agora
+        pelo relógio do banco. Sem período vigente, nada é gravado e volta `None`."""
+        ...
+
+    def delete(self, conversation_id: str, user_id: str) -> bool:
+        """Tira o silêncio do período vigente; devolve se havia um ainda valendo."""
+        ...
+
+    def current_for(
+        self, user_id: str, conversation_ids: Sequence[str]
+    ) -> dict[str, ConversationMute]:
+        """Os silêncios que valem agora nos períodos vigentes de `user_id`, por conversa."""
+        ...
+
+    def unread_total(self, user_id: str) -> int:
+        """Soma de `last_seq - last_read_seq` dos períodos vigentes de `user_id`, sem as
+        conversas silenciadas e só com solicitação aceita ou sem solicitação (SPEC-023)."""
+        ...
+
+    def notification_recipients(self, conversation_id: str) -> list[RecipientFacts]:
+        """Os participantes vigentes da conversa, com as não lidas e se o silêncio vale
+        agora, para o aviso da mensagem nova (SPEC-028, pesquisa R5)."""
+        ...
+
+
 @dataclass(frozen=True, slots=True)
 class Repositories:
     """Os repositorios de uma transacao."""
@@ -626,6 +672,12 @@ class Repositories:
     receipts: ReceiptRepository
     # SPEC-030 (T021): reacoes as mensagens.
     reactions: ReactionRepository
+    # SPEC-033 (T011): busca no historico, so leitura.
+    message_search: MessageSearchRepository
+    # SPEC-028 (T005): silencio das conversas e total de nao lidas.
+    mutes: MuteRepository
+    # SPEC-028 (T032): o aviso da mensagem entra na transacao dela (pesquisa R4).
+    notification_outbox: NotificationOutboxWriter
 
 
 class UnitOfWork(Protocol):
@@ -846,4 +898,76 @@ class ReactionRepository(Protocol):
         limit: int,
     ) -> ReactionPageRecord:
         """`after` e o cursor `(created_at, user_id)` da ultima reacao vista."""
+        ...
+
+
+# SPEC-033: busca no historico (pesquisa R3, R4 e R5). So leitura: nada aqui grava.
+
+
+@dataclass(frozen=True, slots=True)
+class MessageSearchFilters:
+    """Filtros de `searchMessages`; `None` e o filtro ausente (R4)."""
+
+    sender_id: str | None = None
+    created_from: datetime | None = None
+    created_to: datetime | None = None
+    conversation_id: str | None = None
+    category_id: str | None = None
+
+    def any(self) -> bool:
+        return any(
+            value is not None
+            for value in (
+                self.sender_id,
+                self.created_from,
+                self.created_to,
+                self.conversation_id,
+                self.category_id,
+            )
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MessageSearchHit:
+    """Mensagem encontrada e o estado da solicitacao de quem busca, so quando ainda nao
+    aceita (`pending` ou `archived`)."""
+
+    message: Message
+    request_status: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MessageSearchPageRecord:
+    """Resultados da mais recente para a mais antiga, e se ha mais alem deles."""
+
+    items: tuple[MessageSearchHit, ...]
+    has_more: bool
+
+
+class MessageSearchRepository(Protocol):
+    """Consultas da busca, sempre recortadas pelos periodos de quem busca (R3)."""
+
+    def search(
+        self,
+        user_id: str,
+        search: SearchText | None,
+        filters: MessageSearchFilters,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> MessageSearchPageRecord:
+        """Mensagens que a pessoa le e que atendem ao texto e aos filtros.
+
+        So dentro dos periodos dela (`seq > joined_seq` e ate `left_seq`), sem a excluida,
+        sem a mensagem sem texto e sem a conversa que ela excluiu de Solicitacoes.
+        `search` e o texto de `text_query` (frase por comeco de palavra); `None`, so os
+        filtros. `after` e o cursor
+        `(created_at, id)` do ultimo item visto. A categoria ja foi conferida como da
+        pessoa por quem chama. A conversa que a pessoa nao le devolve pagina vazia.
+        """
+        ...
+
+    def people_ids(self, user_id: str) -> list[str]:
+        """Quem esteve nas conversas da pessoa enquanto ela as podia ler (sobreposicao dos
+        periodos, em `seq`), sem as conversas que ela excluiu de Solicitacoes (R5). A
+        propria pessoa entra, se tem conversa."""
         ...

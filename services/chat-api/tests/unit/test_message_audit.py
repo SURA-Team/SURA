@@ -120,7 +120,13 @@ class _Store:
         self.committed += 1
 
     def _save_edit(
-        self, _id: str, body: str, edited_at: datetime, mentions: object = None
+        self,
+        _id: str,
+        body: str,
+        edited_at: datetime,
+        mentions: object = None,
+        *,
+        search_text: str | None = None,
     ) -> None:
         self.message = replace(self.message, body=body, edited_at=edited_at)
 

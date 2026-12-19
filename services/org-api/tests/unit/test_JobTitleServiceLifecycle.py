@@ -16,6 +16,7 @@ from org_api.application.errors import (
     JobTitleNotFoundError,
     PermissionDeniedError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_usage_inspector import JobTitleUsage
 from org_api.domain.audit import AuditAction
 from org_api.domain.job_title import (
@@ -45,8 +46,8 @@ class FakeUsageInspector:
 def _context(usage: JobTitleUsage | None = None, **job_titles):
     inspector = FakeUsageInspector(usage or JobTitleUsage())
     ctx = build_job_title_context(usage_inspector=inspector)
-    ctx.repository.save(make_job_title(1, name="Ativo"))
-    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE))
+    ctx.repository.save(make_job_title(1, name="Ativo"), NO_HISTORY)
+    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE), NO_HISTORY)
     return ctx, inspector
 
 

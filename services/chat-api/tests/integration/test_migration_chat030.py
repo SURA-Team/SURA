@@ -1,6 +1,6 @@
 """Migracao `20261218_chat030` (SPEC-030, T005; modelo de dados).
 
-Desce ate a `chat034` e sobe de novo; confere as restricoes `CHECK` novas de `messages` e
+Desce ate a `chat_s028_avisos` e sobe de novo; confere as restricoes `CHECK` novas de `messages` e
 o `ON DELETE CASCADE` de `message_reactions` e `task_notices` (expurgo, ADR-059). No fim o
 banco volta a `head`, como os outros testes esperam. Roda com `CHAT_TEST_POSTGRES_URL`.
 """
@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError
 pytestmark = requires_postgres
 
 REVISION = "20261218_chat030"
-BEFORE = "20261210_chat034"
+BEFORE = "chat_s028_avisos"
 NEW_COLUMNS = {
     "mentions",
     "reply_to_message_id",

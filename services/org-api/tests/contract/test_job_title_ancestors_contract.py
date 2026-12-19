@@ -15,11 +15,13 @@ from job_title_contract_support import (
     JobTitleContractContext,
 )
 
+from org_api.application.history_recorder import NO_HISTORY
+
 
 def _set_parent(jt: JobTitleContractContext, job_title_id: str, parent_id: str | None) -> None:
     # Grava direto no repositorio, sem as recusas de `updateJobTitleParent`: o caso do
     # ciclo precisa de uma arvore que a rota nao deixaria montar.
-    jt.repository.save(replace(jt.repository.get_by_id(job_title_id), parent_job_title_id=parent_id))
+    jt.repository.save(replace(jt.repository.get_by_id(job_title_id), parent_job_title_id=parent_id), NO_HISTORY)
 
 
 def _ancestors(jt: JobTitleContractContext, job_title_id: str, token: str = READER_TOKEN):
@@ -36,7 +38,10 @@ def test_DevolveACadeiaDoSuperiorImediatoAoTopoSemOProprioCargo(jt: JobTitleCont
     response = _ancestors(jt, receptionist["id"])
 
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    # `updatedAt` sai em cada superior (SPEC-007, D2); o valor e conferido em outros testes.
+    assert all(item.pop("updatedAt").endswith("Z") for item in body["data"]["ancestors"])
+    assert body == {
         "success": True,
         "data": {
             "jobTitleId": receptionist["id"],
@@ -74,7 +79,7 @@ def test_SuperiorInativoEntraComASituacao(jt: JobTitleContractContext) -> None:
     manager = jt.create("Gerente de recepção")
     receptionist = jt.create("Recepcionista")
     _set_parent(jt, receptionist["id"], manager["id"])
-    jt.repository.save(jt.repository.get_by_id(manager["id"]).inactivate())
+    jt.repository.save(jt.repository.get_by_id(manager["id"]).inactivate(), NO_HISTORY)
 
     [ancestor] = _ancestors(jt, receptionist["id"]).json()["data"]["ancestors"]
 

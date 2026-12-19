@@ -34,10 +34,12 @@ from chat_api.api.routes import (
     internal,
     link_previews,
     messages,
+    notifications,
     participants,
     reactions,
     realtime,
     saved_messages,
+    search,
     threads,
 )
 from chat_api.infrastructure.link_preview.link_preview_log import (
@@ -96,6 +98,10 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     # SPEC-030: reacoes.
     application.include_router(reactions.router)
     application.include_router(threads.router)
+    # SPEC-033: busca no historico.
+    application.include_router(search.router)
+    # SPEC-028: total de nao lidas e silencio das conversas.
+    application.include_router(notifications.router)
 
     @application.middleware("http")
     async def propagate_correlation_id(

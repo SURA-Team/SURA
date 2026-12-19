@@ -1,7 +1,7 @@
 """reacoes, mencoes, citacao, thread, figurinhas e aviso de tarefa criada
 
 Revision ID: 20261218_chat030
-Revises: 20261210_chat034
+Revises: chat_s028_avisos
 Create Date: 2026-12-18 00:00:00.000000
 """
 
@@ -14,9 +14,10 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "20261218_chat030"
-# Criada sobre a ponta da `dev` em 2026-12-18 (`alembic heads`, T001). Se a SPEC-029 ou a
-# SPEC-033 entrar antes, quem fizer o segundo merge refaz o `down_revision` (T3 do plano).
-down_revision: str | None = "20261210_chat034"
+# Criada sobre a ponta da `dev` em 2026-12-18 (`alembic heads`, T001). No merge da `dev` de
+# 2026-12-19, com a SPEC-033 e a SPEC-028 ja na `dev`, passou a vir depois da ultima da
+# SPEC-028 (T3 do plano).
+down_revision: str | None = "chat_s028_avisos"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

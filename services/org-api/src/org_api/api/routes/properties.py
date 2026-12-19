@@ -7,6 +7,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request, Response, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
@@ -14,6 +15,7 @@ from org_api.api.dependencies import (
     get_address_lookup_service,
     get_company_lookup_service,
     get_correlation_id,
+    get_history_service,
     get_principal,
     get_property_form_service,
     get_property_sector_service,
@@ -21,6 +23,7 @@ from org_api.api.dependencies import (
     get_structure_lookup_queries,
 )
 from org_api.api.etag import format_etag, parse_if_match
+from org_api.api.history_presenters import present_history_page
 from org_api.api.internal_auth import require_internal_consumer
 from org_api.api.presenters import (
     present_linked_user_list,
@@ -31,6 +34,11 @@ from org_api.api.property_form_presenters import present_form_options, present_m
 from org_api.api.property_sector_presenters import (
     present_property_sector_detail,
     present_property_sector_managers,
+)
+from org_api.api.schemas.history import (
+    HistoryExportQuery,
+    HistoryListQuery,
+    parse_history_query,
 )
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
@@ -48,6 +56,7 @@ from org_api.api.schemas.property import (
 from org_api.api.schemas.structure_lookup import parse_lookup_ids
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
+from org_api.application.history_service import HistoryService
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_sector_service import (
     PropertySectorManagersView,
@@ -55,6 +64,8 @@ from org_api.application.property_sector_service import (
 )
 from org_api.application.property_service import PropertyService, PropertyView
 from org_api.application.structure_lookup_queries import StructureLookupQueries
+from org_api.domain.csv_report import CSV_MEDIA_TYPE
+from org_api.domain.history import HistoryEntry
 from org_api.domain.permissions import Principal
 from org_api.domain.property import Property
 from org_api.domain.property_sector_managers import SectorManagerRequest
@@ -64,6 +75,7 @@ router = APIRouter(prefix="/api/v1/properties", tags=["Propriedades"])
 ServiceDep = Annotated[PropertyService, Depends(get_property_service)]
 FormServiceDep = Annotated[PropertyFormService, Depends(get_property_form_service)]
 SectorServiceDep = Annotated[PropertySectorService, Depends(get_property_sector_service)]
+HistoryServiceDep = Annotated[HistoryService, Depends(get_history_service)]
 CompanyLookupDep = Annotated[CompanyLookupService, Depends(get_company_lookup_service)]
 AddressLookupDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
@@ -208,9 +220,14 @@ def get_property(
     property_id: str,
     response: Response,
     service: ServiceDep,
+    history: HistoryServiceDep,
     principal: PrincipalDep,
 ) -> SuccessResponse:
-    return _with_etag(response, service.get(principal, property_id))
+    """O detalhe, com os itens mais recentes do historico para quem pode ve-lo (SPEC-012)."""
+
+    view = service.get(principal, property_id)
+
+    return _with_etag(response, view, history.recent_of_property(principal, property_id))
 
 
 @router.get("/{property_id}/linked-users", operation_id="listPropertyLinkedUsers")
@@ -233,6 +250,23 @@ def list_property_linked_users(
     )
 
     return build_success_response(present_linked_user_list(result))
+
+
+@router.get("/{property_id}/history", operation_id="listPropertyHistory")
+def list_property_history(
+    property_id: str,
+    request: Request,
+    service: HistoryServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Historico da propriedade, do mais novo para o mais antigo (SPEC-012)."""
+
+    query = parse_history_query(HistoryListQuery, request)
+    result = service.list_property(
+        principal, property_id, query.to_domain(), page=query.page, page_size=query.pageSize
+    )
+
+    return build_success_response(present_history_page(result))
 
 
 @router.get("/{property_id}/sectors/{sector_id}", operation_id="getPropertySector")
@@ -263,6 +297,60 @@ def get_property_sector_managers(
 ) -> SuccessResponse:
     return _with_sector_managers_etag(
         response, service.get_managers(principal, property_id, sector_id)
+    )
+
+
+@router.get(
+    "/{property_id}/sectors/{sector_id}/history", operation_id="listPropertySectorHistory"
+)
+def list_property_sector_history(
+    property_id: str,
+    sector_id: str,
+    request: Request,
+    service: HistoryServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Itens do setor e as trocas de responsaveis dele nesta propriedade (SPEC-012)."""
+
+    query = parse_history_query(HistoryListQuery, request)
+    result = service.list_property_sector(
+        principal,
+        property_id,
+        sector_id,
+        query.to_domain(),
+        page=query.page,
+        page_size=query.pageSize,
+    )
+
+    return build_success_response(present_history_page(result))
+
+
+@router.get(
+    "/{property_id}/sectors/{sector_id}/history/export",
+    operation_id="exportPropertySectorHistory",
+)
+def export_property_sector_history(
+    property_id: str,
+    sector_id: str,
+    request: Request,
+    service: HistoryServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> StreamingResponse:
+    """O CSV em fluxo, sem o envelope JSON (ADR-018; SPEC-012, D9).
+
+    O que pode recusar a exportacao acontece antes de devolver a resposta.
+    """
+
+    query = parse_history_query(HistoryExportQuery, request)
+    export = service.export_property_sector(
+        principal, property_id, sector_id, query.to_domain(), correlation_id=correlation_id
+    )
+
+    return StreamingResponse(
+        export.content,
+        media_type=CSV_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{export.file_name}"'},
     )
 
 
@@ -414,12 +502,17 @@ def _with_sector_managers_etag(
     return build_success_response(present_property_sector_managers(view))
 
 
-def _with_etag(response: Response, view: PropertyView) -> SuccessResponse:
-    """Devolve a propriedade com o `ETag` da versao atual, para o `If-Match` seguinte."""
+def _with_etag(
+    response: Response, view: PropertyView, history: tuple[HistoryEntry, ...] | None = None
+) -> SuccessResponse:
+    """Devolve a propriedade com o `ETag` da versao atual, para o `If-Match` seguinte.
+
+    `history` e so de `getProperty`; sem ele, o campo nao existe (SPEC-012, D10).
+    """
 
     response.headers["ETag"] = format_etag(view.property.version)
 
-    return build_success_response(present_property(view))
+    return build_success_response(present_property(view, history))
 
 
 def _present_lookup_item(prop: Property) -> dict[str, str]:

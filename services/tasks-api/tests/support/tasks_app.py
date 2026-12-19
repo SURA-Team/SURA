@@ -32,6 +32,7 @@ from tasks_api.application.ports.permission_resolver import (
 from tasks_api.domain.permissions import (
     TASKS_CREATE,
     TASKS_READ,
+    TASKS_UPDATE,
     GrantedPermission,
     Principal,
 )
@@ -39,7 +40,7 @@ from tasks_api.infrastructure.audit import InMemoryAuditTrail
 from tasks_api.infrastructure.database import create_session_factory
 from tasks_api.main import create_app
 
-ALL_PERMISSIONS = (TASKS_CREATE, TASKS_READ)
+ALL_PERMISSIONS = (TASKS_CREATE, TASKS_READ, TASKS_UPDATE)
 
 
 def token(user_id: str, *permissions: str) -> dict[str, str]:
@@ -50,7 +51,7 @@ def token(user_id: str, *permissions: str) -> dict[str, str]:
 
 
 def full_token(user_id: str) -> dict[str, str]:
-    """Token com as duas permissoes de Tarefas, como todos os perfis (D3)."""
+    """Token com as tres permissoes de Tarefas, como todos os perfis (D2 da SPEC-036)."""
 
     return token(user_id, *ALL_PERMISSIONS)
 

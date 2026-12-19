@@ -9,6 +9,7 @@ ordem, um de cada vez, e os de conversas diferentes ao mesmo tempo (fila por con
   conexoes vencidas sao fechadas antes. Sem conexao local, nada e lido no banco;
 - `closeUser`: fecha as conexoes do colaborador nesta instancia, com `connection.closing`.
 - `messageUpdated` (SPEC-031): entregue a `message_updated_fanout.py`.
+- `notificationState` (SPEC-028): entregue a `notification_state_fanout.py`.
 - `receipts` (SPEC-025): entregue a `receipt_fanout.py`. O `message.created` as conexoes
   do autor leva `deliveryStatus: sent` na conversa 1 pra 1 e no grupo (data-model).
 
@@ -42,6 +43,7 @@ from chat_api.domain.receipts import DeliveryStatus, conversation_has_receipts
 from chat_api.domain.reply import ReplyQuote
 
 if TYPE_CHECKING:
+    from chat_api.application.notification_state_fanout import NotificationStateFanout
     from chat_api.application.pinned_fanout import PinnedFanout
     from chat_api.application.reaction_fanout import ReactionFanout
 
@@ -74,6 +76,9 @@ class MessageFanout:
     # SPEC-030: distribuicao das reacoes (aviso `reactionsUpdated`), ligada pelo
     # `realtime_runtime`.
     reactions: ReactionFanout | None = None
+    # SPEC-028: contador e silencio, ligado pelo `realtime_runtime` (aviso
+    # `notificationState`).
+    notification_state: NotificationStateFanout | None = None
 
     def __init__(
         self,
@@ -118,6 +123,8 @@ class MessageFanout:
             await self._receipts.on_notice(payload)
         elif notice_type == "reactionsUpdated" and self.reactions is not None:
             await self.reactions.on_notice(payload)
+        elif notice_type == "notificationState" and self.notification_state is not None:
+            await self.notification_state.on_notice(payload)
 
     async def deliver(
         self, conversation_id: str, message_id: str, correlation_id: str | None

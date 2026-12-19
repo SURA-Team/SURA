@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-031
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-12-06
+atualizado_em: 2026-12-16
 tags:
   - tipo/adr
   - status/aprovado
@@ -64,6 +64,10 @@ Revisão de 2026-11-27 (SPEC-004):
 - **Destino.** A emissão confere só que o destino (`aud`) é um serviço cadastrado; destino não cadastrado é recusado com HTTP 400 `VALIDATION_ERROR`. Se o chamador pode chamar a operação continua sendo conferido só pelo serviço de destino, pelo `x-sura-consumidor` (seção "Serviços autorizados por rota").
 - **Recusa.** Segredo incorreto e serviço não cadastrado recebem a mesma resposta, HTTP 401 `AUTH_SERVICE_TOKEN_FAILED`, código acrescentado ao catálogo do [ADR-019](ADR-019-respostas-autorizacao.md), que não revela se o serviço existe.
 - **Auditoria.** Cada recusa da emissão gera um evento de auditoria, conforme o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md), com o identificador informado e a origem, sem o segredo. A emissão aceita fica só no log estruturado.
+
+Revisão de 2026-12-15 ([DEC-118](https://suricatotask.lovable.app/decisoes) q1, decisão de Eduardo Kipper; TASK-USER-034):
+
+- **A Auth API como chamadora.** Quando a Auth API chama as rotas internas de outro serviço, como as consultas de identidade e de autorização do Serviço de Usuários no login e na renovação, ela não pede o token a si mesma por *client credentials*: assina o próprio token direto, com a chave de assinatura do token de serviço, com as mesmas claims dos tokens que emite aos outros serviços e o identificador `autenticacao-e-acessos`. Não há segredo nem hash da Auth API no cadastro, e essa assinatura não depende do cadastro dos segredos dos outros serviços. O token é guardado até pouco antes de vencer e descartado depois de um HTTP 401 do destino. Como desfazer: cadastrar um segredo para `autenticacao-e-acessos` e pedir o token pela emissão, como os demais serviços, sem mudar o destino nem o contrato.
 
 ### Chave de assinatura
 

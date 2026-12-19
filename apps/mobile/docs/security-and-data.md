@@ -18,8 +18,13 @@ O app pode processar:
 - uma futura imagem anexada ao chamado;
 - nome, telefone e e-mail do responsável e o contato de cada propriedade;
 - a foto da propriedade, enviada ao Serviço de Arquivos (ADR-015);
+- o rascunho de um formulário de cadastro (valores digitados e cópias dos
+  arquivos escolhidos), guardado no aparelho; ver
+  [Rascunho dos formulários](#rascunho-dos-formulários).
 - as conversas e as mensagens do Chat (SPEC-022 e SPEC-024), só em memória,
-  inclusive as mensagens ainda não enviadas (DEC-017 q4).
+  inclusive as mensagens ainda não enviadas (DEC-017 q4);
+- os avisos da central de notificações e o token de push do aparelho
+  (SPEC-040), só em memória.
 
 A `photoUrl` de uma propriedade é temporária (ADR-015): o app a usa direto na
 imagem e não a guarda. O envio do binário vai para a URL assinada devolvida
@@ -184,6 +189,63 @@ e no [ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitet
 - Um arquivo em verificação não tem pré-visualização, e a interface não diz o
   motivo de uma recusa na verificação.
 
+## Rascunho dos formulários
+
+Comportamento do mecanismo da [SPEC-014](../../../specs/014-rascunho-de-formularios/spec.md). As decisões técnicas
+são as D1 a D12 do [plano](../../../specs/014-rascunho-de-formularios/plan.md).
+
+- **Onde fica:** no Android e no iOS, os valores ficam no `expo-secure-store`
+  com `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, em partes de até 2.000 bytes, nas chaves
+  `sura.draft.<userId>.<formType>.<n>`, com o índice em `sura.drafts.index`. Um
+  rascunho por usuário e por tipo de cadastro.
+- **Cópias dos arquivos:** em `Paths.cache/sura-drafts/<userId>/<formType>/`,
+  com nome aleatório (`randomUUID`) e a extensão original. O nome original fica
+  só nos metadados do rascunho.
+- **Web:** os valores ficam no `sessionStorage`, sem cópia de arquivo; ao
+  restaurar, o arquivo precisa ser escolhido de novo (D3).
+- **Validade:** 7 dias desde a última gravação; a data mais de 24 horas no
+  futuro também conta como vencida (D10). A varredura apaga os vencidos ao
+  abrir o app e quando ele volta ao primeiro plano (D4).
+- **Quando é apagado:** depois do envio com sucesso, ao começar de novo, no
+  logout, no HTTP 401 depois da renovação, na renovação recusada pelo servidor,
+  na sessão restrita descartada e na reinstalação; no login, saem os rascunhos
+  de outros usuários. Desbloqueio cancelado e falha de rede não apagam (D5).
+- **Logs:** nenhum módulo do rascunho registra valores, nomes de arquivo ou
+  caminhos em `console` nem em mensagens de erro.
+- **Configuração:** `services/drafts/draft-config.js` (`DRAFT_CONFIG`, D12) fixa
+  a validade, a cópia dos arquivos e os tipos ligados (`enabledFormTypes`). A
+  lista começa vazia (DEC-104): nenhum cadastro guarda rascunho até ser ligado.
+
+> **PENDENTE:** o parecer de LGPD do Jurídico sobre guardar o rascunho no
+> aparelho (FR-013). Um cadastro só entra em `enabledFormTypes` com o parecer
+> registrado.
+
+> **PENDENTE (Tech Lead):** confirmar, na documentação do Android e do iOS, que
+> o cache fica fora do backup automático, para o pedido de parecer (nota da T002
+> na [pesquisa](../../../specs/014-rascunho-de-formularios/research.md)).
+
+## Notificações
+
+Comportamento do app com o Serviço de Notificações
+([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md)); as regras estão no
+[ADR-060](../../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)
+e no [Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
+
+- A permissão do sistema é pedida uma vez, depois do primeiro login com o acesso
+  liberado. Com ela negada, o app não registra o aparelho e apaga o registro
+  anterior. O `google-services.json` do Firebase fica fora do repositório, e as
+  credenciais do FCM e do APNs são do `notifications-api`, nunca do app.
+- O token de push vai só ao `registerPushDevice`, junto com o identificador de
+  dispositivo; nunca vai a log nem é gravado pelo app. No logout, o registro é
+  removido antes de os tokens da sessão saírem.
+- O conteúdo do push e o texto dos avisos vêm prontos do servidor. O app não
+  guarda avisos no aparelho: o resumo do sino e a última lista da central ficam
+  em memória e saem no logout.
+- O aviso tocado só abre o item depois de o serviço do módulo confirmar o acesso.
+  O toque sem sessão fica pendente, em memória, até o login, e é descartado se
+  quem entra for outra pessoa.
+- Na web não há push.
+
 ## Suporte e anexos
 
 Antes de ativar o envio real:
@@ -206,6 +268,7 @@ Antes de ativar o envio real:
 - [ ] Dependências foram verificadas quanto a vulnerabilidades conhecidas.
 - [ ] Política de privacidade foi aprovada e publicada.
 - [ ] Fluxo de suporte possui retenção e controles de anexos definidos.
+- [ ] Parecer de LGPD registrado antes de ligar o rascunho em um cadastro.
 
 ## Reporte de vulnerabilidades
 

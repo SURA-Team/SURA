@@ -1,52 +1,58 @@
-"""Caso de uso `getTask`: quem ve a tarefa (SPEC-035, T038; D4 e ADR-047).
+"""Caso de uso `getTask`: a tarefa para quem a ve (SPEC-035, T038; D4 e ADR-047).
 
-A tarefa e vista so por quem a criou e pelo responsavel. Para qualquer outra pessoa, para
-a inexistente e para o lembrete excluido na inativacao, o erro e o mesmo: "nao
-encontrada" (HTTP 404 `TASK_NOT_FOUND`). Quando a tarefa existe e quem pede nao a ve, o
-evento de seguranca `TaskAccessDenied` vai para a auditoria (ADR-008). O gestor
-organizacional ve a equipe pelo Painel da equipe, na SPEC-038.
+A regra de quem ve fica em `visible_task.py` (SPEC-036, D21). O gestor organizacional ve a
+equipe pelo Painel da equipe, na SPEC-038.
+
+Com a tarefa vao quem criou, o responsavel e, na devolvida, quem devolveu, com nome, cargo e
+foto (SPEC-036, T046; D10 e D23). A consulta as pessoas sai fora da transacao, e a falha dela
+nao derruba a leitura da tarefa.
 """
 
 from __future__ import annotations
 
-from uuid import uuid4
+from dataclasses import dataclass
 
-from tasks_api.application.create_task import TASK_RESOURCE
-from tasks_api.application.errors import TaskNotFoundError
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.repositories import UnitOfWork
-from tasks_api.domain.audit import AuditAction, AuditEvent
+from tasks_api.application.task_people import TaskPeople, TaskPersonView
+from tasks_api.application.visible_task import read_visible_task
 from tasks_api.domain.permissions import Principal
 from tasks_api.domain.task import Task
 
 
+@dataclass(frozen=True, slots=True)
+class TaskDetailView:
+    """A tarefa e as pessoas dela que foram encontradas, por identificador."""
+
+    task: Task
+    people: dict[str, TaskPersonView]
+
+
 class GetTask:
-    def __init__(self, unit_of_work: UnitOfWork, audit_trail: AuditTrail) -> None:
+    def __init__(
+        self, unit_of_work: UnitOfWork, audit_trail: AuditTrail, people: TaskPeople
+    ) -> None:
         self._unit_of_work = unit_of_work
         self._audit = audit_trail
+        self._people = people
 
     def __call__(
-        self, principal: Principal, task_id: str, *, correlation_id: str | None
-    ) -> Task:
-        with self._unit_of_work() as repos:
-            task = repos.tasks.get(task_id)
-
-        # A excluida responde como a inexistente, sem evento: para quem pede, ela nao existe.
-        if task is None or task.deleted_at is not None:
-            raise TaskNotFoundError
-
-        if principal.user_id not in (task.created_by, task.assignee_id):
-            self._audit.record(
-                AuditEvent(
-                    event_id=str(uuid4()),
-                    action=AuditAction.TASK_ACCESS_DENIED,
-                    resource_type=TASK_RESOURCE,
-                    resource_id=task.id,
-                    user_id=principal.user_id,
-                    correlation_id=correlation_id,
-                    success=False,
-                )
-            )
-            raise TaskNotFoundError
-
-        return task
+        self,
+        principal: Principal,
+        task_id: str,
+        *,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> TaskDetailView:
+        task = read_visible_task(
+            self._unit_of_work, self._audit, principal, task_id, correlation_id=correlation_id
+        )
+        person_ids = (task.created_by, task.assignee_id, task.returned_by)
+        people = self._people(
+            [person_id for person_id in person_ids if person_id is not None],
+            with_photos=True,
+            with_job_titles=True,
+            access_token=access_token,
+            correlation_id=correlation_id,
+        )
+        return TaskDetailView(task, people)

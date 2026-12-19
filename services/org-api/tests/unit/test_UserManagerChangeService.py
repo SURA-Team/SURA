@@ -11,8 +11,10 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
+from history_support import history_names, history_recorder, history_summary
 
 from org_api.application.errors import DependencyUnavailableError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.user_manager_change_service import (
     OperationIdConflictError,
     UserManagerChangeService,
@@ -75,6 +77,7 @@ class Context:
             properties=self.properties,
             changes=self.changes,
             audit_trail=self.audit,
+            history_recorder=history_recorder(),
             clock=lambda: NOW,
             audit_event_id_factory=lambda: "audit-1",
             sector_managers=self.sector_managers,
@@ -88,7 +91,7 @@ class Context:
                 SectorManager(user_id, primary, position, NOW, "admin-antigo")
                 for position, (user_id, primary) in enumerate(roles)
             ),
-            expected_version=self.sector_managers.get(property_id, sector_id).version,
+            expected_version=self.sector_managers.get(property_id, sector_id).version, history=NO_HISTORY,
         )
 
 
@@ -228,7 +231,7 @@ def test_EdicaoConcorrenteEntreALeituraEAGravacaoDa503SemGravar(ctx: Context) ->
             # Outra escrita na propriedade depois da leitura (ADR-017).
             current = self.get_by_id("p2")
             assert current is not None
-            self.save(current.with_data(replace(current.data, city="Londrina")))
+            self.save(current.with_data(replace(current.data, city="Londrina")), NO_HISTORY)
             return found
 
     properties = RacingProperties(
@@ -238,6 +241,7 @@ def test_EdicaoConcorrenteEntreALeituraEAGravacaoDa503SemGravar(ctx: Context) ->
         properties=properties,
         changes=InMemoryPropertyManagerChangeRepository(properties),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         clock=lambda: NOW,
     )
 
@@ -305,6 +309,7 @@ def test_SemRepositorioDoSetorNaoHaEfeitoNoSetor() -> None:
         properties=properties,
         changes=InMemoryPropertyManagerChangeRepository(properties),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         clock=lambda: NOW,
     )
 
@@ -313,3 +318,54 @@ def test_SemRepositorioDoSetorNaoHaEfeitoNoSetor() -> None:
     )
 
     assert result.sector_effects == ()
+
+
+# Historico (SPEC-012, T012; cenario 1.4)
+
+
+def test_TransferenciaGravaOHistoricoDeCadaPropriedadeEDeCadaSetor(ctx: Context) -> None:
+    ctx.seed_sector("p2", "s-1", (B, True), ("user-d", False))
+
+    ctx.service.apply("t-1", _transfer())
+
+    entries = ctx.properties.history.entries
+    assert history_summary(entries) == [
+        ("p2", "managersChanged", "userTransferred", {"managers": ([A, B], [A])}),
+        ("p1", "managersChanged", "userTransferred", {"managers": (["user-c"], ["user-c", B])}),
+        ("p2/s-1", "managersChanged", "userTransferred", {"managers": ([B, "user-d"], ["user-d"])}),
+    ]
+    assert {(item.actor.id, item.actor.name, item.occurred_at) for item in entries} == {
+        ("user-admin", "Nome user-admin", NOW)
+    }
+    assert history_names(entries[2], "managers") == (
+        ["Nome user-b", "Nome user-d"],
+        ["Nome user-d"],
+    )
+
+
+def test_InativacaoGravaOHistoricoComAOrigem(ctx: Context) -> None:
+    ctx.seed_sector("p1", "s-2", (B, True))
+
+    ctx.service.apply("i-1", UserManagerChange(B, UserManagerChangeKind.INACTIVATION, "user-admin"))
+
+    assert history_summary(ctx.properties.history.entries) == [
+        ("p2", "managersChanged", "userInactivated", {"managers": ([A, B], [A])}),
+        ("p1/s-2", "managersChanged", "userInactivated", {"managers": ([B], [])}),
+    ]
+
+
+def test_RepeticaoComAMesmaChaveNaoGravaItemNovo(ctx: Context) -> None:
+    ctx.service.apply("t-1", _transfer())
+    before = ctx.properties.history.entries
+
+    ctx.service.apply("t-1", _transfer())
+
+    assert ctx.properties.history.entries == before
+
+
+def test_OperacaoSemEfeitoEOperacaoBloqueadaNaoGravamItem(ctx: Context) -> None:
+    ctx.service.apply("t-1", _transfer("user-x"))
+    with pytest.raises(UserIsPrimaryPropertyManagerError):
+        ctx.service.apply("i-1", UserManagerChange(A, UserManagerChangeKind.INACTIVATION, "admin"))
+
+    assert ctx.properties.history.entries == ()

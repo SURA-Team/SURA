@@ -84,6 +84,7 @@ class PostgresMessageRepository:
         reply_to_message_id: str | None = None,
         thread_root_id: str | None = None,
         sticker_id: str | None = None,
+        search_text: str | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -117,6 +118,8 @@ class PostgresMessageRepository:
                         thread_root_id=_uuid_or_none(thread_root_id),
                         # SPEC-030 (T061): o id ja conferido contra a lista fechada.
                         sticker_id=sticker_id,
+                        # SPEC-033: o texto buscavel entra na mesma instrucao.
+                        search_text=search_text,
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -504,9 +507,12 @@ class PostgresMessageRepository:
         body: str,
         edited_at: datetime,
         mentions: tuple[dict[str, object], ...] | None = None,
+        *,
+        search_text: str | None = None,
     ) -> None:
         # So o texto, as mencoes do texto novo (SPEC-030, T036) e `edited_at` (T033):
-        # `seq` e as datas da conversa nao mudam (R5).
+        # `seq` e as datas da conversa nao mudam (R5). SPEC-033: `search_text` sempre
+        # regravado, para o texto anterior sair do indice.
         self._session.execute(
             update(MessageModel)
             .where(MessageModel.id == uuid.UUID(message_id))
@@ -514,6 +520,7 @@ class PostgresMessageRepository:
                 body=body,
                 edited_at=edited_at,
                 mentions=list(mentions) if mentions is not None else None,
+                search_text=search_text,
             )
             .execution_options(synchronize_session=False)
         )

@@ -81,7 +81,7 @@ def main(
     for task_id in report.without_active_owner:
         log(
             "WARNING",
-            "Tarefa sem dono ativo: responsavel e quem criou inativos, sem gestor ativo",
+            "Tarefa sem dono ativo: sem responsavel, quem criou nem gestor ativos",
             eventType=WITHOUT_ACTIVE_OWNER,
             taskId=task_id,
         )

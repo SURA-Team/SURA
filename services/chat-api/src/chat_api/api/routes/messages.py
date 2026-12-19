@@ -7,7 +7,16 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Path, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Body,
+    Depends,
+    Path,
+    Request,
+    Response,
+    status,
+)
 from sura_common.responses import SuccessResponse, build_success_response
 
 from chat_api.api.dependencies import (
@@ -15,6 +24,7 @@ from chat_api.api.dependencies import (
     get_chat_settings,
     get_correlation_id,
     get_message_change_service,
+    get_message_notifications,
     get_message_service,
     get_principal,
     get_profile_resolver,
@@ -36,6 +46,7 @@ from chat_api.application.message_change_service import (
     MessageChangeService,
 )
 from chat_api.application.message_service import MessageService
+from chat_api.application.notification_publisher import MessageNotifications
 from chat_api.application.profile_resolver import ProfileResolver
 from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.mention import EveryoneNotAllowedError, MentionNotParticipantError
@@ -87,8 +98,14 @@ def send_message(
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
     interaction_log: InteractionLogDep,
+    background_tasks: BackgroundTasks,
+    notifications: Annotated[MessageNotifications, Depends(get_message_notifications)],
 ) -> SuccessResponse:
-    """Grava a mensagem (201) ou devolve a ja gravada com o mesmo `clientMessageId` (200)."""
+    """Grava a mensagem (201) ou devolve a ja gravada com o mesmo `clientMessageId` (200).
+
+    SPEC-028 (pesquisa R4): os avisos gravados na transacao sao publicados depois da
+    resposta; a falha fica para a rotina `publish_notifications`.
+    """
 
     validate_query(NoQuery, request)
     with _logging_mention_refusal(interaction_log, conversation_id, correlation_id):
@@ -109,6 +126,10 @@ def send_message(
             ),
             thread_root_id=str(body.threadRootId) if body.threadRootId is not None else None,
             sticker_id=body.stickerId,
+        )
+    if result.notification_keys:
+        background_tasks.add_task(
+            notifications.publish_now, result.notification_keys, correlation_id
         )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
     return build_success_response(present_message(result.view))

@@ -18,6 +18,9 @@ import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service
  * propriedade começa como Ativa no cadastro, e na edição a situação aparece só
  * para leitura, porque muda apenas por inativar e reativar (ADR-037; SPEC-005,
  * FR-007).
+ *
+ * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
+ *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
  */
 export default function PropertyDataStep({
   values,
@@ -26,6 +29,7 @@ export default function PropertyDataStep({
   onChange,
   isEditing,
   notice,
+  fieldHints,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const documentField = (
@@ -37,6 +41,7 @@ export default function PropertyDataStep({
       onChangeText={(value) => onChange("document", maskDocument(value))}
       placeholder="Ex.: 10.039.558/0001-64"
       value={values.document}
+      {...fieldHints?.document}
     />
   );
 
@@ -58,6 +63,7 @@ export default function PropertyDataStep({
         onChangeText={(value) => onChange("name", value)}
         placeholder="Ex.: Rede Andrade Curitiba"
         value={values.name}
+        {...fieldHints?.name}
       />
 
       {isEditing ? (

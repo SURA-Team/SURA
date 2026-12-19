@@ -122,6 +122,8 @@ class NewFile:
     size_bytes: int
     purpose: FilePurpose = FilePurpose.GENERAL
     name: str | None = None
+    # Envio de varios arquivos (`uploadBatchId`, SPEC-040, D17), em minusculas.
+    upload_batch_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,6 +154,8 @@ class FileRecord:
     unlinked_at: datetime
     name: str | None = None
     scan_requested_at: datetime | None = None
+    # Agrupa os avisos de verificacao do mesmo envio (SPEC-040, D17).
+    upload_batch_id: str | None = None
 
     @classmethod
     def create(
@@ -175,6 +179,7 @@ class FileRecord:
             updated_at=now,
             unlinked_at=now,
             name=data.name,
+            upload_batch_id=data.upload_batch_id,
         )
 
     def is_visible_to(self, user_id: str | None) -> bool:

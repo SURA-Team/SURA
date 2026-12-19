@@ -1,0 +1,1118 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Notificações
+# Status: aprovado
+# atualizado_em: 2026-12-19
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa, conforme o plano da spec (`specs/028-notificacoes/plan.md`, decisões D6 a D8) e o `contracts/README.md` dela: os tipos do Chat `chat.message` (fora da central), `chat.mention`, `chat.everyoneMention` e `chat.request` em `NotificationType`, com os `params` `conversationType` e `conversationName`, e a tela `conversation`, com `conversationId` em `NotificationTarget.params`. Só acréscimos.
+# Origem: SPEC-040 — DEC-115 (q1, q2 e q5): `Notification` ganha o campo opcional `groupId`, o `notificationCenter` aceita `groupId` em `params` (push agrupado de itens diferentes abre a central com o grupo no topo), o toque no convite cancelado fica na central, e os resumos dos cinco motivos do convite cancelado. Origem anterior — SPEC-040 — implementação (`specs/040-notificacoes-do-sura/`, T113): `listNotifications`, `getNotificationUnreadSummary`, `listUnreadNotificationItems`, `markNotificationsAsRead`, `markAllNotificationsAsRead`, `registerPushDevice`, `removePushDevice` e `publishNotifications` passam a `IMPLEMENTADO`, atendidas pelo `notifications-api`. Origem anterior — SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`, branch `feat/SPEC-040-notificacoes-do-sura`): contrato novo, do Serviço de Notificações (`notifications-api`), pelo ADR-060 revisto em 2026-12-14 e pela DEC-110 do Suricato: a central de avisos, o registro do aparelho para push e a operação interna por onde todos os módulos publicam avisos.
+
+openapi: 3.0.3
+
+info:
+  title: SURA — Notificações
+  version: 0.2.0
+  description: |
+    Contrato das operações do Serviço de Notificações (`notifications-api`) do SURA —
+    Sistema Unificado Rede Andrade: a central de avisos de cada colaborador, o registro do
+    aparelho para push e a publicação de avisos pelos outros serviços.
+
+    É o caminho único dos avisos do SURA (SPEC-040, FR-001; DEC-110 q1). Cada módulo
+    decide quando avisar e quem recebe, e publica o aviso por `publishNotifications`. O
+    texto, o destino do toque, o agrupamento e a entrada na central vêm do catálogo de
+    tipos deste serviço (`NotificationType`).
+
+    Documentos relacionados:
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Spec: `specs/040-notificacoes-do-sura/spec.md`
+      - Plano e decisões técnicas: `specs/040-notificacoes-do-sura/plan.md` e `research.md`
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seções 5.3 e 5.4
+      - ADR-060 — Push do aplicativo por FCM e APNs e central de avisos, no Serviço de
+        Notificações
+      - ADR-050 — conteúdo do push do Chat e o que fura o silêncio
+      - ADR-031 — token de serviço das rotas internas
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-consumidor` lista os serviços que consomem uma operação de consumo
+    interno, marcada também com a tag `Interno`.
+
+    **Acesso.** As operações públicas não exigem permissão, só autenticação, como a lista
+    de conversas do Chat: cada colaborador vê, marca e registra só o que é dele. O aviso de
+    outra pessoa nunca é devolvido nem revelado. O aviso não dá acesso ao item: quem decide
+    se a pessoa ainda pode vê-lo é o serviço do módulo, quando o item é aberto (FR-008).
+
+    **Sessão.** Toda requisição autenticada renova a inatividade da sessão (ADR-005). Por
+    isso o aplicativo não consulta este serviço por temporizador: só ao abrir, ao voltar ao
+    primeiro plano, ao receber um push e quando a pessoa navega.
+
+    **Guarda.** O aviso fica 30 dias na central, contados de `occurredAt`, lido ou não
+    (FR-019 e DEC-110 q3). Depois disso, nenhuma operação o devolve nem o conta.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Prefixo único do SURA, público e interno, conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Central
+    description: Avisos do colaborador autenticado, contadores e marca de lido.
+  - name: Aparelho
+    description: Registro do aparelho para receber push.
+  - name: Interno
+    description: Consumo por outros serviços do SURA, nunca exposto no gateway de API.
+
+security:
+  - bearerAuth: []
+
+paths:
+
+  /notifications:
+    get:
+      tags: [Central]
+      summary: Listar os avisos da central
+      operationId: listNotifications
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-adrs: [ADR-011, ADR-060]
+      description: |
+        Avisos do colaborador autenticado, do mais novo para o mais antigo por `occurredAt`,
+        lidos e não lidos (FR-010). Sem aviso, a lista vem vazia.
+
+        **Paginação por cursor.** `nextCursor` aponta para os avisos mais antigos que os da
+        página e vem ausente na última. Um aviso novo que chega durante a leitura não muda
+        as páginas seguintes; ele aparece quando o cliente pede a primeira página de novo.
+
+        Só entram os tipos marcados no catálogo. A mensagem comum do Chat não entra
+        (DEC-110 q2).
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: |
+            Valor opaco de `nextCursor` da página anterior. Cursor inválido responde HTTP
+            400 `VALIDATION_ERROR` com `details.field = cursor`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+        - name: limit
+          in: query
+          required: false
+          description: Avisos por página. Padrão 30, máximo 100.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        '200':
+          description: Página de avisos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPageEnvelope'
+              examples:
+                preenchida:
+                  summary: Um arquivo liberado e um convite cancelado
+                  value:
+                    success: true
+                    data:
+                      items:
+                        - id: 018f2b1e-5c1a-7d11-9a2e-0d8a2f6f1c01
+                          type: files.fileReleased
+                          module: files
+                          title: Arquivo liberado
+                          summary: '"Fachada Hotel Batel" já aparece em Ver arquivos.'
+                          occurredAt: '2026-12-14T12:50:00Z'
+                          isRead: false
+                          itemId: file-123
+                          target:
+                            screen: file
+                            params:
+                              fileId: file-123
+                        - id: 018f2b1e-5c1a-7d11-9a2e-0d8a2f6f1c02
+                          type: users.invitationCancelled
+                          module: users
+                          title: Convite cancelado
+                          summary: >-
+                            O convite de marina.souza@exemplo.com para o Hotel Batel foi
+                            cancelado porque Ana Souza inativou o setor Recepção.
+                          actor:
+                            id: user-7
+                            name: Ana Souza
+                          occurredAt: '2026-12-14T12:12:00Z'
+                          isRead: true
+                          itemId: user-91
+                          target:
+                            screen: notificationCenter
+                            params: {}
+                vazia:
+                  summary: Nenhum aviso nos últimos 30 dias
+                  value:
+                    success: true
+                    data:
+                      items: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /notifications/unread-summary:
+    get:
+      tags: [Central]
+      summary: Consultar a quantidade de avisos não lidos
+      operationId: getNotificationUnreadSummary
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-adrs: [ADR-060]
+      description: |
+        Total de avisos não lidos, para o contador do sino (FR-011), e a divisão por módulo.
+        `unreadItemCount` conta cada item uma vez, mesmo com vários avisos não lidos: é o
+        número que um módulo mostra quando conta itens com novidade, como a entrada de
+        Minhas tarefas (SPEC-037).
+
+        O servidor devolve a quantidade exata. O limite "99+" é do aplicativo.
+      responses:
+        '200':
+          description: Quantidades de não lidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationUnreadSummaryEnvelope'
+              example:
+                success: true
+                data:
+                  unreadCount: 3
+                  modules:
+                    - module: files
+                      unreadCount: 2
+                      unreadItemCount: 2
+                    - module: users
+                      unreadCount: 1
+                      unreadItemCount: 1
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /notifications/unread-items:
+    get:
+      tags: [Central]
+      summary: Listar os itens de um módulo com aviso não lido
+      operationId: listUnreadNotificationItems
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-adrs: [ADR-060, ADR-061]
+      description: |
+        Identificadores dos itens do módulo que têm ao menos um aviso não lido do
+        colaborador autenticado, do aviso mais novo para o mais antigo. É a fonte da marca
+        de novo na tela do módulo, para o lido ser o mesmo na central e no módulo (FR-012):
+        nenhum módulo guarda outro estado de lido (ADR-061, item 5).
+
+        Devolve até 500 itens. Acima disso, `hasMore` vem `true`, e os mais antigos ficam
+        de fora.
+      parameters:
+        - name: module
+          in: query
+          required: true
+          description: Módulo do item.
+          schema:
+            $ref: '#/components/schemas/NotificationModule'
+      responses:
+        '200':
+          description: Itens com aviso não lido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadNotificationItemsEnvelope'
+              example:
+                success: true
+                data:
+                  module: tasks
+                  itemIds: [task-12, task-9]
+                  hasMore: false
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /notifications/read:
+    post:
+      tags: [Central]
+      summary: Marcar avisos como lidos
+      operationId: markNotificationsAsRead
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-adrs: [ADR-011, ADR-060]
+      description: |
+        Marca avisos do colaborador autenticado como lidos, em todos os aparelhos dele
+        (FR-012). O corpo traz uma das duas formas:
+
+        - `notificationIds` — o aviso tocado na central ou no push;
+        - `items` — todos os avisos não lidos dos itens, quando a pessoa abre o item pela
+          tela do módulo ou já está nela (cenários 2.5 e 4.4).
+
+        **Idempotente.** O aviso já lido continua com a primeira hora de leitura. O
+        identificador inexistente, vencido ou de outra pessoa é ignorado, sem erro e sem
+        revelar se existe. A resposta traz o contador já atualizado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkNotificationsAsReadInput'
+            examples:
+              aviso:
+                summary: Aviso tocado na central
+                value:
+                  notificationIds: [018f2b1e-5c1a-7d11-9a2e-0d8a2f6f1c01]
+              item:
+                summary: Tarefa aberta por Minhas tarefas
+                value:
+                  items:
+                    module: tasks
+                    itemIds: [task-12]
+      responses:
+        '200':
+          description: Avisos marcados; contador atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationUnreadCountEnvelope'
+              example:
+                success: true
+                data:
+                  unreadCount: 2
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /notifications/read-all:
+    post:
+      tags: [Central]
+      summary: Marcar todos os avisos como lidos
+      operationId: markAllNotificationsAsRead
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-adrs: [ADR-060]
+      description: |
+        Marca como lidos todos os avisos que o colaborador autenticado tem no momento do
+        pedido, de todos os módulos (cenário 2.4). Sem corpo. Idempotente.
+      responses:
+        '200':
+          description: |
+            Avisos marcados. `unreadCount` é zero, salvo se um aviso novo chegar durante a
+            operação.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationUnreadCountEnvelope'
+              example:
+                success: true
+                data:
+                  unreadCount: 0
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /notifications/push-device:
+    put:
+      tags: [Aparelho]
+      summary: Registrar ou renovar o aparelho para push
+      operationId: registerPushDevice
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-adrs: [ADR-005, ADR-011, ADR-060]
+      description: |
+        Liga o token de push do aparelho (FCM no Android, APNs no iPhone) ao colaborador
+        autenticado e ao identificador de dispositivo do ADR-005 (ADR-060, item 4). O
+        aplicativo chama depois do login, a cada abertura e quando o sistema troca o token
+        de push, só com a permissão de notificação concedida no celular. O aplicativo na
+        web não registra.
+
+        - **Validade.** O registro vence 7 dias depois da última chamada. O fim da sessão
+          por inatividade não o interrompe (ADR-060, item 4).
+        - **Um registro por aparelho.** O mesmo `deviceIdentifier` substitui o registro
+          anterior, inclusive de outra pessoa que tenha entrado no mesmo aparelho, e o
+          mesmo `pushToken` registrado por outro aparelho sai de lá (ADR-060, item 5).
+        - **Dados.** O serviço guarda só o resumo do `deviceIdentifier`; o `pushToken` fica
+          só no registro e nunca vai a log completo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceInput'
+            example:
+              deviceIdentifier: 9b2f3c1e-7d4a-4f6b-8e21-5a0c3d9f7b12
+              platform: android
+              pushToken: fcm-token-opaco
+      responses:
+        '204':
+          description: Registro gravado ou renovado. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /notifications/push-device/remove:
+    post:
+      tags: [Aparelho]
+      summary: Remover o registro do aparelho para push
+      operationId: removePushDevice
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-adrs: [ADR-005, ADR-011, ADR-060]
+      description: |
+        Apaga o registro do aparelho, para que ele deixe de receber push (ADR-060, item 5).
+        O aplicativo chama ao sair, antes do logout, e quando a permissão de notificação é
+        retirada no celular. Só apaga o registro do próprio colaborador autenticado; o
+        registro inexistente ou de outra pessoa responde HTTP 204, sem mudança e sem
+        revelar se existe.
+
+        O identificador vai no corpo, e não no caminho, para não ficar nos logs de acesso.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceRemovalInput'
+            example:
+              deviceIdentifier: 9b2f3c1e-7d4a-4f6b-8e21-5a0c3d9f7b12
+      responses:
+        '204':
+          description: Registro apagado, ou inexistente. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /notifications/events:
+    post:
+      tags: [Interno]
+      summary: Publicar avisos
+      operationId: publishNotifications
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [usuarios, arquivos, chat, gerenciamento-de-tarefas]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: quem chama é o serviço em que o fato
+        aconteceu, que já verificou a permissão da operação de origem. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API.
+      x-sura-adrs: [ADR-011, ADR-031, ADR-050, ADR-060, ADR-061]
+      description: |
+        **Consumo interno.** Porta de entrada de todos os avisos do SURA (FR-001). Os
+        clientes não chamam esta operação.
+
+        **Quem decide o quê.** Quem chama decide quando avisar e quem recebe, e informa o
+        tipo, o item, quem fez a ação e os `params` que o tipo permite. O texto, o destino
+        do toque, o agrupamento e a entrada na central vêm do catálogo (`NotificationType`).
+        O silêncio de conversa é decidido pelo Serviço de Chat, que não publica o aviso
+        silenciado; este serviço não o conhece (FR-017).
+
+        **Aceite.** A resposta 202 garante que os avisos estão gravados e serão processados,
+        mesmo que este serviço reinicie. O processamento vem em seguida:
+
+        1. confere no Serviço de Usuários (`lookupUserDirectory`) a situação de quem recebe
+           e o nome de quem fez a ação; com ele fora do ar, o evento espera e é repetido;
+        2. descarta quem está inativado, quem não existe e quem fez a própria ação
+           (FR-005 e FR-006);
+        3. grava o aviso na central, se o tipo entra nela;
+        4. envia o push aos aparelhos registrados, agrupado (FR-009).
+
+        **Push.** O título e o texto só usam o nome de quem fez a ação, a quantidade e o
+        nome da conversa (FR-007 e ADR-060, item 6). Os outros `params` só aparecem na
+        central. O push de um evento processado mais de 15 minutos depois de `occurredAt`
+        não sai; o aviso fica na central.
+
+        **Idempotente.** `eventKey` identifica o evento dentro do módulo do tipo. Repetir a
+        chave não cria outro aviso nem outro push: o resultado volta `duplicate`, e o
+        conteúdo da primeira publicação vale. Quem chama repete o mesmo pedido até receber
+        202.
+
+        **Tudo ou nada.** Um evento inválido recusa o pedido inteiro, com HTTP 400
+        `VALIDATION_ERROR` e o caminho do campo em `details.field`, e nada é gravado. É
+        inválido o tipo de um módulo que não é de quem chama: `usuarios` publica `users.*`;
+        `arquivos`, `files.*` e `profile.*`; `chat`, `chat.*`; `gerenciamento-de-tarefas`,
+        `tasks.*`. Também é inválido o `param` que o tipo não permite ou a falta de um
+        obrigatório.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishNotificationsInput'
+            examples:
+              convites:
+                summary: Dois convites da mesma pessoa cancelados por uma inativação
+                value:
+                  events:
+                    - eventKey: b7a4e0c2-5d13-4f6e-8a90-2c1f7e3d5b91
+                      type: users.invitationCancelled
+                      occurredAt: '2026-12-14T12:12:00Z'
+                      actorId: user-7
+                      recipients:
+                        - userId: user-3
+                      itemId: user-91
+                      groupKey: 6f1d2c3e-8a4b-4f0e-9d21-7c5b3a1e9f40
+                      params:
+                        invitedEmail: marina.souza@exemplo.com
+                        propertyName: Hotel Batel
+                        reason: sector_inactivated
+                        resourceName: Recepção
+                    - eventKey: b7a4e0c2-5d13-4f6e-8a90-2c1f7e3d5b92
+                      type: users.invitationCancelled
+                      occurredAt: '2026-12-14T12:12:00Z'
+                      actorId: user-7
+                      recipients:
+                        - userId: user-3
+                      itemId: user-92
+                      groupKey: 6f1d2c3e-8a4b-4f0e-9d21-7c5b3a1e9f40
+                      params:
+                        invitedEmail: joao.lima@exemplo.com
+                        propertyName: Hotel Batel
+                        reason: sector_inactivated
+                        resourceName: Recepção
+              arquivo:
+                summary: Arquivo liberado num envio de vários arquivos
+                value:
+                  events:
+                    - eventKey: file-123:released
+                      type: files.fileReleased
+                      occurredAt: '2026-12-14T12:50:00Z'
+                      recipients:
+                        - userId: user-3
+                      itemId: file-123
+                      groupKey: 3f0d9c52-11f7-4a39-9a0e-6f6a5b1f2c77
+                      params:
+                        fileName: Fachada Hotel Batel
+      responses:
+        '202':
+          description: Eventos gravados, ou já conhecidos. Um resultado por evento, na ordem do pedido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishNotificationsEnvelope'
+              example:
+                success: true
+                data:
+                  results:
+                    - eventKey: file-123:released
+                      outcome: accepted
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém a
+        identidade de quem pede a partir do token.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de serviço do ADR-031, emitido por `issueServiceToken` do contrato de
+        Autenticação e Acessos e enviado pelo serviço chamador em `Authorization`. Fora de
+        `local` e `test`, é obrigatório. O `aud` do token é o identificador deste serviço,
+        `notificacoes`.
+
+  schemas:
+
+    NotificationModule:
+      type: string
+      description: |
+        Módulo de origem do aviso. Define o ícone e o nome do módulo na central:
+        `chat` (Chat), `tasks` (Tarefas), `files` (Arquivos), `users` (Usuários) e
+        `profile` (Perfil).
+      enum: [chat, tasks, files, users, profile]
+
+    NotificationType:
+      type: string
+      description: |
+        Tipo do aviso: uma entrada do catálogo único (FR-003), com o prefixo do módulo. Os
+        textos são os dos frames NOTIF 40.03, 40.08 e 40.09.
+
+        | Tipo | Central | `params` obrigatórios | `params` opcionais | Push | Agrupa por |
+        |---|---|---|---|---|---|
+        | `users.invitationCancelled` | Sim | `invitedEmail`, `reason` | `propertyName`, `resourceName` | Convite cancelado | `groupKey`: a operação que cancelou |
+        | `files.fileReleased` | Sim | `fileName` | — | Arquivo liberado | `groupKey`: o envio, junto com os recusados |
+        | `files.fileRejected` | Sim | `fileName` | — | Arquivo recusado | `groupKey`: o envio, junto com os liberados |
+        | `profile.photoRejected` | Sim | — | — | Foto de perfil recusada | Item |
+        | `chat.message` | Não | `conversationType` | `conversationName` | Remetente, ou "Remetente em Nome da conversa"; "Nova mensagem" ou "n novas mensagens" | Item: a conversa, com `pendingCount` |
+        | `chat.mention` | Sim | `conversationType` | `conversationName` | Remetente mencionou você | `groupKey`: a mensagem |
+        | `chat.everyoneMention` | Sim | `conversationType` | `conversationName` | Remetente em Nome da conversa; "@todos · Nova mensagem" | `groupKey`: a mensagem |
+        | `chat.request` | Sim | — | — | Nova solicitação de conversa | `groupKey`: a mensagem |
+
+        `reason` é o motivo gravado pelo Serviço de Usuários no cancelamento (SPEC-010):
+        `property_inactivated`, `sector_inactivated`, `job_title_inactivated`,
+        `sector_removed_from_property_type` ou `job_title_removed_from_sector`.
+
+        O resumo do convite cancelado repete a frase do frame 40.03, trocando só o fim
+        (DEC-115, q5): "…porque {autor} inativou a propriedade", "…inativou o setor
+        {nome}", "…inativou o cargo {nome}", "…retirou o setor {nome} do tipo de
+        propriedade" e "…retirou o cargo {nome} do setor", com o nome em `resourceName`.
+        Sem o autor ou sem o nome que o motivo usa, o resumo termina em "foi cancelado.". O
+        toque no aviso deixa a pessoa na central e o marca como lido (DEC-115, q1).
+
+        Os tipos do Chat (SPEC-028) têm `itemId` igual à conversa e `actorId` igual a quem
+        enviou a mensagem. `conversationType` é o tipo da conversa do Chat: `direct`,
+        `group` ou `channel`. `conversationName` é o nome da conversa: o do grupo ou do
+        canal, o da propriedade no canal dela e "Rede Andrade — Geral" no canal geral;
+        ausente na conversa 1 pra 1 e quando o nome não está disponível. São os dois únicos
+        `params` que o push do Chat lê, e nenhum tipo do Chat leva o texto da mensagem nem
+        o nome de um anexo (ADR-050 e ADR-060, item 9). `chat.message` não entra na
+        central, agrupa as mensagens da mesma conversa e manda em `pendingCount` as não
+        lidas de cada destinatário; o som toca só no primeiro push do grupo. Menção, @todos
+        e solicitação agrupam por mensagem, não substituem o push anterior e tocam sempre.
+        Na central, o título e o resumo repetem o título e o texto do push. O toque abre a
+        conversa (tela `conversation`).
+
+        **Tipo novo.** A spec dona do aviso acrescenta o valor a esta lista, a linha à
+        tabela e a entrada ao catálogo do `notifications-api`; nada mais muda neste
+        contrato (SC-005). Os tipos do Chat entram pelas SPEC-028, SPEC-023 e SPEC-030, e os
+        de Tarefas, pela SPEC-037. A mensagem comum do Chat é um tipo que não entra na
+        central.
+
+        O cliente trata um tipo que não conhece como um aviso comum, com o `title` e o
+        `summary` recebidos.
+      enum:
+        - users.invitationCancelled
+        - files.fileReleased
+        - files.fileRejected
+        - profile.photoRejected
+        - chat.message
+        - chat.mention
+        - chat.everyoneMention
+        - chat.request
+
+    NotificationScreen:
+      type: string
+      description: |
+        Tela que o toque abre, no aplicativo. `notificationCenter` é a própria central. O
+        tipo novo que abre outra tela acrescenta o valor aqui. O cliente que não conhece o
+        valor abre a central. `conversation` abre a conversa do Chat (SPEC-028).
+      enum: [notificationCenter, file, rejectedFile, profilePhoto, conversation]
+
+    NotificationTarget:
+      type: object
+      required: [screen, params]
+      additionalProperties: false
+      properties:
+        screen:
+          $ref: '#/components/schemas/NotificationScreen'
+        params:
+          type: object
+          description: |
+            Só identificadores, nunca nome, texto ou título: `fileId` em `file` e
+            `rejectedFile`; `conversationId` em `conversation`; `groupId` em
+            `notificationCenter` quando o toque vem do push
+            agrupado de itens diferentes, para a central mostrar os avisos do grupo no topo
+            (DEC-115, q2); vazio nas demais telas.
+          maxProperties: 5
+          additionalProperties:
+            type: string
+            maxLength: 64
+
+    NotificationActor:
+      type: object
+      description: Quem fez a ação. O nome é o do momento do aviso.
+      required: [id]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        name:
+          type: string
+          description: Ausente quando a pessoa ainda não tem nome cadastrado.
+
+    Notification:
+      type: object
+      required: [id, type, module, title, summary, occurredAt, isRead, itemId, target]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        module:
+          $ref: '#/components/schemas/NotificationModule'
+        title:
+          type: string
+          maxLength: 200
+        summary:
+          type: string
+          maxLength: 1000
+          description: |
+            Resumo da central. Pode ter dado que o push não mostra, como o nome do arquivo,
+            porque só o destinatário autenticado o recebe. Nunca tem o texto de uma
+            mensagem nem o título ou a descrição de uma tarefa (ADR-060, item 9).
+        actor:
+          $ref: '#/components/schemas/NotificationActor'
+        occurredAt:
+          type: string
+          format: date-time
+          description: Data e hora do fato avisado, em UTC. É a data do aviso (FR-019).
+        isRead:
+          type: boolean
+        itemId:
+          type: string
+          maxLength: 64
+          description: |
+            Item a que o aviso se refere, no módulo dele: o arquivo, a tarefa, a conversa
+            ou o convidado.
+        target:
+          $ref: '#/components/schemas/NotificationTarget'
+        groupId:
+          type: string
+          minLength: 64
+          maxLength: 64
+          pattern: '^[0-9a-f]{64}$'
+          description: |
+            Grupo do aviso no push (cartão agrupado), o mesmo `groupId` que o push agrupado
+            traz no destino. Só um identificador opaco, sem dado do item. A central põe no
+            topo os avisos com o `groupId` do toque (DEC-115, q2).
+
+    NotificationPageEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [items]
+          additionalProperties: false
+          properties:
+            items:
+              type: array
+              maxItems: 100
+              items:
+                $ref: '#/components/schemas/Notification'
+            nextCursor:
+              type: string
+              maxLength: 256
+              description: Ausente na última página.
+
+    ModuleUnreadCount:
+      type: object
+      required: [module, unreadCount, unreadItemCount]
+      additionalProperties: false
+      properties:
+        module:
+          $ref: '#/components/schemas/NotificationModule'
+        unreadCount:
+          type: integer
+          format: int32
+          minimum: 1
+        unreadItemCount:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Itens distintos com ao menos um aviso não lido.
+
+    NotificationUnreadSummaryEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [unreadCount, modules]
+          additionalProperties: false
+          properties:
+            unreadCount:
+              type: integer
+              format: int32
+              minimum: 0
+            modules:
+              type: array
+              description: Só os módulos com aviso não lido.
+              maxItems: 5
+              items:
+                $ref: '#/components/schemas/ModuleUnreadCount'
+
+    UnreadNotificationItemsEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [module, itemIds, hasMore]
+          additionalProperties: false
+          properties:
+            module:
+              $ref: '#/components/schemas/NotificationModule'
+            itemIds:
+              type: array
+              maxItems: 500
+              uniqueItems: true
+              items:
+                type: string
+                maxLength: 64
+            hasMore:
+              type: boolean
+
+    NotificationItemsReference:
+      type: object
+      required: [module, itemIds]
+      additionalProperties: false
+      properties:
+        module:
+          $ref: '#/components/schemas/NotificationModule'
+        itemIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+
+    MarkNotificationsAsReadInput:
+      type: object
+      description: Exatamente um dos dois campos. Com os dois ou sem nenhum, `VALIDATION_ERROR`.
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        notificationIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        items:
+          $ref: '#/components/schemas/NotificationItemsReference'
+
+    NotificationUnreadCountEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [unreadCount]
+          additionalProperties: false
+          properties:
+            unreadCount:
+              type: integer
+              format: int32
+              minimum: 0
+
+    PushPlatform:
+      type: string
+      enum: [android, ios]
+
+    PushDeviceInput:
+      type: object
+      required: [deviceIdentifier, platform, pushToken]
+      additionalProperties: false
+      properties:
+        deviceIdentifier:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: |
+            O mesmo identificador opaco de dispositivo enviado no login (`deviceIdentifier`
+            do contrato de Autenticação e Acessos; ADR-005).
+        platform:
+          $ref: '#/components/schemas/PushPlatform'
+        pushToken:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Token nativo de push do aparelho. Nunca vai a log completo.
+
+    PushDeviceRemovalInput:
+      type: object
+      required: [deviceIdentifier]
+      additionalProperties: false
+      properties:
+        deviceIdentifier:
+          type: string
+          minLength: 1
+          maxLength: 256
+
+    NotificationRecipient:
+      type: object
+      required: [userId]
+      additionalProperties: false
+      properties:
+        userId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        pendingCount:
+          type: integer
+          format: int32
+          minimum: 1
+          description: |
+            Quantidade que o push agrupado mostra a este destinatário, quando quem conta é
+            o módulo. Só para o tipo que não entra na central; nos demais, o servidor conta
+            os avisos do grupo, e o campo é recusado.
+
+    NotificationEvent:
+      type: object
+      required: [eventKey, type, occurredAt, recipients, itemId]
+      additionalProperties: false
+      properties:
+        eventKey:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: |
+            Chave do evento, única no módulo do tipo e igual em toda repetição. O evento com
+            mais de 500 destinatários é dividido por quem chama, com uma chave por parte.
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        occurredAt:
+          type: string
+          format: date-time
+          description: |
+            Data e hora do fato, em UTC. No futuro, por mais de 5 minutos, é
+            `VALIDATION_ERROR`.
+        actorId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: |
+            Quem fez a ação. Ausente quando foi o sistema, como a verificação de um
+            arquivo. Não recebe o próprio aviso (FR-006).
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/NotificationRecipient'
+        itemId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        groupKey:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: |
+            Junta no mesmo push os avisos da mesma ação (FR-009). Sem ela, o grupo é o tipo
+            com o item.
+        params:
+          type: object
+          description: |
+            Dados do texto, só os que o tipo permite em `NotificationType`. São apagados
+            quando o evento é processado; o que entra no resumo fica no aviso.
+          maxProperties: 10
+          additionalProperties:
+            type: string
+            maxLength: 300
+
+    PublishNotificationsInput:
+      type: object
+      required: [events]
+      additionalProperties: false
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/NotificationEvent'
+
+    PublishNotificationsEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [results]
+          additionalProperties: false
+          properties:
+            results:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                required: [eventKey, outcome]
+                additionalProperties: false
+                properties:
+                  eventKey:
+                    type: string
+                  outcome:
+                    type: string
+                    enum: [accepted, duplicate]
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa o valor recebido nem segredos.
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido no corpo, ou parâmetro
+        inválido ou desconhecido (ADR-011). `details.field` identifica o campo, sem devolver
+        o valor recebido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Um ou mais campos são inválidos.
+              details:
+                field: cursor
+                reason: invalid_format
+
+    AccessTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou sessão
+        encerrada (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    PasswordChangeRequired:
+      description: |
+        `AUTH_PASSWORD_CHANGE_REQUIRED` — a sessão foi aberta com a senha temporária do
+        convite, e a troca de senha não foi concluída (ADR-026). É a única recusa 403 das
+        operações públicas, porque elas não exigem permissão.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_PASSWORD_CHANGE_REQUIRED
+              message: Troque a senha temporária para continuar.
+
+    ServiceTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido ou expirado, com
+        `aud` de outro serviço ou sem `tokenUse: service`, como um access token de usuário
+        (ADR-031 e ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    ServiceNotAllowed:
+      description: |
+        `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
+        `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para realizar esta ação.
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — a identidade de quem pede não pôde ser conferida, ou o
+        banco não respondeu. Nada é gravado (ADR-007 e ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Serviço temporariamente indisponível.

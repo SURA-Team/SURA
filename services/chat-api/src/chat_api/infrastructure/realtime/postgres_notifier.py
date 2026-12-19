@@ -41,6 +41,8 @@ NOTICE_MESSAGE_UPDATED = "messageUpdated"
 NOTICE_RECEIPTS = "receipts"
 # SPEC-030: as reacoes de uma mensagem mudaram (pesquisa R2).
 NOTICE_REACTIONS = "reactionsUpdated"
+# SPEC-028: o contador ou o silencio de uma conversa mudou para um colaborador (pesquisa R3).
+NOTICE_NOTIFICATION_STATE = "notificationState"
 MIN_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
 
@@ -140,6 +142,21 @@ class PostgresRealtimeNotifier:
             }
         )
 
+    def notify_notification_state(
+        self, user_id: str, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """SPEC-028 (pesquisa R3): cada instancia envia `notificationState.updated` so as
+        conexoes de `user_id`."""
+
+        self._notify(
+            {
+                "type": NOTICE_NOTIFICATION_STATE,
+                "userId": user_id,
+                "conversationId": conversation_id,
+                "correlationId": correlation_id,
+            }
+        )
+
     def _notify(self, payload: dict[str, Any]) -> None:
         self._session.execute(
             text("SELECT pg_notify(:channel, :payload)"),
@@ -158,10 +175,15 @@ def libpq_dsn(database_url: str) -> str:
 
 def notice_queue_key(payload: dict[str, Any]) -> str | None:
     """A fila do aviso: a conversa, para `message` e `receipts` (SPEC-025, decisao D15:
-    o recibo chega ao autor em ordem, depois do `message.created`) e para
-    `reactionsUpdated` (SPEC-030, R2: as mudancas da mesma mensagem chegam em ordem);
-    `None` trata o aviso na hora."""
+    o recibo chega ao autor em ordem, depois do `message.created`), para
+    `reactionsUpdated` (SPEC-030, R2: as mudancas da mesma mensagem chegam em ordem) e,
+    por colaborador, para `notificationState` (SPEC-028: cada aviso le o estado da hora, e
+    o ultimo entregue e o mais novo); `None` trata o aviso na hora."""
 
+    if payload.get("type") == NOTICE_NOTIFICATION_STATE and isinstance(
+        payload.get("userId"), str
+    ):
+        return f"{NOTICE_NOTIFICATION_STATE}:{payload['userId']}"
     conversation_id = payload.get("conversationId")
     if payload.get("type") in (NOTICE_MESSAGE, NOTICE_RECEIPTS, NOTICE_REACTIONS) and isinstance(
         conversation_id, str

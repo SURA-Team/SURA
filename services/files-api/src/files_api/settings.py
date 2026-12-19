@@ -24,6 +24,12 @@ mock de Usuarios do Compose (ADR-021).
 `SERVICE_CLIENT_SECRET` e o segredo de `arquivos` para pedir o token de servico a Auth
 API (ADR-031). Vazio, o servico nao envia o token, o que so `local` e `test` aceitam;
 fora deles, a carga da configuracao recusa.
+
+`NOTIFICATIONS_API_BASE_URL` e o Servico de Notificacoes, que recebe os avisos do
+resultado da verificacao (`publishNotifications`, SPEC-040, D3 e D17), com tempo limite
+de 3 s em `NOTIFICATIONS_API_TIMEOUT_SECONDS`. A repeticao e da rotina
+`files_api.jobs.publish_notifications`. Os avisos so saem com `FILES_REPOSITORY_BACKEND`
+`postgres`: o pedido de envio e gravado no banco.
 """
 
 from __future__ import annotations
@@ -52,6 +58,8 @@ DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_USERS_API_MAX_RETRIES = 1
 DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS = 30.0
+DEFAULT_NOTIFICATIONS_API_BASE_URL = "http://localhost:8060/api/v1"
+DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
 # Ambientes em que o servico sobe sem o segredo do token de servico (ADR-031), como no
 # chat-api.
 ENVS_WITHOUT_SERVICE_TOKEN = frozenset({"local", "test"})
@@ -79,6 +87,8 @@ class FilesSettings:
     users_api_max_retries: int = DEFAULT_USERS_API_MAX_RETRIES
     users_api_circuit_failure_threshold: int = DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD
     users_api_circuit_reset_seconds: float = DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS
+    notifications_api_base_url: str = DEFAULT_NOTIFICATIONS_API_BASE_URL
+    notifications_api_timeout_seconds: float = DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
@@ -185,6 +195,14 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
             source,
             "USERS_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS,
+        ),
+        notifications_api_base_url=_read_string(
+            source, "NOTIFICATIONS_API_BASE_URL", DEFAULT_NOTIFICATIONS_API_BASE_URL
+        ),
+        notifications_api_timeout_seconds=_read_positive_float(
+            source,
+            "NOTIFICATIONS_API_TIMEOUT_SECONDS",
+            DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS,
         ),
         repository_backend=repository_backend,
         database_url=database_url,

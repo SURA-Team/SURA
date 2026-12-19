@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from property_query_support import property_query
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.infrastructure.repositories import InMemoryPropertyRepository
 
@@ -39,7 +40,7 @@ def test_SaveEGetByIdDevolvemAPropriedade() -> None:
     repository = InMemoryPropertyRepository()
     prop = _property("p-1", "Hotel A", "11111111000111")
 
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
     assert repository.get_by_id("p-1") == prop
     assert repository.get_by_id("p-2") is None
@@ -94,7 +95,7 @@ def test_SaveAceitaAVersaoSeguinteDaGravada() -> None:
     repository = InMemoryPropertyRepository([_property("p-1", "Hotel A", "11111111000111")])
     stored = repository.get_by_id("p-1")
 
-    repository.save(stored.with_data(stored.data))
+    repository.save(stored.with_data(stored.data), NO_HISTORY)
 
     assert repository.get_by_id("p-1").version == 2
 
@@ -106,10 +107,10 @@ def test_SaveRecusaVersaoJaGravadaPorOutraEscrita() -> None:
 
     repository = InMemoryPropertyRepository([_property("p-1", "Hotel A", "11111111000111")])
     lida = repository.get_by_id("p-1")
-    repository.save(lida.with_data(lida.data))  # primeira escrita, a partir da versao 1
+    repository.save(lida.with_data(lida.data), NO_HISTORY)  # primeira escrita, a partir da versao 1
 
     with pytest.raises(PreconditionFailedError):
-        repository.save(lida.with_data(lida.data))  # segunda, tambem a partir da versao 1
+        repository.save(lida.with_data(lida.data), NO_HISTORY)  # segunda, tambem a partir da versao 1
 
     assert repository.get_by_id("p-1").version == 2
 
@@ -123,18 +124,18 @@ def test_SaveRecusaVersaoQuePulaAGravada() -> None:
     stored = repository.get_by_id("p-1")
 
     with pytest.raises(PreconditionFailedError):
-        repository.save(replace(stored, version=stored.version + 2))
+        repository.save(replace(stored, version=stored.version + 2), NO_HISTORY)
 
 
 def test_CountByTypeContaSoAsAtivasDeCadaTipo() -> None:
     """TASK-ORG-015: base do `propertiesCount` do setor (ADR-017)."""
 
     repository = InMemoryPropertyRepository()
-    repository.save(_property("p1", "Hotel A", "11111111000101"))
-    repository.save(_property("p2", "Hotel B", "11111111000102", PropertyStatus.ACTIVE))
-    repository.save(_property("p3", "Hotel C", "11111111000103", PropertyStatus.INACTIVE))
+    repository.save(_property("p1", "Hotel A", "11111111000101"), NO_HISTORY)
+    repository.save(_property("p2", "Hotel B", "11111111000102", PropertyStatus.ACTIVE), NO_HISTORY)
+    repository.save(_property("p3", "Hotel C", "11111111000103", PropertyStatus.INACTIVE), NO_HISTORY)
     sede = _property("p4", "Sede", "11111111000104")
-    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))
+    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)), NO_HISTORY)
 
     assert repository.count_by_type() == {PropertyType.HOTEL: 2, PropertyType.HEADQUARTERS: 1}
 
@@ -147,10 +148,10 @@ def test_ListByTypeTrazTodasAsPropriedadesDoTipoInclusiveInativasPorNome() -> No
     """Base da retirada de setor do tipo (TASK-USER-012)."""
 
     repository = InMemoryPropertyRepository()
-    repository.save(_property("p-b", "Hotel B", "11111111000111"))
-    repository.save(_property("p-a", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
+    repository.save(_property("p-b", "Hotel B", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-a", "Hotel A", "22222222000122", PropertyStatus.INACTIVE), NO_HISTORY)
     sede = _property("p-sede", "Sede", "33333333000133")
-    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))
+    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)), NO_HISTORY)
 
     hotels = repository.list_by_type(PropertyType.HOTEL)
 
@@ -163,8 +164,8 @@ def test_ListByTypeTrazTodasAsPropriedadesDoTipoInclusiveInativasPorNome() -> No
 def test_ListPageFiltraPeloAlcanceDoEscopo() -> None:
     # SPEC-020, D4: o alcance vale igual na pagina e no total.
     repository = InMemoryPropertyRepository()
-    repository.save(_property("p-1", "Hotel A", "11111111000111"))
-    repository.save(_property("p-2", "Hotel B", "22222222000122"))
+    repository.save(_property("p-1", "Hotel A", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel B", "22222222000122"), NO_HISTORY)
 
     page = repository.list_page(property_query(property_ids=("p-1",)))
 

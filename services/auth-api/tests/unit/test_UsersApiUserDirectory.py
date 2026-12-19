@@ -248,3 +248,105 @@ def test_ClienteUsaEnderecoETimeoutDaConfiguracao() -> None:
     request = directory._client.build_request("GET", "users/identity")
     assert str(request.url) == "http://toxiproxy:8667/users/identity"
     assert directory._client.timeout.read == 0.75
+
+
+# --- Token de servico da propria Auth API (ADR-031; DEC-118 q1; TASK-USER-034) ----------
+
+
+class Tokens:
+    """Token de servico assinado pela propria Auth API (DEC-118 q1), simulado."""
+
+    def __init__(self, falha: Exception | None = None) -> None:
+        self.versao = 1
+        self.invalidados: list[str] = []
+        self.pedidos: list[tuple[str, str | None]] = []
+        self.falha = falha
+
+    def token_for(self, audience: str, correlation_id: str | None = None) -> str:
+        if self.falha is not None:
+            raise self.falha
+        self.pedidos.append((audience, correlation_id))
+        return f"servico-{audience}-{self.versao}"
+
+    def invalidate(self, audience: str) -> None:
+        self.invalidados.append(audience)
+        self.versao += 1
+
+
+def _directory_com_token(handler: Handler, tokens: Tokens) -> UsersApiUserDirectory:
+    return UsersApiUserDirectory(
+        client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(handler)),
+        circuit_breaker=CircuitBreaker(failure_threshold=5, reset_timeout_seconds=30),
+        max_retries=1,
+        service_tokens=tokens,
+    )
+
+
+def _recusa_do_token() -> httpx.Response:
+    return httpx.Response(
+        401, json={"success": False, "error": {"code": "AUTH_ACCESS_TOKEN_FAILED", "message": "x"}}
+    )
+
+
+def test_AsConsultasDeIdentidadeLevamOTokenDeServicoParaUsuarios() -> None:
+    recorder = Recorder(_ok())
+    tokens = Tokens()
+    directory = _directory_com_token(recorder, tokens)
+
+    directory.find_by_email(EMAIL, correlation_id="corr-1")
+    directory.get_by_id("user-1")
+
+    assert [request.headers["Authorization"] for request in recorder.requests] == [
+        "Bearer servico-usuarios-1",
+        "Bearer servico-usuarios-1",
+    ]
+    assert tokens.pedidos == [("usuarios", "corr-1"), ("usuarios", None)]
+
+
+def test_401RenovaOTokenERepeteAConsultaUmaVez() -> None:
+    recorder = Recorder(_recusa_do_token(), _ok())
+    tokens = Tokens()
+
+    identity = _directory_com_token(recorder, tokens).find_by_email(EMAIL)
+
+    assert identity == UserIdentity(user_id="user-1", email=EMAIL, status="active")
+    assert tokens.invalidados == ["usuarios"]
+    assert [request.headers["Authorization"] for request in recorder.requests] == [
+        "Bearer servico-usuarios-1",
+        "Bearer servico-usuarios-2",
+    ]
+
+
+def test_401DepoisDaRenovacaoEIndisponibilidadeSemContarFalha() -> None:
+    recorder = Recorder(_recusa_do_token())
+    directory = _directory_com_token(recorder, Tokens())
+
+    with pytest.raises(UserDirectoryUnavailableError):
+        directory.find_by_email(EMAIL)
+
+    assert len(recorder.requests) == 2
+    # O Servico de Usuarios respondeu: a recusa nao abre o circuito.
+    assert directory._circuit_breaker._consecutive_failures == 0
+
+
+def test_SemOTokenDeServicoAConsultaNaoSai(caplog: pytest.LogCaptureFixture) -> None:
+    from sura_common.service_auth import ServiceTokenUnavailableError
+
+    recorder = Recorder(_ok())
+    directory = _directory_com_token(
+        recorder, Tokens(falha=ServiceTokenUnavailableError(error_type="RuntimeError"))
+    )
+
+    with caplog.at_level(logging.WARNING), pytest.raises(UserDirectoryUnavailableError):
+        directory.find_by_email(EMAIL, correlation_id="corr-9")
+
+    assert recorder.requests == []
+    assert "service_token_unavailable" in caplog.text
+
+
+def test_ClienteMontadoComOTokenDeServico() -> None:
+    tokens = Tokens()
+
+    directory = build_users_api_user_directory(AuthSettings(), service_tokens=tokens)
+
+    assert directory._service_tokens is tokens

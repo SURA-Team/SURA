@@ -52,6 +52,13 @@ class RealtimeNotifier(Protocol):
         `from_seq` a `to_seq` (SPEC-025, data-model, "Aviso entre instancias")."""
         ...
 
+    def notify_notification_state(
+        self, user_id: str, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """Aviso `notificationState`: o contador ou o silencio da conversa mudou para
+        `user_id` (SPEC-028, pesquisa R3)."""
+        ...
+
 
     def notify_reactions(
         self,

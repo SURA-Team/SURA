@@ -32,6 +32,11 @@ Envio (pesquisa R3, R4 e R11):
   gravado. A mensagem que abre uma solicitacao gera o log `chat_request_opened`, com a
   correlacao e sem o texto (R12).
 
+Avisos (SPEC-028, pesquisa R4 e R5): na mesma transacao, a mensagem nova grava em
+`notification_outbox` os avisos de quem deve receber (`MessageNotifications.stage`), com
+o `request_effect` da conversa 1 pra 1. As chaves voltam em `SendResult`, e a rota publica
+depois do commit, fora da resposta ao autor. O nome da conversa e lido antes da transacao.
+
 Previa de link (SPEC-032, T058; pesquisa R9): com `linkPreviewId`, a previa e ligada na
 mesma transacao, depois do `INSERT` da mensagem, so se confere; senao, a mensagem sai sem
 ela, sem erro (ADR-051, item 4). A repeticao pelo `clientMessageId` nao olha
@@ -66,6 +71,7 @@ from chat_api.application.errors import (
     PermissionDeniedError,
 )
 from chat_api.application.member_sync_service import utc_now
+from chat_api.application.notification_publisher import MessageNotifications
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.repositories import Repositories, UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
@@ -100,6 +106,7 @@ from chat_api.domain.message import (
     MessageKind,
     validate_send_input,
 )
+from chat_api.domain.message_search import search_document
 from chat_api.domain.message_window import WindowQuery
 from chat_api.domain.participation import Participation, visible_ranges
 from chat_api.domain.permissions import (
@@ -187,6 +194,8 @@ class SendResult:
     # SPEC-030 (T050, N7): quem e avisado da resposta em thread, para a SPEC-028; vazio
     # fora da thread e na repeticao do envio.
     thread_audience_user_ids: tuple[str, ...] = ()
+    # SPEC-028: as chaves dos avisos gravados na transacao, para publicar depois do commit.
+    notification_keys: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,8 +232,11 @@ class MessageService:
         edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
         receipts: ReceiptService | None = None,
         request_log: RequestOpenedLog | None = None,
+        notifications: MessageNotifications | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
+        # SPEC-028: sem ele (testes de outras specs), nenhum aviso e gravado.
+        self._notifications = notifications
         # SPEC-025: sem ele (testes da SPEC-024), nenhum recibo e gravado.
         self._receipts = receipts
         # Consulta sem cache, para a situacao do colega na conversa 1 pra 1 (R11).
@@ -294,6 +306,12 @@ class MessageService:
             raise ConversationActionNotAllowedError
 
         author = self._author(user_id, access_token, correlation_id)
+        notification_name = (
+            self._notifications.conversation_name(facts.conversation, correlation_id)
+            if self._notifications is not None
+            else None
+        )
+        notification_keys: tuple[str, ...] = ()
         with self._unit_of_work() as repos:
             # A trava da conversa serializa o envio com a saida e a remocao de
             # participantes, que usam a mesma trava.
@@ -324,6 +342,8 @@ class MessageService:
                 reply_to_message_id=reply_to_message_id,
                 thread_root_id=thread_root_id,
                 sticker_id=sticker_id,
+                # SPEC-033 (T009): o texto buscavel, na mesma instrucao do envio.
+                search_text=search_document(body),
             )
             audience: tuple[str, ...] = ()
             effect = RequestEffect.NONE
@@ -357,6 +377,15 @@ class MessageService:
                     )
                     audience = self._thread_audience(
                         repos, conversation_id, thread_root_id, user_id, mention_facts
+                    )
+                # SPEC-028 (pesquisa R4): o aviso entra na transacao da mensagem.
+                if self._notifications is not None:
+                    notification_keys = self._notifications.stage(
+                        repos,
+                        conversation=facts.conversation,
+                        message=message,
+                        request_effect=effect,
+                        conversation_name=notification_name,
                     )
                 # SPEC-025 (pesquisa R3): quem responde viu o que estava acima.
                 if advance is not None and self._receipts is not None:
@@ -414,6 +443,7 @@ class MessageService:
             ),
             created=created,
             request_effect=effect,
+            notification_keys=notification_keys,
             mentioned_user_ids=mention_facts.mentioned_user_ids if created else (),
             mentions_everyone=mention_facts.mentions_everyone if created else False,
             thread_audience_user_ids=audience if created else (),
@@ -700,6 +730,10 @@ class MessageService:
                     current_seq=advance.current,
                     correlation_id=correlation_id,
                 )
+            # SPEC-028 (pesquisa R3): os aparelhos de quem leu recebem o contador novo
+            # depois do commit; a marca que nao avancou nao muda nada e nao avisa.
+            if advance is not None and advance.advanced:
+                repos.notifier.notify_notification_state(user_id, conversation_id, correlation_id)
 
     def _send_facts(
         self, user_id: str, conversation_id: str, client_message_id: str

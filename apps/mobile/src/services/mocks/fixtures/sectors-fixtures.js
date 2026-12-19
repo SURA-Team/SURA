@@ -23,7 +23,7 @@ export const PRESENCE_BY_PROPERTY_TYPE = Object.freeze({
 export const SECTOR_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Operacional", value: "operational" }),
   Object.freeze({ label: "Administrativo", value: "administrative" }),
-  Object.freeze({ label: "Apoio", value: "support" }),
+  Object.freeze({ label: "Suporte", value: "support" }),
 ]);
 
 export const SECTOR_STATUS = Object.freeze({
@@ -35,19 +35,50 @@ export const SECTOR_STATUS = Object.freeze({
 // nome no cadastro ou na edição, dispara o mesmo erro ao salvar.
 export const MOCK_SECTOR_ERROR_NAME = "erro";
 
+// Interruptor do Serviço de Usuários fora do ar no mock de setores (SPEC-006,
+// D8): contagens e ranking de colaboradores nulos, como o `org-api` devolve.
+// Só os testes o ligam; o padrão é disponível.
+let mockUsersServiceAvailable = true;
+
+export function setMockUsersServiceAvailable(available) {
+  mockUsersServiceAvailable = Boolean(available);
+}
+
+export function isMockUsersServiceAvailable() {
+  return mockUsersServiceAvailable;
+}
+
 // Salvar a edição com este nome simula outra pessoa salvando antes: a resposta
 // é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
 export const MOCK_SECTOR_CONFLICT_NAME = "conflito";
-
-// Convites pendentes por setor, que também bloqueiam a inativação (RN-ORG-63).
-export const MOCK_SECTOR_PENDING_INVITATIONS = Object.freeze({
-  "sector-recepcao": 3,
-});
 
 // Incluir este setor neste tipo simula outra pessoa salvando antes: HTTP 412.
 export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({
   type: "headquarters",
   sectorId: "sector-qualidade",
+});
+
+// Convites pendentes de cada setor nas propriedades de cada tipo, que seriam
+// cancelados se o setor saísse do tipo (`details.effects` da retirada, TASK-DOC-066).
+// Não impedem a retirada. Qualidade não tem colaboradores: depois de incluída
+// em Hotéis, a retirada só com convites é gravada (SPEC-008).
+export const MOCK_TYPE_SECTOR_PENDING_INVITATIONS = Object.freeze({
+  hotel: Object.freeze({ "sector-recepcao": 3, "sector-qualidade": 2 }),
+  headquarters: Object.freeze({}),
+});
+
+// Retirar este setor deste tipo simula o Serviço de Usuários indisponível na
+// contagem: HTTP 503 `SERVICE_UNAVAILABLE`, sem aplicar nada (SPEC-008).
+export const MOCK_TYPE_SECTORS_UNAVAILABLE = Object.freeze({
+  type: "headquarters",
+  sectorId: "sector-juridico",
+});
+
+// Retirar este cargo deste setor simula o Serviço de Usuários indisponível:
+// HTTP 503 `SERVICE_UNAVAILABLE`, sem aplicar nada (SPEC-008).
+export const MOCK_SECTOR_JOB_TITLES_UNAVAILABLE = Object.freeze({
+  sectorId: "sector-copa",
+  jobTitleId: "job-title-kitchen-assistant",
 });
 
 // [nome, tipo, colaboradores, status]

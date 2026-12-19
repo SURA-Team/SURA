@@ -7,6 +7,13 @@ export const NOTICE_TONES = Object.freeze({
   SUCCESS: "success",
 });
 
+export const NOTICE_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  // Aviso de erro dos frames de cargo (CARG 07.11, 07.19 e 07.22): fundo
+  // rosado sem borda, ícone de 20 e texto de 13 em #B3261E (SPEC-007, D18).
+  FRAME: "frame",
+});
+
 const TONES = {
   [NOTICE_TONES.ERROR]: {
     icon: "alert-circle",
@@ -32,20 +39,40 @@ const TONES = {
   },
 };
 
+const FRAME_ERROR = {
+  icon: "alert-circle",
+  iconSize: 20,
+  iconColor: colors.frames.error,
+  container: {
+    backgroundColor: colors.frames.errorSurface,
+    borderWidth: 0,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  textColor: colors.frames.error,
+  messageStyle: { lineHeight: 19 },
+};
+
 /**
  * Aviso no fluxo da tela, sem sobrepor nada: o "Corrija os campos destacados"
  * do formulário (PROP 02.5) e o "Alterações salvas" da edição (PROP 04.5).
  *
  * @param {"error" | "success"} [tone] `NOTICE_TONES`.
  * @param {string} [title] linha em destaque, acima da mensagem.
+ * @param {"default" | "frame"} [appearance] `NOTICE_APPEARANCES`; o "frame"
+ *   vale para o tom de erro.
  */
 export default function InlineNotice({
   tone = NOTICE_TONES.ERROR,
   title,
   message,
+  appearance = NOTICE_APPEARANCES.DEFAULT,
   style,
 }) {
-  const config = TONES[tone] ?? TONES[NOTICE_TONES.ERROR];
+  const config =
+    appearance === NOTICE_APPEARANCES.FRAME && tone === NOTICE_TONES.ERROR
+      ? FRAME_ERROR
+      : (TONES[tone] ?? TONES[NOTICE_TONES.ERROR]);
 
   return (
     <View
@@ -61,6 +88,7 @@ export default function InlineNotice({
         <Text
           style={[
             title ? styles.message : styles.messageOnly,
+            config.messageStyle,
             { color: config.textColor },
           ]}
         >
