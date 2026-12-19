@@ -114,3 +114,30 @@ def test_consumidores_e_modulos_iguais_aos_do_contrato() -> None:
     for consumer, modules in CONSUMER_MODULES.items():
         sentence = re.split(r";|\.\s", description.split(f"`{consumer}`", 1)[1], maxsplit=1)[0]
         assert {name.rstrip(".*") for name in _names(sentence)} == modules, consumer
+
+
+def _push_titles_table() -> dict[str, str]:
+    """Tipo -> coluna "Push" da tabela de `NotificationType`."""
+
+    titles: dict[str, str] = {}
+    for line in _schema("NotificationType")["description"].splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 6 and cells[0].startswith("`"):
+            titles[cells[0].strip("`")] = cells[4]
+    return titles
+
+
+def test_tipos_de_tarefa_sem_params_e_com_o_titulo_do_contrato() -> None:
+    # SPEC-037, T011 (FR-007, FR-009 e SC-003): os oito tipos `tasks.*` nao aceitam
+    # `params`, abrem `taskDetail` com `taskId` e tem o titulo da tabela do contrato.
+    table = _params_table()
+    titles = _push_titles_table()
+    task_types = {entry.type for entry in CATALOG if entry.module == "tasks"}
+
+    assert len(task_types) == 8
+    for notification_type in task_types:
+        entry = CATALOG.get(notification_type)
+        assert table[notification_type] == (set(), set())
+        assert entry.title == titles[notification_type]
+        target = entry.target(ITEM_ID, {})
+        assert (target.screen, dict(target.params)) == ("taskDetail", {"taskId": ITEM_ID})

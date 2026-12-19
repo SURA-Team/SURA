@@ -18,6 +18,10 @@ tarefas abertas com o diretorio de Usuarios a cada ciclo. Uma passagem tem duas 
 
 A tarefa que mudou entre as duas fases fica para a passagem seguinte. O colaborador que
 nao volta do diretorio (sem cadastro) tambem: a tarefa nao muda.
+
+A troca do responsavel grava, na mesma transacao, o pedido de envio do aviso de atribuicao
+ao novo responsavel, sem autor, e arma de novo os avisos de prazo, que passam a ir para ele
+(SPEC-037, cenario 2.1 e caso de borda do responsavel transferido; D5).
 """
 
 from __future__ import annotations
@@ -28,11 +32,16 @@ from datetime import datetime
 from uuid import uuid4
 
 from tasks_api.application.create_task import TASK_RESOURCE, utc_now
+from tasks_api.application.notice_publisher import publish_after_commit, stage_notices
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from tasks_api.application.ports.organizational_manager import OrganizationalManagers
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import LOOKUP_MAX_IDS, UserDirectory
 from tasks_api.domain.audit import AuditAction, AuditEvent
+from tasks_api.domain.deadline_notices import rearm_if_needed
 from tasks_api.domain.history import (
     ActorType,
     HistoryAction,
@@ -48,6 +57,7 @@ from tasks_api.domain.reassignment import (
     decide_returned,
 )
 from tasks_api.domain.task import Task
+from tasks_api.domain.task_notices import system_assignment_notices
 
 ManagerKey = tuple[str, str | None]
 
@@ -83,12 +93,14 @@ class ReconcileAssignees:
         managers: OrganizationalManagers,
         *,
         now: Callable[[], datetime] = utc_now,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._audit_trail = audit_trail
         self._users = users
         self._managers = managers
         self._now = now
+        self._notifications = notifications
 
     def run_pass(self, correlation_id: str | None) -> ReconciliationReport:
         # Fase 1: leitura. Qualquer `DependencyUnavailableError` sobe sem mudar nada.
@@ -208,10 +220,17 @@ class ReconcileAssignees:
             updated = decision.task
             if decision.kind is not ReassignmentKind.UPDATE_LINKS:
                 updated = replace(updated, version=current.version + 1)
+            updated = rearm_if_needed(current, updated, updated.updated_at)
             repositories.tasks.update(updated)
             entry = _history_entry(decision, correlation_id)
             if entry is not None:
                 repositories.history.add(entry)
+            notice_keys = stage_notices(
+                repositories.outbox,
+                system_assignment_notices(current, updated),
+                updated.updated_at,
+            )
+        publish_after_commit(self._notifications, notice_keys, correlation_id)
 
         if decision.kind is ReassignmentKind.UPDATE_LINKS:
             counters.links_updated += 1
