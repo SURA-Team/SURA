@@ -41,6 +41,8 @@ export const NOTIFICATION_SCREENS = Object.freeze({
   PROFILE_PHOTO: "profilePhoto",
   // Detalhe da tarefa, com `taskId` (SPEC-037, D12).
   TASK_DETAIL: "taskDetail",
+  // A conversa do Chat, com `conversationId` (SPEC-028, D7).
+  CONVERSATION: "conversation",
 });
 
 /** `PushPlatform`. */

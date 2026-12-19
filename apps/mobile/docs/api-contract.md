@@ -877,6 +877,25 @@ categorias não têm evento.
 O código não diverge do contrato nas operações das mensagens fixadas, favoritas
 e categorias.
 
+### Não lidas e silêncio (SPEC-028)
+
+`chat-service.js` consome, pela API real ou pelo mock, as três operações da SPEC-028 do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml), todas
+autenticadas, e lê `unreadCount` e `mute` de `listConversations` e `getConversation`.
+
+| Função | Operação |
+| --- | --- |
+| `getChatUnreadSummary` | `GET /chat/unread-summary`; devolve `{ unreadTotal }`, o número da aba "Conversas" |
+| `muteConversation` | `PUT /chat/conversations/{conversationId}/mute`, com `duration` (`MUTE_DURATION`); devolve o silêncio vigente |
+| `unmuteConversation` | `DELETE /chat/conversations/{conversationId}/mute` (HTTP 204) |
+
+`useUnreadCounters` busca o total a cada foco da lista e ao reconectar, soma 1 na linha
+(e no total, se a conversa não está silenciada) ao receber `message.created` de outro
+autor fora da conversa aberta e troca a linha e o total pelos valores do evento
+`notificationState.updated`. Sem conexão, fica o último valor; nada é guardado no
+aparelho (DEC-017 q4). `useConversationMute` silencia, tira o silêncio e acompanha o
+evento vindo de outro aparelho.
+
 ## Notificações
 
 `src/services/notifications/notifications-service.js` consome as sete operações
@@ -914,8 +933,10 @@ Comportamento do app:
   o 40.10. O arquivo recusado abre a tela de recusado sem consultar o arquivo.
   `notificationCenter` com `groupId` (push agrupado) abre a central com o grupo
   no topo; tocado na central, o aviso com esse destino, como o convite
-  cancelado, só fica lido (DEC-115 q1 e q2). A tela que o app não conhece abre
-  a central.
+  cancelado, só fica lido (DEC-115 q1 e q2). A tela `conversation`, dos avisos
+  do Chat, confere o `conversationId` com `getConversation` e abre `/chat/[id]`,
+  com o 40.10 em 404 ou 403 e a conversa sem conexão (SPEC-028, D7). A tela que
+  o app não conhece abre a central.
 - **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
   (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
   login, a cada volta ao primeiro plano e quando o sistema troca o token; com a
@@ -1036,3 +1057,4 @@ código ainda precisa mudar.
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
 | 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |
 | 2026-12-18 | Notificações: `groupId` opcional em `Notification` e em `params` de `notificationCenter`, e o toque no convite cancelado na própria central (SPEC-040, DEC-115 q1 e q2) | Compatível: campo opcional |
+| 2026-12-18 | Não lidas e silêncio no Chat: `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` nas conversas e o evento `notificationState.updated` (SPEC-028, bloco A) | Compatível: operações novas e campos opcionais |

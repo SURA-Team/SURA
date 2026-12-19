@@ -323,3 +323,33 @@ export async function deleteMessage(conversationId, messageId) {
 export async function getMessageInfo(conversationId, messageId) {
   return apiRequest(`${messagePath(conversationId, messageId)}/info`, { authenticated: true });
 }
+
+// --- SPEC-028: não lidas e silêncio ----------------------------------------------
+
+/**
+ * `getChatUnreadSummary` (SPEC-028): `{ unreadTotal }`, sem as silenciadas e
+ * sem Solicitações.
+ */
+export async function getChatUnreadSummary() {
+  return apiRequest("/chat/unread-summary", { authenticated: true });
+}
+
+/**
+ * `muteConversation` (SPEC-028): `{ duration }` (`MuteDuration`); devolve
+ * `ConversationMute`, com `until` pelo relógio do servidor.
+ */
+export async function muteConversation(conversationId, { duration } = {}) {
+  return apiRequest(`${conversationPath(conversationId)}/mute`, {
+    method: "PUT",
+    authenticated: true,
+    body: { duration },
+  });
+}
+
+/** `unmuteConversation` (SPEC-028): sem corpo de resposta (HTTP 204). */
+export async function unmuteConversation(conversationId) {
+  return apiRequest(`${conversationPath(conversationId)}/mute`, {
+    method: "DELETE",
+    authenticated: true,
+  });
+}

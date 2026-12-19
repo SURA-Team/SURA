@@ -22,6 +22,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import AppOpening from "@/components/ui/AppOpening";
 import Loading from "@/components/ui/Loading";
 import SessionResumeOverlay from "@/features/auth/components/SessionResumeOverlay";
+import ChatInAppNoticeHost from "@/features/chat/components/ChatInAppNotice";
 import RejectedPhotoNoticeHost from "@/features/first-access/components/RejectedPhotoNoticeHost";
 import useNotificationResponseRouting from "@/features/notifications/useNotificationResponseRouting";
 import TaskNoticeHost from "@/features/tasks/components/TaskNoticeHost";
@@ -63,6 +64,8 @@ function AppNavigator() {
       {/* O aviso da tarefa criada continua visível na tela de onde a criação
           foi aberta (SPEC-035, cenário 1.5). */}
       <TaskNoticeHost />
+      {/* Push do Chat com o aplicativo aberto, de outra conversa (SPEC-028, CHAT 28.02). */}
+      <ChatInAppNoticeHost />
       <SessionResumeOverlay
         status={resumeStatus}
         onRetry={onResumeAction}

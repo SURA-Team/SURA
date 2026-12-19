@@ -22,6 +22,8 @@ DETAIL_KEYS = {
     "lastMessage", "lastSeq", "hasUnread",
     # SPEC-034: fixadas da conversa.
     "pinnedMessages",
+    # SPEC-028: contador de nao lidas e silencio.
+    "unreadCount", "mute",
 }
 VIEWER_KEYS = {
     "role", "canPublish", "canManageParticipants", "canLeave", "canModerateMessages",

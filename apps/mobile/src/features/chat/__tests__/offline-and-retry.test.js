@@ -86,7 +86,8 @@ const contextOf = (user) => ({ roles: user.roles, userId: user.id });
 
 // Sem mensagens esperando a internet, o aviso é o do CHAT 25.03 (SPEC-025, T033).
 const CONVERSATION_OFFLINE = "Sem internet. Os sinais de entrega e leitura podem estar desatualizados.";
-const LIST_OFFLINE = "Sem conexão. Mostrando as conversas já carregadas.";
+// Texto do CHAT 28.09 (SPEC-028), que substituiu o do CHAT 22.21.
+const LIST_OFFLINE = "Sem internet. Os números mostram o último valor carregado.";
 const RECONNECTED = "Conectado de novo.";
 
 let renderers = [];

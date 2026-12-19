@@ -66,7 +66,8 @@ def test_cenario_1_3_leitura_chega_ao_autor_sem_atualizar(
         assert (item["messageId"], item["deliveryStatus"]) == (message["id"], "read")
         # Sem confirmacao antes, a entrega ganha a mesma hora da leitura (pesquisa R3).
         assert item["deliveredAt"] == item["readAt"]
-        # Quem leu nao recebe o recibo (FR-007).
+        # Quem leu nao recebe o recibo (FR-007); recebe so o contador novo (SPEC-028).
+        assert next_event(reader, "notificationState.updated")["data"]["unreadCount"] == 0
         ping_is_next(reader)
 
     [own] = list_messages(realtime_app, conversation_id, "u-1")
@@ -118,6 +119,8 @@ def test_recibo_nao_vai_aos_outros_participantes(
         # No grupo, `read` so quando todos leram (FR-008): `u-3` ainda nao recebeu.
         assert item["deliveryStatus"] == "sent"
         assert "readAt" in item
+        # SPEC-028: quem leu recebe o contador novo (`notificationState.updated`).
+        next_event(reader, "notificationState.updated")
         ping_is_next(reader)
         ping_is_next(other)
 
@@ -185,6 +188,9 @@ def test_leitura_num_aparelho_conta_para_o_colaborador(
 
         [item] = next_event(author, "receipt.updated")["data"]["items"]
         assert item["deliveryStatus"] == "read"
+        # SPEC-028: quem leu recebe o contador novo (`notificationState.updated`).
+        for websocket in (phone, tablet):
+            next_event(websocket, "notificationState.updated")
         ping_is_next(phone)
         ping_is_next(tablet)
 
