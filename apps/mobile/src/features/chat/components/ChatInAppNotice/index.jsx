@@ -2,8 +2,8 @@ import { router } from "expo-router";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
-import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
+import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import {
   IN_APP_NOTICE_DURATION_MS,
   IN_APP_NOTICE_TEXT,
@@ -25,10 +25,11 @@ import { colors, fontVariants } from "@/theme";
 const TOP_OFFSET = 104 + 10;
 
 /**
- * Cartão do aviso (CHAT 28.02): avatar, título do push, o texto fixo e o X.
+ * Cartão do aviso (CHAT 28.02): o ícone do tipo da conversa (no lugar do avatar,
+ * UX/UI 2026-12-19), o título do push, o texto fixo e o X.
  * Tocar no cartão abre a conversa; o X só fecha.
  */
-export function ChatInAppNotice({ title, onPress, onClose, top = TOP_OFFSET }) {
+export function ChatInAppNotice({ title, icon = "chat", onPress, onClose, top = TOP_OFFSET }) {
   return (
     <View pointerEvents="box-none" style={[styles.wrapper, { top }]}>
       <Pressable
@@ -40,7 +41,7 @@ export function ChatInAppNotice({ title, onPress, onClose, top = TOP_OFFSET }) {
         style={styles.card}
         testID="chat-in-app-notice"
       >
-        <Avatar colored name={title} size={40} />
+        <ConversationIcon presentation={{ icon, avatar: null }} size={40} />
         <View style={styles.column} testID="chat-in-app-notice-texts">
           {title ? (
             <Text numberOfLines={1} style={styles.title}>
@@ -119,6 +120,7 @@ export default function ChatInAppNoticeHost() {
       key={notice.key}
       onClose={close}
       onPress={open}
+      icon={notice.icon}
       title={notice.title}
       top={(insets?.top ?? 0) + TOP_OFFSET}
     />

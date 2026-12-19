@@ -38,7 +38,9 @@ const { Pressable, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const ChatInAppNoticeHost = require("@/features/chat/components/ChatInAppNotice").default;
-const { IN_APP_NOTICE_DURATION_MS, IN_APP_NOTICE_TEXT } = require("@/features/chat/in-app-notice");
+const { IN_APP_NOTICE_DURATION_MS, IN_APP_NOTICE_TEXT, inAppNoticeIconOf } = require("@/features/chat/in-app-notice");
+const Avatar = require("@/components/ui/Avatar").default;
+const ConversationIcon = require("@/features/chat/components/ConversationIcon").default;
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
@@ -56,7 +58,7 @@ const TITLE = "Ana Souza em Turno da noite";
 
 let renderer;
 
-function chatPush(conversationId, { title = TITLE, module = "chat", identifier = "p1" } = {}) {
+function chatPush(conversationId, { title = TITLE, module = "chat", identifier = "p1", conversationType = "group" } = {}) {
   return {
     request: {
       identifier,
@@ -68,7 +70,7 @@ function chatPush(conversationId, { title = TITLE, module = "chat", identifier =
           module,
           itemId: conversationId,
           screen: "conversation",
-          params: JSON.stringify({ conversationId }),
+          params: JSON.stringify({ conversationId, conversationType }),
         },
       },
     },
@@ -133,6 +135,22 @@ it("(cenário 2.7) o push de outra conversa mostra o título do push e o texto, 
   expect(texts()).toEqual([TITLE, IN_APP_NOTICE_TEXT]);
   expect(IN_APP_NOTICE_TEXT).toBe("Nova mensagem · toque para abrir");
   expect(texts().join(" ")).not.toContain("novas mensagens");
+});
+
+it("no lugar do avatar, o ícone do tipo da conversa (UX/UI, 2026-12-19)", async () => {
+  await render();
+  receive(chatPush(IDS.general));
+  expect(renderer.root.findByType(ConversationIcon).props.presentation).toEqual({ icon: "users", avatar: null });
+  expect(renderer.root.findAllByType(Avatar)).toHaveLength(0);
+});
+
+it("o ícone segue o tipo do push; a solicitação, sem tipo, usa o da conversa 1 pra 1", () => {
+  const data = (params) => ({ params: JSON.stringify(params) });
+  expect(inAppNoticeIconOf(data({ conversationType: "direct" }))).toBe("chat");
+  expect(inAppNoticeIconOf(data({ conversationType: "group" }))).toBe("users");
+  expect(inAppNoticeIconOf(data({ conversationType: "channel" }))).toBe("hash");
+  expect(inAppNoticeIconOf(data({}))).toBe("chat");
+  expect(inAppNoticeIconOf({ conversationType: "group" })).toBe("users");
 });
 
 it("(cenário 2.7) o toque abre a conversa conferida no Chat e fecha o aviso", async () => {
