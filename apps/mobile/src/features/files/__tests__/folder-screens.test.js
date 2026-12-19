@@ -275,6 +275,23 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
     expect(pressable("Voltar para Arquivos")).toBeDefined();
   });
 
+  it("lista ao admin o nome das pastas da raiz, com cadeado, e abre a negação (FR-024)", async () => {
+    asAdmin();
+    await render(FilesScreen);
+
+    const label = "Pasta, Contratos, do Financeiro, sem acesso";
+    expect(pressable(label)).toBeDefined();
+    // A subpasta não entra, e o admin não ganha a criação de pasta.
+    expect(pressable("Pasta, 2026, do Financeiro, sem acesso")).toBeUndefined();
+    expect(pressable("Nova pasta")).toBeUndefined();
+    await press(label);
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/files/folders/[id]",
+      params: { id: IDS.CONTRACTS, name: "Contratos" },
+    });
+  });
+
   it("ao admin negado, oferece o acesso de emergência (ARQ 02.35)", async () => {
     asAdmin();
     openFolderRoute(IDS.CONTRACTS, "Contratos");

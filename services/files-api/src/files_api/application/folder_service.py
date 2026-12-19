@@ -51,6 +51,7 @@ class FolderView:
     can_manage_access: bool
     emergency: EmergencyAccess | None = None
     shared_without_parent: bool = False
+    content_locked: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +98,9 @@ class FolderService:
                     search_text=search,
                     offset=offset,
                     limit=limit,
+                    # O `admin` ve o nome das pastas da raiz para abrir o acesso de
+                    # emergencia, sem o conteudo (FR-024; ADR-054, item 5).
+                    include_locked_roots=parent_id is None and context.is_admin,
                 )
             )
             return Slice(items=result.items, total_items=result.total_items)
@@ -106,7 +110,14 @@ class FolderService:
             self._organization, (item.folder.owner for item in listed.items), correlation_id
         )
         views = tuple(
-            self._view(context, evaluator, item.folder, names, item.shared_without_parent)
+            self._view(
+                context,
+                evaluator,
+                item.folder,
+                names,
+                item.shared_without_parent,
+                item.content_locked,
+            )
             for item in listed.items
         )
         page_result = PagedResult(
@@ -290,6 +301,7 @@ class FolderService:
         folder: Folder,
         names: UnitNames,
         shared_without_parent: bool,
+        content_locked: bool = False,
     ) -> FolderView:
         emergency = None
         if evaluator.emergency_accesses:
@@ -300,6 +312,7 @@ class FolderService:
             can_manage_access=context.manages(folder.owner),
             emergency=emergency,
             shared_without_parent=shared_without_parent,
+            content_locked=content_locked,
         )
 
     def _can_create_here(

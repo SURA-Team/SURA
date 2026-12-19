@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from folder_harness import (
+    ADMIN,
     AUDITOR,
     CID,
     DIRECTOR_PRINCIPAL,
@@ -32,6 +33,7 @@ from files_api.application.ports.user_access_directory import DirectoryUnavailab
 from files_api.domain.access_audit import AccessAuditCategory
 from files_api.domain.file import FileStatus
 from files_api.domain.folder import OwnerUnit
+from files_api.domain.permissions import FILES_READ
 
 
 @pytest.fixture
@@ -278,3 +280,66 @@ def test_US6c2_PastaVaziaSaiDaListaComHistoricoEAuditoria(h: FolderHarness) -> N
         h.folder_service.get(principal(FIN_MANAGER), folder.folder_id, CID)
     with pytest.raises(FolderNotFoundError):
         h.folder_service.delete(principal(FIN_MANAGER), folder.folder_id, CID)
+
+
+# --- Nomes das pastas da raiz ao admin (FR-024; plano, D5) ---
+
+
+def _admin_list(h: FolderHarness, search: str | None = None, parent_id: str | None = None):
+    who = principal(ADMIN, FILES_READ)
+    return h.folder_service.list(who, parent_id, search, 1, 20, CID)
+
+
+def test_US5c7_AdminRecebeAsPastasDaRaizTrancadas(h: FolderHarness) -> None:
+    contracts = h.create_folder("Contratos").folder
+    h.create_folder("Notas", parent_id=contracts.folder_id)
+    h.create_folder("Manutencao", by=HOTEL_MANAGER)
+
+    listing = _admin_list(h)
+
+    # So as da raiz, com a unidade dona: a subpasta segue escondida.
+    assert _names(listing) == ["Contratos", "Manutencao"]
+    assert listing.page.total_items == 2
+    assert [view.content_locked for view in listing.page.items] == [True, True]
+    assert listing.page.items[0].owner.sector_name == "Financeiro"
+    assert listing.page.items[0].can_manage_access is False
+    assert listing.can_create_folder is False
+
+
+def test_US5c7_BuscaDoAdminFiltraPeloNomeDaPastaDaRaiz(h: FolderHarness) -> None:
+    h.create_folder("Contratos")
+    h.create_folder("Fiscal")
+
+    assert _names(_admin_list(h, search="contr")) == ["Contratos"]
+
+
+def test_US5c7_PastaComEmergenciaAbertaNaoVemTrancada(h: FolderHarness) -> None:
+    contracts = h.create_folder("Contratos").folder
+    h.create_folder("Fiscal")
+    h.emergency.open(principal(ADMIN, FILES_READ), contracts.folder_id, "Motivo", CID)
+
+    locked = {view.folder.name: view.content_locked for view in _admin_list(h).page.items}
+
+    assert locked == {"Contratos": False, "Fiscal": True}
+
+
+def test_US5c7_AdminNaoListaDentroDaPastaTrancada(h: FolderHarness) -> None:
+    contracts = h.create_folder("Contratos").folder
+
+    with pytest.raises(FolderAccessDeniedError):
+        _admin_list(h, parent_id=contracts.folder_id)
+
+
+def test_US5c7_QuemNaoEAdminNaoRecebePastaSemAcesso(h: FolderHarness) -> None:
+    h.create_folder("Contratos")
+
+    listing = _list(h, HR_MANAGER)
+
+    assert _names(listing) == []
+
+
+def test_US5c7_SemOsPerfisNinguemRecebePastaTrancada(h: FolderHarness) -> None:
+    h.create_folder("Contratos")
+    h.users.down = True
+
+    assert _names(_admin_list(h)) == []

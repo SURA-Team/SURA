@@ -47,6 +47,9 @@ def present_folder(view: FolderView) -> dict[str, Any]:
         "updatedAt": format_utc(folder.updated_at),
         "viewerAccess": viewer,
     }
+    # So o `admin` recebe pasta sem acesso, e so o nome e a unidade dona (FR-024).
+    if view.content_locked:
+        body["contentLocked"] = True
     # Na subpasta sem acesso a pasta-mae, o caminho nao e devolvido (`DEC-081` q1).
     if view.shared_without_parent:
         body["sharedWithoutParent"] = True

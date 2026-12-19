@@ -67,8 +67,12 @@ class InMemoryFolderRepository:
 
     def list_folders(self, query: FolderListQuery) -> FolderPage:
         items: list[FolderListItem] = []
+        locked_roots = query.include_locked_roots and query.parent_id is None
         for folder in self._folders.values():
-            if folder.is_deleted or not self.folder_visible(folder, query.scope):
+            if folder.is_deleted:
+                continue
+            visible = self.folder_visible(folder, query.scope)
+            if not visible and not (locked_roots and folder.parent_id is None):
                 continue
             if query.search_text is not None and (
                 query.search_text.lower() not in folder.name.lower()
@@ -79,7 +83,7 @@ class InMemoryFolderRepository:
                     items.append(FolderListItem(folder))
                 continue
             if folder.parent_id is None:
-                items.append(FolderListItem(folder))
+                items.append(FolderListItem(folder, content_locked=not visible))
                 continue
             parent = self.get_folder(folder.parent_id)
             if parent is None or not self.folder_visible(parent, query.scope):

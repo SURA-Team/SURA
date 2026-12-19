@@ -88,7 +88,7 @@ function presentOwnerUnit(ownerUnit) {
   };
 }
 
-function presentFolder(folder, context, { sharedWithoutParent = false } = {}) {
+function presentFolder(folder, context, { sharedWithoutParent = false, contentLocked = false } = {}) {
   const decision = folderDecision(folder, context);
   const viewerAccess = { canManageAccess: managesOwner(context, folder.ownerUnit) };
   if (decision.emergency) {
@@ -101,6 +101,7 @@ function presentFolder(folder, context, { sharedWithoutParent = false } = {}) {
     id: folder.id,
     name: folder.name,
     ...(sharedWithoutParent ? { sharedWithoutParent: true } : {}),
+    ...(contentLocked ? { contentLocked: true } : {}),
     ...(!sharedWithoutParent && folder.parentId ? { parentId: folder.parentId } : {}),
     ownerUnit: presentOwnerUnit(folder.ownerUnit),
     createdById: folder.createdById,
@@ -205,7 +206,13 @@ export async function listFolders({ parentId, search, page = 1, pageSize = 20 } 
   const text = (search ?? "").trim().toLowerCase();
   const visible = mockFolders.all().filter((folder) => folderDecision(folder, context).allowed);
   const visibleIds = new Set(visible.map((folder) => folder.id));
-  const listed = visible
+  // O `admin` vê o nome das pastas da raiz que não acessa, para escolher onde
+  // abrir o acesso de emergência (FR-024).
+  const locked =
+    !parentId && isAdmin(context)
+      ? mockFolders.all().filter((folder) => !folder.parentId && !visibleIds.has(folder.id))
+      : [];
+  const listed = [...visible, ...locked]
     .filter((folder) =>
       parentId
         ? folder.parentId === parentId
@@ -224,6 +231,7 @@ export async function listFolders({ parentId, search, page = 1, pageSize = 20 } 
     items: result.items.map((folder) =>
       presentFolder(folder, context, {
         sharedWithoutParent: !parentId && Boolean(folder.parentId),
+        contentLocked: !visibleIds.has(folder.id),
       }),
     ),
     pagination: result.pagination,

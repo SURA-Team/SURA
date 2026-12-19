@@ -10,7 +10,8 @@ import { colors, fontVariants, shadows, typography } from "@/theme";
  * caminho, só com a unidade dona (`DEC-081` q1, FR-022). O contrato não traz a
  * quantidade de arquivos e de subpastas que os frames mostram: a linha fica com a
  * unidade dona. `showOwner` falso esconde a unidade dentro de uma pasta, onde todas
- * as subpastas são da mesma.
+ * as subpastas são da mesma. Com `contentLocked` (só o `admin`, FR-024), a seta dá
+ * lugar ao cadeado, e o toque leva à negação com o acesso de emergência (02.35).
  */
 export default function FolderList({ folders, onOpen, showOwner = true }) {
   return (
@@ -22,7 +23,9 @@ export default function FolderList({ folders, onOpen, showOwner = true }) {
             {index > 0 ? <View style={styles.divider} /> : null}
             <Pressable
               accessibilityHint="Abre a pasta"
-              accessibilityLabel={["Pasta", folder.name, owner].filter(Boolean).join(", ")}
+              accessibilityLabel={["Pasta", folder.name, owner, folder.contentLocked ? "sem acesso" : ""]
+                .filter(Boolean)
+                .join(", ")}
               accessibilityRole="button"
               onPress={() => onOpen?.(folder)}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -35,7 +38,11 @@ export default function FolderList({ folders, onOpen, showOwner = true }) {
                 <Text numberOfLines={2} style={styles.name}>{folder.name}</Text>
                 {owner ? <Text style={styles.meta}>{owner}</Text> : null}
               </View>
-              <Icon color={colors.icon.default} name="chevron-right" size={18} />
+              <Icon
+                color={folder.contentLocked ? colors.icon.muted : colors.icon.default}
+                name={folder.contentLocked ? "lock" : "chevron-right"}
+                size={18}
+              />
             </Pressable>
           </Fragment>
         );

@@ -565,3 +565,21 @@ def test_ArquivoForaDaPastaDoCaminhoResponde404(org: ContractContext) -> None:
 
     assert response.status_code == 404
     assert _error(response)["code"] == "FILE_NOT_FOUND"
+
+
+# --- Nomes das pastas da raiz ao admin (FR-024; plano, D5) ---
+
+
+def test_US5c7_AdminListaONomeDasPastasDaRaizTrancadas(org: ContractContext) -> None:
+    folder_id = _create(org).json()["data"]["id"]
+    _create(org, "Notas", parentId=folder_id)
+
+    response = _call(org, "GET", "", ADMIN_TOKEN)
+
+    assert response.status_code == 200
+    items = response.json()["data"]["items"]
+    assert [(item["name"], item["contentLocked"]) for item in items] == [("Contratos", True)]
+    assert set(items[0]) == FOLDER_FIELDS | {"contentLocked"}
+    assert _call(org, "GET", f"/{folder_id}", ADMIN_TOKEN).status_code == 403
+    member = _call(org, "GET", "", MEMBER_TOKEN)
+    assert member.json()["data"]["items"] == []

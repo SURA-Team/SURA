@@ -29,7 +29,9 @@ class FolderListQuery:
     """Nivel da arvore: com `parent_id`, as subpastas dela; sem, o inicio de Arquivos.
 
     No inicio vem tambem a pasta acessivel cuja pasta-mae a pessoa nao acessa
-    (`sharedWithoutParent`, `DEC-081` q1).
+    (`sharedWithoutParent`, `DEC-081` q1). Com `include_locked_roots`, vem ainda a
+    pasta da raiz sem acesso, marcada como trancada (FR-024: o `admin` ve o nome
+    para chegar ao acesso de emergencia).
     """
 
     scope: VisibilityScope
@@ -37,12 +39,14 @@ class FolderListQuery:
     search_text: str | None
     offset: int
     limit: int
+    include_locked_roots: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class FolderListItem:
     folder: Folder
     shared_without_parent: bool = False
+    content_locked: bool = False
 
 
 @dataclass(frozen=True, slots=True)

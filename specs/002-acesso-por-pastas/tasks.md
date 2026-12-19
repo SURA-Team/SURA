@@ -258,6 +258,9 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T095 [US5] Rotas `openFolderEmergencyAccess` e `getFolderEmergencyAccess` em services/files-api/src/files_api/api/routes/folders.py
 - [X] T096 [US5] Formulário e estados da emergência (ARQ 02.35 a 02.42) em apps/mobile/src/app/files/folders/[id]/emergency.jsx e apps/mobile/src/features/files/components/EmergencyAccessForm/
 - [X] T125 [US5] Emergência válida para as subpastas (US5-c6; revisão do ADR-054 de 2026-12-13): avaliador, CTE recursiva em services/files-api/src/files_api/infrastructure/repositories/visibility_sql.py, casos em services/files-api/tests/support/access_cases.py, testes em services/files-api/tests/unit/test_EmergencyAccessService.py e mock e tela do ARQ 02.40 no aplicativo
+- [X] T126 [US5] Nomes das pastas da raiz ao `admin` no contrato e no `files-api` (US5-c7, FR-024; plano, D5): `contentLocked` em docs/04-contratos/openapi/arquivos.openapi.yaml, `include_locked_roots` nos repositórios e testes em services/files-api/tests/unit/test_FolderService.py, tests/contract/test_folders_contract.py e tests/integration/test_FolderVisibilityIntegration.py
+- [X] T127 [US5] Pasta trancada no início de Arquivos do `admin` (US5-c7): mock, cadeado em apps/mobile/src/features/files/components/FolderList/ e teste em apps/mobile/src/features/files/__tests__/folder-screens.test.js
+- [ ] T128 [US5] **Verificação manual** da lista do `admin` no aparelho, da pasta trancada ao ARQ 02.35 (sem frame próprio), com o resultado na descrição do PR
 - [X] T097 [US5] Cenário 10 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
 - [ ] T098 [US5] **Conferência com o Figma (manual)**: frames ARQ 02.35 a 02.42, como em T054
 
@@ -356,6 +359,8 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 | US5-c3 | T091, T090, T092 | — |
 | US5-c4 | T091, T076, T092 | T097 |
 | US5-c5 | T091 | T097 |
+| US5-c6 | T125 | — |
+| US5-c7 (FR-024) | T126, T127 | T128 |
 | US6-c1 | T104, T103, T105, T106 | T109 |
 | US6-c2 | T104, T103, T106 | T109 |
 | SC-002 | T060, T012 | — |

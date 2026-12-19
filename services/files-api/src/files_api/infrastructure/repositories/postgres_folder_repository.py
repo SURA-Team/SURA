@@ -69,7 +69,12 @@ class PostgresFolderRepository:
             return frozenset(ids)
 
     def list_folders(self, query: FolderListQuery) -> FolderPage:
-        conditions = [FolderModel.deleted_at.is_(None), folder_visible(FolderModel, query.scope)]
+        visible = folder_visible(FolderModel, query.scope)
+        locked_roots = query.include_locked_roots and query.parent_id is None
+        conditions = [
+            FolderModel.deleted_at.is_(None),
+            or_(visible, FolderModel.parent_id.is_(None)) if locked_roots else visible,
+        ]
         if query.search_text is not None:
             conditions.append(
                 FolderModel.name.ilike(f"%{_escape_like(query.search_text)}%", escape="\\")
@@ -98,8 +103,8 @@ class PostgresFolderRepository:
                 session.scalar(select(func.count()).select_from(FolderModel).where(*conditions))
                 or 0
             )
-            models = session.scalars(
-                select(FolderModel)
+            rows = session.execute(
+                select(FolderModel, visible.label("visible"))
                 .where(*conditions)
                 .order_by(func.lower(FolderModel.name), FolderModel.id)
                 .offset(query.offset)
@@ -109,8 +114,9 @@ class PostgresFolderRepository:
                 FolderListItem(
                     model.to_domain(),
                     shared_without_parent=query.parent_id is None and model.parent_id is not None,
+                    content_locked=not accessible,
                 )
-                for model in models
+                for model, accessible in rows
             )
             return FolderPage(items=items, total_items=total)
 

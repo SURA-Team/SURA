@@ -701,7 +701,7 @@ Cada conta faz um papel no acesso às pastas:
 | `rh@sura.test` | Responsável pelo Financeiro da Sede | Cria pastas na raiz, gere o acesso de Contratos, Fiscal e "Pasta vazia" e dá acesso por pessoa |
 | `gestor@sura.test` | Responsável pelo Hotel Batel | Gere o acesso das pastas do Batel; nas do Financeiro, vê "Quem pode acessar" só para leitura (ARQ 02.21). Sem `files.files.create`, não cria, renomeia nem exclui pasta (ARQ 02.15) |
 | `gestor-setor@sura.test` | Colaboradora do RH, sem responsabilidade | Vê as pastas concedidas ao perfil Gestor e "Notas fiscais 2026" no início, sem a pasta-mãe (ARQ 02.49); a concessão individual dela em Contratos está vencida |
-| `admin@sura.test` | Administrador | Não vê nenhuma pasta; pelo endereço direto, vê a opção de abrir o acesso de emergência (ARQ 02.35) |
+| `admin@sura.test` | Administrador | Vê o nome das pastas da raiz com cadeado, sem o conteúdo (FR-024); ao tocar, vê a opção de abrir o acesso de emergência (ARQ 02.35) |
 
 Nenhuma conta tem `files.folders.readAll`: a visão da Diretoria (ARQ 02.08) só
 aparece nos testes automatizados. Os nomes de quem recebe ou concede acesso saem

@@ -63,6 +63,27 @@ def _grant(harness: FolderHarness, folder_id: str, data) -> str:
     return view.grant.grant_id
 
 
+# --- Nomes das pastas da raiz ao admin (FR-024) ---
+
+
+def test_AdminRecebeAsPastasDaRaizTrancadas(harness: FolderHarness) -> None:
+    contracts = harness.create_folder("Contratos").folder
+    harness.create_folder("Notas", parent_id=contracts.folder_id)
+    harness.create_folder("Fiscal")
+
+    listed = _list(harness, ADMIN, page_size=1)
+
+    assert listed.page.total_items == 2
+    assert [(view.folder.name, view.content_locked) for view in listed.page.items] == [
+        ("Contratos", True)
+    ]
+    assert [view.content_locked for view in _list(harness, FIN_MANAGER).page.items] == [
+        False,
+        False,
+    ]
+    assert _names(harness, HR_MANAGER) == []
+
+
 # --- Raiz e subpasta sem a pasta-mae (US1-c11) ---
 
 

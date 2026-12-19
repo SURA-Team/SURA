@@ -56,6 +56,10 @@ Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082), que esta spec transforma em
 
 - Q: O acesso de emergência do `admin` vale para as subpastas? → A: sim, para todas as subpastas da pasta aberta, em qualquer nível, no mesmo prazo de 1 hora. (Eduardo Kipper, Tech Lead, 2026-12-13; ADR-054, item 5)
 
+### Sessão 2026-12-19
+
+- Q: Como o `admin` chega à pasta em que vai abrir o acesso de emergência, se a listagem só traz o que a pessoa acessa? → A: no início de Arquivos, ele vê o nome e a unidade dona das pastas da raiz, com cadeado, sem conteúdo nem contagem; o toque leva ao ARQ 02.35. Não há frame próprio dessa lista: a UX/UI informou que não consegue desenhar a tempo e aprovou a sugestão. (UX/UI e PO; Tech Lead, 2026-12-19; ADR-054, item 5)
+
 ## Dependências entre specs
 
 Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
@@ -81,6 +85,8 @@ O aviso 'Rascunho salvo' (SPEC-014) foi ocultado dos frames de entrega desta spe
 Mover e copiar arquivos, etiquetas, alterar e excluir arquivo ficam fora desta spec.
 
 > **A desenhar (UX/UI, `DEC-066`):** (1) a UX/UI tira dos frames ARQ 02.17, 02.23, 02.24 e 02.28 a contagem de pessoas que acessam a pasta e o efeito da mudança antes de salvar ("Hoje 41 pessoas acessam", "Com a mudança: 27 pessoas"), que não entram nesta spec (q2); (2) a UX/UI desenha o ponto de partida do envio, dentro de uma pasta ou na raiz de Arquivos, e o nome da pasta de destino na etapa Detalhes (q3, FR-021). A subpasta que a pessoa acessa sem acessar a pasta-mãe já tem frame, o ARQ 02.49 (`DEC-081` q1, FR-022). Até lá, a tela segue o comportamento descrito nesta spec.
+
+> **Sem frame (2026-12-19):** o início de Arquivos do `admin` com as pastas trancadas (FR-024) usa a linha de pasta do ARQ 02.01, com o cadeado no lugar da seta.
 
 > **Divergência resolvida:** os frames antigos de permissões mostravam o perfil Administrador como "Sempre vê todos os arquivos", concediam acesso só por perfil e não refletiam a regra de só excluir pasta vazia. Os frames novos seguem as decisões de 2026-10-28: o conteúdo é negado ao `admin` (ARQ 02.35, FR-011), a concessão é por perfil, por unidade e, como exceção, por pessoa (ARQ 02.17 e 02.22, FR-006 e FR-007), e a exclusão de pasta com conteúdo é recusada (ARQ 02.14, FR-017).
 
@@ -181,6 +187,7 @@ O `admin` não acessa o conteúdo das pastas. Para manutenção, abre um acesso 
 4. **Dado** um acesso de emergência aberto, **quando** o prazo termina, **então** o acesso se encerra sozinho e o conteúdo volta a ser negado ao `admin`. O prazo é de 1 hora (FR-015, ARQ 02.41).
 5. **Dado** um acesso de emergência, **quando** o `admin` acessa arquivos nele, **então** esses acessos ficam na auditoria, como avisa o ARQ 02.40.
 6. **Dado** um acesso de emergência aberto numa pasta, **quando** o `admin` abre uma subpasta dela, em qualquer nível, **então** vê o conteúdo sem abrir outro acesso, até o mesmo prazo; a pasta-mãe e as outras pastas continuam negadas (ADR-054, item 5; ARQ 02.40).
+7. **Dado** um `admin` sem acesso, **quando** abre o início de Arquivos, **então** vê o nome e a unidade dona das pastas da raiz, com cadeado, sem conteúdo, contagem nem subpastas; ao tocar numa delas, é negado e vê a opção de abrir o acesso de emergência (FR-024; ARQ 02.35).
 
 ---
 
@@ -235,6 +242,7 @@ Quem tem permissão e acesso à pasta a exclui, desde que ela esteja vazia: sem 
 - **FR-020**: O início de Arquivos DEVE mostrar a lista "Arquivos fora de pastas", com os arquivos que não estão em pasta (ARQ 02.01; `DEC-066` q2). O acesso a esses arquivos segue o item 6 do [ADR-054 — Modelo de acesso às pastas de Arquivos](../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md).
 - **FR-021**: O envio iniciado dentro de uma pasta DEVE gravar o arquivo nela; o iniciado na raiz de Arquivos DEVE gravar o arquivo em "Arquivos fora de pastas". A etapa Detalhes do envio DEVE mostrar o nome da pasta de destino. O frame do ponto de partida é com a UX/UI (`DEC-066` q3).
 - **FR-022**: A subpasta a que a pessoa tem acesso sem ter acesso à pasta-mãe DEVE aparecer no início de Arquivos, junto das pastas da raiz, sem o caminho nem o nome da pasta-mãe e com o nome da unidade dona (`DEC-081` q1; ARQ 02.49).
+- **FR-024**: O sistema DEVE mostrar ao `admin`, no início de Arquivos, o nome e a unidade dona de cada pasta da raiz que ele não acessa, marcada com cadeado, para que escolha onde abrir o acesso de emergência. É a exceção à FR-013 e NÃO DEVE abrir o conteúdo, mostrar contagem, listar subpastas nem valer para outro perfil.
 - **FR-023**: O nome da pasta NÃO DEVE se repetir no mesmo nível, sem diferenciar maiúsculas de minúsculas: na raiz, entre as pastas da mesma unidade dona; na subpasta, entre as irmãs. A criação ou a renomeação com nome repetido DEVE ser recusada com a mensagem do ARQ 02.11 (`DEC-081` q2).
 
 ### Entidades principais

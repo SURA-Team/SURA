@@ -447,6 +447,17 @@ Fecha o que esperava a SPEC-040 (D20: a spec dona do aviso acrescenta o tipo ao 
 - **Push:** não leva nome de pasta nem motivo (ADR-060). Texto: "Acesso de emergência" / "O administrador abriu um acesso de emergência em uma pasta sua.". Os frames não desenham o push: o texto fica como pedido de conferência à UX/UI.
 - **Como desfazer:** retirar o tipo do catálogo e a rota; nenhum dado salvo muda.
 
+### D5 — Nomes das pastas ao `admin` (2026-12-19)
+
+A listagem só traz o que a pessoa acessa, e o `admin` não acessa nenhuma pasta: a emergência (US5) só abria por link direto, e nenhum frame desenha a entrada. A UX/UI e o PO aprovaram a sugestão abaixo, sem frame (FR-024; revisão do ADR-054, item 5).
+
+- **`listFolders` sem `parentId`:** quem tem o perfil `admin` recebe também as pastas da raiz que não acessa, com o campo opcional `contentLocked`. Só a raiz: a emergência nela já alcança as subpastas.
+- **O que vai na resposta:** o mesmo objeto `Folder`, com o nome e a unidade dona na tela. Não há contagem. A unidade dona fica porque duas unidades podem ter pastas de mesmo nome.
+- **O que não muda:** `getFolder`, a listagem com `parentId`, as buscas de arquivos e a leitura continuam negando o `admin` sem emergência. Com o Serviço de Usuários fora, os perfis são desconhecidos, e nenhuma pasta trancada é devolvida.
+- **Repositório:** `FolderListQuery.include_locked_roots`; no SQL, a condição de visibilidade ganha a raiz e a mesma consulta devolve se a pessoa acessa.
+- **Aplicativo:** a linha da pasta troca a seta pelo cadeado; o toque abre a pasta, que mostra o ARQ 02.35.
+- **Como desfazer:** o caso de uso deixa de pedir as raízes trancadas. Sem mudança de dados.
+
 ## Para a SPEC-001
 
 Pontos desta spec que tocam a SPEC-001. São só acréscimos, sem mudar o que ela decidiu:

@@ -1200,6 +1200,12 @@ paths:
         exceção é o acesso de emergência, que vale para toda a árvore da pasta em que foi
         aberto (ADR-054, item 5).
 
+        **`admin`.** Sem `parentId`, quem tem o perfil `admin` recebe também as pastas da
+        raiz que não acessa, com `contentLocked` verdadeiro, para escolher em qual abrir
+        o acesso de emergência (SPEC-002, FR-024; ADR-054, item 5). Delas vêm o nome e a
+        unidade dona, sem conteúdo nem contagem: `getFolder` e a listagem dentro delas
+        continuam respondendo 403. As subpastas não entram.
+
         **Nível.** Com `parentId`, as subpastas acessíveis dessa pasta, e a pessoa
         precisa acessar a pasta-mãe (senão, 403 `FOLDER_ACCESS_DENIED`). Sem `parentId`,
         o início de Arquivos: as pastas acessíveis da raiz e, também, as pastas acessíveis
@@ -2656,6 +2662,13 @@ components:
             e o caminho da pasta-mãe não são devolvidos. O aplicativo a mostra junto das
             pastas da raiz, com o nome da unidade dona (`DEC-081` q1; SPEC-002, FR-022;
             ARQ 02.49).
+        contentLocked:
+          type: boolean
+          default: false
+          description: |
+            Verdadeiro só para o `admin`, na pasta da raiz que ele não acessa, em
+            `listFolders` sem `parentId` (SPEC-002, FR-024). O aplicativo mostra a pasta
+            com cadeado, e o toque leva ao acesso de emergência (ARQ 02.35).
         ownerUnit:
           $ref: '#/components/schemas/FolderOwnerUnit'
         createdById:
