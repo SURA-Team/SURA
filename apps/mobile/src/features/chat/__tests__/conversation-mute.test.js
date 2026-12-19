@@ -516,6 +516,7 @@ describe("tela da conversa: silenciar pelo menu e ativar avisos", () => {
 
     expect(tree.root.findAllByType(MutedBanner)).toHaveLength(0);
     expect(tree.root.findByType(ConversationHeader).props.muted).toBe(false);
+    expect(texts()).toContain("Avisos ativados.");
   });
 
   test("com a conversa silenciada, o menu oferece \"Ativar avisos\"", async () => {
@@ -526,6 +527,7 @@ describe("tela da conversa: silenciar pelo menu e ativar avisos", () => {
     await press({ accessibilityLabel: "Ativar avisos", accessibilityRole: "menuitem" });
 
     expect(tree.root.findAllByType(MutedBanner)).toHaveLength(0);
+    expect(texts()).toContain("Avisos ativados.");
   });
 
   test("a conversa 1 pra 1 também tem o menu com \"Silenciar conversa\"", async () => {

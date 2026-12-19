@@ -53,7 +53,7 @@ import {
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
 import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
-import { mutedBannerTextOf, muteSubtitleOf, muteSuccessOf } from "@/features/chat/mute-presentation";
+import { mutedBannerTextOf, muteSubtitleOf, muteSuccessOf, UNMUTE_SUCCESS } from "@/features/chat/mute-presentation";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import {
   ACCEPTED_NOTICE,
@@ -435,8 +435,9 @@ export default function ConversationScreen() {
     setIsUnmuting(true);
     try {
       await mute.unmute();
+      setMuteNotice(UNMUTE_SUCCESS);
     } catch {
-      // O frame não desenha a falha: a faixa continua, e o toque pode repetir.
+      // Na falha, a faixa continua, e o toque pode repetir (UX/UI, 2026-12-19).
     } finally {
       setIsUnmuting(false);
     }

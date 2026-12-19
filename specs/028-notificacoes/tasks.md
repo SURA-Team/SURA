@@ -45,7 +45,7 @@ Caminhos: `services/chat-api/src/chat_api/`, `services/chat-api/tests/{unit,cont
 - [x] T012 [US1] Total em `application/notification_state_service.py` e rota `GET /chat/unread-summary` em `api/routes/notifications.py`
 - [x] T013 [US1] `pg_notify` `notificationState` em `markConversationRead` e entrega em `application/notification_state_fanout.py`, ligada em `api/realtime_runtime.py`
 - [x] T014 [US1] Aplicativo: conferir os CHAT 28.01 e 28.09 no Figma e criar `features/chat/useUnreadCounters.js`, o contador na linha e o total na aba
-- [ ] T015 [US1] Conferir as telas prontas contra os frames; resultado no PR
+- [x] T015 [US1] Conferir as telas prontas contra os frames; resultado no PR
 
 ## Fase 4: História de usuário 3 - Silenciar uma conversa (P2)
 
@@ -57,7 +57,7 @@ Caminhos: `services/chat-api/src/chat_api/`, `services/chat-api/tests/{unit,cont
 - [x] T019 [P] [US3] Aplicativo: folha, sucesso, faixa e mudança vinda do evento (cenários 3.1, 3.6 e 3.7) em `features/chat/__tests__/conversation-mute.test.js`
 - [x] T020 [US3] Rotas `PUT` e `DELETE …/mute`, com os esquemas e os casos de uso, e o `pg_notify` na mesma transação
 - [x] T021 [US3] Aplicativo: conferir os CHAT 28.05 a 28.07 no Figma e criar `features/chat/useConversationMute.js`, a folha, o sucesso, a faixa e a entrada no menu da conversa
-- [ ] T022 [US3] Conferir as telas prontas contra os frames; resultado no PR
+- [x] T022 [US3] Conferir as telas prontas contra os frames; resultado no PR
 
 ## Fase 5: Fechamento do bloco A
 

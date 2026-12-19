@@ -72,6 +72,13 @@ export function muteSubtitleOf(conversation, mute, now = new Date()) {
   return [badge, mutedUntilOf(mute, now)].filter(Boolean).join(" · ");
 }
 
+/**
+ * Aviso de quem tira o silêncio ("Ativar avisos"), no mesmo estilo do sucesso
+ * do CHAT 28.06. Não desenhado no frame; texto aprovado pela UX/UI em
+ * 2026-12-19 (PR #165).
+ */
+export const UNMUTE_SUCCESS = "Avisos ativados.";
+
 /** Texto da faixa do CHAT 28.07. */
 export function mutedBannerTextOf(mute, now = new Date()) {
   return `${mutedUntilOf(mute, now)}. ${MENTION_NOTE}`;
