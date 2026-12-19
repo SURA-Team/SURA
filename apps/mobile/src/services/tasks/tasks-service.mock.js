@@ -1056,7 +1056,13 @@ function readPage(page, pageSize) {
 
 /** Confere os parâmetros de `searchTasks` na ordem do servidor. */
 function validateSearch({ q, status = [], assigneeId, due, dueFrom, dueTo }) {
-  if (q !== undefined && (typeof q !== "string" || q.length < TASK_SEARCH_MIN_LENGTH || q.length > TASK_SEARCH_MAX_LENGTH)) {
+  // Em caracteres, como o servidor: um emoji conta um.
+  if (
+    q !== undefined &&
+    (typeof q !== "string" ||
+      [...q].length < TASK_SEARCH_MIN_LENGTH ||
+      [...q].length > TASK_SEARCH_MAX_LENGTH)
+  ) {
     throw validationError("q", REASONS.INVALID_FORMAT);
   }
   const statuses = Array.isArray(status) ? status : [status];
@@ -1210,8 +1216,8 @@ export async function listSearchAssignees({ scope: requestedScope, search, page,
     search !== undefined &&
     search !== "" &&
     (typeof search !== "string" ||
-      search.length < TASK_SEARCH_MIN_LENGTH ||
-      search.length > TASK_SEARCH_MAX_LENGTH)
+      [...search].length < TASK_SEARCH_MIN_LENGTH ||
+      [...search].length > TASK_SEARCH_MAX_LENGTH)
   ) {
     throw validationError("search", REASONS.INVALID_FORMAT);
   }

@@ -38,7 +38,7 @@ import useTeamAccess from "@/features/tasks/team/useTeamAccess";
 import useConnection from "@/features/tasks/useConnection";
 import useServiceContext from "@/features/users/useServiceContext";
 import useAuth from "@/hooks/useAuth";
-import useBackTo from "@/hooks/useBackTo";
+import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
@@ -150,14 +150,22 @@ export default function TaskSearchScreen() {
   const permissions = usePermissionsState();
   const { user } = useAuth();
   const context = useServiceContext();
-  const { online, markOffline } = useConnection();
+  const { online, recheck } = useConnection();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState(TASK_SEARCH_SCOPES.MINE);
   const [filters, setFilters] = useState(emptyTaskSearchFilters);
   const [draft, setDraft] = useState(() => draftOfFilters(emptyTaskSearchFilters()));
   const [isSheetOpen, setSheetOpen] = useState(false);
   const [isPickingAssignee, setPickingAssignee] = useState(false);
-  const leave = useBackTo("/tasks");
+  const leave = useLeave("/tasks");
+
+  const backFromPicker = useCallback(() => {
+    setPickingAssignee(false);
+    setSheetOpen(true);
+  }, []);
+  // O voltar do Android faz o mesmo que o "Voltar" da tela: na escolha do
+  // responsável, volta aos filtros, com o rascunho.
+  useHardwareBackAction(isPickingAssignee ? backFromPicker : leave);
 
   const canRead = permissions.can(PERMISSIONS.TASKS_READ);
   const isPermissionsReady = !permissions.isLoading && !permissions.hasError;
@@ -173,18 +181,21 @@ export default function TaskSearchScreen() {
 
   const handleFailure = useCallback(
     (error) => {
-      if (taskFailureOf(error) === TASK_FAILURE.OFFLINE) markOffline();
+      // Com o aparelho na rede, o servidor é que não responde: fica a falha, com
+      // "Tentar novamente", e não a tela sem conexão.
+      if (taskFailureOf(error) === TASK_FAILURE.OFFLINE) recheck();
       if (isNotManager(error)) {
         revoke();
         setScope(TASK_SEARCH_SCOPES.MINE);
       }
     },
-    [markOffline, revoke],
+    [recheck, revoke],
   );
   const search = useTaskSearch({
     request: taskSearchRequestOf(query, filters, scope),
     context,
-    enabled: isPermissionsReady && canRead && online,
+    enabled: isPermissionsReady && canRead,
+    online,
     onFailure: handleFailure,
   });
   // A recusa da equipe não é falta de permissão: a busca já volta a "Minhas".
@@ -226,17 +237,13 @@ export default function TaskSearchScreen() {
     setSheetOpen(true);
   }
 
-  function backFromPicker() {
-    setPickingAssignee(false);
-    setSheetOpen(true);
-  }
-
   if (isPickingAssignee) {
     return (
       <View style={styles.screen}>
         <AssigneeFilterPicker
           context={context}
           onBack={backFromPicker}
+          onFailure={handleFailure}
           onSelect={chooseAssignee}
           scope={scope}
           selectedId={draft.assignee?.id ?? null}

@@ -5,6 +5,11 @@
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
+// A volta do foco e a da conexão são testadas nas telas (`task-search.test.js`).
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect) => require("react").useEffect(effect, [effect]),
+}));
+
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const {
@@ -19,6 +24,7 @@ const {
 } = require("@/features/tasks/search/task-search-model");
 const tasksService = require("@/services/tasks/tasks-service");
 const useTaskSearch = require("@/features/tasks/search/useTaskSearch").default;
+const { assigneeSearchOf } = require("@/features/tasks/search/useSearchAssignees");
 const { toQueryString } = require("@/services/http/query-string");
 
 const { TASK_SEARCH_DUE, TASK_SEARCH_SCOPES, TASK_SEARCH_STATUS } = tasksService;
@@ -29,6 +35,11 @@ describe("quando a busca vai ao servidor", () => {
     expect(taskSearchPhaseOf("", filters())).toBe(TASK_SEARCH_PHASES.IDLE);
     expect(taskSearchPhaseOf("   ", filters())).toBe(TASK_SEARCH_PHASES.IDLE);
     expect(taskSearchPhaseOf(" a ", filters())).toBe(TASK_SEARCH_PHASES.TOO_SHORT);
+    // O servidor conta caracteres: um emoji é um, embora `length` dê 2.
+    expect(taskSearchPhaseOf("😀", filters())).toBe(TASK_SEARCH_PHASES.TOO_SHORT);
+    expect(taskSearchPhaseOf("😀😀", filters())).toBe(TASK_SEARCH_PHASES.READY);
+    expect(taskSearchRequestOf("😀", filters({ due: TASK_SEARCH_DUE.TODAY }))).not.toHaveProperty("q");
+    expect(assigneeSearchOf("😀")).toBe("");
     expect(taskSearchRequestOf("a", filters())).toBeNull();
   });
 

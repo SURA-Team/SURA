@@ -16,6 +16,7 @@ const {
   path,
   press,
   pressable,
+  pressHardwareBack,
   render,
   screen,
   setUp,
@@ -107,6 +108,16 @@ describe("entrada e estados sem resultado", () => {
         "Ou escolha um filtro para buscar sem texto.",
       ]),
     );
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("um emoji é um caractere só, como no servidor: orienta, sem chamar", async () => {
+    const spy = jest.spyOn(tasksService, "searchTasks");
+    await render(ANA, [SEARCH]);
+
+    await search("😀");
+
+    expect(texts()).toContain("Digite pelo menos 2 letras");
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -241,10 +252,160 @@ describe("resultados", () => {
   });
 });
 
+describe("quando algo muda com a busca aberta", () => {
+  const listed = () =>
+    screen()
+      .findByType(FlatList)
+      .props.data.filter((row) => row.item)
+      .map((row) => row.item.title);
+  const reachEnd = () =>
+    act(async () => {
+      await screen().findByType(FlatList).props.onEndReached();
+    });
+  const pagesOf = (spy) => spy.mock.calls.map(([params]) => params.page);
+
+  async function createMany(count) {
+    for (let index = 0; index < count; index += 1) {
+      await createTask({ title: `Vistoria ${index}` });
+    }
+  }
+
+  it("na volta do detalhe, a tarefa devolvida sai e a concluída aparece como concluída", async () => {
+    const returned = await createTask({ title: "Lâmpada do 204", assigneeId: ANA.id }, BRUNO);
+    const finished = await createTask({ title: "Lâmpada do 305" });
+    await render(ANA, [SEARCH]);
+    await search("lampada");
+    expect(resultTitles()).toHaveLength(2);
+
+    await press(results()[0].findByProps({ accessibilityRole: "button" }));
+    await tasksService.returnTask(returned.id, "Folga", returned.version, contextOf(ANA));
+    await done(finished);
+    await pressHardwareBack();
+
+    expect(path()).toBe(SEARCH);
+    expect(resultTitles()).toEqual(["Lâmpada do 305"]);
+    expect(texts()).toContain("Concluída");
+  });
+
+  it("na volta do detalhe, as páginas já carregadas continuam na lista", async () => {
+    await createMany(102);
+    const spy = jest.spyOn(tasksService, "searchTasks");
+    await render(ANA, [SEARCH]);
+    await search("vistoria");
+    await reachEnd();
+    expect(listed()).toHaveLength(100);
+
+    await press(results()[0].findByProps({ accessibilityRole: "button" }));
+    spy.mockClear();
+    await pressHardwareBack();
+
+    expect(pagesOf(spy)).toEqual([1, 2]);
+    expect(listed()).toHaveLength(100);
+    await reachEnd();
+    expect(listed()).toHaveLength(102);
+  });
+
+  it("a página pedida durante a recarga vem depois dela", async () => {
+    await createMany(52);
+    await render(ANA, [SEARCH]);
+    await search("vistoria");
+    await press(results()[0].findByProps({ accessibilityRole: "button" }));
+    const real = tasksService.searchTasks;
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    jest.spyOn(tasksService, "searchTasks").mockImplementationOnce(async (...args) => {
+      await gate;
+      return real(...args);
+    });
+    await pressHardwareBack();
+
+    await reachEnd();
+    expect(listed()).toHaveLength(50);
+    await act(async () => release());
+    await waitSearch();
+
+    expect(listed()).toHaveLength(52);
+  });
+
+  it("com o aparelho na rede e o servidor fora, a falha fica na tela e não se repete sozinha", async () => {
+    await createTask({ title: "Trocar lâmpada" });
+    const spy = jest
+      .spyOn(tasksService, "searchTasks")
+      .mockRejectedValue(apiError(0, "NETWORK_ERROR"));
+    await render(ANA, [SEARCH]);
+
+    await search("lampada");
+    await waitSearch();
+
+    expect(texts()).toContain("Não foi possível buscar agora");
+    expect(texts()).not.toContain("Sem internet. A busca volta quando a internet voltar.");
+    expect(input(FIELD).props.editable).toBe(true);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a falha da página seguinte mantém os itens, com nova tentativa", async () => {
+    await createMany(52);
+    const spy = jest.spyOn(tasksService, "searchTasks");
+    await render(ANA, [SEARCH]);
+    await search("vistoria");
+    spy.mockRejectedValueOnce(apiError(0, "NETWORK_ERROR"));
+
+    await reachEnd();
+    await waitSearch();
+
+    expect(pagesOf(spy)).toEqual([1, 2]);
+    expect(listed()).toHaveLength(50);
+    await press(buttonLabeled("Tentar novamente"));
+    expect(listed()).toHaveLength(52);
+  });
+
+  it("quando a internet volta, os resultados voltam, com as páginas, numa recarga só", async () => {
+    await createMany(102);
+    const spy = jest.spyOn(tasksService, "searchTasks");
+    await render(ANA, [SEARCH]);
+    await search("vistoria");
+    await reachEnd();
+    spy.mockClear();
+
+    await changeNetwork(false);
+    expect(listed()).toEqual([]);
+    expect(texts()).toContain("Sem internet. A busca volta quando a internet voltar.");
+    expect(spy).not.toHaveBeenCalled();
+
+    await changeNetwork(true);
+    expect(listed()).toHaveLength(100);
+    expect(pagesOf(spy)).toEqual([1, 2]);
+  });
+});
+
 describe("filtros", () => {
   async function openFilters() {
     await press(pressable("Filtro Status"));
   }
+
+  it("o voltar do Android na escolha do responsável volta aos filtros, com o rascunho e o texto", async () => {
+    await createTask({ title: "Trocar lâmpada" });
+    await render(ANA, ["/tasks", SEARCH]);
+    await search("lampada");
+    await openFilters();
+    await press(pressable("A fazer"));
+    await press(pressable("Responsável: Todas as pessoas"));
+    await waitSearch();
+    expect(texts()).toContain("Filtrar por responsável");
+
+    await pressHardwareBack();
+
+    expect(path()).toBe(SEARCH);
+    expect(texts()).toContain("Filtros");
+    expect(pressable("A fazer").props.accessibilityState.checked).toBe(true);
+    expect(input(FIELD).props.value).toBe("lampada");
+
+    await press(buttonLabeled("Aplicar filtros"));
+    await pressHardwareBack();
+    expect(path()).toBe("/tasks");
+  });
 
   it("cenários 3.1 e 3.6: só o status, sem texto, busca; o chip mostra o valor e o retira (TAR 39.07 e 39.09)", async () => {
     const todo = await createTask({ title: "Repor toalhas" });
@@ -337,8 +498,19 @@ describe("filtros", () => {
     await type("Prazo até, DD/MM/AAAA", "10122099");
     expect(texts()).toContain("A data final não pode ser antes da inicial.");
     expect(buttonLabeled("Aplicar filtros").props.disabled).toBe(true);
+    // O leitor de tela diz qual dos dois corrigir.
+    const spoken = (label) => {
+      const { accessibilityHint, accessibilityState } = input(label).props;
+      return [accessibilityState.invalid, accessibilityHint];
+    };
+    expect(spoken("Prazo a partir de, DD/MM/AAAA")).toEqual([false, undefined]);
+    expect(spoken("Prazo até, DD/MM/AAAA")).toEqual([
+      true,
+      "A data final não pode ser antes da inicial.",
+    ]);
 
     await type("Prazo até, DD/MM/AAAA", "15122099");
+    expect(spoken("Prazo até, DD/MM/AAAA")).toEqual([false, undefined]);
     await press(buttonLabeled("Aplicar filtros"));
     await waitSearch();
 

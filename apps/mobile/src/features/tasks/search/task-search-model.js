@@ -46,9 +46,17 @@ export function countTaskSearchFilters(filters) {
   );
 }
 
+/**
+ * Se o texto, já sem os espaços das pontas, basta para o servidor. Conta os
+ * caracteres como ele: um emoji é um só, embora `length` dê 2.
+ */
+export function isSearchTextLongEnough(text) {
+  return [...text].length >= TASK_SEARCH_MIN_LENGTH;
+}
+
 export function taskSearchPhaseOf(query, filters) {
   const text = query.trim();
-  if (text.length >= TASK_SEARCH_MIN_LENGTH || hasTaskSearchFilters(filters)) {
+  if (isSearchTextLongEnough(text) || hasTaskSearchFilters(filters)) {
     return TASK_SEARCH_PHASES.READY;
   }
 
@@ -66,7 +74,7 @@ export function taskSearchRequestOf(query, filters, scope = TASK_SEARCH_SCOPES.M
   const text = query.trim();
   const hasPeriod = Boolean(filters.dueFrom || filters.dueTo);
   const request = { scope };
-  if (text.length >= TASK_SEARCH_MIN_LENGTH) request.q = text;
+  if (isSearchTextLongEnough(text)) request.q = text;
   if (filters.status.length) request.status = [...filters.status];
   if (filters.assignee) request.assigneeId = filters.assignee.id;
   if (filters.due && !hasPeriod) request.due = filters.due;

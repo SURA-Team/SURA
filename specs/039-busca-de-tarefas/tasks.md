@@ -103,6 +103,12 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 - [X] T030 [P] Atualizar `services/tasks-api/README.md` (com a rotina de preenchimento) e `apps/mobile/docs/architecture.md`
 - [X] T031 Rodar `ruff`, `pytest` com PostgreSQL, as verificações do app, o lint do contrato e o `quickstart.md`, com o resultado no PR
 
+### Correções da revisão de código (2026-12-19)
+
+- [X] T033 [US1] App: recarregar a busca, com as páginas já abertas, na volta do detalhe e quando a internet volta; com o aparelho na rede e o servidor fora, manter a falha na tela, sem repetir sozinha (TAR 39.11), em `useTaskSearch.js`, `useConnection.js` e `app/tasks/search.jsx`, com os testes em `task-search.test.js`
+- [X] T034 [US3] App: o voltar do Android na escolha do responsável volta aos filtros, e quem deixou de ser gestor volta a "Minhas" também ali (D11), em `app/tasks/search.jsx`, `AssigneeFilterPicker` e `useSearchAssignees.js`, com os testes em `task-search.test.js` e `task-search-scope.test.js`
+- [X] T035 App: contar o texto em caracteres, como o servidor, também no mock, e anunciar no próprio campo a data inválida do período, em `task-search-model.js`, `TaskSearchFilters` e `TextField`, com os testes em `task-search-model.test.js` e `task-search.test.js`
+
 ---
 
 ## Dependências e ordem

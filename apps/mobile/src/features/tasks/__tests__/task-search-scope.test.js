@@ -253,6 +253,32 @@ describe("quando a equipe não pode ser consultada", () => {
     expect(titles()).toEqual(["Cortina do gestor"]);
   });
 
+  it("quem deixa de ser gestor na escolha do responsável vê as pessoas de Minhas", async () => {
+    await createTask({ title: "Cortina do gestor" }, MANAGER);
+    const real = tasksService.listSearchAssignees;
+    const spy = jest
+      .spyOn(tasksService, "listSearchAssignees")
+      .mockImplementation((params, context) =>
+        params.scope === "team"
+          ? Promise.reject(apiError(403, "TASK_TEAM_NOT_MANAGER", {}))
+          : real(params, context),
+      );
+    await render(MANAGER, [SEARCH]);
+    await choose("Equipe");
+
+    await press(pressable("Filtro Responsável"));
+    await press(pressable("Responsável: Todas as pessoas"));
+    await waitSearch();
+
+    expect(spy.mock.calls.map(([params]) => params.scope)).toEqual(["team", "mine"]);
+    expect(texts()).not.toContain("Não foi possível carregar as pessoas");
+    expect(texts()).toContain("Você");
+
+    await press(pressable("Voltar"));
+    await press(pressable("Fechar"));
+    expect(tabs()).toEqual([]);
+  });
+
   it("sem conexão, o filtro fica na tela, sem trocar", async () => {
     await render(MANAGER, [SEARCH]);
 

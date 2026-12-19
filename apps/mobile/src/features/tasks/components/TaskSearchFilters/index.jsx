@@ -95,11 +95,13 @@ function Option({ label, selected, onPress }) {
   );
 }
 
-function DateInput({ placeholder, accessibilityLabel, value, invalid, onChangeText }) {
-  // O erro aparece uma vez, abaixo do par "De" e "Até"; o campo só o anuncia.
+function DateInput({ placeholder, accessibilityLabel, value, problem, onChangeText }) {
+  // O erro aparece uma vez, abaixo do par "De" e "Até"; o campo só o anuncia. O leitor
+  // de tela do celular não lê `invalid`, só a dica.
   return (
     <TextField
-      accessibilityState={{ invalid }}
+      accessibilityHint={problem}
+      accessibilityState={{ invalid: Boolean(problem) }}
       appearance={FIELD_APPEARANCES.FRAME}
       hideLabel
       highlightOnFocus
@@ -225,14 +227,14 @@ export default function TaskSearchFilters({
         <View style={styles.period}>
           <DateInput
             accessibilityLabel="Prazo a partir de, DD/MM/AAAA"
-            invalid={Boolean(errors.dueFrom)}
+            problem={errors.dueFrom}
             onChangeText={(text) => changePeriod("dueFromText", text)}
             placeholder={texts.from}
             value={draft.dueFromText}
           />
           <DateInput
             accessibilityLabel="Prazo até, DD/MM/AAAA"
-            invalid={Boolean(errors.dueTo)}
+            problem={errors.dueTo}
             onChangeText={(text) => changePeriod("dueToText", text)}
             placeholder={texts.to}
             value={draft.dueToText}

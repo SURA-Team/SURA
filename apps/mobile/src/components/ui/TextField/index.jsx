@@ -160,6 +160,13 @@ export default function TextField({
     if (highlightOnFocus) setIsFocused(false);
     onBlur?.(event);
   };
+  // Quem mostra o erro fora do campo, como o par "De" e "Até" (TAR 39.07), o marca
+  // como inválido pelo `accessibilityState`.
+  const inputState = {
+    ...accessibilityState,
+    disabled,
+    invalid: Boolean(error || accessibilityState?.invalid),
+  };
   const isFrame = appearance === FIELD_APPEARANCES.FRAME;
   const resolvedLabelStyle = [styles.label, isFrame && frameFieldStyles.label, labelStyle];
 
@@ -202,7 +209,7 @@ export default function TextField({
           <Icon color={colors.palette.grey[500]} name={iconLeft} size={18} />
           <TextInput
             accessibilityLabel={label}
-            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            accessibilityState={inputState}
             onBlur={handleBlur}
             onChangeText={onChangeText}
             onFocus={handleFocus}
@@ -219,7 +226,7 @@ export default function TextField({
         <View>
           <TextInput
             accessibilityLabel={label}
-            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            accessibilityState={inputState}
             multiline={multiline}
             onBlur={handleBlur}
             onChangeText={onChangeText}

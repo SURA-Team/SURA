@@ -68,7 +68,8 @@ function PersonRow({ name, avatarName, detail, photoUrl, selected, isLast, onPre
  * quem busca aparece como "Você", no topo.
  *
  * `onSelect` recebe `{ id, name }`, ou `null` quando a pessoa escolhida é tocada
- * de novo.
+ * de novo. `onFailure(error)` é chamado a cada falha da lista, para a tela tratar
+ * quem deixou de ser gestor.
  */
 export default function AssigneeFilterPicker({
   scope,
@@ -77,9 +78,10 @@ export default function AssigneeFilterPicker({
   context,
   onSelect,
   onBack,
+  onFailure,
 }) {
   const [search, setSearch] = useState("");
-  const people = useSearchAssignees(search, scope, context);
+  const people = useSearchAssignees(search, scope, context, onFailure);
   const texts = ASSIGNEE_FILTER_TEXTS;
   // Quem busca, quando é responsável de alguma tarefa, vem primeiro.
   const items = [

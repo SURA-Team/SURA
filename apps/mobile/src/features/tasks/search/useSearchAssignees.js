@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
-import {
-  listSearchAssignees,
-  TASK_SEARCH_MIN_LENGTH,
-  TASK_SEARCH_PAGE_SIZE,
-} from "@/services/tasks/tasks-service";
+import { isSearchTextLongEnough } from "@/features/tasks/search/task-search-model";
+import { listSearchAssignees, TASK_SEARCH_PAGE_SIZE } from "@/services/tasks/tasks-service";
 
 const INITIAL_STATE = Object.freeze({
   items: [],
@@ -21,7 +18,7 @@ const INITIAL_STATE = Object.freeze({
 export function assigneeSearchOf(search) {
   const term = search.trim();
 
-  return term.length >= TASK_SEARCH_MIN_LENGTH ? term : "";
+  return isSearchTextLongEnough(term) ? term : "";
 }
 
 /**
@@ -29,9 +26,10 @@ export function assigneeSearchOf(search) {
  * D7), no modelo de `useAssigneeOptions`: a primeira página ao abrir e a cada
  * busca pelo nome, com espera, e as seguintes por `loadMore`. A resposta de uma
  * busca antiga que chega depois da nova é descartada. `scope` é o alcance da
- * busca: em "Equipe", só quem é responsável por tarefa da equipe.
+ * busca: em "Equipe", só quem é responsável por tarefa da equipe. `onFailure(error)`
+ * é chamado a cada falha, como em `useTaskSearch`.
  */
-export default function useSearchAssignees(search, scope, context) {
+export default function useSearchAssignees(search, scope, context, onFailure) {
   const term = useDebouncedValue(assigneeSearchOf(search), 300, {
     isImmediate: (value) => value === "",
   });
@@ -39,6 +37,8 @@ export default function useSearchAssignees(search, scope, context) {
   const requestRef = useRef(0);
   const contextRef = useRef(context);
   contextRef.current = context;
+  const onFailureRef = useRef(onFailure);
+  onFailureRef.current = onFailure;
 
   const load = useCallback(async () => {
     const request = ++requestRef.current;
@@ -60,6 +60,7 @@ export default function useSearchAssignees(search, scope, context) {
     } catch (error) {
       if (request !== requestRef.current) return;
       setState({ ...INITIAL_STATE, isLoading: false, error });
+      onFailureRef.current?.(error);
     }
   }, [scope, term]);
 
@@ -91,6 +92,7 @@ export default function useSearchAssignees(search, scope, context) {
     } catch (error) {
       if (request !== requestRef.current) return;
       setState((current) => ({ ...current, isLoadingMore: false, loadMoreError: error }));
+      onFailureRef.current?.(error);
     }
   }, [scope, state.isLoadingMore, state.page, state.totalPages, term]);
 

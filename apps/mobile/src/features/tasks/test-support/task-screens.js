@@ -51,7 +51,18 @@ jest.mock("expo-crypto", () => {
     }),
   };
 });
-jest.mock("@/hooks/useHardwareBack", () => () => {});
+// O voltar do Android vale para a tela em foco, como no app (`pressHardwareBack`).
+const mockBackHandlers = [];
+jest.mock("@/hooks/useHardwareBack", () => (handler) => {
+  const { useContext, useEffect } = require("react");
+  const { focused } = useContext(mockNavigation.Route);
+  useEffect(() => {
+    if (!focused) return undefined;
+    mockBackHandlers.push(handler);
+
+    return () => mockBackHandlers.splice(mockBackHandlers.indexOf(handler), 1);
+  }, [focused, handler]);
+});
 // A sessão pronta também serve ao provedor de notificações (SPEC-037, T029).
 jest.mock("@/hooks/useAuth", () => () => ({
   isAuthenticated: Boolean(mockSession.user),
@@ -303,6 +314,13 @@ async function press(node) {
   });
 }
 
+/** O botão voltar do Android, na tela em foco. */
+async function pressHardwareBack() {
+  await act(async () => {
+    mockBackHandlers.at(-1)?.();
+  });
+}
+
 async function type(label, value) {
   await act(async () => input(label).props.onChangeText(value));
 }
@@ -330,6 +348,7 @@ module.exports = {
   path,
   press,
   pressable,
+  pressHardwareBack,
   render,
   root,
   screen,

@@ -230,7 +230,9 @@ Fachada dos serviços (escolhe a implementação)
   sai de `features/tasks/search/task-search-model.js`: o texto vai com 2 letras
   ou mais, e os filtros só os escolhidos. `features/tasks/search/useTaskSearch.js`
   espera 400 ms sem digitar, descarta a resposta de um pedido antigo e traz a
-  página seguinte ao rolar. Os textos, o destaque do termo no título, os selos e os
+  página seguinte ao rolar. Ele recarrega as páginas já abertas quando a tela volta a
+  ter o foco e quando a internet volta; a falha com o aparelho na rede não se repete
+  sozinha. Os textos, o destaque do termo no título, os selos e os
   grupos "Abertas" e "Concluídas" ficam em
   `features/tasks/search/task-search-presentation.js`. Os filtros abrem na folha
   `features/tasks/components/TaskSearchFilters`, e o responsável, na tela
