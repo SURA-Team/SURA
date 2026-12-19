@@ -26,6 +26,9 @@ DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS = 30.0
 # 60 segundos foi decisao do responsavel pela TASK-ORG-005 em 2026-10-15. Com 0, o cache
 # fica desligado.
 DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS = 60.0
+# O cancelamento dos convites revoga uma credencial por convite na Auth API, e por isso tem
+# timeout proprio, maior que o das contagens (SPEC-010, D10).
+DEFAULT_USERS_API_CANCELLATION_TIMEOUT_SECONDS = 15.0
 # Nomes gravados no historico (SPEC-012, D3): uma tentativa, com este limite. Menor que o do
 # users-api, que espera 2 segundos por tentativa de `applyUserPropertyManagerChange`.
 DEFAULT_HISTORY_NAMES_TIMEOUT_SECONDS = 1.0
@@ -79,6 +82,7 @@ class OrgSettings:
     users_api_circuit_failure_threshold: int = DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD
     users_api_circuit_reset_seconds: float = DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS
     users_api_link_count_cache_ttl_seconds: float = DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS
+    users_api_cancellation_timeout_seconds: float = DEFAULT_USERS_API_CANCELLATION_TIMEOUT_SECONDS
     history_names_timeout_seconds: float = DEFAULT_HISTORY_NAMES_TIMEOUT_SECONDS
     history_export_max_items: int = DEFAULT_HISTORY_EXPORT_MAX_ITEMS
     files_api_base_url: str = DEFAULT_FILES_API_BASE_URL
@@ -180,6 +184,11 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
             source,
             "USERS_API_LINK_COUNT_CACHE_TTL_SECONDS",
             DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS,
+        ),
+        users_api_cancellation_timeout_seconds=_read_positive_float(
+            source,
+            "USERS_API_CANCELLATION_TIMEOUT_SECONDS",
+            DEFAULT_USERS_API_CANCELLATION_TIMEOUT_SECONDS,
         ),
         history_names_timeout_seconds=_read_positive_float(
             source,

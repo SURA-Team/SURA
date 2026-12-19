@@ -456,7 +456,7 @@ services:
       dockerfile: infra/docker/org-api.Dockerfile
     command: ["python", "-m", "org_api.register_permission_catalog"]
     environment:
-      SURA_ENV: ${SURA_ENV:-development}
+      SURA_ENV: local
       USERS_API_BASE_URL: http://users-api:8020/api/v1
       # Com o segredo, o registro pede o token de serviço à auth-api (TASK-USER-034): o
       # mesmo endereço do org-api; sem ele, o padrão do serviço é o localhost do contêiner.
@@ -474,7 +474,10 @@ services:
   org-api:
     build: *org-api-build
     environment:
-      SURA_ENV: ${SURA_ENV:-development}
+      # As rotas internas e as chamadas ao users-api dispensam o token de serviço só em local
+      # e test (ADR-031). Fixo aqui, como nos outros serviços: fora deles, o org-api não sobe
+      # sem SERVICE_CLIENT_SECRET.
+      SURA_ENV: local
       ORG_REPOSITORY_BACKEND: postgres
       DATABASE_URL: postgresql+psycopg://sura_org:${ORG_DB_PASSWORD:?Defina ORG_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_org
       # Padrão: os serviços reais (TASK-INFRA-019). Para voltar ao mock pelo Toxiproxy

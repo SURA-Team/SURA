@@ -78,8 +78,8 @@ def test_VinculosCoerentesComOsExemplosDoContrato(factory) -> None:
 
     counts = PostgresUserLinkRepository(factory).count_by_properties(["property-1", "property-2"])
 
-    # user-1, user-4 e user-7; a property-2 so tem convites.
-    assert counts == {"property-1": 3, "property-2": 0}
+    # user-1, user-4 e user-7, e o convite do user-3; a property-2 so tem o do user-5.
+    assert counts == {"property-1": (3, 1), "property-2": (0, 1)}
     assert LOCAL_LINKS[0] == ("user-1", "property-1", "sector-reception", "job-title-receptionist")
 
 

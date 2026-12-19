@@ -7,7 +7,8 @@ token: so `local` e `test` o dispensam. O aviso ao Chat (`syncChatMember`) e as 
 a Estrutura Organizacional dos responsaveis de propriedade (`checkUserPropertyManagerChange`,
 `applyUserPropertyManagerChange`, `lookupPropertiesByIds` e `lookupJobTitlesByIds`, SPEC-013)
 usam o token (revisao do Tech Lead de 2026-12-09 no #150). O vinculo da foto de perfil
-(`linkFile`, no Servico de Arquivos) tambem, desde a TASK-USER-034.
+(`linkFile`, no Servico de Arquivos) tambem, desde a TASK-USER-034, e a emissao e a
+revogacao da senha temporaria na Auth API (SPEC-010, D11).
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ CHAT_AUDIENCE = "chat"
 # Destino (`aud`) das chamadas a Estrutura Organizacional: o `SERVICE_IDENTIFIER` do
 # `org_api/api/internal_auth.py`.
 ORG_AUDIENCE = "estrutura-organizacional"
+# Destino (`aud`) das chamadas internas a Auth API: o `SERVICE_IDENTIFIER` do
+# `auth_api/api/internal_auth.py`.
+AUTH_AUDIENCE = "autenticacao-e-acessos"
 # Destino (`aud`) do vinculo da foto de perfil: o `SERVICE_IDENTIFIER` do
 # `files_api/api/internal_auth.py` (TASK-USER-034).
 FILES_AUDIENCE = "arquivos"

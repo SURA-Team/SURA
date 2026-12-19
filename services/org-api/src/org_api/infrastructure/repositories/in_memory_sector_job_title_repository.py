@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
@@ -26,8 +27,9 @@ class InMemorySectorJobTitleRepository:
     Com `sectors`, a trava e a do repositorio de setores, e a substituicao confere de novo,
     sob ela, que o setor esta ativo; com `job_titles`, confere tambem que os cargos existem
     e que os que entram agora estao ativos. E o mesmo invariante do PostgreSQL: uma
-    inativacao simultanea nao deixa setor inativo receber cargos. `history` guarda os itens do
-    historico (SPEC-012).
+    inativacao simultanea nao deixa setor inativo receber cargos. A inativacao do setor
+    esvazia a lista dele por `clear` (SPEC-010, D8). `history` guarda os itens do historico
+    (SPEC-012).
     """
 
     def __init__(
@@ -41,6 +43,9 @@ class InMemorySectorJobTitleRepository:
         self._job_titles = job_titles
         self.history = history or InMemoryHistoryRepository()
         self._lock = sectors.lock if sectors is not None else RLock()
+        if sectors is not None:
+            sectors.listed_job_titles = self.listed_by
+            sectors.clear_job_titles = self.clear
 
     def get(self, sector_id: str) -> SectorJobTitles:
         return self._by_sector.get(sector_id, SectorJobTitles.empty(sector_id))
@@ -51,6 +56,7 @@ class InMemorySectorJobTitleRepository:
         job_title_ids: tuple[str, ...],
         expected_version: int,
         history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> SectorJobTitles:
         with self._lock:
             self._ensure_sector_active(sector_id)
@@ -65,6 +71,8 @@ class InMemorySectorJobTitleRepository:
                 job_title_id: self._sector_references(self.sectors_listing(job_title_id))
                 for job_title_id in {*current.job_title_ids} ^ {*job_title_ids}
             }
+            if before_commit is not None:
+                before_commit()
             self._by_sector[sector_id] = replaced
             self.history.append(
                 None,
@@ -77,6 +85,28 @@ class InMemorySectorJobTitleRepository:
             )
 
             return replaced
+
+    def listed_by(
+        self, sector_id: str
+    ) -> tuple[tuple[HistoryReference, ...], dict[str, tuple[HistoryReference, ...]]]:
+        """Os cargos da lista e os setores em que cada um esta, com os nomes do momento."""
+
+        with self._lock:
+            job_title_ids = self.get(sector_id).job_title_ids
+
+            return (
+                self._job_title_references(job_title_ids),
+                {
+                    job_title_id: self._sector_references(self.sectors_listing(job_title_id))
+                    for job_title_id in job_title_ids
+                },
+            )
+
+    def clear(self, sector_id: str) -> None:
+        """Esvazia a lista e sobe a versao dela."""
+
+        with self._lock:
+            self._by_sector[sector_id] = self.get(sector_id).replaced_by(())
 
     def sectors_listing(self, job_title_id: str) -> tuple[str, ...]:
         return tuple(

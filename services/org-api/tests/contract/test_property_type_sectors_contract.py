@@ -133,7 +133,7 @@ def test_SetoresRepetidosSaoAceitosEOVinculoTemCadaSetorUmaVez(
     ]
 
 
-def test_RetiradaDeSetorComUsuariosOuConvitesRetorna409ComOsDetalhesDoContrato(
+def test_RetiradaDeSetorComUsuariosRetorna409ComOsDetalhesDoContrato(
     pt: TypeContractContext,
 ) -> None:
     pt.replace("headquarters", ["sector-reception", "sector-hr"], '"v1"')
@@ -142,6 +142,7 @@ def test_RetiradaDeSetorComUsuariosOuConvitesRetorna409ComOsDetalhesDoContrato(
         "Recepção",
         (BlockingProperty("property-1", "Sede Curitiba", 12, 1),),
     )
+    pt.inspector.pending_invitations = 3
 
     response = pt.replace("headquarters", ["sector-hr"], '"v2"')
 
@@ -159,11 +160,12 @@ def test_RetiradaDeSetorComUsuariosOuConvitesRetorna409ComOsDetalhesDoContrato(
                             "id": "property-1",
                             "name": "Sede Curitiba",
                             "linkedUsersCount": 12,
-                            "pendingInvitationsCount": 1,
+                            "effects": {"pendingInvitationsCount": 1},
                         }
                     ],
                 }
-            ]
+            ],
+            "effects": {"pendingInvitationsCount": 3},
         },
     }
     assert pt.repository.get(PropertyType.HEADQUARTERS).version == 2

@@ -137,13 +137,19 @@ describe("detalhe da propriedade com escopo", () => {
     const { ApiRequestError } = require("@/services/http/errors");
     const AppModal = require("@/components/ui/AppModal").default;
     grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
+    // A consulta prévia passa; a ação é que o servidor recusa com 403.
+    jest.spyOn(propertiesService, "getPropertyInactivationImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { linkedUsersCount: 0, effects: { pendingInvitationsCount: 0 } },
+    });
     jest
       .spyOn(propertiesService, "inactivateProperty")
       .mockRejectedValue(new ApiRequestError("Sem permissão", { status: 403, code: "FORBIDDEN" }));
 
     await render(PropertyDetailsScreen, { id: OTHER_PROPERTY });
     await act(async () => {
-      renderer.root
+      await renderer.root
         .find((node) => node.props.label === "Inativar" && typeof node.props.onPress === "function")
         .props.onPress();
     });

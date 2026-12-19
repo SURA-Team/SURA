@@ -18,6 +18,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from history_support import history_recorder
+from invitation_cancellation_support import build_cancellations
 from sqlalchemy import text
 
 from org_api.application.errors import JobTitleAlreadyExistsError
@@ -85,6 +86,7 @@ def _service(engine) -> JobTitleService:
         repository=PostgresJobTitleRepository(session_factory),
         code_sequence=PostgresCodeSequence(session_factory, JOB_TITLE_CODE_SEQUENCE_NAME),
         audit_trail=InMemoryAuditTrail(),
+        cancellations=build_cancellations(),
         history_recorder=history_recorder(),
     )
 

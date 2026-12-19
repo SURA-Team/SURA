@@ -16,10 +16,13 @@ from pydantic import (
     ValidationError,
     ValidationInfo,
     field_validator,
+    model_validator,
 )
 
 from users_api.domain.address import POSTAL_CODE_PATTERN
 from users_api.domain.authorization import PermissionScope
+from users_api.domain.invitation import CancellationReason
+from users_api.domain.invitation_target import MAX_TARGET_PROPERTY_IDS
 from users_api.domain.user_query import UserStatusFilter
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
@@ -30,11 +33,14 @@ CHAT_PERMISSION_CODE_PATTERN = r"^chat\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
 # `RoleCode` do contrato de Usuarios (ADR-013).
 ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
 # Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`,
-# `countSectorUserLinks` e `listPropertyJobTitles`).
+# `countSectorUserLinks`, `countStructureUserLinks` e `listPropertyJobTitles`).
 MAX_PAGE = 2_147_483_647
 MAX_PAGE_SIZE = 100
 MAX_PROPERTY_IDS = 100
 MAX_SECTOR_IDS = 100
+MAX_JOB_TITLE_IDS = 100
+# `cancelPendingInvitations` (SPEC-010).
+MAX_CANCELLATION_TARGETS = 100
 # `listPropertyManagerCandidates`.
 MAX_CANDIDATES_LIMIT = 50
 DEFAULT_CANDIDATES_LIMIT = 8
@@ -51,6 +57,7 @@ MAX_USER_ID_LENGTH = 64
 # Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
 PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
 SectorId = PropertyId
+JobTitleId = PropertyId
 # Texto de busca e identificadores dos filtros de `listUsers`, com a mesma restricao.
 FilterText = PropertyId
 # `listPropertyUserLinks` (SPEC-009, D5): setor do vinculo e texto procurado no nome, com os
@@ -129,6 +136,30 @@ class SectorLinkCountsQuery(BaseModel):
 
     sectorId: Annotated[list[SectorId], Field(min_length=1, max_length=MAX_SECTOR_IDS)]
     propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class StructureLinkCountsQuery(BaseModel):
+    """`countStructureUserLinks`: um `sectorId` e ate 100 `jobTitleId`, com pelo menos um
+    dos dois. Cada parametro chega como lista, e o setor repetido e recusado."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # `jobTitleId` vem antes, para a validacao de `sectorId` ja o conhecer.
+    jobTitleId: Annotated[
+        list[JobTitleId] | None, Field(min_length=1, max_length=MAX_JOB_TITLE_IDS)
+    ] = None
+    sectorId: Annotated[
+        list[SectorId] | None, Field(min_length=1, max_length=1, validate_default=True)
+    ] = None
+
+    @field_validator("sectorId")
+    @classmethod
+    def _required_without_job_title(
+        cls, value: list[str] | None, info: ValidationInfo
+    ) -> list[str] | None:
+        if value is None and "jobTitleId" in info.data and info.data["jobTitleId"] is None:
+            raise ValueError("Informe sectorId ou jobTitleId.")
+        return value
 
 
 class PropertyJobTitlesQuery(BaseModel):
@@ -346,6 +377,62 @@ class InvitationInput(BaseModel):
     ]
     officialLink: OfficialLinkInput
     admissionDate: date
+
+
+class PendingInvitationTargetInput(BaseModel):
+    """`PendingInvitationTarget` do contrato: pelo menos um campo, e nenhum nulo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyIds: (
+        Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_TARGET_PROPERTY_IDS)] | None
+    ) = None
+    sectorId: SectorId | None = None
+    jobTitleId: JobTitleId | None = None
+
+    @field_validator("propertyIds", "sectorId", "jobTitleId", mode="before")
+    @classmethod
+    def _sem_nulo(cls, value: object) -> object:
+        # So roda no campo enviado: um nulo ignorado ampliaria o alvo.
+        if value is None:
+            raise ValueError("O campo nao aceita nulo.")
+        return value
+
+    @model_validator(mode="after")
+    def _pelo_menos_um_campo(self) -> PendingInvitationTargetInput:
+        if not self.model_fields_set:
+            raise ValueError("Informe propertyIds, sectorId ou jobTitleId.")
+        return self
+
+
+class CancellationOriginInput(BaseModel):
+    """`origin` de `PendingInvitationCancellationInput`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    operation: Literal[
+        "inactivateProperty",
+        "inactivateSector",
+        "inactivateJobTitle",
+        "replacePropertyTypeSectors",
+        "replaceSectorJobTitles",
+    ]
+    resourceType: Literal["property", "sector", "job_title", "property_type"]
+    resourceId: Annotated[PropertyId, StringConstraints(max_length=255)]
+
+
+class PendingInvitationCancellationInput(BaseModel):
+    """`PendingInvitationCancellationInput` do contrato de Usuarios (SPEC-010, FR-012)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    operationKey: Annotated[PropertyId, StringConstraints(max_length=64)]
+    reason: CancellationReason
+    origin: CancellationOriginInput
+    targets: Annotated[
+        list[PendingInvitationTargetInput],
+        Field(min_length=1, max_length=MAX_CANCELLATION_TARGETS),
+    ]
 
 
 class RoleCodesInput(BaseModel):

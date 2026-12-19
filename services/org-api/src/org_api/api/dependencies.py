@@ -21,6 +21,7 @@ from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.files_structure_queries import FilesStructureQueries
 from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.history_service import HistoryService
+from org_api.application.invitation_cancellation import InvitationCancellations
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.official_link_names import OfficialLinkNameResolver
 from org_api.application.organizational_manager_queries import (
@@ -68,6 +69,7 @@ from org_api.application.ports.sector_job_title_repository import (
 from org_api.application.ports.sector_link_counter import SectorLinkCounter
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.ports.structure_link_counter import StructureLinkCounter
 from org_api.application.ports.user_lookup import UserLookup
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_sector_service import PropertySectorService
@@ -85,15 +87,20 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
+    UsersApiInvitationCancellationClient,
     UsersApiLinkCountClient,
     UsersApiOfficialLinkClient,
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
+    UsersApiStructureLinkCounter,
     UsersApiUserLookupClient,
     ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from org_api.infrastructure.clients.invitation_cancellation_log import (
+    StructuredCancellationFailureLog,
+)
 from org_api.infrastructure.clients.service_token import (
     FILES_AUDIENCE,
     USERS_AUDIENCE,
@@ -361,16 +368,6 @@ def build_sector_job_title_repository(
     )
 
 
-def get_sector_link_inspector(
-    property_type_sectors: Annotated[
-        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
-    ],
-) -> SectorLinkInspector:
-    # So o vinculo ao tipo de propriedade tem fonte (TASK-ORG-015). As contagens por setor
-    # do Servico de Usuarios ficam com a TASK-ORG-005.
-    return PropertyTypeSectorLinkInspector(property_type_sectors)
-
-
 @lru_cache
 def get_users_api_circuit_breaker() -> CircuitBreaker:
     """Um circuit breaker para todo o Servico de Usuarios, dividido pelos dois clientes."""
@@ -397,6 +394,33 @@ def get_users_api_client() -> UsersApiLinkCountClient:
         service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
         cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
+    )
+
+
+@lru_cache
+def get_invitation_cancellation_client() -> UsersApiInvitationCancellationClient:
+    """Cliente de `cancelPendingInvitations`, com timeout e circuito proprios (SPEC-010, D10).
+
+    So a resposta usa o timeout longo, o tempo de revogar as senhas temporarias. A conexao e a
+    espera por uma livre seguem o das contagens, para nao alongar a transacao aberta (D18).
+    """
+
+    settings = get_org_settings()
+
+    return UsersApiInvitationCancellationClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=httpx.Timeout(
+                settings.users_api_timeout_seconds,
+                read=settings.users_api_cancellation_timeout_seconds,
+            ),
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
     )
 
 
@@ -507,6 +531,30 @@ def get_collaborator_counter(
     return client.for_request(access_token, correlation_id)
 
 
+def get_structure_link_counter(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> StructureLinkCounter:
+    """`countStructureUserLinks`: usuarios e convites por setor e por cargo (SPEC-010, D4)."""
+
+    return UsersApiStructureLinkCounter(client, access_token, correlation_id)
+
+
+def get_sector_link_inspector(
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    sector_job_titles: Annotated[
+        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
+    ],
+) -> SectorLinkInspector:
+    return PropertyTypeSectorLinkInspector(
+        property_type_sectors, link_counter, sector_job_titles
+    )
+
+
 def get_photo_url_resolver(
     client: Annotated[FilesApiReadUrlClient, Depends(get_files_api_client)],
     access_token: Annotated[str, Depends(get_access_token)],
@@ -547,6 +595,23 @@ def get_property_user_links(
     return client.user_links_for_request(access_token, correlation_id)
 
 
+def get_invitation_cancellations(
+    client: Annotated[
+        UsersApiInvitationCancellationClient, Depends(get_invitation_cancellation_client)
+    ],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> InvitationCancellations:
+    """Cancelamento dos convites ao concluir uma inativacao ou uma retirada (SPEC-010, D1)."""
+
+    return InvitationCancellations(
+        canceller=client.for_request(access_token, correlation_id),
+        audit_trail=audit_trail,
+        failure_log=StructuredCancellationFailureLog(env=get_org_settings().sura_env),
+    )
+
+
 def get_sector_link_counter(
     client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
     access_token: Annotated[str, Depends(get_access_token)],
@@ -576,6 +641,7 @@ def get_property_service(
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     user_links: Annotated[PropertyUserLinks, Depends(get_property_user_links)],
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
     sector_link_counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
     sector_managers: Annotated[
         PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
@@ -596,6 +662,7 @@ def get_property_service(
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
         official_links=official_links,
+        cancellations=cancellations,
         sector_link_counter=sector_link_counter,
         sector_managers=sector_managers,
     )
@@ -832,16 +899,19 @@ def get_job_title_service(
     sector_job_titles: Annotated[
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> JobTitleService:
-    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010). Ocupantes e
-    # convites pendentes ficam com a TASK-ORG-005.
+    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010) e, para os ocupantes
+    # e os convites pendentes, do Servico de Usuarios (SPEC-010).
     return JobTitleService(
         repository=repository,
         code_sequence=code_sequence,
         audit_trail=audit_trail,
         history_recorder=history_recorder,
-        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
+        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles, link_counter),
         sector_job_titles=sector_job_titles,
+        cancellations=cancellations,
     )
 
 
@@ -911,6 +981,7 @@ def get_sector_service(
     collaborator_counter: Annotated[
         SectorCollaboratorCounter, Depends(get_sector_collaborator_counter)
     ],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -921,6 +992,7 @@ def get_sector_service(
         property_counter=property_counter,
         code_sequence=code_sequence,
         collaborator_counter=collaborator_counter,
+        cancellations=cancellations,
     )
 
 
@@ -955,6 +1027,7 @@ def get_property_type_sector_service(
     inspector: Annotated[
         PropertyTypeSectorInspector, Depends(get_property_type_sector_inspector)
     ],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> PropertyTypeSectorService:
     return PropertyTypeSectorService(
         repository=repository,
@@ -962,6 +1035,7 @@ def get_property_type_sector_service(
         audit_trail=audit_trail,
         history_recorder=history_recorder,
         inspector=inspector,
+        cancellations=cancellations,
     )
 
 
@@ -1006,6 +1080,8 @@ def get_sector_job_title_service(
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
     history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
 ) -> SectorJobTitleService:
     return SectorJobTitleService(
@@ -1013,6 +1089,8 @@ def get_sector_job_title_service(
         sectors=sectors,
         job_titles=job_titles,
         audit_trail=audit_trail,
+        link_counter=link_counter,
+        cancellations=cancellations,
         history_recorder=history_recorder,
     )
 

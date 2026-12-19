@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 from history_support import HistoryNames, history_recorder
+from invitation_cancellation_support import build_cancellations
 from job_title_fixtures import ADMIN as JOB_TITLE_ADMIN
 from job_title_fixtures import build_job_title_context
 from property_fixtures import (
@@ -31,6 +32,7 @@ from property_fixtures import (
 from sector_fixtures import SECTOR_ADMIN, build_sector_context
 
 from org_api.application.history_recorder import NO_HISTORY
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.application.user_manager_change_service import UserManagerChangeService
@@ -61,6 +63,20 @@ from org_api.infrastructure.repositories import (
 
 # Com os nomes disponiveis e com o Servico de Usuarios fora do ar.
 names_available = pytest.mark.parametrize("available", [True, False], ids=["com-nomes", "sem-nomes"])
+
+
+class _SemUsuarios:
+    """Contagens do Servico de Usuarios sem vinculo nem convite."""
+
+    def count_sector(self, sector_id: str) -> StructureLinkCount:
+        del sector_id
+        return StructureLinkCount(0, 0)
+
+    def count_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> dict[str, StructureLinkCount]:
+        del sector_id
+        return {job_title_id: StructureLinkCount(0, 0) for job_title_id in job_title_ids}
 
 
 def _audited(events: Iterable[AuditEvent]) -> list[tuple[Any, ...]]:
@@ -156,7 +172,11 @@ def test_PropriedadeEmiteOsMesmosEventos(available: bool) -> None:
                 "managers": _managers((C2, True), (C1, False)),
             },
         ),
-        ("PropertyInactivated", *resource, {"endedResponsibilities": ended}),
+        (
+            "PropertyInactivated",
+            *resource,
+            {"endedResponsibilities": ended, "cancelledInvitationsCount": 0, "operationKey": "operation-1"},
+        ),
         (
             "PropertySectorManagersEnded",
             "propertySector",
@@ -189,8 +209,20 @@ def test_SetorEmiteOsMesmosEventos(available: bool) -> None:
     ctx.service.activate(SECTOR_ADMIN, sector.sector_id, 3)
 
     assert _audited(ctx.audit.list_events()) == [
-        (action, "sector", sector.sector_id, "user-1", {})
-        for action in ("SectorCreated", "SectorUpdated", "SectorInactivated", "SectorActivated")
+        (action, "sector", sector.sector_id, "user-1", metadata)
+        for action, metadata in (
+            ("SectorCreated", {}),
+            ("SectorUpdated", {}),
+            (
+                "SectorInactivated",
+                {
+                    "removedJobTitlesCount": 0,
+                    "cancelledInvitationsCount": 0,
+                    "operationKey": "operation-1",
+                },
+            ),
+            ("SectorActivated", {}),
+        )
     ]
     assert len(ctx.history.entries) == 4
 
@@ -218,9 +250,18 @@ def test_CargoEmiteOsMesmosEventos(available: bool) -> None:
             *resource,
             {"previousParentJobTitleId": None, "parentJobTitleId": parent},
         ),
-        ("JobTitleInactivated", *resource, {}),
+        (
+            "JobTitleInactivated",
+            *resource,
+            {
+                "relinkedJobTitleIds": [],
+                "inheritedParentJobTitleId": parent,
+                "cancelledInvitationsCount": 0,
+                "operationKey": "operation-1",
+            },
+        ),
         ("JobTitleActivated", *resource, {}),
-        ("JobTitleDeleted", *resource, {}),
+        ("JobTitleDeleted", *resource, {"relinkedJobTitleIds": [], "inheritedParentJobTitleId": parent}),
     ]
     # A exclusao nao tem item (research D5).
     assert len(ctx.history.entries) == 6
@@ -244,6 +285,7 @@ def test_SetoresDoTipoECargosDoSetorEmitemOsMesmosEventos(available: bool) -> No
         repository=types,
         sector_catalog=RepositorySectorCatalog(sectors),
         audit_trail=audit,
+        cancellations=build_cancellations(audit),
         history_recorder=history_recorder(names),
         clock=lambda: FIXED_NOW,
     ).replace(
@@ -254,12 +296,14 @@ def test_SetoresDoTipoECargosDoSetorEmitemOsMesmosEventos(available: bool) -> No
         sectors=sectors,
         job_titles=job_titles,
         audit_trail=audit,
+        link_counter=_SemUsuarios(),
+        cancellations=build_cancellations(audit),
         history_recorder=history_recorder(names),
         clock=lambda: FIXED_NOW,
     ).replace(principal_with(SECTOR_JOB_TITLES_UPDATE), "s-2", ["c-1"], expected_version=1)
 
     assert _audited(audit.list_events()) == [
-        ("PropertyTypeSectorsReplaced", "property_type", "hotel", "user-1", {}),
+        ("PropertyTypeSectorsReplaced", "property_type", "hotel", "user-1", {"cancelledInvitationsCount": 0}),
         (
             "PropertySectorManagersEnded",
             "propertySector",
@@ -267,7 +311,7 @@ def test_SetoresDoTipoECargosDoSetorEmitemOsMesmosEventos(available: bool) -> No
             "user-1",
             _ended("s-1", "u-1", "sectorRemovedFromType"),
         ),
-        ("SectorJobTitlesReplaced", "sector", "s-2", "user-1", {}),
+        ("SectorJobTitlesReplaced", "sector", "s-2", "user-1", {"cancelledInvitationsCount": 0}),
     ]
     assert len(types.history.entries) == 4
     assert len(sector_job_titles.history.entries) == 2

@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
+from itertools import batched
+from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.application.errors import (
     EmailAlreadyInUseError,
     EmailBelongsToInactiveUserError,
     InvitationAlreadyPendingError,
+    InvitationChangedDuringCancellationError,
     JobTitleWithoutRolesError,
+    OperationKeyConflictError,
     PermissionDeniedError,
     UserInvalidStateError,
     UserNotFoundError,
@@ -20,6 +25,8 @@ from users_api.application.errors import (
 from users_api.domain.invitation import (
     EMAIL_IN_USE_STATUSES,
     PENDING_INVITATION_STATUSES,
+    BatchCancellation,
+    BatchCancellationResult,
     ExpiredInvitation,
     InvitationEventType,
     InvitationPage,
@@ -27,11 +34,14 @@ from users_api.domain.invitation import (
     InvitationRequest,
     Inviter,
     PreparedInvitation,
+    StartedBatchCancellation,
     StartedCancellation,
 )
+from users_api.domain.invitation_target import InvitationTarget
 from users_api.domain.permissions import INVITATIONS_CREATE
 from users_api.domain.scope import Reach
 from users_api.domain.user import UserStatus
+from users_api.domain.user_query import OfficialLinkIds
 from users_api.infrastructure.database import (
     InvitationCancellationModel,
     InvitationEventModel,
@@ -41,10 +51,16 @@ from users_api.infrastructure.database import (
     UserOfficialLinkModel,
     UserRoleModel,
 )
+from users_api.infrastructure.postgres_user_link_repository import target_condition
 from users_api.infrastructure.scope_conditions import reach_condition
 
 # Validade da senha temporaria, fixa e definida pela Auth API (RN-AUTH-39).
 TEMPORARY_PASSWORD_VALIDITY = timedelta(hours=24)
+
+# O PostgreSQL aceita ate 65.535 parametros por consulta, e 100 alvos de 1.000 propriedades
+# passam disso: alvos e identificadores vao em blocos.
+TARGETS_PER_QUERY = 30
+IDS_PER_QUERY = 1000
 
 
 class PostgresInvitationRepository:
@@ -321,6 +337,352 @@ class PostgresInvitationRepository:
                 cancellationId=cancellation_id,
             )
 
+    def start_batch_cancellation(
+        self,
+        cancellation: BatchCancellation,
+        targets: Sequence[InvitationTarget],
+        requested_by: str | None,
+        now: datetime,
+    ) -> tuple[StartedBatchCancellation, ...]:
+        with self._session_factory.begin() as session:
+            _lock_operation_key(session, cancellation.operation_key)
+            confirmed, resumable = _operation_users(session, cancellation)
+
+            # Ja cancelado com a chave e convidado de novo: a repeticao nao alcanca o convite
+            # novo (a chave aparece uma vez por usuario).
+            candidates = (_pending_in_targets(session, targets) | resumable) - confirmed
+            locked = _lock_with_links(session, candidates)
+            # Lidos depois da trava: o cancelamento individual tambem trava o usuario antes
+            # de mexer no registro dele.
+            records = _pending_cancellations(session, candidates)
+            resent = _resent_since(session, records)
+
+            started: dict[str, InvitationCancellationModel] = {}
+            for user, link in locked:
+                own = next(
+                    (
+                        item
+                        for item in records.get(user.id, ())
+                        if item.operation_key == cancellation.operation_key
+                    ),
+                    None,
+                )
+                status = UserStatus(user.status)
+                ids = OfficialLinkIds(link.property_id, link.sector_id, link.job_title_id)
+                if status not in PENDING_INVITATION_STATUSES:
+                    # Saiu da situacao pendente desde a falha: so o registro da chave sai.
+                    if own is not None:
+                        session.delete(own)
+                    continue
+                if own is None and not any(
+                    target.covers_invitation(status, ids) for target in targets
+                ):
+                    continue
+
+                # Reenviado depois da falha: a senha e outra, e a revogacao precisa de uma
+                # chave nova, como no cancelamento individual.
+                keep = own is not None and own.id not in resent
+                for item in records.get(user.id, ()):
+                    if not (keep and item is own):
+                        session.delete(item)
+                if keep and own is not None:
+                    started[user.id] = own
+                else:
+                    started[user.id] = _batch_record(
+                        cancellation, str(uuid.uuid4()), user.id, requested_by, now
+                    )
+
+            # As exclusoes antes das inclusoes, pelo indice unico da chave com o usuario.
+            session.flush()
+            session.add_all(started.values())
+            sends = _sends(session, started)
+
+            return tuple(
+                StartedBatchCancellation(
+                    user_id,
+                    record.id,
+                    sends.get(user_id, frozenset()),
+                    record.requested_by,
+                    record.requested_at,
+                )
+                for user_id, record in sorted(started.items())
+            )
+
+    def is_unchanged(self, started: StartedBatchCancellation) -> bool:
+        with self._session_factory() as session:
+            return _is_pending(session.get(UserModel, started.user_id)) and not _was_resent(
+                started, _sends(session, [started.user_id])
+            )
+
+    def confirm_batch_cancellation(
+        self,
+        cancellation: BatchCancellation,
+        started: Sequence[StartedBatchCancellation],
+        now: datetime,
+    ) -> BatchCancellationResult:
+        with self._session_factory.begin() as session:
+            _lock_operation_key(session, cancellation.operation_key)
+            user_ids = [item.user_id for item in started]
+            # O envio antes do usuario, na mesma ordem de `complete`: um reenvio que termina
+            # agora nao trava com o lote.
+            _lock_incomplete_sends(session, user_ids)
+            users = {user.id: user for user, _ in _lock_with_links(session, user_ids)}
+            pending_records = _pending_cancellations(session, user_ids)
+            sends = _sends(session, user_ids)
+
+            confirmed = []
+            for item in started:
+                record = session.get(InvitationCancellationModel, item.cancellation_id)
+                # Ja confirmado por uma repeticao simultanea com a mesma chave.
+                if record is not None and record.revoked_at is not None:
+                    continue
+                user = users.get(item.user_id)
+                if user is None or not _is_pending(user):
+                    if record is not None:
+                        session.delete(record)
+                    continue
+                if _was_resent(item, sends):
+                    raise InvitationChangedDuringCancellationError
+                if record is None:
+                    # Substituido por outro lote, que pode falhar e deixar o convite pendente
+                    # numa estrutura ja inativada: este tambem o cancela, e o outro deixa de
+                    # ter o que confirmar.
+                    for other in pending_records.get(item.user_id, ()):
+                        session.delete(other)
+                    session.flush()
+                    record = _batch_record(
+                        cancellation,
+                        item.cancellation_id,
+                        item.user_id,
+                        item.requested_by,
+                        item.requested_at,
+                    )
+                    session.add(record)
+
+                user.status = UserStatus.INVITATION_CANCELLED.value
+                record.revoked_at = now
+                _add_event(
+                    session,
+                    item.user_id,
+                    InvitationEventType.CANCELLED,
+                    now,
+                    record.requested_by,
+                    cancellationId=record.id,
+                    **cancellation.details(),
+                )
+                confirmed.append(item)
+
+            # Envio incompleto nao sobrevive ao cancelamento (D23), como no individual.
+            for ids in batched([item.user_id for item in confirmed], IDS_PER_QUERY):
+                session.execute(
+                    delete(InvitationSendModel).where(
+                        InvitationSendModel.user_id.in_(ids),
+                        InvitationSendModel.completed_at.is_(None),
+                    )
+                )
+            session.flush()
+            total = session.scalar(
+                select(func.count())
+                .select_from(InvitationCancellationModel)
+                .where(
+                    InvitationCancellationModel.operation_key == cancellation.operation_key,
+                    InvitationCancellationModel.revoked_at.is_not(None),
+                )
+            )
+
+            return BatchCancellationResult(tuple(confirmed), total or 0)
+
+
+def _lock_operation_key(session: Session, operation_key: str) -> None:
+    """Serializa as chamadas com a mesma chave, como a repeticao que chega enquanto a
+    primeira ainda roda. So no PostgreSQL."""
+
+    if session.get_bind().dialect.name == "postgresql":
+        key = f"invitation-cancellation:{operation_key}"
+        session.execute(select(func.pg_advisory_xact_lock(func.hashtext(key))))
+
+
+def _operation_users(
+    session: Session, cancellation: BatchCancellation
+) -> tuple[set[str], set[str]]:
+    """Usuarios com o cancelamento da chave ja confirmado e com ele ainda pendente.
+
+    Recusa a chave usada com outro motivo ou outra origem. Os alvos nao sao gravados nem
+    comparados (SPEC-010, plano, D27).
+    """
+
+    record = InvitationCancellationModel
+    rows = session.execute(
+        select(
+            record.user_id,
+            record.revoked_at,
+            record.reason,
+            record.origin_operation,
+            record.origin_resource_type,
+            record.origin_resource_id,
+        ).where(record.operation_key == cancellation.operation_key)
+    ).all()
+    origin = cancellation.origin
+    expected = (
+        cancellation.reason.value,
+        origin.operation,
+        origin.resource_type,
+        origin.resource_id,
+    )
+    if any(tuple(row[2:]) != expected for row in rows):
+        raise OperationKeyConflictError
+
+    return (
+        {row.user_id for row in rows if row.revoked_at is not None},
+        {row.user_id for row in rows if row.revoked_at is None},
+    )
+
+
+def _pending_in_targets(session: Session, targets: Sequence[InvitationTarget]) -> set[str]:
+    statuses = sorted(status.value for status in PENDING_INVITATION_STATUSES)
+    user_ids: set[str] = set()
+    for block in batched(targets, TARGETS_PER_QUERY):
+        user_ids.update(
+            session.scalars(
+                select(UserModel.id)
+                .join(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
+                .where(
+                    UserModel.status.in_(statuses),
+                    or_(*(target_condition(target) for target in block)),
+                )
+            )
+        )
+
+    return user_ids
+
+
+def _lock_with_links(
+    session: Session, user_ids: Iterable[str]
+) -> list[tuple[UserModel, UserOfficialLinkModel]]:
+    """Usuarios e vinculos travados, sempre na ordem do id, para dois lotes simultaneos nao
+    se travarem um ao outro. A situacao e o vinculo sao os de depois da espera."""
+
+    rows: list[tuple[UserModel, UserOfficialLinkModel]] = []
+    for ids in batched(sorted(user_ids), IDS_PER_QUERY):
+        rows.extend(
+            (user, link)
+            for user, link in session.execute(
+                select(UserModel, UserOfficialLinkModel)
+                .join(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
+                .where(UserModel.id.in_(ids))
+                .order_by(UserModel.id)
+                .with_for_update()
+            )
+        )
+
+    return rows
+
+
+def _lock_incomplete_sends(session: Session, user_ids: Iterable[str]) -> None:
+    for ids in batched(sorted(user_ids), IDS_PER_QUERY):
+        session.execute(
+            select(InvitationSendModel.id)
+            .where(
+                InvitationSendModel.user_id.in_(ids),
+                InvitationSendModel.completed_at.is_(None),
+            )
+            .order_by(InvitationSendModel.id)
+            .with_for_update()
+        )
+
+
+def _pending_cancellations(
+    session: Session, user_ids: Iterable[str]
+) -> dict[str, list[InvitationCancellationModel]]:
+    records: dict[str, list[InvitationCancellationModel]] = {}
+    for ids in batched(sorted(user_ids), IDS_PER_QUERY):
+        for record in session.scalars(
+            select(InvitationCancellationModel).where(
+                InvitationCancellationModel.user_id.in_(ids),
+                InvitationCancellationModel.revoked_at.is_(None),
+            )
+        ):
+            records.setdefault(record.user_id, []).append(record)
+
+    return records
+
+
+def _resent_since(
+    session: Session, records: dict[str, list[InvitationCancellationModel]]
+) -> set[str]:
+    """Registros pendentes cujo convite teve um envio pedido ou concluido depois deles."""
+
+    resent: set[str] = set()
+    record_ids = [record.id for items in records.values() for record in items]
+    for ids in batched(record_ids, IDS_PER_QUERY):
+        resent.update(
+            session.scalars(
+                select(InvitationCancellationModel.id)
+                .join(
+                    InvitationSendModel,
+                    InvitationSendModel.user_id == InvitationCancellationModel.user_id,
+                )
+                .where(
+                    InvitationCancellationModel.id.in_(ids),
+                    or_(
+                        InvitationSendModel.requested_at
+                        >= InvitationCancellationModel.requested_at,
+                        InvitationSendModel.completed_at
+                        >= InvitationCancellationModel.requested_at,
+                    ),
+                )
+            )
+        )
+
+    return resent
+
+
+def _sends(session: Session, user_ids: Iterable[str]) -> dict[str, frozenset[tuple[str, bool]]]:
+    """Retrato dos envios de cada convite: id e se foi concluido."""
+
+    sends: dict[str, set[tuple[str, bool]]] = {}
+    for ids in batched(sorted(user_ids), IDS_PER_QUERY):
+        for user_id, send_id, completed_at in session.execute(
+            select(
+                InvitationSendModel.user_id,
+                InvitationSendModel.id,
+                InvitationSendModel.completed_at,
+            ).where(InvitationSendModel.user_id.in_(ids))
+        ):
+            sends.setdefault(user_id, set()).add((send_id, completed_at is not None))
+
+    return {user_id: frozenset(items) for user_id, items in sends.items()}
+
+
+def _batch_record(
+    cancellation: BatchCancellation,
+    record_id: str,
+    user_id: str,
+    requested_by: str | None,
+    requested_at: datetime,
+) -> InvitationCancellationModel:
+    return InvitationCancellationModel(
+        id=record_id,
+        user_id=user_id,
+        requested_by=requested_by,
+        requested_at=requested_at,
+        operation_key=cancellation.operation_key,
+        reason=cancellation.reason.value,
+        origin_operation=cancellation.origin.operation,
+        origin_resource_type=cancellation.origin.resource_type,
+        origin_resource_id=cancellation.origin.resource_id,
+    )
+
+
+def _is_pending(user: UserModel | None) -> bool:
+    return user is not None and UserStatus(user.status) in PENDING_INVITATION_STATUSES
+
+
+def _was_resent(
+    started: StartedBatchCancellation, sends: dict[str, frozenset[tuple[str, bool]]]
+) -> bool:
+    return sends.get(started.user_id, frozenset()) != started.sends
+
 
 def inviter_of(user: UserModel | None) -> Inviter | None:
     """Quem convidou (`UserRef`). O nome e obrigatorio; sem ele, vai o e-mail (decisao de
@@ -475,7 +837,7 @@ def _add_event(
     event: InvitationEventType,
     occurred_at: datetime,
     actor_id: str | None,
-    **details: str,
+    **details: Any,
 ) -> None:
     """Evento do historico do convite, sem a senha temporaria (ADR-026)."""
 

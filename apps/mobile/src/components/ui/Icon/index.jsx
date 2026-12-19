@@ -5,6 +5,41 @@ import { ICON_SETS, useIconSet } from "./icon-sets";
 import { PHOSPHOR_NAME_BY_ICON, PHOSPHOR_REGULAR_PATHS } from "./phosphor-regular";
 
 const icons = {
+  // Phosphor Regular em qualquer tela (`Warning`, `XCircle` e os demais), para os pop-ups dos
+  // frames 10.x (SPEC-010). "alert" e "x-circle" têm outro desenho fora das telas
+  // de cargo.
+  "warning-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS.warning} fill={color} />,
+  },
+  "x-circle-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS["x-circle"]} fill={color} />,
+  },
+  "buildings-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS.buildings} fill={color} />,
+  },
+  "caret-right-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS["caret-right"]} fill={color} />,
+  },
+  "list-bullets-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS["list-bullets"]} fill={color} />,
+  },
+  "user-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS.user} fill={color} />,
+  },
+  "user-plus-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS["user-plus"]} fill={color} />,
+  },
+  "users-phosphor": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d={PHOSPHOR_REGULAR_PATHS.users} fill={color} />,
+  },
   // Phosphor Regular `WarningCircle`.
   "alert-circle": {
     viewBox: "0 0 256 256",

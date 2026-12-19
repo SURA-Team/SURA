@@ -93,8 +93,9 @@ def test_PaginaPorDeslocamentoSemMudarOTotal(repository) -> None:
 def test_ContagemUsaOMesmoCriterioDaListaEZeroParaPropriedadeSemColaborador(repository) -> None:
     counts = repository.count_by_properties(["property-2", "property-1", "property-x"])
 
-    assert counts == {"property-2": 1, "property-1": 4, "property-x": 0}
-    assert counts["property-1"] == repository.list_by_property("property-1", 0, 20).total_items
+    # Colaboradores e convites pendentes (SPEC-010, FR-010).
+    assert counts == {"property-2": (1, 0), "property-1": (4, 2), "property-x": (0, 0)}
+    assert counts["property-1"][0] == repository.list_by_property("property-1", 0, 20).total_items
     assert repository.list_by_property("property-x", 0, 20).items == ()
 
 
