@@ -14,7 +14,7 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 
 **Como desfazer:** um cache de 30 a 60 segundos por gestor, se a medida do SC-001 pedir.
 
-## D2. `getUserManagedUnits` em Estrutura Organizacional
+## D2. `getOrganizationalManagerUnits` em Estrutura Organizacional
 
 **Decisão:** operação interna nova, `GET /organizational-managers/managed-units?userId=`, só para `gerenciamento-de-tarefas` (ADR-031). Devolve cada par (propriedade, setor) de que a pessoa é gestor, com os nomes e a fonte (`sector` ou `property`), pela mesma regra de `resolveOrganizationalManager`:
 
@@ -23,7 +23,7 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 
 Os responsáveis principais de setor que respondem a ela vêm à parte, em `sectorManagers` (DEC-093): ela é gestora só deles, e não do setor inteiro. Em separado, quem ignorar o campo vê de menos, e não de mais. `resolveOrganizationalManager` ganha `userId` opcional, para a mesma regra valer na inativação (DEC-024 q2).
 
-**Motivo:** o ADR-061 prevê uma rota interna só para os pares. Os nomes vêm de uma vez porque o filtro (TAR 38.09) precisa deles, e o `tasks-api` não deve consultar Estrutura de novo só para isso. O contrato já nomeia o par `getUserManagedUnits` no ADR-061.
+**Motivo:** o ADR-061 prevê uma rota interna só para os pares. Os nomes vêm de uma vez porque o filtro (TAR 38.09) precisa deles, e o `tasks-api` não deve consultar Estrutura de novo só para isso. Esta spec chamava a operação de `getUserManagedUnits`, o nome que o ADR-061 dava à rota da SPEC-002. A SPEC-002 entrou antes na `dev` com uma `getUserManagedUnits` própria (`GET /managed-units/{userId}`, para o Serviço de Arquivos), que devolve as responsabilidades diretas, inclusive as adicionais, e não o gestor organizacional. Como as regras são outras, a rota desta spec continua separada e passou a `getOrganizationalManagerUnits` no merge da `dev` de 2026-12-19, porque um contrato não pode repetir o `operationId`.
 
 **Estado do código:** a operação está em `organizational_manager_queries.py` do `org-api`, com as duas fontes (`RN-ORG-114` e `RN-ORG-115`) e os responsáveis principais de setor (DEC-093).
 
@@ -58,7 +58,7 @@ Os responsáveis principais de setor que respondem a ela vêm à parte, em `sect
 
 ## D5. Três operações no contrato de Tarefas e `getTask` aberto
 
-**Decisão:** versão 0.3.0 com `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. A lista da pessoa devolve o mesmo formato de `listMyTasks` (`TaskListPage`, grupos e contagens). `getTask` ganha uma terceira via de leitura: o gestor da equipe do responsável, para tarefa atribuída e nunca para lembrete.
+**Decisão:** versão 0.4.0 com `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. A lista da pessoa devolve o mesmo formato de `listMyTasks` (`TaskListPage`, grupos e contagens). `getTask` ganha uma terceira via de leitura: o gestor da equipe do responsável, para tarefa atribuída e nunca para lembrete.
 
 **Motivo:** o detalhe, o `ETag` e o cálculo do atraso já existem. As ações aparecem pelo papel na tarefa (SPEC-036, D14): o gestor que não criou nem recebeu a tarefa não tem nenhuma, e o servidor recusa a chamada direta (409). Quando ele mesmo criou a tarefa, tem as ações de quem criou (TAR 38.14), sem regra nova.
 

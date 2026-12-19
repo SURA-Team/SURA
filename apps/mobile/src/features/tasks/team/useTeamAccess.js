@@ -1,41 +1,60 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getTeamAccess } from "@/services/tasks/tasks-service";
 
+// A última resposta de cada pessoa, só em memória: o menu é montado de novo em cada
+// módulo, e a entrada não some enquanto a resposta nova não chega.
+const lastAnswers = new Map();
+
+/** Esquece as respostas guardadas; só para os testes. */
+export function resetTeamAccess() {
+  lastAnswers.clear();
+}
+
 /**
- * Se quem usa o aplicativo é gestor de alguma equipe (`getTeamAccess`, SPEC-038), para
- * mostrar o que é só do gestor, como o filtro "Minhas / Equipe" da busca (SPEC-039, D11).
+ * Se a pessoa é gestor de alguma equipe, para a entrada "Painel da equipe" do menu
+ * (SPEC-038, TAR 38.07; D7 e D11 do plano) e para o filtro "Minhas / Equipe" da busca
+ * (SPEC-039, D11). `getTeamAccess` é pedido cada vez que o menu ou a busca abre, porque
+ * ser gestor vem da estrutura e muda sem aviso (cenário 1.6). Uma falha, como sem
+ * conexão, mantém a última resposta da pessoa; sem nenhuma, nada do gestor aparece. A
+ * recusa continua no servidor: quem a recebe (`TASK_TEAM_NOT_MANAGER`) chama `revoke`.
  *
- * Começa em `false` e continua assim se a consulta falha: sem saber, nada do gestor
- * aparece. É só apresentação: quem decide é o servidor, a cada pedido. Quando ele recusa
- * com `TASK_TEAM_NOT_MANAGER`, quem usa chama `revoke`.
- *
- * @param {boolean} enabled `false` enquanto não se sabe se há permissão ou conexão.
+ * @param {{ user?: { id?: string, roles?: string[] } | null, isVisible?: boolean,
+ *   enabled?: boolean }} options `enabled` é `false` sem `tasks.tasks.read`.
  * @returns {{ isManager: boolean, revoke: () => void }}
  */
-export default function useTeamAccess({ context, enabled }) {
-  const [isManager, setManager] = useState(false);
-  // A renovação do token traz o mesmo contexto noutra referência: não é outra pessoa.
+export default function useTeamAccess({ user, isVisible = false, enabled = true } = {}) {
+  const userId = user?.id;
+  const roles = user?.roles;
+  const context = useMemo(() => ({ userId, roles }), [userId, roles]);
   const contextRef = useRef(context);
   useEffect(() => {
     contextRef.current = context;
   }, [context]);
-  const { userId } = context;
+  const [answer, setAnswer] = useState(null);
 
   useEffect(() => {
-    if (!enabled) return undefined;
-    let active = true;
+    if (!isVisible || !enabled || !userId) return undefined;
+    let isCurrent = true;
     getTeamAccess(contextRef.current)
-      .then((access) => {
-        if (active) setManager(access.isManager);
+      .then((result) => {
+        const isManager = result?.isManager === true;
+        lastAnswers.set(userId, isManager);
+        if (isCurrent) setAnswer({ userId, isManager });
       })
-      .catch(() => {});
-
+      .catch(() => {
+        // Fica a última resposta; a próxima abertura do menu tenta de novo.
+      });
     return () => {
-      active = false;
+      isCurrent = false;
     };
-  }, [enabled, userId]);
+  }, [isVisible, enabled, userId]);
 
-  const revoke = useCallback(() => setManager(false), []);
+  const revoke = useCallback(() => {
+    lastAnswers.set(userId, false);
+    setAnswer({ userId, isManager: false });
+  }, [userId]);
 
-  return { isManager, revoke };
+  if (!enabled || !userId) return { isManager: false, revoke };
+  if (answer?.userId === userId) return { isManager: answer.isManager, revoke };
+  return { isManager: lastAnswers.get(userId) === true, revoke };
 }

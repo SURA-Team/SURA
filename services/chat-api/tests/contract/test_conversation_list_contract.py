@@ -32,6 +32,8 @@ SUMMARY_KEYS = {
     "lastActivityAt", "viewer",
     # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
     "lastMessage", "lastSeq", "hasUnread",
+    # SPEC-028: contador de nao lidas e silencio.
+    "unreadCount", "mute",
 }
 # SPEC-034: `pinnedMessages` no detalhe e `canPinMessages` no viewer.
 DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner", "pinnedMessages"}

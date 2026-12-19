@@ -1,8 +1,10 @@
 """Dubles em memoria das dependencias do tasks-api (SPEC-035, T024).
 
 Servico de Usuarios (`lookupUserDirectory` e `listUserDirectory`), cargos e gestor em
-Estrutura Organizacional e fotos em Arquivos. Cada duble pode ser posto fora do ar com
-`down = True`, que vira `DependencyUnavailableError`, como nos clientes reais.
+Estrutura Organizacional, fotos em Arquivos e a publicacao de avisos no Servico de
+Notificacoes (SPEC-037). Cada duble pode ser posto fora do ar com `down = True`, que vira
+`DependencyUnavailableError`, como nos clientes reais; o de Notificacoes devolve `retry`,
+como o cliente comum quando o servico nao responde.
 """
 
 from __future__ import annotations
@@ -10,6 +12,12 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+
+from sura_common.notifications import (
+    EventPublishResult,
+    NotificationEvent,
+    PublishOutcome,
+)
 
 from tasks_api.application.errors import DependencyUnavailableError
 from tasks_api.application.ports.job_titles import JobTitleRef
@@ -105,7 +113,7 @@ class FakeUsers:
 
 @dataclass
 class FakeManagedUnits:
-    """Unidades do gestor em Estrutura Organizacional (`getUserManagedUnits`, SPEC-038)."""
+    """Unidades do gestor em Estrutura Organizacional (`getOrganizationalManagerUnits`, SPEC-038)."""
 
     units: dict[str, list[ManagedUnitRef]] = field(default_factory=dict)
     down: bool = False
@@ -208,3 +216,39 @@ def _fold(value: str | None) -> str:
 
     normalized = unicodedata.normalize("NFKD", value or "")
     return "".join(c for c in normalized if not unicodedata.combining(c)).casefold()
+
+
+@dataclass
+class FakeNotificationPublisher:
+    """`publishNotifications` em memoria: guarda os eventos aceitos, pela chave.
+
+    A chave ja aceita volta `duplicate`, como no Servico de Notificacoes. Com `down`, todos
+    voltam `retry`, e nada e guardado.
+    """
+
+    published: dict[str, NotificationEvent] = field(default_factory=dict)
+    calls: int = 0
+    down: bool = False
+
+    def publish(
+        self, events: Sequence[NotificationEvent], correlation_id: str | None = None
+    ) -> list[EventPublishResult]:
+        self.calls += 1
+        if self.down:
+            return [
+                EventPublishResult(event.event_key, PublishOutcome.RETRY, "network_error")
+                for event in events
+            ]
+        results = []
+        for event in events:
+            outcome = (
+                PublishOutcome.DUPLICATE
+                if event.event_key in self.published
+                else PublishOutcome.ACCEPTED
+            )
+            self.published.setdefault(event.event_key, event)
+            results.append(EventPublishResult(event.event_key, outcome))
+        return results
+
+    def of_type(self, notification_type: str) -> list[NotificationEvent]:
+        return [event for event in self.published.values() if event.type == notification_type]

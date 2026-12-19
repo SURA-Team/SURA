@@ -199,6 +199,13 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
+- Entrada do Painel da equipe no menu (SPEC-038, TAR 38.07): o `AppHeader` mostra
+  "Painel da equipe" abaixo de Minhas tarefas só quando `getTeamAccess` diz que a
+  pessoa é gestor. `features/tasks/team/useTeamAccess.js` pergunta a cada abertura do
+  menu, sem `tasks.tasks.read` não pergunta, e uma falha mantém a última resposta da
+  pessoa, guardada só em memória; sem nenhuma, a entrada não aparece. Na seção, acende
+  a entrada de caminho mais longo que corresponde à tela, para que `/tasks/team` não
+  acenda Minhas tarefas.
 - `src/app/tasks/team/index.jsx`: Painel da equipe (SPEC-038, TAR 38.01 a 38.10),
   com os indicadores, as pessoas pelo nome e o filtro por propriedade e setor, que só
   aparece para quem responde por mais de uma unidade. Os textos e as opções do filtro
@@ -211,9 +218,9 @@ Fachada dos serviços (escolhe a implementação)
   (`features/tasks/components/TaskGroupList`) e o mesmo `useMyTasks`, com
   `listTeamMemberTasks` no lugar de `listMyTasks`. O detalhe é o de
   `src/app/tasks/[id]/index.jsx`, aberto com `?from=team`: sem papel na tarefa, o
-  gestor vê os dados e o aviso "Só para ver", sem nenhuma ação, e
-  `features/tasks/useConversationAbsence.js` pergunta ao Chat se ele participa da
-  conversa de origem.
+  gestor vê os dados e o aviso "Só para ver", sem nenhuma ação. A origem no Chat segue
+  a consulta da SPEC-030 (`features/tasks/useMessageReference.js`): quem não participa
+  da conversa vê o aviso, sem link.
 - "Atribuir tarefa" abre `src/app/tasks/new.jsx` com `?assigneeId=`. A rota leva só o
   `id`; o nome, a foto e o cargo vão em memória
   (`features/tasks/team/assign-target.js`). Sem eles, como depois de recarregar a
@@ -233,6 +240,32 @@ Fachada dos serviços (escolhe a implementação)
   `getTeamAccess` de `features/tasks/team/useTeamAccess.js`, e começa em Minhas; se
   o servidor responder 403 `TASK_TEAM_NOT_MANAGER`, a tela volta a Minhas e o filtro
   some.
+- Avisos de tarefa ([SPEC-037](../../../specs/037-prazos-e-avisos/spec.md),
+  história 3; TAR 37.04 a 37.09): o toque no aviso abre o destino `taskDetail` de
+  `services/notifications/notification-targets.js`, que confere a tarefa com
+  `getTask`. Em 403 ou 404, abre `src/app/tasks/unavailable.jsx` (TAR 37.05), com
+  "Ir para Minhas tarefas", que marca como lidos todos os avisos da tarefa; sem
+  conexão (na leitura do detalhe, também o tempo esgotado), abre o detalhe, que mostra
+  os últimos dados lidos nesta sessão (`features/tasks/task-cache.js`, só em memória,
+  por conta e até o logout; a tarefa devolvida ou excluída sai dele) ou, sem
+  eles, o aviso de que precisa de internet (TAR 37.06,
+  `features/tasks/components/TaskUnavailable`). As permissões são lidas a cada tela, e
+  sem conexão essa leitura também falha: o detalhe pede a tarefa mesmo assim, com a
+  faixa e as ações indisponíveis, e lê tudo de novo sozinho até uma leitura dar certo.
+  Com o detalhe aberto, o push da tarefa não aparece: a tela lê a tarefa de novo quando
+  ele chega e quando o app volta ao primeiro plano (`refresh` de `useTask`), e a falha
+  do servidor nessa releitura deixa a tela como estava. O push traz o `taskId` solto nos
+  dados, e o push agrupado de prazo abre a central com o `groupId`.
+- Novidades de Tarefas (SPEC-037, D13): `features/tasks/useTasksNews.js` lê do
+  Serviço de Notificações o contador da entrada "Tarefas > Minhas tarefas" do menu
+  (`unreadItemCount` do módulo `tasks` no resumo, pedido de novo quando o menu
+  abre, e no foco de Minhas tarefas no máximo a cada 30 s; TAR 37.07 e 37.08) e a
+  marca de novo dos itens de Minhas tarefas
+  (`listUnreadNotificationItems("tasks")`, lida de novo no foco, quando um "lido"
+  termina (`readVersion` do provedor), na volta do app ao primeiro plano, no push e na
+  volta da conexão; TAR 37.09). O detalhe chama `useOpenNotificationItem("tasks", [id])`
+  quando a tarefa aparece, e não com a tela de erro: os avisos dela ficam lidos em todos
+  os aparelhos. O app não guarda outro estado de lido.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
@@ -509,6 +542,42 @@ andamento. O provider também registra no cliente HTTP o handler que recupera o
 acesso depois de um HTTP 401 e o que encerra a sessão quando a chamada repetida
 também recebe HTTP 401.
 
+O provider também cuida do rascunho dos formulários (SPEC-014, D4 e D5): varre
+os vencidos na abertura e quando o `AppState` volta a `active`, apaga os de
+outros usuários no `signIn` e apaga todos no `signOut`, no HTTP 401 depois da
+renovação, na renovação recusada (`sessionEnded`) e na sessão restrita
+descartada.
+
+### Rascunho dos formulários
+
+`features/drafts/useFormDraft.js` é o gancho que um formulário de cadastro usa
+para guardar e retomar o que foi preenchido; o contrato está em
+[use-form-draft.md](../../../specs/014-rascunho-de-formularios/contracts/use-form-draft.md). Os tipos ficam em
+`draft-form-types.js` (propriedade, setor, cargo, envio de arquivo e convite) e
+os textos, em `draft-messages.js`. O gancho não desenha nada: devolve o estado
+(aviso, selo e avisos) para a tela.
+
+Para ligar um cadastro:
+
+1. chamar `useFormDraft({ formType, userId, labelField })` no formulário;
+2. chamar `fieldChanged` a cada mudança, `fieldLeft` na saída do campo e
+   `attachFiles` ao escolher arquivos; `accept` preenche o formulário com o
+   rascunho, e `clearAfterSuccess` vai depois do envio com sucesso;
+3. desenhar o aviso, o selo e os avisos conforme os frames do Figma;
+4. acrescentar o tipo em `enabledFormTypes` de `DRAFT_CONFIG` só depois do
+   parecer de LGPD registrado (D12), ou de uma decisão que libere o cadastro
+   sem dado pessoal, como a da propriedade (DEC-127 e DEC-129). Fora da lista,
+   o gancho fica inerte.
+
+O cadastro de propriedade é o primeiro ligado
+([SPEC-041](../../../specs/041-rascunho-no-cadastro-de-propriedade/spec.md)):
+`PropertyForm` grava só os campos de `PROPERTY_DRAFT_FIELDS`, recebe
+`draftUserId` da tela e devolve ao "Cancelar" se há campos fora do rascunho
+preenchidos. O cartão do aviso, o selo e a faixa de sem internet ficam em
+`features/drafts/components/`, para os próximos cadastros reaproveitarem.
+
+As edições e o autocadastro não usam o rascunho (FR-008, FR-015).
+
 ### Serviços
 
 - `services/http/client.js`: monta URLs, serializa JSON, aplica timeout,
@@ -570,6 +639,13 @@ também recebe HTTP 401.
 - `services/permissions/permissions-service.js`: fachada de permissões, que
   escolhe entre `GET /auth/me/permissions` e o mock (TASK-AUTH-040), e o
   vocabulário `PERMISSIONS` consumido pelas telas.
+- `services/drafts/`: rascunho dos formulários ([SPEC-014](../../../specs/014-rascunho-de-formularios/spec.md)).
+  `draft-store.js` guarda os valores no armazenamento seguro, em partes, com o
+  índice (`draft-store.web.js`, no `sessionStorage`); `draft-files.js` copia e
+  apaga os arquivos no cache (`draft-files.web.js` não copia);
+  `draft-policy.js` tem as regras puras (chaves, partes, validade);
+  `draft-cleanup.js` apaga tudo, os de outros usuários e os vencidos, sem
+  lançar erro; `draft-config.js` é o `DRAFT_CONFIG` (D12).
 - `services/chat/chat-service.js`: fachada do Chat (SPEC-022 e SPEC-024), com a
   API e o mock. As mensagens chegam pela conexão em tempo real de
   `services/chat/realtime/realtime-client.js` (ADR-043): o `WebSocket` do React

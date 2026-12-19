@@ -184,7 +184,8 @@ autenticadas.
 | `listPropertyManagers({ query, limit })` | `GET /properties/managers?query=&limit=`, devolve `{ items }` |
 | `createProperty(input)` | `POST /properties` com `PropertyInput` |
 | `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
-| `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
+| `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match`, devolve `{ property, etag, effects }` |
+| `getPropertyInactivationImpact(id)` | `GET /properties/{id}/inactivation-impact`, devolve `{ blocked, code, details }` |
 | `activateProperty(id, { managers }, { etag })` | `POST /properties/{id}/activate` com `{ managers }` e `If-Match`, devolve `{ property, etag }` (TASK-ORG-024; SPEC-013) |
 
 Como o app monta os corpos (`features/properties/property-form-model.js`):
@@ -306,15 +307,18 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 | `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
 | `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
 | `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, etag }` |
-| `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match` |
+| `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match`, devolve `{ type, sectors, etag, effects }` |
+| `getPropertyTypeSectorsRemovalImpact(type, { sectorIds })` | `GET /property-types/{type}/sectors/removal-impact?sectorId=&sectorId=`, devolve `{ blocked, code, details }` |
 | `getSectorFormOptions()` | `GET /sectors/form-options`, devolve `{ types }` |
 | `getSector(id)` | `GET /sectors/{id}`, devolve `{ sector, etag }` |
 | `createSector({ name, type })` | `POST /sectors`, sem `jobTitleIds` |
 | `updateSector(id, { name, type }, { etag })` | `PUT /sectors/{id}` com `If-Match`, devolve `{ sector, etag }` |
-| `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag }` |
+| `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag, effects }` |
+| `getSectorInactivationImpact(id)` | `GET /sectors/{id}/inactivation-impact`, devolve `{ blocked, code, details }` |
 | `activateSector(id, { etag })` | `POST /sectors/{id}/activate` com `If-Match`, devolve `{ sector, etag }` (TASK-ORG-024) |
 | `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }` |
-| `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match` |
+| `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match`, devolve `{ sectorId, jobTitles, etag, effects }` |
+| `getSectorJobTitlesRemovalImpact(id, { jobTitleIds })` | `GET /sectors/{id}/job-titles/removal-impact?jobTitleId=&jobTitleId=`, devolve `{ blocked, code, details }` |
 
 As telas de setor da TASK-ORG-013 usam essas operações assim:
 
@@ -355,6 +359,26 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
   409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
   propriedades de `details`, com as contagens não zeradas, e resume as demais
   ("E mais N propriedades.").
+
+### Consulta prévia e convites cancelados
+
+A inativação de propriedade, setor e cargo, a retirada de setor do tipo e a de
+cargo da lista do setor cancelam os convites pendentes afetados quando são
+concluídas ([ADR-052](../../../docs/02-arquitetura/adrs/ADR-052-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md);
+SPEC-010):
+
+- `apiRequest(path, { withEffects: true })` acrescenta `effects` ao resultado,
+  sozinho (`{ data, effects }`) ou com `withEtag` (`{ data, etag, effects }`).
+  Sem o campo no envelope, é `{ cancelledInvitationsCount: 0 }`;
+- as cinco ações devolvem `effects` ao lado do que já devolviam.
+  `inactivateJobTitle` devolve o próprio cargo, com o campo `effects` nele;
+- as cinco consultas prévias (`…InactivationImpact` e `…RemovalImpact`) têm a
+  permissão da ação e devolvem `{ blocked, code, details }`, com o mesmo
+  `details` do 409 da ação: as contagens que bloqueiam e, em `details.effects`,
+  o que seria cancelado ou reorganizado. Sem bloqueio, `code` é `null` e
+  `details` vem do mesmo jeito. Nas retiradas, os identificadores são os dos
+  itens que **sairiam** da lista, de 1 a 100, e não a lista pretendida;
+- nenhuma tela usa ainda as consultas prévias nem `effects`.
 
 ### Vínculos
 
@@ -487,7 +511,8 @@ Divergências conhecidas:
 | `createJobTitle({ name, description? })` | `POST /job-titles` |
 | `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
 | `updateJobTitleParent(id, { parentJobTitleId })` | `PUT /job-titles/{id}/parent`, com `parentJobTitleId` ou `null` |
-| `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match` |
+| `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match`; devolve o cargo com `effects` |
+| `getJobTitleInactivationImpact(id)` | `GET /job-titles/{id}/inactivation-impact`, devolve `{ blocked, code, details }` |
 | `activateJobTitle(id)` | `POST /job-titles/{id}/activate`, sem corpo e sem `If-Match` (TASK-ORG-024) |
 
 As telas de `/job-titles` (TASK-ORG-013) usam a busca por trecho do nome e o
@@ -671,6 +696,40 @@ Comportamento do app:
   bloco "Informações" da pré-visualização mostra a linha "Tamanho", depois de
   "Tipo", com `formatFileSize` ("2,4 MB"); sem o campo, a linha não aparece.
 
+### Pastas (SPEC-002)
+
+`src/services/files/folders-service.js` consome as 15 operações de pasta do
+[contrato de Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml)
+(tag `Pastas`), pela API real ou pelo mock, com o mesmo nome de função de cada
+operação (`listFolders`, `createFolder`, `getFolder`, `renameFolder`,
+`deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`,
+`getFolderGrantOptions`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`,
+`getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`). As
+regras ficam no
+[ADR-054](../../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)
+e na [SPEC-002](../../../specs/002-acesso-por-pastas/spec.md); o app só mostra o
+que o servidor decide.
+
+- **Arquivos da pasta.** O conteúdo da pasta usa `searchFiles` com `folderId`, e
+  "Arquivos fora de pastas" usa `withoutFolder`. O envio iniciado dentro de uma
+  pasta manda o `folderId` no `createFile`; o iniciado na raiz não manda.
+- **O que a tela oferece.** "Nova pasta" na raiz só aparece com `canCreateFolder`
+  de `listFolders`; "Quem pode acessar" só é editável com `canManageAccess`. A
+  tela de conceder usa `getFolderGrantOptions` para os perfis e as unidades e o
+  `listUsers` de Usuários para escolher a pessoa.
+- **Gravação do acesso.** "Salvar acesso" manda as retiradas e depois as
+  concessões, uma por vez, e para no primeiro erro; o que falta continua na tela
+  para "Tentar novamente". `ACCESS_GRANT_ALREADY_EXISTS` conta como feito. O
+  acesso por pessoa e a troca do arquivo entre seguir a pasta e ter acesso
+  próprio são gravados na hora.
+- **Recusas.** `FOLDER_ACCESS_DENIED` vira "Você não tem acesso a esta pasta" e,
+  para o `admin`, a opção de abrir o acesso de emergência;
+  `FOLDER_NAME_ALREADY_EXISTS`, a mensagem do ARQ 02.11 no campo;
+  `FOLDER_NOT_EMPTY`, o ARQ 02.14; `EMERGENCY_ACCESS_ALREADY_OPEN` leva à pasta,
+  porque o acesso já está aberto.
+- **Acesso de emergência.** O fim vem de `viewerAccess.emergencyAccess.expiresAt`
+  em `getFolder`; a tela confere a cada 30 s e, no fim, mostra o ARQ 02.41.
+
 ## Chat
 
 `src/services/chat/chat-service.js` consome as 18 operações públicas do
@@ -834,6 +893,69 @@ O código não diverge do contrato nas operações do Chat.
 | `deleteMessageCategory` | `DELETE /chat/categories/{categoryId}` |
 | `listCategoryMessages` | `GET /chat/categories/{categoryId}/messages`, com `cursor` e `limit` (padrão 30) |
 
+`src/services/chat/reactions-service.js` consome as 3 operações de reação da
+tag "Reações, respostas e tarefas" (SPEC-030, história 1), com a mesma escolha
+de `chat-service.js`. O evento `message.reactionsUpdated` chega pelo cliente em
+tempo real (`subscribeReactionsUpdated`), com as contagens sem `reactedByMe`;
+a tela refaz a marca pelo `actor`. O `message.updated` não traz `reactions`, e
+a conversa aberta mantém as que já tinha.
+
+Menções (SPEC-030, história 2): `sendMessage` e `editMessage` de
+`chat-service.js` mandam `mentions` só quando o texto tem menção, com `offset`
+e `length` em pontos de código, como o contrato pede; na edição, a ausência
+tira as menções da mensagem. A lista de sugestões lê os participantes com
+`listConversationParticipants` (até 10 páginas de 100) e filtra no aparelho; a
+regra de quem pode ser mencionado vale no servidor, que responde 400
+`VALIDATION_ERROR` com `details.reason = mention_not_participant` e 403
+`MENTION_NOT_ALLOWED` para `@todos` fora do permitido. O balão lê
+`Message.mentions` e descarta o item cujo trecho não confere com o texto.
+
+Citações e threads (SPEC-030, história 3): `sendMessage` manda
+`replyToMessageId` ou `threadRootId`, nunca os dois (o servidor responde 400 em
+`threadRootId`); a citação vai só pelo `id`, e o servidor monta `replyTo` na
+leitura, para cada pessoa: completo (`author`, `kind` e `excerpt`), excluído
+(`deletion`) ou `unavailable`. O balão ainda pendente usa a citação montada no
+aparelho da mensagem escolhida. A resposta em thread não vem em
+`listConversationMessages`; a tela da thread usa `listThreadMessages`
+(`GET /chat/conversations/{conversationId}/messages/{messageId}/thread`, com
+`cursor` e `limit`, devolvendo `root`, `items` e `nextCursor`), e a mensagem de
+origem traz `thread.replyCount` e `thread.lastReplyAt`, atualizados por
+`message.updated` a cada resposta. A resposta chega por `message.created` com
+`threadRootId`, e a conversa a ignora.
+
+Figurinhas (SPEC-030, história 4): `sendMessage` manda a figurinha como
+`kind: sticker` com `stickerId` (um dos ids provisórios `sura-01` a `sura-08`
+do `StickerId`), sem `body` nem `mentions`; a citação (`replyToMessageId`) pode
+ir junto. O servidor responde 400 à figurinha fora da lista, com texto ou sem
+id, e ao `stickerId` fora de `kind: sticker`; a repetição do `clientMessageId`
+com outra figurinha é 409. A mensagem volta com `sticker.id`, e o PNG é do
+aplicativo (`assets/stickers/`). A edição da figurinha responde 409
+`KIND_NOT_EDITABLE`, e o app não oferece "Editar" nela. `MESSAGE_KIND` passou a
+conhecer `sticker`; a prévia da lista e a citação dizem "Figurinha".
+
+Criar tarefa pelo Chat (SPEC-030, história 5): `task-notices-service.js` faz
+`publishTaskNotice` e `getMessageReference`, com a mesma escolha entre API e
+mock. Depois de `createTask` aberto do Chat (pela ação "Criar tarefa" ou pelo
+/tarefa), a tela de criação chama `publishTaskNotice` com o `taskId`; o servidor
+confere a tarefa no Gerenciamento de Tarefas (`getTaskSummary`, token de
+serviço) e grava a mensagem `kind: taskCreated`, sem `body`, com `task.taskId` e
+`task.title`; a repetição devolve o aviso já gravado. Uma falha no aviso não
+desfaz a tarefa nem prende a tela. Esse `kind` fica fora de `MESSAGE_KIND`
+(`TASK_CREATED_KIND`): a bolha do aviso espera a UX/UI, e até lá a conversa o
+mostra como "Mensagem não suportada nesta versão". No detalhe da tarefa, a
+origem consulta `getMessageReference`: `available` abre a conversa no `seq`
+(`open=message`), `deleted` e `removed` mostram o aviso da SPEC-031, e o 404
+mostra "Você não participa desta conversa.". `Message.body` vem ausente, e não
+`null`, nos `kind` sem texto.
+
+| Função | Operação |
+| --- | --- |
+| `setMessageReaction` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/reaction`, com `emoji`; devolve a mensagem com `reactions` |
+| `removeMessageReaction` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/reaction` |
+| `publishTaskNotice` | `POST /chat/conversations/{conversationId}/task-notices`, com `taskId`; 201 com o aviso novo ou 200 com o já gravado |
+| `getMessageReference` | `GET /chat/conversations/{conversationId}/messages/{messageId}/reference`; `{ conversationId, messageId, seq, state }` |
+| `listMessageReactions` | `GET /chat/conversations/{conversationId}/messages/{messageId}/reactions`, com `emoji`, `cursor` e `limit` (padrão 30); devolve `summary`, `items` e `nextCursor` |
+
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os códigos de
 erro novos (`PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`,
 `MESSAGE_CATEGORY_LIMIT_REACHED`, `MESSAGE_CATEGORY_NOT_FOUND` e
@@ -877,6 +999,25 @@ categorias não têm evento.
 O código não diverge do contrato nas operações das mensagens fixadas, favoritas
 e categorias.
 
+### Não lidas e silêncio (SPEC-028)
+
+`chat-service.js` consome, pela API real ou pelo mock, as três operações da SPEC-028 do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml), todas
+autenticadas, e lê `unreadCount` e `mute` de `listConversations` e `getConversation`.
+
+| Função | Operação |
+| --- | --- |
+| `getChatUnreadSummary` | `GET /chat/unread-summary`; devolve `{ unreadTotal }`, o número da aba "Conversas" |
+| `muteConversation` | `PUT /chat/conversations/{conversationId}/mute`, com `duration` (`MUTE_DURATION`); devolve o silêncio vigente |
+| `unmuteConversation` | `DELETE /chat/conversations/{conversationId}/mute` (HTTP 204) |
+
+`useUnreadCounters` busca o total a cada foco da lista e ao reconectar, soma 1 na linha
+(e no total, se a conversa não está silenciada) ao receber `message.created` de outro
+autor fora da conversa aberta e troca a linha e o total pelos valores do evento
+`notificationState.updated`. Sem conexão, fica o último valor; nada é guardado no
+aparelho (DEC-017 q4). `useConversationMute` silencia, tira o silêncio e acompanha o
+evento vindo de outro aparelho.
+
 ## Notificações
 
 `src/services/notifications/notifications-service.js` consome as sete operações
@@ -914,8 +1055,10 @@ Comportamento do app:
   o 40.10. O arquivo recusado abre a tela de recusado sem consultar o arquivo.
   `notificationCenter` com `groupId` (push agrupado) abre a central com o grupo
   no topo; tocado na central, o aviso com esse destino, como o convite
-  cancelado, só fica lido (DEC-115 q1 e q2). A tela que o app não conhece abre
-  a central.
+  cancelado, só fica lido (DEC-115 q1 e q2). A tela `conversation`, dos avisos
+  do Chat, confere o `conversationId` com `getConversation` e abre `/chat/[id]`,
+  com o 40.10 em 404 ou 403 e a conversa sem conexão (SPEC-028, D7). A tela que
+  o app não conhece abre a central.
 - **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
   (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
   login, a cada volta ao primeiro plano e quando o sistema troca o token; com a
@@ -1036,3 +1179,9 @@ código ainda precisa mudar.
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
 | 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |
 | 2026-12-18 | Notificações: `groupId` opcional em `Notification` e em `params` de `notificationCenter`, e o toque no convite cancelado na própria central (SPEC-040, DEC-115 q1 e q2) | Compatível: campo opcional |
+| 2026-12-18 | Não lidas e silêncio no Chat: `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` nas conversas e o evento `notificationState.updated` (SPEC-028, bloco A) | Compatível: operações novas e campos opcionais |
+| 2026-12-18 | Reações: `setMessageReaction`, `removeMessageReaction`, `listMessageReactions`, `reactions` nas mensagens e o evento `message.reactionsUpdated` (SPEC-030, história 1) | Compatível: operações novas e campos opcionais; os `kind` novos aparecem como "Mensagem não suportada nesta versão" |
+| 2026-12-19 | Menções: `mentions` opcional em `sendMessage` e `editMessage` e lido de `Message.mentions` (SPEC-030, história 2) | Compatível: campo opcional |
+| 2026-12-19 | Citações e threads: `replyToMessageId` e `threadRootId` opcionais em `sendMessage`, `replyTo`, `threadRootId` e `thread` lidos de `Message` e a operação `listThreadMessages` (SPEC-030, história 3) | Compatível: operação nova e campos opcionais |
+| 2026-12-19 | Figurinhas: `kind: sticker` e `stickerId` opcionais em `sendMessage`, `sticker` lido de `Message` e o 409 `KIND_NOT_EDITABLE` na edição (SPEC-030, história 4) | Compatível: campos opcionais; a versão anterior do app mostra a figurinha como "Mensagem não suportada nesta versão" |
+| 2026-12-19 | Criar tarefa pelo Chat: as operações `publishTaskNotice` e `getMessageReference`, o `kind: taskCreated` com `Message.task` e o 404 `TASK_NOT_FOUND` (SPEC-030, história 5) | Compatível: operações novas e campo opcional; o aviso aparece como "Mensagem não suportada nesta versão" até a UX/UI desenhar a bolha |

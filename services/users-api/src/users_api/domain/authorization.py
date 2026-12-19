@@ -39,6 +39,17 @@ class PermissionDefinition:
     code: str
     description: str
     allowed_scopes: tuple[PermissionScope, ...]
+    # Falso deixa a permissao fora do acesso implicito do `admin` (`includedInAdmin`,
+    # ADR-030, revisao de 2026-12-09, e ADR-054, item 5).
+    included_in_admin: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class ActivePermission:
+    """Permissao registrada e nao descontinuada, com a marcacao do acesso do `admin`."""
+
+    code: str
+    included_in_admin: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +76,8 @@ class CatalogPermission:
     description: str
     allowed_scopes: tuple[PermissionScope, ...]
     discontinued: bool
+    # `includedInAdmin` do contrato; falso so na permissao fora do acesso do `admin`.
+    included_in_admin: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +104,35 @@ class CatalogChange:
     registered: int
     included: tuple[str, ...]
     discontinued: tuple[str, ...]
+    # Permissoes ja registradas cujo `includedInAdmin` mudou neste registro (SPEC-002).
+    admin_access_changed: tuple[str, ...] = ()
+    # Usuarios com o `admin`, lidos so quando `admin_access_changed` nao e vazio: o cache
+    # de autorizacao deles precisa ser invalidado.
+    admin_user_ids: tuple[str, ...] = ()
+
+
+def resolve_permissions(
+    roles: Iterable[str],
+    active_permissions: Iterable[ActivePermission],
+    role_grants: Iterable[Grant],
+) -> tuple[Grant, ...]:
+    """Permissoes do usuario em `getUserAuthorization` (ADR-030 e ADR-054, item 5).
+
+    Com o `admin`, entram sem escopo todas as permissoes ativas, menos as marcadas com
+    `includedInAdmin: false`; essas so chegam pelas concessoes dos outros perfis do
+    usuario, como qualquer outra. `role_grants` sao as concessoes dos perfis, ja sem as
+    permissoes descontinuadas.
+    """
+
+    grants = list(role_grants)
+    if ADMIN_ROLE_CODE in set(roles):
+        grants.extend(
+            Grant(permission.code)
+            for permission in active_permissions
+            if permission.included_in_admin
+        )
+
+    return merge_grants(grants)
 
 
 def merge_grants(grants: Iterable[Grant]) -> tuple[Grant, ...]:

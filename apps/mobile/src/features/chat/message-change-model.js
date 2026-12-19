@@ -81,7 +81,10 @@ export function messageChangeActionsOf(message, { viewerId, viewer, isOffline = 
   if (isOwn) {
     const withinWindow = remainingEditMsOf(message, now) > 0;
 
-    return { ...none, edit: withinWindow && viewer?.canPublish === true, delete: withinWindow };
+    // SPEC-030 (T062): a figurinha não tem texto a editar; só se exclui.
+    const editable = (message.kind ?? MESSAGE_KIND.TEXT) === MESSAGE_KIND.TEXT;
+
+    return { ...none, edit: editable && withinWindow && viewer?.canPublish === true, delete: withinWindow };
   }
 
   return { ...none, remove: viewer?.canModerateMessages === true };

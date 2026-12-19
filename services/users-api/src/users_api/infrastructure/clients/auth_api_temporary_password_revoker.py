@@ -3,13 +3,14 @@
 No cancelamento do convite, a Auth API invalida a senha temporaria e revoga as sessoes do
 usuario. A operacao e idempotente pela `Idempotency-Key`: queda de conexao, timeout e HTTP
 5xx sao repetidos com a mesma chave ate `max_retries`. Sem a confirmacao (HTTP 200), o
-resultado e desconhecido e o cancelamento nao e concluido (ADR-026). A autenticacao entre
-servicos esta PENDENTE e depende de ADR proprio.
+resultado e desconhecido e o cancelamento nao e concluido (ADR-026). `service_token`
+devolve o token de servico do ADR-031, que vai em `Authorization` (SPEC-010, D11).
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from urllib.parse import quote
 
 import httpx
@@ -29,15 +30,25 @@ logger = _json_stdout_logger(DEPENDENCY_LOGGER_NAME)
 
 
 class AuthApiTemporaryPasswordRevoker:
-    def __init__(self, client: httpx.Client, max_retries: int = 1, env: str = "local") -> None:
+    def __init__(
+        self,
+        client: httpx.Client,
+        max_retries: int = 1,
+        env: str = "local",
+        service_token: Callable[[], str | None] | None = None,
+    ) -> None:
         self._client = client
         self._max_retries = max_retries
         self._env = env
+        self._service_token = service_token
 
     def revoke(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> None:
         headers = {IDEMPOTENCY_KEY_HEADER: idempotency_key}
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
+        token = self._service_token() if self._service_token is not None else None
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         path = REVOKE_PATH.format(user_id=quote(user_id, safe=""))
 
         for attempt in range(self._max_retries + 1):

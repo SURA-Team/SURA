@@ -110,7 +110,8 @@ def test_kind_text_explicito_e_aceito() -> None:
     assert validate_send_input("text", "oi") == (MessageKind.TEXT, "oi")
 
 
-@pytest.mark.parametrize("kind", ["sticker", "TEXT", "", " text"])
+# `sticker` passou a ser enviado (SPEC-030, T061): outro valor faz o papel do desconhecido.
+@pytest.mark.parametrize("kind", ["imagem", "TEXT", "", " text"])
 def test_kind_desconhecido_e_recusado(kind: str) -> None:
     with pytest.raises(InvalidMessageKindError) as error:
         validate_send_input(kind, "oi")

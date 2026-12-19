@@ -1,7 +1,7 @@
 """texto buscavel e indices da busca de tarefas (SPEC-039)
 
 Revision ID: 20261218_tar004a
-Revises: 20261208_tar002a
+Revises: 20261218_tar003a
 Create Date: 2026-12-18 00:00:00.000000
 """
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261218_tar004a"
-down_revision: str | None = "20261208_tar002a"
+down_revision: str | None = "20261218_tar003a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -24,6 +24,7 @@ export const HIDDEN_BEHAVIOR = Object.freeze({
 
 let nextToken = 0;
 const openItems = new Map();
+const inAppPresenters = new Map();
 
 /**
  * Informa que a tela atual mostra estes itens. Devolve a função que desfaz o
@@ -41,6 +42,33 @@ export function registerOpenNotificationItems(module, itemIds) {
 /** Só para os testes. */
 export function resetOpenNotificationItems() {
   openItems.clear();
+  inAppPresenters.clear();
+}
+
+/**
+ * Informa que o aplicativo mostra, ele mesmo, os pushes aceitos por
+ * `accepts(notification)`, como o aviso no topo do Chat (SPEC-028, D9): esses
+ * não aparecem como aviso do sistema. Devolve a função que desfaz o registro.
+ */
+export function registerInAppPushPresenter(accepts) {
+  nextToken += 1;
+  const token = nextToken;
+  inAppPresenters.set(token, accepts);
+  return () => {
+    inAppPresenters.delete(token);
+  };
+}
+
+/** Se algum aviso do aplicativo mostra este push. */
+export function isPushShownInApp(notification) {
+  for (const accepts of inAppPresenters.values()) {
+    try {
+      if (accepts(notification)) return true;
+    } catch {
+      // Um aviso com defeito não esconde o push.
+    }
+  }
+  return false;
 }
 
 /** Os dados do push, como o servidor os manda (`data-model.md`, "Conteúdo do push"). */
@@ -76,6 +104,8 @@ export function createNotificationHandler({ onOpenItemPush } = {}) {
         }
         return HIDDEN_BEHAVIOR;
       }
+      // O aviso do aplicativo aparece no lugar do aviso do sistema.
+      if (isPushShownInApp(notification)) return HIDDEN_BEHAVIOR;
       return SHOWN_BEHAVIOR;
     },
   };

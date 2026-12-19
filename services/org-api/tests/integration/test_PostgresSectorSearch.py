@@ -114,8 +114,8 @@ def test_SemFiltroDeSituacaoAtivosEInativosNoBanco(banco) -> None:
     """`status=all` chega ao repositorio como conjunto vazio (SPEC-006, D1)."""
 
     repository = PostgresSectorRepository(create_session_factory(banco))
-    repository.save(_sector("s-1", "Recepção"))
-    repository.save(_sector("s-2", "Cozinha", inactive=True))
+    repository.save(_sector("s-1", "Recepção"), NO_HISTORY)
+    repository.save(_sector("s-2", "Cozinha", inactive=True), NO_HISTORY)
 
     page = repository.list_page(sector_query(statuses=frozenset()))
 
@@ -127,9 +127,9 @@ def test_PresencaComTodasAsSituacoesConsideraSoOsSetoresDoTipoNoBanco(banco) -> 
     """`presence` chega como os setores do tipo; o total e o do resultado filtrado (D3)."""
 
     repository = PostgresSectorRepository(create_session_factory(banco))
-    repository.save(_sector("s-1", "Recepção"))
-    repository.save(_sector("s-2", "Cozinha", inactive=True))
-    repository.save(_sector("s-3", "Financeiro", SectorType.ADMINISTRATIVE))
+    repository.save(_sector("s-1", "Recepção"), NO_HISTORY)
+    repository.save(_sector("s-2", "Cozinha", inactive=True), NO_HISTORY)
+    repository.save(_sector("s-3", "Financeiro", SectorType.ADMINISTRATIVE), NO_HISTORY)
 
     page = repository.list_page(
         sector_query(statuses=frozenset(), sector_ids=("s-1", "s-2"), limit=1)

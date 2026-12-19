@@ -31,8 +31,11 @@ ALLOWED_DELETE = re.compile(
     r"|^/chat/conversation-requests/\{conversationId\}$"
     # SPEC-034: desafixar e desfavoritar tiram a marcacao de uma mensagem; a exclusao da
     # categoria pessoal deixa as mensagens.
-    r"|^/chat/conversations/\{conversationId\}/messages/\{messageId\}/(pin|favorite)$"
+    # SPEC-030: a retirada da propria reacao, uma por pedido.
+    r"|^/chat/conversations/\{conversationId\}/messages/\{messageId\}/(pin|favorite|reaction)$"
     r"|^/chat/categories/\{categoryId\}$"
+    # SPEC-028: tirar o silencio da conversa (`unmuteConversation`) nao apaga mensagens.
+    r"|^/chat/conversations/\{conversationId\}/mute$"
 )
 MESSAGES_COLLECTION = "/chat/conversations/{conversationId}/messages"
 # Nomes que denunciariam uma exclusao em massa disfarcada de outro verbo.
@@ -89,13 +92,16 @@ def test_o_contrato_nao_tem_exclusao_em_massa_de_mensagens() -> None:
         ("post", "sendMessage"),
     }
     # Exclusoes de um item so: participante, mensagem (SPEC-031), solicitacao (SPEC-023) e,
-    # da SPEC-034, a categoria pessoal e as marcacoes de uma mensagem.
+    # da SPEC-034, a categoria pessoal e as marcacoes de uma mensagem e, da SPEC-028, o
+    # silencio da conversa.
     assert sorted(n for m, _, n in operations if m == "delete") == [
         "deleteConversationRequest",
         "deleteMessage",
         "deleteMessageCategory",
         "removeConversationParticipant",
+        "removeMessageReaction",
         "unfavoriteMessage",
+        "unmuteConversation",
         "unpinMessage",
     ]
 
@@ -108,13 +114,16 @@ def test_nenhuma_rota_do_servico_apaga_mensagens_em_massa() -> None:
         ("post", "sendMessage"),
     }
     # Exclusoes de um item so: participante, mensagem (SPEC-031), solicitacao (SPEC-023) e,
-    # da SPEC-034, a categoria pessoal e as marcacoes de uma mensagem.
+    # da SPEC-034, a categoria pessoal e as marcacoes de uma mensagem e, da SPEC-028, o
+    # silencio da conversa.
     assert sorted(n for m, _, n in routes if m == "delete") == [
         "deleteConversationRequest",
         "deleteMessage",
         "deleteMessageCategory",
         "removeConversationParticipant",
+        "removeMessageReaction",
         "unfavoriteMessage",
+        "unmuteConversation",
         "unpinMessage",
     ]
 

@@ -9,6 +9,9 @@ A tarefa fica sem responsavel, com quem devolveu, quando e o motivo, e volta par
 e o item `returned` sao gravados na mesma transacao (ADR-029), e o evento `TaskReturned` sai
 depois do commit, sem o motivo (ADR-008). Nada e devolvido a quem chama: quem devolveu deixa
 de ver a tarefa.
+
+Na mesma transacao vai o pedido de envio do aviso a quem criou, sem o motivo, publicado
+logo depois do commit (SPEC-037, cenario 2.3). Sem responsavel, os avisos de prazo param.
 """
 
 from __future__ import annotations
@@ -24,7 +27,11 @@ from tasks_api.application.errors import (
     PreconditionRequiredError,
     TaskActionNotAllowedError,
 )
+from tasks_api.application.notice_publisher import publish_after_commit, stage_notices
 from tasks_api.application.ports.audit_trail import AuditTrail
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.team_scope import TeamScope
 from tasks_api.application.visible_task import read_visible_task
@@ -38,6 +45,7 @@ from tasks_api.domain.history import (
 from tasks_api.domain.permissions import Principal
 from tasks_api.domain.task import Task, TaskStatus, normalize_return_reason
 from tasks_api.domain.task_actions import can_return
+from tasks_api.domain.task_notices import return_notices
 
 
 class ReturnTask:
@@ -48,11 +56,13 @@ class ReturnTask:
         *,
         now: Callable[[], datetime] = utc_now,
         team: TeamScope | None = None,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._team = team
         self._unit_of_work = unit_of_work
         self._audit = audit_trail
         self._now = now
+        self._notifications = notifications
 
     def __call__(
         self,
@@ -98,6 +108,9 @@ class ReturnTask:
                         correlation_id=correlation_id,
                     )
                 )
+                notice_keys = stage_notices(
+                    repos.outbox, return_notices(saved, actor_id, now), now
+                )
         except PreconditionFailedError:
             # Mudou no meio: quem deixou de ver a tarefa recebe "nao encontrada" (D4).
             self._read(principal, task_id, correlation_id)
@@ -113,6 +126,7 @@ class ReturnTask:
                 correlation_id=correlation_id,
             )
         )
+        publish_after_commit(self._notifications, notice_keys, correlation_id)
 
     def _read(self, principal: Principal, task_id: str, correlation_id: str | None) -> Task:
         return read_visible_task(

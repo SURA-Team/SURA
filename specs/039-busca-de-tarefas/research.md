@@ -31,7 +31,7 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 **Decisão:** o parâmetro `scope` vale `mine` (padrão) ou `team`.
 
 - `mine`: `deleted_at is null and (created_by = :eu or assignee_id = :eu)`. O lembrete de outra pessoa não casa, porque quem o criou e é o responsável é ela; a devolvida só casa para quem a criou (o responsável é nulo); a tarefa que a pessoa deixou de ver (troca de responsável, devolução, transferência) deixa de casar na hora.
-- `team`: `deleted_at is null and assignee_id = any(:equipe) and created_by <> assignee_id`, com a equipe da SPEC-038 (`getUserManagedUnits` e `listUserDirectory`, sem cache). Quem não é gestor recebe 403 `TASK_TEAM_NOT_MANAGER`; Estrutura ou Usuários fora do ar, 503.
+- `team`: `deleted_at is null and assignee_id = any(:equipe) and created_by <> assignee_id`, com a equipe da SPEC-038 (`getOrganizationalManagerUnits` e `listUserDirectory`, sem cache). Quem não é gestor recebe 403 `TASK_TEAM_NOT_MANAGER`; Estrutura ou Usuários fora do ar, 503.
 
 **Motivo:** o SC-002 é regra de acesso. Com o alcance dentro da consulta, não há resultado que o servidor precise "esconder" depois, e o cliente não manda o que pode ver. O `mine` não depende de outro serviço, que é o caso de quase toda busca.
 

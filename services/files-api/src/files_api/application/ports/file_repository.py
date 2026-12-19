@@ -8,6 +8,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Protocol
 
+from files_api.application.ports.visibility import VisibilityScope
 from files_api.domain.file import (
     FileContentType,
     FileLink,
@@ -22,6 +23,14 @@ class FileSortBy(str, Enum):
 
     NAME = "name"
     UPLOADED_AT = "uploadedAt"
+
+
+class FolderFilter(str, Enum):
+    """Alcance da busca nas pastas (`folderId` e `withoutFolder` do `searchFiles`)."""
+
+    ANY = "any"
+    IN_FOLDER = "inFolder"
+    WITHOUT_FOLDER = "withoutFolder"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +54,11 @@ class FileSearch:
     descending: bool
     offset: int
     limit: int
+    # SPEC-002: o arquivo de pasta so aparece para quem o acessa (ADR-054, item 9). Sem
+    # `visibility`, nenhum arquivo de pasta aparece (*fail closed*).
+    folder_filter: FolderFilter = FolderFilter.ANY
+    folder_id: str | None = None
+    visibility: VisibilityScope | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,12 +109,18 @@ class FileRepository(Protocol):
         ...
 
     def list_uploaders(
-        self, status: FileStatus, purpose: FilePurpose, offset: int, limit: int
+        self,
+        status: FileStatus,
+        purpose: FilePurpose,
+        offset: int,
+        limit: int,
+        visibility: VisibilityScope | None = None,
     ) -> UploaderPage:
         """Quem enviou arquivos com a situacao e a finalidade dadas, uma vez cada pessoa.
 
         Do envio mais recente de cada pessoa para o mais antigo; o empate e desfeito pelo
-        identificador.
+        identificador. So contam os arquivos fora de pastas e os de pasta que `visibility`
+        acessa (SPEC-002); sem `visibility`, so os fora de pastas.
         """
         ...
 

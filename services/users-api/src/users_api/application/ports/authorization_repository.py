@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from users_api.domain.authorization import (
+    ActivePermission,
     CatalogChange,
     CatalogPermission,
     Grant,
@@ -30,6 +31,10 @@ class AuthorizationRepository(Protocol):
     def list_user_roles(self, user_id: str) -> tuple[str, ...]: ...
 
     def list_active_permission_codes(self) -> tuple[str, ...]: ...
+
+    def list_active_permissions(self) -> tuple[ActivePermission, ...]:
+        """Permissoes nao descontinuadas, com `includedInAdmin` (SPEC-002)."""
+        ...
 
     def list_role_grants(self, role_codes: Sequence[str]) -> list[Grant]:
         """Permissoes nao descontinuadas vinculadas aos perfis informados."""
@@ -64,7 +69,9 @@ class PermissionCatalogRepository(Protocol):
     ) -> CatalogChange:
         """Substitui o catalogo do servico em uma transacao.
 
-        `before_commit` roda antes da confirmacao; se levantar, nada muda.
+        `before_commit` roda antes da confirmacao; se levantar, nada muda. Quando o
+        `includedInAdmin` de uma permissao ja registrada muda, o resultado traz os codigos
+        em `admin_access_changed` e os usuarios com o `admin` em `admin_user_ids`.
         """
         ...
 
@@ -74,6 +81,11 @@ class RoleRepository(Protocol):
 
     def list_roles(self, offset: int, limit: int) -> tuple[tuple[Role, ...], int]:
         """Pagina de perfis ordenada por `name` (e `code`, no empate) e o total."""
+        ...
+
+    def list_role_directory(self) -> tuple[RoleRef, ...]:
+        """Todos os perfis, menos o `admin`, so com codigo e nome, ordenados por `name` (e
+        `code`, no empate), para `listRoleDirectory` (SPEC-002)."""
         ...
 
     def get_role(self, code: str) -> Role | None: ...

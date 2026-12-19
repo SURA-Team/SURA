@@ -2,8 +2,8 @@
 
 Usuario, propriedade, setor, conversa e mensagem sao de outros servicos: ficam como texto
 opaco de ate 64 caracteres, sem chave estrangeira entre bancos. As restricoes e os indices
-ficam nas migracoes `tar001a`, `tar002a` e `tar004a` e sao repetidos aqui para que os
-modelos descrevam o banco por inteiro.
+ficam nas migracoes `tar001a`, `tar002a`, `tar003a` e `tar004a` e sao repetidos aqui para
+que os modelos descrevam o banco por inteiro.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
     Time,
@@ -77,6 +78,10 @@ class TaskModel(Base):
             name="ck_tasks_deletion_reason",
         ),
         CheckConstraint("version >= 1", name="ck_tasks_version"),
+        # Etapa do aviso de prazo (SPEC-037, D7): 0 nenhuma, 1 vespera, 2 dia, 3 atraso.
+        CheckConstraint(
+            "deadline_notice_stage BETWEEN 0 AND 3", name="ck_tasks_deadline_notice_stage"
+        ),
         # Reconciliacao e listas da SPEC-036: so as tarefas em aberto.
         Index(
             "ix_tasks_open_assignee",
@@ -96,6 +101,15 @@ class TaskModel(Base):
             "created_by",
             text("completed_at DESC"),
             postgresql_where=text("status = 'done' AND deleted_at IS NULL"),
+        ),
+        # Candidatas da rotina de avisos de prazo (SPEC-037, D4).
+        Index(
+            "ix_tasks_deadline_notice",
+            "due_date",
+            postgresql_where=text(
+                "status <> 'done' AND deleted_at IS NULL AND assignee_id IS NOT NULL"
+                " AND due_date IS NOT NULL AND deadline_notice_stage < 3"
+            ),
         ),
         # Expurgo (SPEC-035, D14): a guarda da excluida conta da exclusao (SPEC-036, D24).
         Index("ix_tasks_retention", func.coalesce(text("deleted_at"), text("completed_at"))),
@@ -162,6 +176,14 @@ class TaskModel(Base):
     return_reason: Mapped[str | None] = mapped_column(
         String(RETURN_REASON_MAX_LENGTH), nullable=True
     )
+    # Avisos de prazo (SPEC-037, D5 e D7). Nao somam a `version`: nao mudam o que a
+    # pessoa ve.
+    notice_anchor_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")
+    )
+    deadline_notice_stage: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, server_default=text("0")
+    )
     # Titulo e descricao normalizados para a busca (SPEC-039, D2): gravado junto com eles,
     # sem somar `version`; nulo ate a gravacao ou o preenchimento das tarefas antigas.
     search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -189,3 +211,27 @@ class TaskHistoryModel(Base):
     changes: Mapped[list[dict[str, Any]]] = mapped_column(CHANGES_TYPE, nullable=False)
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+
+class NotificationOutboxModel(Base):
+    """Pedido de envio de aviso ao Servico de Notificacoes (SPEC-037, D3).
+
+    Gravado na transacao do fato e apagado quando o 202 chega. Sem titulo nem descricao da
+    tarefa: o evento leva so identificadores (D2). O de mais de 30 dias e apagado pela
+    rotina `publish_notifications`.
+    """
+
+    __tablename__ = "notification_outbox"
+    __table_args__ = (Index("ix_notification_outbox_next_attempt", "next_attempt_at"),)
+
+    # A mesma em toda repeticao: o Servico de Notificacoes devolve `duplicate` (D8).
+    event_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    # O `NotificationEvent` pronto, em camelCase, conforme o contrato de Notificacoes.
+    event: Mapped[dict[str, Any]] = mapped_column(CHANGES_TYPE, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # Quando tentar de novo; tambem a reserva de 60 segundos de quem esta publicando.
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # So o codigo do erro, sem conteudo.
+    last_error: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

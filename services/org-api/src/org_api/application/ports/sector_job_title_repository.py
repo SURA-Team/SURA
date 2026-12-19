@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Protocol
 
 from org_api.application.ports.history_repository import HistoryWriter
@@ -22,6 +23,7 @@ class SectorJobTitleRepository(Protocol):
         job_title_ids: tuple[str, ...],
         expected_version: int,
         history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> SectorJobTitles:
         """Substitui a lista completa em uma unica operacao e sobe a versao.
 
@@ -32,6 +34,9 @@ class SectorJobTitleRepository(Protocol):
         Na mesma transacao, grava os itens de `history(setor, cargos anteriores, cargos
         novos, setores anteriores de cada cargo incluido ou retirado)`, com o identificador e
         o nome de cada um (SPEC-012, D6).
+
+        `before_commit` roda depois da gravacao e antes da confirmacao, com a lista
+        bloqueada; se ele lancar, nada e gravado (SPEC-010, D1).
         """
         ...
 

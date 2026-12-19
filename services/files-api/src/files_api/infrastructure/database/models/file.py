@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from files_api.domain.file import (
+    FileAccessMode,
     FileContentType,
     FileLink,
     FilePurpose,
@@ -29,6 +30,11 @@ class FileModel(Base):
     # agrupamento por quem enviou entre os arquivos liberados da biblioteca.
     __table_args__ = (
         Index("ix_files_uploaders", "status", "purpose", "uploaded_by_id", "uploaded_at"),
+        # SPEC-002 (`data-model.md`, `files`): `own` so no arquivo com pasta.
+        CheckConstraint("access_mode IN ('folder', 'own')", name="ck_files_access_mode"),
+        CheckConstraint(
+            "access_mode = 'folder' OR folder_id IS NOT NULL", name="ck_files_own_needs_folder"
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -52,6 +58,20 @@ class FileModel(Base):
         nullable=True,
         index=True,
     )
+    # Pasta do arquivo da biblioteca e modo de acesso (SPEC-002). Os arquivos anteriores
+    # ficam com `folder_id` nulo, em "Arquivos fora de pastas" (ADR-054, item 7).
+    folder_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("folders.id"),
+        nullable=True,
+        index=True,
+    )
+    access_mode: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=FileAccessMode.FOLDER.value,
+        server_default=FileAccessMode.FOLDER.value,
+    )
     # Envio de varios arquivos, gerado pelo aplicativo (`uploadBatchId`, SPEC-040, D17):
     # agrupa os avisos de verificacao do mesmo envio. Ausente nos envios anteriores.
     upload_batch_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
@@ -64,6 +84,7 @@ class FileModel(Base):
             storage_key=record.storage_key,
             uploaded_by_id=record.uploaded_by_id,
             uploaded_at=record.uploaded_at,
+            folder_id=record.folder_id,
             upload_batch_id=record.upload_batch_id,
         )
         model.update_from_domain(record)
@@ -79,6 +100,8 @@ class FileModel(Base):
         self.updated_at = record.updated_at
         self.unlinked_at = record.unlinked_at
         self.scan_requested_at = record.scan_requested_at
+        # A pasta e fixada na criacao; o modo muda por `setFileAccessMode` (FR-014).
+        self.access_mode = record.access_mode.value
 
     def to_domain(self) -> FileRecord:
         return FileRecord(
@@ -99,6 +122,8 @@ class FileModel(Base):
                 if self.scan_requested_at is not None
                 else None
             ),
+            folder_id=self.folder_id,
+            access_mode=FileAccessMode(self.access_mode or FileAccessMode.FOLDER.value),
         )
 
 

@@ -2,9 +2,9 @@
 
 Esta pasta não substitui os contratos oficiais de [`docs/04-contratos/`](../../../docs/04-contratos/openapi/) (constituição, II). Ela resume o que muda em cada um e lista os casos de teste por cenário de aceite.
 
-## Contrato de Gerenciamento de Tarefas, versão 0.3.0, nesta branch
+## Contrato de Gerenciamento de Tarefas, versão 0.4.0, nesta branch
 
-Alterado em 2026-12-18, antes do código, sobre a versão 0.2.0 da SPEC-036. Com a implementação nesta branch, as operações novas estão `IMPLEMENTADO`.
+Alterado em 2026-12-18, antes do código, sobre a versão 0.2.0 da SPEC-036; a 0.3.0 ficou com a SPEC-030, que entrou antes na `dev`. Com a implementação nesta branch, as operações novas estão `IMPLEMENTADO`.
 
 | Operação | Rota | Permissão | Para quê |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ As rotas `/tasks/team/*` são registradas antes de `/tasks/{taskId}`, como `assi
 
 ## Contrato de Estrutura Organizacional, nesta branch
 
-`getUserManagedUnits` (nova): `GET /organizational-managers/managed-units?userId=`, interna, `x-sura-consumidor: [gerenciamento-de-tarefas]`. Devolve `units` com `propertyId`, `propertyName`, `sectorId`, `sectorName` e `source`, e `sectorManagers`, os principais de setor que respondem à pessoa, com `userId` no lugar de `source` (D2 e DEC-093).
+`getOrganizationalManagerUnits` (nova): `GET /organizational-managers/managed-units?userId=`, interna, `x-sura-consumidor: [gerenciamento-de-tarefas]`. Devolve `units` com `propertyId`, `propertyName`, `sectorId`, `sectorName` e `source`, e `sectorManagers`, os principais de setor que respondem à pessoa, com `userId` no lugar de `source` (D2 e DEC-093).
 
 `resolveOrganizationalManager` (alterada): parâmetro opcional `userId`, para o principal do setor não ser gestor de si mesmo (DEC-093). Sem ele, a operação responde como antes. A versão 1.0.0 fica.
 
@@ -81,5 +81,5 @@ Os testes automatizados ficam em `tests/unit`, `tests/contract` e `tests/integra
 | Caso | Camada |
 | --- | --- |
 | DEC-093: o principal do setor entra sozinho na equipe do principal da propriedade, e a tarefa dele passa a este na inativação | `org-api` unitário e contrato; `tasks-api` unitário e integração |
-| `getUserManagedUnits`: principal da propriedade, principal do setor, adicionais fora, propriedade e setor inativos fora, não gestor com lista vazia, serviço não autorizado com 403 | `org-api` unitário e contrato |
+| `getOrganizationalManagerUnits`: principal da propriedade, principal do setor, adicionais fora, propriedade e setor inativos fora, não gestor com lista vazia, serviço não autorizado com 403 | `org-api` unitário e contrato |
 | `listUserDirectory` com `propertyId` e `sectorId`: só os setores informados, `sectorId` sem `propertyId` devolve 400 | `users-api` contrato |

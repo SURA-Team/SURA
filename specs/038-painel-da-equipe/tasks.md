@@ -34,9 +34,9 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 
 - [X] T003 Unidades do gestor em `services/org-api/src/org_api/application/organizational_manager_queries.py`: fonte `sector` pelo principal do setor (`property_sector_manager_repository`, `RN-ORG-114`) e fonte `property` para os setores sem principal próprio (`RN-ORG-115`); adicionais fora (`RN-ORG-116`); propriedade e setor inativos fora; a mesma regra em `resolve` (`resolveOrganizationalManager`), que hoje só olha a propriedade
 - [X] T004 Rota `GET /organizational-managers/managed-units` para o token de serviço de `gerenciamento-de-tarefas` em `services/org-api/src/org_api/api/routes/organizational_managers.py`
-- [X] T005 [P] Testes de `getUserManagedUnits` (principal da propriedade, principal do setor que tira o setor do principal da propriedade, `resolveOrganizationalManager` concordando com as unidades, adicionais fora, inativos fora, lista vazia, serviço não autorizado com 403) em `services/org-api/tests/unit/test_managed_units.py` e `services/org-api/tests/contract/test_managed_units_contract.py`
+- [X] T005 [P] Testes de `getOrganizationalManagerUnits` (principal da propriedade, principal do setor que tira o setor do principal da propriedade, `resolveOrganizationalManager` concordando com as unidades, adicionais fora, inativos fora, lista vazia, serviço não autorizado com 403) em `services/org-api/tests/unit/test_managed_units.py` e `services/org-api/tests/contract/test_organizational_manager_units_contract.py`
 - [X] T006 [P] Parâmetro `sectorId` (até 50, só com `propertyId`) de `listUserDirectory` na rota e na consulta do `users-api` (`services/users-api/src/users_api/`), com teste em `services/users-api/tests/contract/test_user_directory_sector_contract.py`
-- [X] T007 Porta e cliente `getUserManagedUnits` em `services/tasks-api/src/tasks_api/application/ports/managed_units.py` e `infrastructure/clients/org_api_managed_units.py`, e a consulta por propriedade e setores em `infrastructure/clients/users_api_directory.py`
+- [X] T007 Porta e cliente `getOrganizationalManagerUnits` em `services/tasks-api/src/tasks_api/application/ports/managed_units.py` e `infrastructure/clients/org_api_managed_units.py`, e a consulta por propriedade e setores em `infrastructure/clients/users_api_directory.py`
 - [X] T008 Equipe do gestor (unidades, pessoas ativas, sem o próprio gestor, `canAssign`) em `services/tasks-api/src/tasks_api/application/team_scope.py`, com *fail closed* em 503
 - [X] T009 [P] Código `TASK_TEAM_NOT_MANAGER` e schemas novos em `services/tasks-api/src/tasks_api/api/errors.py` e `api/schemas.py`
 - [X] T010 Testes da equipe (casos de borda do próprio gestor, saída por transferência ou troca do principal, FR-009; dependência fora dá 503) em `services/tasks-api/tests/unit/test_team_scope.py`
@@ -109,7 +109,7 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 
 ## Fase 7: Entrada no menu e acabamento
 
-- [ ] T037 Entrada do gestor por `getTeamAccess`, abaixo de Minhas tarefas (TAR 38.07, D11): **espera o merge da SPEC-037**; teste em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js` (1.6)
+- [X] T037 Entrada do gestor por `getTeamAccess`, abaixo de Minhas tarefas (TAR 38.07, D11): feita depois do merge da SPEC-037, em `AppHeader` e `features/tasks/team/useTeamAccess.js`; teste em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js` (1.6)
 - [X] T038 [P] Atualizar os `README.md` de `tasks-api` e `org-api` e `apps/mobile/docs/architecture.md`
 - [X] T039 Rodar `ruff` e `pytest` dos três serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR
 

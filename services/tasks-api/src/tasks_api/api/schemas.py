@@ -624,6 +624,24 @@ def present_team_panel(view: TeamPanelView) -> TeamPanelEnvelope:
     )
 
 
+# `getTaskSummary` (SPEC-030, T073): so o que o Chat precisa para o aviso.
+
+
+def present_task_summary(task: DomainTask) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "id": task.id,
+        "title": task.title,
+        "createdById": task.created_by,
+        "createdAt": _timestamp(task.created_at),
+    }
+    if task.source is not None:
+        data["source"] = {
+            "type": "chatMessage",
+            "conversationId": task.source.conversation_id,
+            "messageId": task.source.message_id,
+        }
+    return {"success": True, "data": data}
+
 
 # `searchTasks` e `listSearchAssignees` (SPEC-039, T012 e T027)
 

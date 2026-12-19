@@ -7,12 +7,13 @@ historico so recebe inclusao e leitura (D12).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Protocol
 
+from tasks_api.application.ports.notification_outbox import NotificationOutboxWriter
 from tasks_api.domain.history import HistoryEntry
 from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
 from tasks_api.domain.task import Task
@@ -34,6 +35,10 @@ class TaskRepository(Protocol):
         """A tarefa pelo identificador, inclusive a excluida (quem decide a visao e o caso de uso)."""
         ...
 
+    def get_many(self, task_ids: Collection[str]) -> dict[str, Task]:
+        """As tarefas com os ids dados, inclusive as excluidas; a que nao existe falta."""
+        ...
+
     def get_by_idempotency_key(self, created_by: str, idempotency_key: str) -> Task | None: ...
 
     def list_open(self) -> list[Task]:
@@ -50,6 +55,21 @@ class TaskRepository(Protocol):
 
         So para a reconciliacao, com a linha ja travada por `get_for_update`.
         """
+        ...
+
+    def claim_deadline_candidates(
+        self, due_until: date, after: tuple[date, str] | None, limit: int
+    ) -> list[Task]:
+        """Ate `limit` tarefas que ainda podem ter aviso de prazo, com prazo ate `due_until`,
+        reservadas ate o fim da transacao (`FOR UPDATE SKIP LOCKED`; SPEC-037, D4).
+
+        Abertas, nao excluidas, com responsavel e prazo e sem a ultima etapa tratada, na
+        ordem do prazo e do identificador; `after` e o par da ultima da pagina anterior.
+        """
+        ...
+
+    def set_deadline_notice_stage(self, task_id: str, stage: int) -> None:
+        """Grava a etapa do aviso de prazo tratada, sem somar a `version` (D7)."""
         ...
 
     def save_if_version(self, task: Task, expected_version: int) -> Task:
@@ -167,10 +187,14 @@ class HistoryRepository(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class Repositories:
-    """Os repositorios de uma mesma transacao."""
+    """Os repositorios de uma mesma transacao.
+
+    `outbox` grava o pedido de envio dos avisos junto com a alteracao (SPEC-037, D3).
+    """
 
     tasks: TaskRepository
     history: HistoryRepository
+    outbox: NotificationOutboxWriter
 
 
 class UnitOfWork(Protocol):

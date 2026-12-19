@@ -25,6 +25,7 @@ const TYPE_ICONS = Object.freeze({
   [NOTIFICATION_TYPES.FILE_RELEASED]: "check-circle",
   [NOTIFICATION_TYPES.FILE_REJECTED]: "x-circle",
   [NOTIFICATION_TYPES.PHOTO_REJECTED]: "user",
+  [NOTIFICATION_TYPES.EMERGENCY_ACCESS_OPENED]: "shield",
 });
 
 const MODULE_ICONS = Object.freeze({
@@ -97,6 +98,11 @@ export function moduleLabel(module) {
 /** Ícone da linha. */
 export function notificationIcon(notification) {
   return TYPE_ICONS[notification?.type] ?? MODULE_ICONS[notification?.module] ?? "bell";
+}
+
+/** O acesso de emergência pede atenção: ícone em âmbar (ARQ 02.43). */
+export function isWarningNotification(notification) {
+  return notification?.type === NOTIFICATION_TYPES.EMERGENCY_ACCESS_OPENED;
 }
 
 /** Linha de apoio: "09:12 · Usuários · Ana Souza" (40.03). */

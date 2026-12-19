@@ -24,11 +24,11 @@ from org_api.application.errors import (
     ExportLimitExceededError,
     InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
-    JobTitleHasActiveSubordinatesError,
     JobTitleHasLinkedUsersError,
     JobTitleHierarchyCycleError,
     JobTitleInUseError,
     JobTitleNotFoundError,
+    JobTitlesNotListedError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -38,7 +38,10 @@ from org_api.application.errors import (
     PropertyTypeSectorRemovalBlockedError,
     SectorAlreadyExistsError,
     SectorHasLinkedUsersError,
+    SectorJobTitleRemovalBlockedError,
     SectorNotFoundError,
+    SectorsNotListedError,
+    StructureConfirmationError,
     UnknownJobTitlesError,
     UnknownSectorsError,
 )
@@ -90,7 +93,7 @@ PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
 PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
 PROPERTY_NOT_INACTIVE_CODE = "PROPERTY_NOT_INACTIVE"
 PROPERTY_NOT_INACTIVE_MESSAGE = "A propriedade não está inativa."
-PROPERTY_HAS_LINKED_USERS_CODE = "PROPERTY_HAS_LINKED_USERS"
+PROPERTY_HAS_LINKED_USERS_CODE = PropertyHasLinkedUsersError.code
 PROPERTY_HAS_LINKED_USERS_MESSAGE = "A propriedade possui colaboradores vinculados."
 SECTOR_ALREADY_EXISTS_CODE = "SECTOR_ALREADY_EXISTS"
 SECTOR_ALREADY_EXISTS_MESSAGE = "Já existe um setor cadastrado com este nome."
@@ -100,13 +103,13 @@ SECTOR_ALREADY_INACTIVE_CODE = "SECTOR_ALREADY_INACTIVE"
 SECTOR_ALREADY_INACTIVE_MESSAGE = "O setor já está inativo."
 SECTOR_ALREADY_ACTIVE_CODE = "SECTOR_ALREADY_ACTIVE"
 SECTOR_ALREADY_ACTIVE_MESSAGE = "O setor já está ativo."
-SECTOR_HAS_LINKED_USERS_CODE = "SECTOR_HAS_LINKED_USERS"
+SECTOR_HAS_LINKED_USERS_CODE = SectorHasLinkedUsersError.code
 SECTOR_HAS_LINKED_USERS_MESSAGE = "O setor possui vínculos ativos."
 PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
 PRECONDITION_FAILED_MESSAGE = "O registro foi alterado por outra pessoa. Recarregue e tente novamente."
 PRECONDITION_REQUIRED_CODE = "PRECONDITION_REQUIRED"
 PRECONDITION_REQUIRED_MESSAGE = "Informe a versão do registro no header If-Match."
-PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE = "SECTOR_HAS_LINKED_USERS"
+PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE = PropertyTypeSectorRemovalBlockedError.code
 PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_MESSAGE = (
     "O setor possui colaboradores vinculados em propriedades do tipo."
 )
@@ -118,14 +121,14 @@ JOB_TITLE_ALREADY_ACTIVE_CODE = "JOB_TITLE_ALREADY_ACTIVE"
 JOB_TITLE_ALREADY_ACTIVE_MESSAGE = "O cargo já está ativo."
 JOB_TITLE_ALREADY_INACTIVE_CODE = "JOB_TITLE_ALREADY_INACTIVE"
 JOB_TITLE_ALREADY_INACTIVE_MESSAGE = "O cargo já está inativo."
-JOB_TITLE_HAS_LINKED_USERS_CODE = "JOB_TITLE_HAS_LINKED_USERS"
+JOB_TITLE_HAS_LINKED_USERS_CODE = JobTitleHasLinkedUsersError.code
 JOB_TITLE_HAS_LINKED_USERS_MESSAGE = "O cargo possui ocupantes ativos."
-JOB_TITLE_IN_USE_CODE = "JOB_TITLE_IN_USE"
+SECTOR_JOB_TITLE_REMOVAL_BLOCKED_CODE = SectorJobTitleRemovalBlockedError.code
+SECTOR_JOB_TITLE_REMOVAL_BLOCKED_MESSAGE = "O cargo possui ocupantes no setor."
+JOB_TITLE_IN_USE_CODE = JobTitleInUseError.code
 JOB_TITLE_IN_USE_MESSAGE = "O cargo está em uso e não pode ser excluído. Inative-o."
 JOB_TITLE_HIERARCHY_CYCLE_CODE = "JOB_TITLE_HIERARCHY_CYCLE"
 JOB_TITLE_HIERARCHY_CYCLE_MESSAGE = "O cargo superior escolhido está abaixo deste cargo."
-JOB_TITLE_HAS_ACTIVE_SUBORDINATES_CODE = "JOB_TITLE_HAS_ACTIVE_SUBORDINATES"
-JOB_TITLE_HAS_ACTIVE_SUBORDINATES_MESSAGE = "O cargo possui cargos inferiores ativos."
 # Operacoes internas sobre os responsaveis (SPEC-013); mensagens dos exemplos dos
 # contratos de Estrutura Organizacional e de Usuarios.
 USER_IS_LAST_PROPERTY_MANAGER_CODE = "USER_IS_LAST_PROPERTY_MANAGER"
@@ -136,6 +139,8 @@ USER_IS_PRIMARY_PROPERTY_MANAGER_MESSAGE = (
 )
 OPERATION_ID_CONFLICT_CODE = "OPERATION_ID_CONFLICT"
 OPERATION_ID_CONFLICT_MESSAGE = "A chave da operação já foi usada com outro corpo."
+INTERNAL_ERROR_CODE = "INTERNAL_ERROR"
+INTERNAL_ERROR_MESSAGE = "Não foi possível concluir a operação. Tente novamente mais tarde."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
 
@@ -353,7 +358,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             PROPERTY_HAS_LINKED_USERS_CODE,
             PROPERTY_HAS_LINKED_USERS_MESSAGE,
-            {"linkedUsersCount": exc.linked_users_count},
+            exc.details,
         )
 
     async def on_sector_already_exists(
@@ -442,6 +447,16 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "sectorIds")}])
 
+    async def on_sectors_not_listed(request: Request, exc: SectorsNotListedError) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("query", "sectorId")}])
+
+    async def on_job_titles_not_listed(
+        request: Request, exc: JobTitlesNotListedError
+    ) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("query", "jobTitleId")}])
+
     async def on_sector_removal_blocked(
         request: Request,
         exc: PropertyTypeSectorRemovalBlockedError,
@@ -500,10 +515,18 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             JOB_TITLE_HAS_LINKED_USERS_CODE,
             JOB_TITLE_HAS_LINKED_USERS_MESSAGE,
-            {
-                "linkedUsersCount": exc.linked_users_count,
-                "pendingInvitationsCount": exc.pending_invitations_count,
-            },
+            exc.details,
+        )
+
+    async def on_sector_job_title_removal_blocked(
+        request: Request, exc: SectorJobTitleRemovalBlockedError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            SECTOR_JOB_TITLE_REMOVAL_BLOCKED_CODE,
+            SECTOR_JOB_TITLE_REMOVAL_BLOCKED_MESSAGE,
+            exc.details,
         )
 
     async def on_job_title_in_use(request: Request, exc: JobTitleInUseError) -> JSONResponse:
@@ -512,10 +535,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             JOB_TITLE_IN_USE_CODE,
             JOB_TITLE_IN_USE_MESSAGE,
-            {
-                "sectorsCount": exc.sectors_count,
-                "linkedUsersCount": exc.linked_users_count,
-            },
+            exc.details,
         )
 
     async def on_invalid_job_title_parent(
@@ -534,23 +554,21 @@ def register_error_handlers(app: FastAPI) -> None:
             JOB_TITLE_HIERARCHY_CYCLE_MESSAGE,
         )
 
-    async def on_job_title_active_subordinates(
-        request: Request, exc: JobTitleHasActiveSubordinatesError
-    ) -> JSONResponse:
-        del request
-        return error_response(
-            status.HTTP_409_CONFLICT,
-            JOB_TITLE_HAS_ACTIVE_SUBORDINATES_CODE,
-            JOB_TITLE_HAS_ACTIVE_SUBORDINATES_MESSAGE,
-            {"subordinatesCount": exc.subordinates_count},
-        )
-
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             SERVICE_UNAVAILABLE_CODE,
             SERVICE_UNAVAILABLE_MESSAGE,
+        )
+
+    async def on_structure_confirmation(
+        request: Request, exc: StructureConfirmationError
+    ) -> JSONResponse:
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            INTERNAL_ERROR_CODE,
+            INTERNAL_ERROR_MESSAGE,
         )
 
     async def on_dependency_unavailable(request: Request, exc: Exception) -> JSONResponse:
@@ -590,18 +608,21 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
     app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
     app.add_exception_handler(UnknownSectorsError, on_unknown_sectors)
+    app.add_exception_handler(SectorsNotListedError, on_sectors_not_listed)
+    app.add_exception_handler(JobTitlesNotListedError, on_job_titles_not_listed)
     app.add_exception_handler(PropertyTypeSectorRemovalBlockedError, on_sector_removal_blocked)
     app.add_exception_handler(JobTitleNotFoundError, on_job_title_not_found)
     app.add_exception_handler(JobTitleAlreadyExistsError, on_job_title_already_exists)
     app.add_exception_handler(JobTitleAlreadyActiveError, on_job_title_already_active)
     app.add_exception_handler(JobTitleAlreadyInactiveError, on_job_title_already_inactive)
     app.add_exception_handler(JobTitleHasLinkedUsersError, on_job_title_linked_users)
+    app.add_exception_handler(
+        SectorJobTitleRemovalBlockedError, on_sector_job_title_removal_blocked
+    )
     app.add_exception_handler(JobTitleInUseError, on_job_title_in_use)
     app.add_exception_handler(InvalidJobTitleParentError, on_invalid_job_title_parent)
     app.add_exception_handler(JobTitleHierarchyCycleError, on_job_title_hierarchy_cycle)
-    app.add_exception_handler(
-        JobTitleHasActiveSubordinatesError, on_job_title_active_subordinates
-    )
+    app.add_exception_handler(StructureConfirmationError, on_structure_confirmation)
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 

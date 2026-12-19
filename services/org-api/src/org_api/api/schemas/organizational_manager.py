@@ -1,5 +1,5 @@
 """Parametros e respostas de `resolveOrganizationalManager` (SPEC-035, D11) e de
-`getUserManagedUnits` (SPEC-038, D2)."""
+`getOrganizationalManagerUnits` (SPEC-038, D2)."""
 
 from __future__ import annotations
 

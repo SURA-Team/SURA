@@ -1,6 +1,6 @@
 """Porta das unidades do gestor em Estrutura Organizacional (SPEC-038, D2; ADR-061).
 
-`getUserManagedUnits` devolve os pares (propriedade, setor) de que a pessoa e gestor
+`getOrganizationalManagerUnits` devolve os pares (propriedade, setor) de que a pessoa e gestor
 organizacional, com os nomes e a fonte (`RN-ORG-113` a `RN-ORG-116`), e os principais de setor
 que respondem a ela, por ser o responsavel principal da propriedade (DEC-093). Indisponivel:
 `DependencyUnavailableError` (HTTP 503, *fail closed*).

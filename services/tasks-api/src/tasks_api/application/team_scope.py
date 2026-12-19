@@ -2,7 +2,7 @@
 
 A equipe e derivada a cada pedido, sem tabela nem cache (ADR-061, item 2): Estrutura
 Organizacional diz as unidades (propriedade, setor) de que a pessoa e gestor
-(`getUserManagedUnits`), e o Servico de Usuarios diz quem esta ativo nelas, pelo vinculo
+(`getOrganizationalManagerUnits`), e o Servico de Usuarios diz quem esta ativo nelas, pelo vinculo
 oficial vigente (`listUserDirectory` com `sectorId`, uma chamada por propriedade). O principal
 de um setor responde ao principal da propriedade (DEC-093): a unidade dele traz so ele, que e
 conferido por `lookupUserDirectory`. O proprio gestor fica fora (FR-002). Quem sai da unidade,

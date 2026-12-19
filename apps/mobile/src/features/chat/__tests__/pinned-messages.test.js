@@ -200,7 +200,8 @@ describe("ações da mensagem na conversa", () => {
     await render(ConversationScreen, CARLOS, IDS.group);
 
     await openActions(messageId);
-    const [section] = actions().props.sections;
+    // A seção desta spec, depois de "Responder" da SPEC-030 (CHAT 30.01).
+    const section = actions().props.sections.find((item) => item.id === "saved");
 
     expect(section.items.map((item) => item.id)).toEqual(["favorite", "categorize"]);
     expect(section.note).toBe("Só o dono do grupo fixa mensagens. Nos canais, quem gerencia o canal.");
@@ -233,7 +234,8 @@ describe("ações da mensagem na conversa", () => {
     await render(ConversationScreen, ADMIN, IDS.directInactive);
 
     await openActions(directMessage);
-    const [section] = actions().props.sections;
+    // A seção desta spec, depois de "Responder" da SPEC-030 (CHAT 30.01).
+    const section = actions().props.sections.find((item) => item.id === "saved");
     expect(section.items.map((item) => item.id)).toEqual(["favorite", "categorize"]);
     expect(section.note).toBeUndefined();
     expect(actions().findByType(Modal).props.visible).toBe(true);
@@ -337,8 +339,10 @@ describe("mensagem fixada editada ou excluída", () => {
 
     await openActions(sent.id);
 
-    // No grupo, a seção das informações (SPEC-025, T047) vem depois da SPEC-031.
+    // No grupo, a seção das informações (SPEC-025, T047) vem depois da SPEC-031;
+    // "Responder" (SPEC-030, CHAT 30.01) fica no alto.
     expect(actions().props.sections.map((section) => section.id)).toEqual([
+      "reply",
       "saved",
       "change",
       "message-info",

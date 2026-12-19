@@ -3,7 +3,9 @@ auditoria e casos de uso.
 
 Os clientes de Usuarios, Estrutura e Arquivos levam o token de servico do tasks-api
 quando `SERVICE_CLIENT_SECRET` esta configurado (ADR-031), com um circuit breaker por
-dependencia para todo o processo.
+dependencia para todo o processo. A publicacao dos avisos de tarefa no Servico de
+Notificacoes usa o mesmo token, sem circuit breaker: quem repete e a rotina do pedido de
+envio (SPEC-037, D3).
 """
 
 from __future__ import annotations
@@ -14,11 +16,12 @@ from functools import lru_cache
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, Header, Request
+from fastapi import BackgroundTasks, Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
+from tasks_api.api.deferred_notifications import DeferredNotificationPublisher
 from tasks_api.api.etag import parse_if_match
 from tasks_api.application.change_task_status import ChangeTaskStatus
 from tasks_api.application.create_task import CreateTask, utc_now
@@ -31,9 +34,14 @@ from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.application.list_my_tasks import ListMyTasks
 from tasks_api.application.list_search_assignees import ListSearchAssignees
 from tasks_api.application.list_team_member_tasks import ListTeamMemberTasks
+from tasks_api.application.notification_outbox import NotificationOutboxDispatcher
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.job_titles import JobTitles
 from tasks_api.application.ports.managed_units import ManagedUnits
+from tasks_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+    NotificationPublishing,
+)
 from tasks_api.application.ports.organizational_manager import OrganizationalManagers
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -46,6 +54,7 @@ from tasks_api.application.ports.team_log import TeamLog
 from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.application.return_task import ReturnTask
 from tasks_api.application.search_tasks import SearchTasks
+from tasks_api.application.stale_deadline_notices import StaleDeadlineNotices
 from tasks_api.application.task_people import TaskPeople
 from tasks_api.application.team_scope import TeamScope
 from tasks_api.application.update_task import UpdateTask
@@ -58,6 +67,9 @@ from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from tasks_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from tasks_api.infrastructure.clients.files_api_read_url import FilesApiReadUrlClient
 from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
+from tasks_api.infrastructure.clients.notifications_api_publisher import (
+    build_notifications_publisher,
+)
 from tasks_api.infrastructure.clients.org_api_job_titles import OrgApiJobTitlesClient
 from tasks_api.infrastructure.clients.org_api_managed_units import (
     OrgApiManagedUnitsClient,
@@ -73,6 +85,12 @@ from tasks_api.infrastructure.clients.users_api_directory import UsersApiDirecto
 from tasks_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
+)
+from tasks_api.infrastructure.immediate_notification_publisher import (
+    ImmediateNotificationPublisher,
+)
+from tasks_api.infrastructure.postgres_notification_outbox import (
+    PostgresNotificationOutbox,
 )
 from tasks_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from tasks_api.infrastructure.search_log import StructuredSearchLog
@@ -211,13 +229,69 @@ def get_clock() -> Callable[[], datetime]:
     return utc_now
 
 
+@lru_cache
+def get_notification_publisher() -> NotificationPublishing:
+    """Cliente de `publishNotifications`, um por processo, com o token de servico."""
+
+    return build_notifications_publisher(get_tasks_settings(), get_service_token_provider())
+
+
+def build_notification_outbox_dispatcher(
+    session_factory: sessionmaker[Session],
+    publisher: NotificationPublishing,
+    clock: Callable[[], datetime] = utc_now,
+) -> NotificationOutboxDispatcher:
+    """Publicacao dos pedidos de envio dos avisos de tarefa (SPEC-037, D3)."""
+
+    return NotificationOutboxDispatcher(
+        outbox=PostgresNotificationOutbox(session_factory),
+        publisher=publisher,
+        clock=clock,
+        stale_notices=StaleDeadlineNotices(PostgresUnitOfWork(session_factory)),
+    )
+
+
+def build_immediate_notifications(
+    session_factory: sessionmaker[Session],
+    publisher: NotificationPublishing,
+    env: str,
+    clock: Callable[[], datetime] = utc_now,
+) -> ImmediateNotificationPublishing:
+    """Publicacao logo depois da alteracao; o que falhar fica para a rotina (SC-002)."""
+
+    return ImmediateNotificationPublisher(
+        build_notification_outbox_dispatcher(session_factory, publisher, clock), env=env
+    )
+
+
+def get_immediate_notifications(
+    background_tasks: BackgroundTasks,
+    session_factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+    publisher: Annotated[NotificationPublishing, Depends(get_notification_publisher)],
+    settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> ImmediateNotificationPublishing:
+    """Na requisicao, o aviso sai depois da resposta: quem agiu nao espera o envio."""
+
+    return DeferredNotificationPublisher(
+        background_tasks,
+        build_immediate_notifications(session_factory, publisher, settings.sura_env, clock),
+    )
+
+
+NotificationsDep = Annotated[
+    ImmediateNotificationPublishing, Depends(get_immediate_notifications)
+]
+
+
 def get_create_task(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+    notifications: NotificationsDep,
 ) -> CreateTask:
-    return CreateTask(unit_of_work, audit_trail, users, now=clock)
+    return CreateTask(unit_of_work, audit_trail, users, now=clock, notifications=notifications)
 
 
 def get_list_assignee_options(
@@ -288,8 +362,9 @@ def get_change_task_status(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
     team: Annotated[TeamScope, Depends(get_team_scope)],
+    notifications: NotificationsDep,
 ) -> ChangeTaskStatus:
-    return ChangeTaskStatus(unit_of_work, audit_trail, now=clock, team=team)
+    return ChangeTaskStatus(unit_of_work, audit_trail, now=clock, team=team, notifications=notifications)
 
 
 def get_update_task(
@@ -298,8 +373,9 @@ def get_update_task(
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
     team: Annotated[TeamScope, Depends(get_team_scope)],
+    notifications: NotificationsDep,
 ) -> UpdateTask:
-    return UpdateTask(unit_of_work, audit_trail, users, now=clock, team=team)
+    return UpdateTask(unit_of_work, audit_trail, users, now=clock, team=team, notifications=notifications)
 
 
 def get_return_task(
@@ -307,8 +383,9 @@ def get_return_task(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
     team: Annotated[TeamScope, Depends(get_team_scope)],
+    notifications: NotificationsDep,
 ) -> ReturnTask:
-    return ReturnTask(unit_of_work, audit_trail, now=clock, team=team)
+    return ReturnTask(unit_of_work, audit_trail, now=clock, team=team, notifications=notifications)
 
 
 def get_delete_task(

@@ -15,6 +15,9 @@
   dentro dos periodos da pessoa, o ultimo `seq` da conversa e se ha mensagem de outro
   autor acima do ultimo `seq` visto, lidos na mesma transacao da lista. Para quem nao
   participa mais, `lastSeq` e o `left_seq` do ultimo periodo e `hasUnread` e falso.
+- `unreadCount` e `mute` (SPEC-028, pesquisa R2, decisao D2): `lastSeq` menos o ultimo
+  `seq` visto no periodo vigente, sem as respostas em thread (SPEC-030, N7), zero para quem nao participa mais, e o silencio que
+  vale agora no periodo vigente, lidos na mesma transacao.
 - A lista principal nao traz a conversa 1 pra 1 em Solicitacoes, em Arquivadas nem
   excluida; o detalhe a mostra, com `viewer.requestStatus` (SPEC-023, R10).
 - Entrega implicita (SPEC-025, T028; decisao D2): depois de a resposta estar montada, as
@@ -60,6 +63,7 @@ from chat_api.domain.conversation import (
 from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import DeletionReason, MessageKind, preview_body
+from chat_api.domain.mute import ConversationMute
 from chat_api.domain.participation import LeftReason, Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
@@ -140,6 +144,9 @@ class ConversationView:
     # `viewer.leftAt` e `viewer.leftReason`: so para quem nao participa mais (SPEC-026).
     viewer_left_at: datetime | None = None
     viewer_left_reason: str | None = None
+    # SPEC-028: nao lidas do periodo vigente e o silencio que vale agora.
+    unread_count: int = 0
+    mute: ConversationMute | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,6 +206,11 @@ class ConversationQueries:
                 user_id, [row.conversation.id for row in page_rows]
             )
             facts = _message_facts(repos, user_id, page_rows, periods)
+            current_ids = [
+                row.conversation.id for row in page_rows if row.participation.is_current
+            ]
+            mutes = repos.mutes.current_for(user_id, current_ids)
+            unread = repos.mutes.unread_counts(user_id, current_ids)
 
         items = self._views(
             principal,
@@ -208,6 +220,8 @@ class ConversationQueries:
             access_token,
             correlation_id,
             detail=None,
+            mutes=mutes,
+            unread=unread,
         )
         next_cursor = None
         if len(rows) > limit and page_rows:
@@ -270,6 +284,16 @@ class ConversationQueries:
                 if participation.is_current
                 else None
             )
+            mutes = (
+                repos.mutes.current_for(user_id, [conversation.id])
+                if participation.is_current
+                else {}
+            )
+            unread = (
+                repos.mutes.unread_counts(user_id, [conversation.id])
+                if participation.is_current
+                else {}
+            )
 
         [view] = self._views(
             principal,
@@ -279,6 +303,8 @@ class ConversationQueries:
             access_token,
             correlation_id,
             detail=detail,
+            mutes=mutes,
+            unread=unread,
         )
         self._record_implicit_delivery(user_id, [row], correlation_id)
         if pinned is None:
@@ -345,6 +371,8 @@ class ConversationQueries:
         access_token: str | None,
         correlation_id: str | None,
         detail: _DetailFacts | None,
+        mutes: dict[str, ConversationMute] | None = None,
+        unread: dict[str, int] | None = None,
     ) -> list[ConversationView]:
         user_id = _user_id(principal)
         counterparts = {
@@ -465,6 +493,9 @@ class ConversationQueries:
                     viewer_left_reason=None
                     if current or participation.left_reason is None
                     else _LEFT_REASONS.get(participation.left_reason),
+                    # SPEC-028: zero e sem silencio para quem nao participa mais.
+                    unread_count=(unread or {}).get(conversation.id, 0) if current else 0,
+                    mute=(mutes or {}).get(conversation.id) if current else None,
                 )
             )
         return views

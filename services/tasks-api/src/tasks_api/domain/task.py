@@ -97,6 +97,10 @@ class Task:
     returned_by: str | None = None
     returned_at: datetime | None = None
     return_reason: str | None = None
+    # Avisos de prazo (SPEC-037, D5 e D7): instante em que foram armados e a ultima etapa
+    # tratada. Nula so na tarefa montada fora do banco; a gravacao usa `updated_at`.
+    notice_anchor_at: datetime | None = None
+    deadline_notice_stage: int = 0
 
     @property
     def reminder(self) -> bool:
@@ -234,4 +238,6 @@ def new_task(
         idempotency_key=idempotency_key,
         created_at=now,
         updated_at=now,
+        # Os avisos de prazo valem a partir da criacao (SPEC-037, D5).
+        notice_anchor_at=now,
     )

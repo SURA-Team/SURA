@@ -11,6 +11,8 @@ from job_title_fixtures import (
 )
 
 from org_api.application.errors import (
+    DependencyForbiddenError,
+    DependencyUnavailableError,
     JobTitleHasLinkedUsersError,
     JobTitleInUseError,
     JobTitleNotFoundError,
@@ -18,6 +20,9 @@ from org_api.application.errors import (
 )
 from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_usage_inspector import JobTitleUsage
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCountUnavailableError,
+)
 from org_api.domain.audit import AuditAction
 from org_api.domain.job_title import (
     JobTitleAlreadyActiveError,
@@ -54,7 +59,7 @@ def _context(usage: JobTitleUsage | None = None, **job_titles):
 def test_InativarMudaASituacaoEGravaOCargo() -> None:
     ctx, _ = _context()
 
-    inactive = ctx.service.inactivate(ADMIN, "job-title-1")
+    inactive = ctx.service.inactivate(ADMIN, "job-title-1").job_title
 
     assert inactive.status is JobTitleStatus.INACTIVE
     assert ctx.repository.get_by_id("job-title-1") == inactive
@@ -75,22 +80,60 @@ def test_InativarComOcupantesAtivosEBloqueado() -> None:
     with pytest.raises(JobTitleHasLinkedUsersError) as error:
         ctx.service.inactivate(ADMIN, "job-title-1")
 
-    assert error.value.linked_users_count == 15
-    assert error.value.pending_invitations_count == 1
+    assert error.value.details == {
+        "linkedUsersCount": 15,
+        "effects": {"pendingInvitationsCount": 1, "subordinatesCount": 0},
+    }
     assert ctx.repository.get_by_id("job-title-1").is_active
 
 
-def test_InativarComConvitePendenteEBloqueado() -> None:
+def test_InativarComConvitePendenteNaoEBloqueado() -> None:
+    # ADR-052: o convite nao bloqueia.
     ctx, _ = _context(JobTitleUsage(pending_invitations_count=1))
 
-    with pytest.raises(JobTitleHasLinkedUsersError):
-        ctx.service.inactivate(ADMIN, "job-title-1")
+    assert ctx.service.inactivate(ADMIN, "job-title-1").job_title.status is JobTitleStatus.INACTIVE
+
+
+@pytest.mark.parametrize("operation", ["inactivate", "delete"])
+def test_SemServicoDeUsuariosAOperacaoEImpedida(
+    operation: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx, inspector = _context()
+
+    def falhar(job_title_id: str) -> JobTitleUsage:
+        del job_title_id
+        raise StructureLinkCountUnavailableError
+
+    monkeypatch.setattr(inspector, "inspect", falhar)
+
+    with pytest.raises(DependencyUnavailableError):
+        getattr(ctx.service, operation)(ADMIN, "job-title-1")
+
+    assert ctx.repository.get_by_id("job-title-1").is_active
+
+
+@pytest.mark.parametrize("operation", ["inactivate", "delete"])
+def test_O403DoServicoDeUsuariosERepassado(
+    operation: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx, inspector = _context()
+
+    def recusar(job_title_id: str) -> JobTitleUsage:
+        del job_title_id
+        raise StructureLinkCountUnavailableError from DependencyForbiddenError("users.links.read")
+
+    monkeypatch.setattr(inspector, "inspect", recusar)
+
+    with pytest.raises(PermissionDeniedError) as error:
+        getattr(ctx.service, operation)(ADMIN, "job-title-1")
+
+    assert error.value.required_permission == "users.links.read"
 
 
 def test_InativarCargoListadoPorSetorNaoEBloqueado() -> None:
     ctx, _ = _context(JobTitleUsage(sectors_count=3))
 
-    assert ctx.service.inactivate(ADMIN, "job-title-1").status is JobTitleStatus.INACTIVE
+    assert ctx.service.inactivate(ADMIN, "job-title-1").job_title.status is JobTitleStatus.INACTIVE
 
 
 def test_AtivarReativaOCargoInativo() -> None:
@@ -141,7 +184,7 @@ def test_ExcluirCargoListadoPorSetorRetornaEmUsoEMantemOCargo() -> None:
     with pytest.raises(JobTitleInUseError) as error:
         ctx.service.delete(ADMIN, "job-title-1")
 
-    assert (error.value.sectors_count, error.value.linked_users_count) == (2, 15)
+    assert error.value.details == {"sectorsCount": 2, "linkedUsersCount": 15}
     assert ctx.repository.get_by_id("job-title-1") is not None
 
 

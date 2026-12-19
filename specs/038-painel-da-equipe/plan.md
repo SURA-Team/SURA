@@ -13,8 +13,8 @@ O gestor organizacional abre o Painel da equipe, vê quatro indicadores e a list
 A abordagem técnica, detalhada na [pesquisa](research.md):
 
 - **Tudo no `tasks-api`, sem tabela nem migração.** A equipe é derivada a cada pedido (ADR-061, item 2); os indicadores e as contagens saem das tabelas e dos índices que já existem (D1 e D4).
-- **Quem é gestor:** uma operação interna nova de Estrutura Organizacional, `getUserManagedUnits`, devolve os pares de propriedade e setor de que a pessoa é gestor (D2). O Serviço de Usuários diz quem está ativo neles, pelo filtro novo `sectorId` de `listUserDirectory` (D3).
-- **Contrato de Tarefas 0.3.0** com três operações: `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. `getTask` passa a abrir a tarefa da equipe ao gestor, só para leitura (D5).
+- **Quem é gestor:** uma operação interna nova de Estrutura Organizacional, `getOrganizationalManagerUnits`, devolve os pares de propriedade e setor de que a pessoa é gestor (D2). O Serviço de Usuários diz quem está ativo neles, pelo filtro novo `sectorId` de `listUserDirectory` (D3).
+- **Contrato de Tarefas 0.4.0** com três operações: `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`. `getTask` passa a abrir a tarefa da equipe ao gestor, só para leitura (D5).
 - **Recusa:** HTTP 403 `TASK_TEAM_NOT_MANAGER` para quem não é gestor; alterar tarefa que não é dele devolve 409 `TASK_ACTION_NOT_ALLOWED` (D6).
 - **Aplicativo:** duas telas novas (painel e tarefas da pessoa), o detalhe e o formulário da SPEC-035 e da SPEC-036 reaproveitados, a entrada só para gestor (D9 a D11).
 
@@ -29,7 +29,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 **Testes**:
 
 - **`tasks-api`:** pytest em `tests/unit` (cálculo dos indicadores e regra do gestor), `tests/contract` e `tests/integration`.
-- **`org-api`:** a regra das unidades de `getUserManagedUnits`; **`users-api`:** o filtro `sectorId`.
+- **`org-api`:** a regra das unidades de `getOrganizationalManagerUnits`; **`users-api`:** o filtro `sectorId`.
 - **Aplicativo:** Jest e React Native Testing Library.
 - **Por cenário:** os casos estão em [contracts/README.md](contracts/README.md).
 
@@ -38,9 +38,9 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 **Partes afetadas**:
 
 - `services/tasks-api`: rotas, casos de uso, consulta de equipe e a regra de quem vê;
-- `services/org-api`: `getUserManagedUnits`; `services/users-api`: o filtro `sectorId`;
+- `services/org-api`: `getOrganizationalManagerUnits`; `services/users-api`: o filtro `sectorId`;
 - `apps/mobile`: painel, tarefas da pessoa, entrada do gestor e o formulário com responsável escolhido;
-- no acervo, já alterados nesta branch: os contratos de Tarefas (0.3.0), de Estrutura Organizacional e de Usuários, o README dos contratos e as revisões do ADR-019, ADR-046 e ADR-047.
+- no acervo, já alterados nesta branch: os contratos de Tarefas (0.4.0), de Estrutura Organizacional e de Usuários, o README dos contratos e as revisões do ADR-019, ADR-046 e ADR-047.
 
 **Metas de desempenho**:
 
@@ -81,8 +81,8 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 ## Contratos e decisões do acervo
 
 - **Contratos alterados, neste PR** (resumo em [contracts/README.md](contracts/README.md)):
-  - [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml), versão 0.3.0;
-  - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml): `getUserManagedUnits`;
+  - [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml), versão 0.4.0;
+  - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml): `getOrganizationalManagerUnits`;
   - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml): `sectorId` em `listUserDirectory`;
   - [README dos contratos](../../docs/04-contratos/openapi/README.md): o código `TASK_TEAM_NOT_MANAGER`.
 - **ADRs:**
@@ -93,7 +93,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **#178, SPEC-036:** base desta spec. O contrato de Tarefas desta branch parte da versão 0.2.0 dela.
   - **#179, SPEC-037:** a entrada do painel no menu (TAR 38.07) é acrescentada sobre a entrada de Minhas tarefas dela (TAR 37.07). Como não há empilhamento em dois níveis, essa tarefa espera o merge da 037 (D11). Sem outro conflito de contrato: a 037 só altera Notificações.
   - **#181, SPEC-039:** o filtro "Minhas/Equipe" usa `getTeamPanel` e a regra de equipe desta spec; o plano dela espera o merge desta.
-  - **#167 (SPEC-030):** o contrato de Tarefas dela passa também a 0.2.0 (`getTaskSummary`). O merge de uma delas renumera a versão do cabeçalho; as operações não colidem.
+  - **#167 (SPEC-030):** entrou antes na `dev`, com o contrato de Tarefas em 0.3.0 (`getTaskSummary`). No merge da `dev` nesta branch, em 2026-12-19, esta spec passou a 0.4.0; as operações não colidem. A origem no detalhe (TAR 38.13) usa a consulta dela (`getMessageReference`), que também responde a quem não participa da conversa.
 
 ## Decisões técnicas
 
@@ -102,7 +102,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
 | Nº | Decisão | Motivo | Como desfazer |
 | --- | --- | --- | --- |
 | D1 | Nenhuma tabela, cache nem migração; a equipe é derivada a cada pedido | ADR-061, item 2; `RN-ORG-117` e `RN-ORG-118` valem na hora | Cache de vida curta |
-| D2 | `getUserManagedUnits` em Estrutura: pares (propriedade, setor) com os nomes e a fonte | ADR-061, consequências; nomes de uma vez, sem consulta extra para o filtro | Operação por propriedade |
+| D2 | `getOrganizationalManagerUnits` em Estrutura: pares (propriedade, setor) com os nomes e a fonte | ADR-061, consequências; nomes de uma vez, sem consulta extra para o filtro | Operação por propriedade |
 | D3 | A equipe vem de `listUserDirectory` com `propertyId` e o novo `sectorId` repetido, uma chamada por propriedade | O Serviço de Usuários é dono do vínculo vigente (ADR-061) | Operação própria de equipe em Usuários |
 | D4 | Indicadores e contagens numa consulta agregada por `assignee_id`, sem lembretes, devolvidas nem excluídas | SC-001 com os índices da SPEC-036 | Coluna de resumo |
 | D5 | Três operações no contrato de Tarefas e `getTask` aberto ao gestor para leitura | O detalhe e as ações já existem (SPEC-036) | Operação de leitura própria para a equipe |
@@ -117,7 +117,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
 ## Pendências que não bloqueiam o plano
 
 - **PO:**
-  - **P1. DEC-093** (quem é gestor do responsável principal do setor): respondida em 2026-12-10 e confirmada em 2026-12-11. É o principal da propriedade. A implementação, nesta branch, acrescenta `sectorManagers` a `getUserManagedUnits` e `userId` opcional a `resolveOrganizationalManager` (D2), e registra a regra nas `RN-ORG-114` e `RN-ORG-115` e numa revisão do ADR-061.
+  - **P1. DEC-093** (quem é gestor do responsável principal do setor): respondida em 2026-12-10 e confirmada em 2026-12-11. É o principal da propriedade. A implementação, nesta branch, acrescenta `sectorManagers` a `getOrganizationalManagerUnits` e `userId` opcional a `resolveOrganizationalManager` (D2), e registra a regra nas `RN-ORG-114` e `RN-ORG-115` e numa revisão do ADR-061.
   - **P2. Arredondamento de `onTimePercent`.** Recomendação: inteiro (D8).
 - **UX/UI:**
   - o filtro com nenhuma pessoa na unidade escolhida (a lista vazia com o filtro aplicado, sem frame);
@@ -125,12 +125,13 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
   - a entrada do painel no menu (TAR 38.07) depende da entrada de Minhas tarefas (SPEC-035, SPEC-036 e SPEC-037).
 - **Specs irmãs:** nada em aberto.
 - **Implantação:** nenhuma etapa além de publicar o `org-api` e o `users-api` antes do `tasks-api`.
-- **Divergência no código, resolvida nesta branch:** `organizational_manager_queries.py` resolvia só a fonte `property`, embora os responsáveis de setor já estivessem na `dev` (SPEC-009). `resolveOrganizationalManager` (usada pela SPEC-035) e `getUserManagedUnits` agora calculam as duas fontes pela mesma regra (`RN-ORG-114` e `RN-ORG-115`), na T003.
+- **Divergência no código, resolvida nesta branch:** `organizational_manager_queries.py` resolvia só a fonte `property`, embora os responsáveis de setor já estivessem na `dev` (SPEC-009). `resolveOrganizationalManager` (usada pela SPEC-035) e `getOrganizationalManagerUnits` agora calculam as duas fontes pela mesma regra (`RN-ORG-114` e `RN-ORG-115`), na T003.
+- **Conflito com a SPEC-002, resolvido no merge da `dev` (2026-12-19):** a SPEC-002 entrou na `dev` com uma `getUserManagedUnits` própria (`GET /managed-units/{userId}`, para o Serviço de Arquivos), com outra regra: as responsabilidades diretas da pessoa, inclusive as adicionais. A operação desta spec (D2) mantém a rota `GET /organizational-managers/managed-units` e passa a `getOrganizationalManagerUnits`, porque o contrato não pode repetir o `operationId` e a autorização interna do `org-api` é indexada por ele. A consequência do ADR-061 que dizia que a rota era uma só foi corrigida no mesmo merge.
 
 ## Dependências
 
 - **SPEC-036:** base deste planejamento, trazida por `git merge`. O PR desta spec fica em rascunho até o merge dela.
-- **SPEC-013 e SPEC-009:** os responsáveis de propriedade e de setor, que alimentam `getUserManagedUnits` (o ADR-061 pede o merge delas antes da implementação).
+- **SPEC-013 e SPEC-009:** os responsáveis de propriedade e de setor, que alimentam `getOrganizationalManagerUnits` (o ADR-061 pede o merge delas antes da implementação).
 - **SPEC-037:** só para a entrada do menu (D11). A tarefa correspondente do `tasks.md` espera o merge dela.
 
 ## Estrutura do projeto
@@ -165,7 +166,7 @@ services/tasks-api/src/tasks_api/
 │   ├── visible_task.py               # passa a abrir a tarefa da equipe, só leitura (D5)
 │   └── ports/managed_units.py
 ├── infrastructure/
-│   ├── clients/org_api_managed_units.py      # `getUserManagedUnits`
+│   ├── clients/org_api_managed_units.py      # `getOrganizationalManagerUnits`
 │   ├── clients/users_api_directory.py        # `listUserDirectory` por propriedade e setores
 │   └── postgres_task_repository.py           # consulta agregada da equipe e a lista da pessoa
 └── api/
@@ -198,7 +199,7 @@ apps/mobile/src/
 Tudo nesta branch e neste PR (ADR-039, item 3):
 
 1. **Base:** SPEC-036 trazida por `git merge`. O `/speckit-implement` só começa depois do merge da SPEC-013 e da SPEC-009 na `dev`.
-2. **Fundação:** `getUserManagedUnits` e o filtro `sectorId`; a regra da equipe (`team_scope`) e o código de erro.
+2. **Fundação:** `getOrganizationalManagerUnits` e o filtro `sectorId`; a regra da equipe (`team_scope`) e o código de erro.
 3. **História 1 (P1):** `getTeamAccess`, `getTeamPanel` e o painel no aplicativo. É o menor fluxo de ponta a ponta (constituição, IX).
 4. **História 2 (P1):** `listTeamMemberTasks`, a leitura em `getTask` e as telas da pessoa e do detalhe.
 5. **História 3 (P2):** atribuir pelo painel, com `canAssign` e o TAR 38.16.

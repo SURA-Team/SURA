@@ -60,7 +60,9 @@ class FakeTokens:
         if self.error is not None:
             raise self.error
         self.audiences.append(body["audience"])
-        return {"data": {"serviceToken": f"token-{len(self.audiences)}", "expiresIn": 900}}
+        return {
+            "data": {"serviceToken": f"token-{len(self.audiences)}", "expiresIn": 900}
+        }
 
 
 def _provider(tokens: FakeTokens) -> ServiceTokenProvider:
@@ -86,7 +88,9 @@ def _caller(
     logger.propagate = False
     return InternalHttpCaller(
         dependency="users-api",
-        client=httpx.Client(base_url="http://users", transport=httpx.MockTransport(handler)),
+        client=httpx.Client(
+            base_url="http://users", transport=httpx.MockTransport(handler)
+        ),
         circuit_breaker=circuit_breaker
         or CircuitBreaker(failure_threshold=5, reset_timeout_seconds=30),
         max_retries=max_retries,
@@ -134,7 +138,9 @@ def test_falha_de_rede_registra_so_o_tipo_do_erro() -> None:
 
     capture = Capture()
     with pytest.raises(DependencyUnavailableError):
-        _caller(handler, capture=capture).get("users/directory", correlation_id="corr-2")
+        _caller(handler, capture=capture).get(
+            "users/directory", correlation_id="corr-2"
+        )
 
     [record] = capture.records
     assert record["reason"] == NETWORK_ERROR
@@ -179,8 +185,13 @@ def test_com_provedor_o_token_do_destino_vai_em_authorization() -> None:
     caller.get("users/directory", correlation_id="corr-1")
     caller.get("users/directory", correlation_id="corr-2")
 
-    assert [request.headers["Authorization"] for request in seen] == ["Bearer token-1"] * 2
-    assert [request.headers["X-Correlation-ID"] for request in seen] == ["corr-1", "corr-2"]
+    assert [request.headers["Authorization"] for request in seen] == [
+        "Bearer token-1"
+    ] * 2
+    assert [request.headers["X-Correlation-ID"] for request in seen] == [
+        "corr-1",
+        "corr-2",
+    ]
     assert tokens.audiences == [AUDIENCE]
 
 
@@ -253,7 +264,9 @@ def test_provedor_sem_destino_e_recusado() -> None:
         InternalHttpCaller(
             dependency="users-api",
             client=httpx.Client(base_url="http://users"),
-            circuit_breaker=CircuitBreaker(failure_threshold=5, reset_timeout_seconds=30),
+            circuit_breaker=CircuitBreaker(
+                failure_threshold=5, reset_timeout_seconds=30
+            ),
             service_tokens=_provider(FakeTokens()),
         )
 
@@ -264,6 +277,129 @@ def test_identificador_do_servico_e_o_do_plano() -> None:
     )
 
     assert TASKS_SERVICE_ID == SERVICE_ID
+
+
+# --- Avisos de tarefa (SPEC-037, T012; D17) ---------------------------------------------
+
+
+def _notice_logger() -> tuple[logging.Logger, Capture]:
+    capture = Capture()
+    logger = logging.getLogger("tasks_api.tests.avisos")
+    logger.handlers = [capture]
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    return logger, capture
+
+
+def test_passagem_de_prazo_registra_so_contagens_e_correlacao() -> None:
+    from datetime import UTC, date, datetime
+
+    from memory_uow import MemoryUnitOfWork
+    from stored_tasks import build_task
+
+    from tasks_api.application.publish_deadline_notices import PublishDeadlineNotices
+    from tasks_api.jobs.publish_deadline_notices import main
+
+    uow = MemoryUnitOfWork()
+    task = build_task(
+        title=f"Tarefa de {NAME}",
+        description=f"Ligar para {PHONE}",
+        due_date=date(2026, 12, 10),
+    )
+    uow.tasks.rows[task.id] = task
+    logger, capture = _notice_logger()
+    deadline_notices = PublishDeadlineNotices(
+        uow,
+        time_zone="America/Sao_Paulo",
+        now=lambda: datetime(2026, 12, 9, 12, 0, tzinfo=UTC),
+    )
+
+    assert main(deadline_notices, logger) == 0
+
+    [record] = capture.records
+    assert record["eventType"] == "tasks_deadline_notices_pass_finished"
+    assert record["service"] == "tasks-api"
+    assert record["checkedTasks"] == 1
+    assert record["sentByType"] == {"tasks.dueEve": 1}
+    assert record["skippedLateByType"] == {}
+    assert isinstance(record["durationMs"], int)
+    assert record["correlationId"]
+    _assert_without_personal_data(record)
+
+
+def test_pedido_que_falhou_registra_chave_tipo_e_codigo() -> None:
+    from datetime import UTC, datetime
+
+    from tasks_api.application.notification_outbox import (
+        OutboxFailure,
+        OutboxPassReport,
+    )
+    from tasks_api.infrastructure.notice_log import (
+        log_immediate_failure,
+        log_outbox_report,
+    )
+
+    retry_at = datetime(2026, 12, 9, 12, 0, 5, tzinfo=UTC)
+    report = OutboxPassReport(
+        published=["t-1:tasks.taskAssigned:1"],
+        retried=[
+            OutboxFailure(
+                "t-2:tasks.taskCompleted:2",
+                "tasks.taskCompleted",
+                1,
+                "network_error",
+                None,
+                retry_at,
+            )
+        ],
+        rejected=[
+            OutboxFailure(
+                "t-3:tasks.taskReturned:2",
+                "tasks.taskReturned",
+                1,
+                "validation_error",
+                400,
+                retry_at,
+            )
+        ],
+    )
+    logger, capture = _notice_logger()
+
+    log_outbox_report(report, "test", correlation_id="c-1", logger=logger)
+    log_immediate_failure("test", "c-2", "OperationalError", logger)
+
+    rejected, retried, summary, immediate = capture.records
+    assert (rejected["level"], rejected["eventType"], rejected["statusCode"]) == (
+        "ERROR",
+        "notification_outbox_rejected",
+        400,
+    )
+    assert (retried["level"], retried["eventKey"], retried["errorCode"]) == (
+        "WARNING",
+        "t-2:tasks.taskCompleted:2",
+        "network_error",
+    )
+    assert (
+        summary["publishedCount"],
+        summary["retriedCount"],
+        summary["rejectedCount"],
+    ) == (
+        1,
+        1,
+        1,
+    )
+    assert {record["correlationId"] for record in capture.records} == {"c-1", "c-2"}
+    assert immediate["errorType"] == "OperationalError"
+    for record in capture.records:
+        _assert_without_personal_data(record)
+
+
+def _assert_without_personal_data(record: dict[str, Any]) -> None:
+    text = json.dumps(record, ensure_ascii=False)
+    for value in (NAME, PHONE, EMAIL, TOKEN, "Tarefa de", "Ligar para"):
+        assert value not in text
+    for field_name in ("title", "description", "name", "returnReason", "reason"):
+        assert field_name not in record
 
 
 # Log do Painel da equipe (SPEC-038, T019; D12)

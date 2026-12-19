@@ -1,4 +1,4 @@
-"""Unidades do gestor em Estrutura Organizacional (`getUserManagedUnits`; SPEC-038, T007).
+"""Unidades do gestor em Estrutura Organizacional (`getOrganizationalManagerUnits`; SPEC-038, T007).
 
 `GET /organizational-managers/managed-units` e operacao interna sem credencial de usuario,
 com o tasks-api como consumidor e o token de servico para `estrutura-organizacional`

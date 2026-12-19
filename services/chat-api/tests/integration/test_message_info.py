@@ -147,6 +147,8 @@ def test_cenario_2_3_so_o_autor_ve_quem_leu(
             assert "recipients" not in response.text
         # Nem quem leu nem o outro participante recebem o recibo da mensagem de `u-1`.
         ping_is_next(other)
+        # SPEC-028: quem leu recebe o contador novo (`notificationState.updated`).
+        next_event(reader, "notificationState.updated")
         ping_is_next(reader)
 
 

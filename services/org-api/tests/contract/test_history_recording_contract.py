@@ -7,7 +7,7 @@ fica com `actor.name` nulo.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -22,10 +22,12 @@ from org_api.api.dependencies import (
     get_org_settings,
     get_permission_resolver,
     get_property_manager_change_repository,
+    get_structure_link_counter,
 )
 from org_api.api.internal_auth import SERVICE_IDENTIFIER, get_service_token_verifier
 from org_api.application.ports.sector_link_counter import SectorLinkCount
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.domain import permissions
 from org_api.domain.permissions import GrantedPermission, Principal
 from org_api.infrastructure.repositories import (
@@ -74,6 +76,26 @@ UNVERSIONED = (
     "inactivateJobTitle",
     "deleteJobTitle",
 )
+
+
+class _CargoComUsuarios:
+    """Contagens do Servico de Usuarios: o cargo indicado tem dois usuarios vinculados."""
+
+    def __init__(self, job_title_id: str) -> None:
+        self._job_title_id = job_title_id
+
+    def count_sector(self, sector_id: str) -> StructureLinkCount:
+        del sector_id
+        return StructureLinkCount(0, 0)
+
+    def count_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> dict[str, StructureLinkCount]:
+        del sector_id
+        return {
+            job_title_id: StructureLinkCount(2 if job_title_id == self._job_title_id else 0, 0)
+            for job_title_id in job_title_ids
+        }
 
 
 class _Resolver:
@@ -285,8 +307,9 @@ def test_Cenario1_5_ConflitoNoSetorNaoDeixaItem(structure: Structure) -> None:
     _refused(structure, 409, "POST", "/sectors", body)
     method, path, _, etag = structure.request("updateSector")
     _refused(structure, 409, method, path, body, etag)
+    # So o vinculo com um tipo de propriedade impede a inativacao do setor (SPEC-010, D6).
     structure.api.sector_links.links[structure.free_sector_id] = SectorBlockingLinks(
-        linked_users_count=2
+        property_types=("hotel",)
     )
     _refused(structure, 409, *structure.request("inactivateSector"))
 
@@ -298,6 +321,10 @@ def test_Cenario1_5_ConflitoNoCargoNaoDeixaItem(structure: Structure) -> None:
     _refused(structure, 409, method, path, {"name": "Gerente"})
     cycle = {"parentJobTitleId": structure.child_job_title_id}
     _refused(structure, 409, "PUT", f"{parent_path}/parent", cycle)
+    # So usuario com vinculo oficial impede a inativacao do cargo; cargos abaixo nao (SPEC-010, D7).
+    app.dependency_overrides[get_structure_link_counter] = lambda: _CargoComUsuarios(
+        structure.job_title_id
+    )
     _refused(structure, 409, "POST", f"{parent_path}/inactivate")
     _refused(structure, 409, "DELETE", parent_path)
 
@@ -320,7 +347,9 @@ def test_Cenario1_5_MudancaDeUsuarioRecusadaNaoDeixaItem(structure: Structure) -
     _refused(structure, 400, "PUT", path, {**body, "kind": "outro"})
 
     # O token de servico (ADR-031) so e exigido fora de `local` e `test`.
-    settings = load_org_settings({"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
+    settings = load_org_settings(
+        {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

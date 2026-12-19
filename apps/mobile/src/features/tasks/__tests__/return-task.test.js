@@ -35,6 +35,7 @@ const {
 const AssigneePicker = require("@/features/tasks/components/AssigneePicker").default;
 const ReturnTaskSheet = require("@/features/tasks/components/ReturnTaskSheet").default;
 const { currentTaskNotice, currentTaskNoticeDetails } = require("@/features/tasks/task-notice");
+const { rememberedTask } = require("@/features/tasks/task-cache");
 
 jest.setTimeout(20000);
 
@@ -94,6 +95,8 @@ describe("devolver, na conta do responsável", () => {
     expect(returnTask).toHaveBeenCalledWith(task.id, REASON, task.version, contextOf(BRUNO));
     expect(path()).toBe("/tasks");
     expect(titles()).toEqual([]);
+    // Sem internet, o aviso antigo dela não abre mais os últimos dados (SPEC-037, TAR 37.06).
+    expect(rememberedTask(BRUNO.id, task.id)).toBeNull();
     // TAR 36.23: acima da barra "Nova tarefa", com o destaque do aviso das tarefas.
     expect(currentTaskNoticeDetails()).toMatchObject({
       message: `Tarefa devolvida para ${name}.`,

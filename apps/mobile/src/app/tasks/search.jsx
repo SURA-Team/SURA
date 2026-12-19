@@ -37,6 +37,7 @@ import { TASK_FAILURE, taskFailureOf } from "@/features/tasks/task-form-model";
 import useTeamAccess from "@/features/tasks/team/useTeamAccess";
 import useConnection from "@/features/tasks/useConnection";
 import useServiceContext from "@/features/users/useServiceContext";
+import useAuth from "@/hooks/useAuth";
 import useBackTo from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -147,6 +148,7 @@ function SearchStateCard({ action, ...props }) {
  */
 export default function TaskSearchScreen() {
   const permissions = usePermissionsState();
+  const { user } = useAuth();
   const context = useServiceContext();
   const { online, markOffline } = useConnection();
   const [query, setQuery] = useState("");
@@ -164,8 +166,8 @@ export default function TaskSearchScreen() {
   const hasFilters = hasTaskSearchFilters(filters);
 
   const { isManager, revoke } = useTeamAccess({
-    context,
-    enabled: isPermissionsReady && canRead && online,
+    user,
+    isVisible: isPermissionsReady && canRead && online,
   });
   const isTeam = scope === TASK_SEARCH_SCOPES.TEAM;
 

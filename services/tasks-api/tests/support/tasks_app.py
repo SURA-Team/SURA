@@ -5,7 +5,9 @@ sao dubles em memoria (`stubs.py`). O access token de teste tem a forma `user-1`
 `user-1|tasks.tasks.create,tasks.tasks.read`: o usuario e as permissoes que a Auth API
 devolveria; `recusado` faz a Auth API recusar o token.
 
-Os dubles de Usuarios, Estrutura e Arquivos substituem os clientes reais (T060).
+Os dubles de Usuarios, Estrutura e Arquivos substituem os clientes reais (T060). O
+Servico de Notificacoes e o `FakeNotificationPublisher`, que guarda os eventos publicados
+(SPEC-037); `down = True` simula o servico fora do ar.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from stubs import (
     FakeJobTitles,
     FakeManagedUnits,
     FakeManagers,
+    FakeNotificationPublisher,
     FakePhotoUrls,
     FakeUsers,
 )
@@ -27,6 +30,7 @@ from tasks_api.api.dependencies import (
     get_audit_trail,
     get_job_titles,
     get_managed_units,
+    get_notification_publisher,
     get_permission_resolver,
     get_photo_urls,
     get_session_factory,
@@ -90,6 +94,7 @@ class TasksTestApp:
     audit: InMemoryAuditTrail
     managed_units: FakeManagedUnits
     session_factory: sessionmaker
+    notifications: FakeNotificationPublisher
 
 
 def build_tasks_app(engine: Engine) -> TasksTestApp:
@@ -106,6 +111,8 @@ def build_tasks_app(engine: Engine) -> TasksTestApp:
     app.dependency_overrides[get_photo_urls] = lambda: photos
     managed_units = FakeManagedUnits()
     app.dependency_overrides[get_managed_units] = lambda: managed_units
+    notifications = FakeNotificationPublisher()
+    app.dependency_overrides[get_notification_publisher] = lambda: notifications
     return TasksTestApp(
         client=TestClient(app),
         auth=auth,
@@ -116,4 +123,5 @@ def build_tasks_app(engine: Engine) -> TasksTestApp:
         audit=audit,
         managed_units=managed_units,
         session_factory=session_factory,
+        notifications=notifications,
     )

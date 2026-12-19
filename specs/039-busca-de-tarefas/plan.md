@@ -81,7 +81,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 - **Contratos:**
   - **Alterado, neste PR:** [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml), versão 0.3.0. O resumo está em [contracts/README.md](contracts/README.md).
   - **Registro, neste PR:** o [README dos contratos](../../docs/04-contratos/openapi/README.md).
-  - **Usa, sem alterar:** `getUserManagedUnits` (Estrutura Organizacional) e o filtro `sectorId` de `listUserDirectory` (Usuários), da SPEC-038, só em `scope=team`.
+  - **Usa, sem alterar:** `getOrganizationalManagerUnits` (Estrutura Organizacional) e o filtro `sectorId` de `listUserDirectory` (Usuários), da SPEC-038, só em `scope=team`.
 - **ADRs seguidos:** ADR-001, ADR-002, ADR-007, ADR-010, ADR-011, ADR-012, ADR-015, ADR-019, ADR-044, ADR-046, ADR-047 e ADR-061. Nenhum é alterado.
 - **Decisões do Suricato:** DEC-023 q2, DEC-024 q1, DEC-052 q2 (o campo "Buscar tarefas" sai de Minhas tarefas até esta spec) e as decisões da PO de 2026-12-02 citadas no `spec.md`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):

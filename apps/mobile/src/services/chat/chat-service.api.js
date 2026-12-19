@@ -219,13 +219,37 @@ export async function authorizeConversationContinuation(conversationId) {
  * 401 (ADR-005); a repetição leva o mesmo `clientMessageId`, e o servidor não
  * grava duas vezes (ADR-043, item 1).
  */
-export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId } = {}) {
+export async function sendMessage(
+  conversationId,
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, stickerId } = {},
+) {
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
     // SPEC-032: `linkPreviewId` só vai quando há prévia pronta e não removida.
-    body: { clientMessageId, body, ...(linkPreviewId ? { linkPreviewId } : {}) },
+    // SPEC-030: `mentions` só quando o texto tem menção; a figurinha vai como
+    // `kind: sticker` com `stickerId`, sem `body`.
+    body: {
+      clientMessageId,
+      ...(stickerId ? { kind: "sticker", stickerId } : { body }),
+      ...(linkPreviewId ? { linkPreviewId } : {}),
+      ...(mentions?.length ? { mentions } : {}),
+      // SPEC-030 (R4 e R5): citação ou resposta em thread, uma só das duas.
+      ...(replyToMessageId ? { replyToMessageId } : {}),
+      ...(threadRootId ? { threadRootId } : {}),
+    },
   });
+}
+
+/**
+ * `listThreadMessages` (SPEC-030): `{ root, items, nextCursor }`, as respostas
+ * da mais antiga para a mais recente.
+ */
+export async function listThreadMessages(conversationId, messageId, { cursor, limit } = {}) {
+  return apiRequest(
+    `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}/thread${toQueryString({ cursor, limit })}`,
+    { authenticated: true },
+  );
 }
 
 /**
@@ -292,11 +316,14 @@ const messagePath = (conversationId, messageId) =>
  */
 export async function editMessage(conversationId, messageId, input = {}) {
   const { body } = input;
+  const payload = "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body };
+  // SPEC-030: as menções do texto novo; ausentes, a mensagem fica sem menção.
+  if (input.mentions?.length) payload.mentions = input.mentions;
 
   return apiRequest(messagePath(conversationId, messageId), {
     method: "PATCH",
     authenticated: true,
-    body: "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body },
+    body: payload,
   });
 }
 
@@ -322,4 +349,34 @@ export async function deleteMessage(conversationId, messageId) {
  */
 export async function getMessageInfo(conversationId, messageId) {
   return apiRequest(`${messagePath(conversationId, messageId)}/info`, { authenticated: true });
+}
+
+// --- SPEC-028: não lidas e silêncio ----------------------------------------------
+
+/**
+ * `getChatUnreadSummary` (SPEC-028): `{ unreadTotal }`, sem as silenciadas e
+ * sem Solicitações.
+ */
+export async function getChatUnreadSummary() {
+  return apiRequest("/chat/unread-summary", { authenticated: true });
+}
+
+/**
+ * `muteConversation` (SPEC-028): `{ duration }` (`MuteDuration`); devolve
+ * `ConversationMute`, com `until` pelo relógio do servidor.
+ */
+export async function muteConversation(conversationId, { duration } = {}) {
+  return apiRequest(`${conversationPath(conversationId)}/mute`, {
+    method: "PUT",
+    authenticated: true,
+    body: { duration },
+  });
+}
+
+/** `unmuteConversation` (SPEC-028): sem corpo de resposta (HTTP 204). */
+export async function unmuteConversation(conversationId) {
+  return apiRequest(`${conversationPath(conversationId)}/mute`, {
+    method: "DELETE",
+    authenticated: true,
+  });
 }

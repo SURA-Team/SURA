@@ -156,6 +156,12 @@ function retryAfterSecondsOf(response) {
 // avisos no nível de topo do envelope, como o `TransferEnvelope` do
 // `transferUser` (SPEC-013). Sem avisos, `warnings` é a lista vazia.
 //
+// `withEffects: true` acrescenta `effects`, dos envelopes das operações que
+// cancelam convites (`CompletedOperationEffects`; SPEC-010, D19 e D25). Sem o
+// campo na resposta, é `{ cancelledInvitationsCount: 0 }`.
+//
+// As três opções podem ser combinadas: cada uma acrescenta o seu campo a `data`.
+//
 // `responseType: "file"` devolve `{ bytes, contentType, fileName }` no sucesso,
 // para os downloads autenticados (ADR-018). O erro continua no envelope JSON.
 async function sendRequest(
@@ -167,6 +173,7 @@ async function sendRequest(
     timeoutMs = DEFAULT_TIMEOUT_MS,
     withEtag = false,
     withWarnings = false,
+    withEffects = false,
     responseType = "json",
     accept,
   } = {},
@@ -212,16 +219,18 @@ async function sendRequest(
     const data =
       responseBody?.success === true ? responseBody.data : responseBody;
 
-    if (withWarnings) {
-      return {
-        data,
-        warnings: Array.isArray(responseBody?.warnings) ? responseBody.warnings : [],
-      };
-    }
+    if (!withEtag && !withWarnings && !withEffects) return data;
 
-    if (!withEtag) return data;
-
-    return { data, etag: response.headers?.get?.("ETag") ?? null };
+    return {
+      data,
+      ...(withEtag ? { etag: response.headers?.get?.("ETag") ?? null } : {}),
+      ...(withWarnings
+        ? { warnings: Array.isArray(responseBody?.warnings) ? responseBody.warnings : [] }
+        : {}),
+      ...(withEffects
+        ? { effects: { cancelledInvitationsCount: 0, ...responseBody?.effects } }
+        : {}),
+    };
   } catch (error) {
     if (error instanceof ApiRequestError) throw error;
 

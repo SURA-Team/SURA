@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from users_api.domain.invitation_target import InvitationTarget
 from users_api.domain.user import UserLink
 
 
@@ -33,7 +34,13 @@ class UserLinkRepository(Protocol):
         ignorar acento sem a extensao `unaccent` (SPEC-009, D5)."""
         ...
 
-    def count_by_properties(self, property_ids: Sequence[str]) -> Mapping[str, int]: ...
+    def count_by_properties(self, property_ids: Sequence[str]) -> Mapping[str, tuple[int, int]]:
+        """Colaboradores e convites pendentes de cada propriedade informada."""
+        ...
+
+    def count_by_targets(self, targets: Sequence[InvitationTarget]) -> list[tuple[int, int]]:
+        """Colaboradores e convites pendentes de cada alvo, na ordem recebida (SPEC-010, D4)."""
+        ...
 
     def count_by_sectors_and_properties(
         self, sector_ids: Sequence[str], property_ids: Sequence[str]

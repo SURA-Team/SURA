@@ -5,7 +5,7 @@ ADR-031. Os campos e os consumidores sao copias do contrato de Estrutura Organiz
 (`OrganizationalManagerResolution` e `x-sura-consumidor`), conferidas aqui.
 
 Sem responsavel especifico do setor (SPEC-009), o `sectorId` informado resolve pela
-propriedade; com ele, pelo setor (SPEC-038, T003; `test_managed_units_contract.py`).
+propriedade; com ele, pelo setor (SPEC-038, T003; `test_organizational_manager_units_contract.py`).
 """
 
 from __future__ import annotations

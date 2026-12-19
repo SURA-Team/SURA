@@ -8,6 +8,8 @@ Este README descreve só como o código funciona e como trabalhar nele.
 
 Entregues a base e a parte do servidor das histórias 1 e 2 (Fases 1 a 4 do [`tasks.md`](../../specs/040-notificacoes-do-sura/tasks.md)): o banco, o catálogo de tipos, a publicação interna `publishNotifications`, o despacho (central e push), o registro do aparelho e as cinco operações da central. Da Fase 8, já estão a rotina diária de guarda e os testes de tipo novo e de canal único.
 
+A [SPEC-037 — Prazos e avisos](../../specs/037-prazos-e-avisos/spec.md) acrescentou ao catálogo os oito tipos do módulo `tasks`, sem `params`: cinco avisos de mudança, agrupados por item, e três de prazo (`dueEve`, `dueToday` e `taskOverdue`), agrupados pelo `groupKey` do tipo e do horário. O toque no aviso de tarefa abre a tela `taskDetail`, com o `taskId`; o push agrupado abre a central.
+
 ## Camadas
 
 ```text

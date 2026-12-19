@@ -2,7 +2,7 @@
 
 Esta pasta não substitui os contratos oficiais de [`docs/04-contratos/`](../../../docs/04-contratos/openapi/) (constituição, II). Ela resume o que muda e lista os casos de teste por cenário de aceite.
 
-## Contrato de Gerenciamento de Tarefas, versão 0.3.0, nesta branch
+## Contrato de Gerenciamento de Tarefas, versão 0.5.0, nesta branch
 
 Alterado em 2026-12-18, antes do código, sobre a versão 0.2.0 da SPEC-036. As duas operações novas estão `APROVADO_NAO_IMPLEMENTADO`. Nenhum campo de operação existente muda.
 
@@ -15,7 +15,7 @@ Também mudam: os schemas `TaskSearchItem`, `TaskSearchPage`, `TaskSearchStatus`
 
 As rotas `/tasks/search*` são registradas antes de `/tasks/{taskId}`, como `assignee-options`.
 
-**Conflito esperado com a SPEC-038:** as duas levam o contrato a 0.3.0 e definem a mesma tag, resposta e código de erro. O merge da segunda renumera a versão para 0.4.0 e mantém uma só definição.
+**Junção com a `dev` (2026-12-19):** a SPEC-030 ficou com a 0.3.0 e a SPEC-038, com a 0.4.0; esta spec passou à 0.5.0. A tag, a resposta `TeamForbidden` e o código `TASK_TEAM_NOT_MANAGER` têm uma definição só, a da SPEC-038.
 
 ## Casos de teste por cenário
 

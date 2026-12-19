@@ -6,7 +6,7 @@ O banco é o `sura_tarefas`, do `tasks-api`, com as tabelas dos modelos de dados
 
 ## Migração nova
 
-Arquivo `20261218_tar004a_task_search.py`, com `revision = "20261218_tar004a"` e `down_revision = "20261208_tar002a"`, a revisão da SPEC-036. Se outra spec entrar antes, quem faz o segundo merge refaz o `down_revision` sobre a ponta atual (`alembic heads`). A migração funciona no PostgreSQL; no SQLite do teste das migrações, o índice de texto é omitido.
+Arquivo `20261218_tar004a_task_search.py`, com `revision = "20261218_tar004a"` e `down_revision = "20261218_tar003a"`, a revisão da SPEC-037. Se outra spec entrar antes, quem faz o segundo merge refaz o `down_revision` sobre a ponta atual (`alembic heads`). A migração funciona no PostgreSQL; no SQLite do teste das migrações, o índice de texto é omitido.
 
 ## Tabela `tasks`: o que muda
 
