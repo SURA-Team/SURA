@@ -1593,6 +1593,8 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores e as propriedades de cada cargo
       operationId: countJobTitleUserLinks
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
@@ -1655,6 +1657,7 @@ paths:
           schema:
             type: string
             minLength: 1
+        - $ref: '#/components/parameters/ForwardedAuthorization'
       responses:
         '200':
           description: Contagens por cargo.
@@ -1690,7 +1693,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/AccessTokenFailed'
+          $ref: '#/components/responses/ServiceTokenFailed'
         '403':
           $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
@@ -1701,6 +1704,8 @@ paths:
       tags: [Interno]
       summary: Listar até três colaboradores de um cargo e o total
       operationId: listJobTitleUserPreviews
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-consumidor: estrutura-organizacional
@@ -1741,6 +1746,7 @@ paths:
             minimum: 1
             maximum: 5
             default: 3
+        - $ref: '#/components/parameters/ForwardedAuthorization'
       responses:
         '200':
           description: Prévia dos colaboradores do cargo.
@@ -1767,7 +1773,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/AccessTokenFailed'
+          $ref: '#/components/responses/ServiceTokenFailed'
         '403':
           $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
@@ -1778,6 +1784,8 @@ paths:
       tags: [Interno]
       summary: Listar até três colaboradores de cada propriedade
       operationId: listPropertyUserPreviews
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-consumidor: estrutura-organizacional
@@ -1831,6 +1839,7 @@ paths:
             minimum: 1
             maximum: 5
             default: 3
+        - $ref: '#/components/parameters/ForwardedAuthorization'
       responses:
         '200':
           description: Colaboradores por propriedade.
@@ -1868,7 +1877,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/AccessTokenFailed'
+          $ref: '#/components/responses/ServiceTokenFailed'
         '403':
           $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
