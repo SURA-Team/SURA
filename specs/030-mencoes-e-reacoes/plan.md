@@ -20,7 +20,7 @@ O colaborador reage a uma mensagem com emoji, menciona pessoas e `@todos`, respo
 
 **Linguagem e versão**: Python 3.12 no `chat-api` e no `tasks-api`; JavaScript (React Native 0.88 com Expo 58) no aplicativo.
 
-**Dependências principais**: as do `chat-api`, do `tasks-api` e do aplicativo. Nenhuma dependência nova no servidor: o emoji é validado pela biblioteca padrão ([R1](research.md#r1-reações-tabela-regras-e-validação-do-emoji)). No aplicativo, o seletor de emojis e as figurinhas usam o que o aplicativo já tem; **a escolha do seletor de emoji (biblioteca ou lista própria) fica para o `tasks.md`** e, se for biblioteca nova, volta ao Tech Lead como ajuste do plano (princípio IX).
+**Dependências principais**: as do `chat-api`, do `tasks-api` e do aplicativo. Nenhuma dependência nova no servidor: o emoji é validado pela biblioteca padrão ([R1](research.md#r1-reações-tabela-regras-e-validação-do-emoji)). No aplicativo, o seletor de emojis e as figurinhas usam o que o aplicativo já tem; o seletor de emoji é uma **lista própria com os 28 emojis do CHAT 30.02**, sem dependência nova (decisão do Tech Lead de 2026-12-19, pendência 3).
 
 **Armazenamento**: PostgreSQL, banco `sura_chat` (ADR-001). Migração `20261218_chat030_mencoes_reacoes`: tabela `message_reactions`, tabela `task_notices` e seis colunas em `messages`, conforme o [modelo de dados](data-model.md). O `tasks-api` não muda de banco.
 
@@ -131,7 +131,7 @@ Não bloqueiam o plano nem o código do servidor. Cada uma vai com a resposta re
 
 1. **Exceção ao T2 (N2).** Aprovar o evento próprio da reação ou voltar ao `message.updated`.
 2. **Ajuste na SPEC-028 (N7).** A condição `thread_root_id IS NULL` no contador e a entrada `thread_audience_user_ids` em `decide_message_push` são mudanças de outra spec. *Recomendo:* o dev da SPEC-028 aplica na branch dela; até o merge, os testes da 030 usam a regra com dados de teste, como a 028 faz com a menção.
-3. **Seletor de emoji (aplicativo).** A biblioteca ou a lista própria entra no `tasks.md`; dependência nova volta como ajuste do plano.
+3. **Seletor de emoji (aplicativo).** *Decidido pelo Tech Lead em 2026-12-19:* lista própria com os 28 emojis do CHAT 30.02, na ordem do frame, sem dependência nova; o frame não tem busca nem categorias. *Como desfazer:* se a busca entrar, troca-se a lista por uma biblioteca num ajuste do plano; as reações gravadas continuam válidas, porque o servidor guarda o emoji.
 4. **Mudança no `tasks-api` (N9).** A operação `getTaskSummary` e o cliente dela no Chat entram nesta branch, no mesmo PR, porque a SPEC-035 já está em `dev`. *Recomendo:* manter, para o contrato e o código andarem juntos.
 
 ## Dependências e o que espera merge

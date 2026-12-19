@@ -15,6 +15,8 @@ const MessageActions = require("@/features/chat/components/MessageActions").defa
 const ReactionRow = require("@/features/chat/components/MessageActions/reaction-row").default;
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
 const ReactionSheet = require("@/features/chat/components/ReactionSheet").default;
+const EmojiPicker = require("@/features/chat/components/EmojiPicker").default;
+const { PICKER_EMOJIS } = require("@/features/chat/reaction-model");
 const useMessageReactions = require("@/features/chat/useMessageReactions").default;
 const service = require("@/services/chat/reactions-service");
 
@@ -125,6 +127,36 @@ describe("Reações rápidas nas ações (CHAT 30.01 e 30.21)", () => {
     expect(texts()).toContain(notice);
     expect(byLabel(`Reagir com ${THUMBS}`).props.disabled).toBe(true);
     expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Mais emojis")).toHaveLength(0);
+  });
+});
+
+describe("Seletor de emojis (T027; CHAT 30.02)", () => {
+  it("o '+' da fileira chama onMore", () => {
+    const onMore = jest.fn();
+    render(React.createElement(ReactionRow, { mine: null, onChoose: jest.fn(), onMore }));
+
+    act(() => byLabel("Mais emojis").props.onPress());
+    expect(onMore).toHaveBeenCalled();
+  });
+
+  it("mostra a grade de 28 do frame, destaca a própria e reage fechando a folha", () => {
+    const onChoose = jest.fn();
+    const onClose = jest.fn();
+    render(React.createElement(EmojiPicker, { message: MESSAGE, mine: THUMBS, onChoose, onClose }));
+
+    expect(renderer.root.findByType(Modal).props.visible).toBe(true);
+    expect(PICKER_EMOJIS).toHaveLength(28);
+    expect(texts()).toEqual([...PICKER_EMOJIS]);
+    expect(byLabel(`${THUMBS}, sua reação. Toque para retirar`).props.accessibilityState).toEqual({ selected: true });
+
+    act(() => byLabel("Reagir com 🔑").props.onPress());
+    expect(onClose).toHaveBeenCalled();
+    expect(onChoose).toHaveBeenCalledWith("🔑");
+  });
+
+  it("sem mensagem, fica fechado", () => {
+    render(React.createElement(EmojiPicker, { message: null, mine: null, onChoose: jest.fn(), onClose: jest.fn() }));
+    expect(renderer.root.findByType(Modal).props.visible).toBe(false);
   });
 });
 

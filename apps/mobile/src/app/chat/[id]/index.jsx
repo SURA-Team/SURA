@@ -11,6 +11,7 @@ import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import EmojiPicker from "@/features/chat/components/EmojiPicker";
 import { JoinedAfterStartNotice, ReadOnlyBar } from "@/features/chat/components/HistoryAccess";
 import HistoryStart from "@/features/chat/components/HistoryStart";
 import MessageArea, { LoadingBubbles } from "@/features/chat/components/MessageArea";
@@ -384,6 +385,15 @@ export default function ConversationScreen() {
     },
     [actionsMessage, closeActions, toggleReaction],
   );
+  // O "+" da fileira abre o seletor de emojis (T027; CHAT 30.02) para a mesma mensagem.
+  const [pickerMessage, setPickerMessage] = useState(null);
+  const closePicker = useCallback(() => setPickerMessage(null), []);
+  const openPicker = useCallback(() => {
+    const message = actionsMessage;
+    closeActions();
+    setPickerMessage(message);
+  }, [actionsMessage, closeActions]);
+  const choosePickerEmoji = useCallback((emoji) => toggleReaction(pickerMessage, emoji), [pickerMessage, toggleReaction]);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -640,7 +650,12 @@ export default function ConversationScreen() {
       <MessageActions
         header={
           actionsMessage && reactsHere ? (
-            <ReactionRow disabled={isOffline} mine={myReactionOf(actionsMessage)} onChoose={chooseQuickReaction} />
+            <ReactionRow
+              disabled={isOffline}
+              mine={myReactionOf(actionsMessage)}
+              onChoose={chooseQuickReaction}
+              onMore={openPicker}
+            />
           ) : null
         }
         message={actionsMessage}
@@ -658,6 +673,12 @@ export default function ConversationScreen() {
           ) : null
         }
         sections={actionSections}
+      />
+      <EmojiPicker
+        message={pickerMessage}
+        mine={myReactionOf(pickerMessage)}
+        onChoose={choosePickerEmoji}
+        onClose={closePicker}
       />
       <ReactionSheet
         context={context}

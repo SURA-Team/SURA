@@ -12,6 +12,19 @@
 /** As reações rápidas da folha de ações, na ordem do CHAT 30.01. */
 export const QUICK_REACTIONS = Object.freeze(["👍", "❤️", "😂", "😮", "🙏", "✅"]);
 
+/**
+ * A grade do seletor de emojis (CHAT 30.02), na ordem do frame, em 4 linhas de
+ * 7. Lista própria, sem biblioteca (T027; decisão do Tech Lead de 2026-12-19):
+ * o frame não tem busca nem categorias. O servidor aceita qualquer emoji
+ * válido, e trocar a lista não muda o contrato.
+ */
+export const PICKER_EMOJIS = Object.freeze([
+  "😀", "😂", "😍", "🥰", "😊", "😉", "😎",
+  "🤩", "😮", "😢", "😡", "🙏", "👍", "👎",
+  "👏", "🙌", "💪", "✅", "❤️", "🔥", "🎉",
+  "⭐", "☕", "🛎️", "🧹", "🛏️", "🍽️", "🔑",
+]);
+
 /** O emoji da reação de quem está vendo, ou `null`. */
 export function myReactionOf(message) {
   return message?.reactions?.find((item) => item.reactedByMe)?.emoji ?? null;
