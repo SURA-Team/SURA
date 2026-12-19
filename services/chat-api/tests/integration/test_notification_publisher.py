@@ -168,7 +168,9 @@ def test_mais_de_500_destinatarios_dividem_o_evento(
 
     message = send(app, conversation_id, "u-1")
 
-    events = _published(app)
+    # Os dois eventos saem com o mesmo horario, e o desempate e um id aleatorio: a ordem
+    # de publicacao nao e garantida.
+    events = sorted(_published(app), key=lambda e: e["eventKey"])
     assert [e["eventKey"] for e in events] == [
         f"{message['id']}:chat.message:1",
         f"{message['id']}:chat.message:2",
