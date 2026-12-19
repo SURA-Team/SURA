@@ -277,7 +277,7 @@ export default function LinkSectorJobTitlesScreen() {
       switch (error?.code) {
         case "JOB_TITLE_HAS_LINKED_USERS":
           setDialog(
-            blockedRemovalDialog(describeBlockedJobTitles(error.details, sectorName), "user"),
+            blockedRemovalDialog(describeBlockedJobTitles(error.details, sectorName), "user-phosphor"),
           );
           return;
         case "SECTOR_ALREADY_INACTIVE":
@@ -341,7 +341,7 @@ export default function LinkSectorJobTitlesScreen() {
 
       setDialog(
         impact.blocked
-          ? blockedRemovalDialog(describeBlockedJobTitles(impact.details, sectorName), "user")
+          ? blockedRemovalDialog(describeBlockedJobTitles(impact.details, sectorName), "user-phosphor")
           : sectorJobTitlesRemovalDialog(
               sectorName,
               removed.map((jobTitle) => jobTitle.name),

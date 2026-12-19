@@ -20,10 +20,10 @@ export default function SectorInactivationContent({ sections, blockingTypes }) {
         {blockingTypes.map((type, index) => (
           <View key={type} style={[styles.record, index > 0 && styles.recordDivider]}>
             <View style={styles.thumbnail}>
-              <Icon color={colors.palette.primary[600]} name="building" size={20} />
+              <Icon color={colors.palette.primary[600]} name="buildings-phosphor" size={20} />
             </View>
             <Text style={styles.recordName}>{type}</Text>
-            <Icon color={colors.palette.grey[600]} name="chevron-right" size={16} />
+            <Icon color={colors.palette.grey[400]} name="caret-right-phosphor" size={16} />
           </View>
         ))}
       </View>

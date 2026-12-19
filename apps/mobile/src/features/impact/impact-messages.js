@@ -9,19 +9,31 @@ import { BUTTON_STYLES } from "@/components/ui/Button";
 import { colors } from "@/theme";
 
 export const IMPACT_ICONS = Object.freeze({
-  INVITATIONS: "user-plus",
+  INVITATIONS: "user-plus-phosphor",
   HISTORY: "clock-outline",
-  USERS: "users",
+  USERS: "users-phosphor",
+  JOB_TITLES: "list-bullets-phosphor",
+  LEAVING: "x-circle-phosphor",
 });
 
-/** Círculo do ícone dos pop-ups dos frames 10.x: âmbar na confirmação e no aviso, vermelho no bloqueio. */
+/** Âmbar dos convites que serão cancelados, nas confirmações (PROP, SET, CARG 10.01; VINC 10.01 e 10.04). */
+const WILL_CANCEL_ICON_COLOR = colors.wireframe.warningNoticeText;
+
+/**
+ * Aparência dos pop-ups dos frames 10.x: ícone de 32 num círculo de 64, âmbar na
+ * confirmação e no aviso e vermelho no bloqueio, e título em Inter (`frame`).
+ */
 export const IMPACT_ICON_STYLES = Object.freeze({
   WARNING: Object.freeze({
+    variant: "frame",
+    iconSize: 32,
     iconName: "warning-phosphor",
     iconColor: colors.frames.warningIcon,
     iconBackgroundColor: colors.frames.warningSurface,
   }),
   BLOCKED: Object.freeze({
+    variant: "frame",
+    iconSize: 32,
     iconName: "x-circle-phosphor",
     iconColor: colors.frames.error,
     iconBackgroundColor: colors.frames.errorSurface,
@@ -72,7 +84,13 @@ export function invitationsEffectRows(count) {
   const pending = toCount(count);
 
   return pending > 0
-    ? [{ icon: IMPACT_ICONS.INVITATIONS, text: willCancelInvitationsText(pending) }]
+    ? [
+        {
+          icon: IMPACT_ICONS.INVITATIONS,
+          iconColor: WILL_CANCEL_ICON_COLOR,
+          text: willCancelInvitationsText(pending),
+        },
+      ]
     : [];
 }
 

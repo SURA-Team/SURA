@@ -46,7 +46,7 @@ Esperado:
 
 Depois da inativação de `P1` no passo 3:
 
-1. Consulte `listInvitations` com quem convidou. Os dois convites aparecem como `invitation_cancelled`.
+1. Consulte `listInvitations`. Os dois convites saem da lista, que só traz os pendentes, e `getUser` mostra cada convidado como `invitation_cancelled`.
 2. No banco do `users-api`, confira em `invitation_cancellations` os campos `reason = property_inactivated`, `origin_operation = inactivateProperty`, `origin_resource_id = P1` e a mesma `operation_key` nos dois registros.
 3. Repita a inativação depois de reativar `P1`. Esperado: nenhum convite novo cancelado (caso de borda).
 

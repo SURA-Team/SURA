@@ -1,5 +1,6 @@
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import {
+  IMPACT_ICONS,
   IMPACT_ICON_STYLES,
   destructiveAction,
   impactUnavailableDialog,
@@ -79,7 +80,7 @@ export function typeSectorsScopeDialog(
   onApply,
 ) {
   const leaving = removedSectorNames.map((name) => ({
-    icon: "x-circle",
+    icon: IMPACT_ICONS.LEAVING,
     text: `${name} sai do tipo ${typeLabel}.`,
   }));
 
@@ -153,7 +154,7 @@ export function sectorJobTitlesRemovalDialog(
  * do 08.41): o texto e as linhas de `link-blocked-removal.js` e só "Entendi"
  * (DEC-033 q5). Os convites não são citados: não impedem (SPEC-010, FR-020).
  *
- * @param {"building" | "user"} icon das linhas: propriedade ou cargo.
+ * @param {"buildings-phosphor" | "user-phosphor"} icon das linhas: propriedade ou cargo.
  */
 export function blockedRemovalDialog({ title, description, items, more }, icon) {
   return {

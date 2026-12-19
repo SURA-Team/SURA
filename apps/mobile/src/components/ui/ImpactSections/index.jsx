@@ -23,7 +23,7 @@ export default function ImpactSections({ sections }) {
           {section.rows.map((row) => (
             <View key={row.text} style={styles.row}>
               <Icon
-                color={row.iconColor ?? colors.palette.grey[600]}
+                color={row.iconColor ?? colors.palette.grey[500]}
                 name={row.icon}
                 size={16}
               />

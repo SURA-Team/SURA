@@ -166,7 +166,12 @@ export function jobTitleInactivationBlockedDialog(details = {}, { onShowUsers } 
         ? "1 colaborador ativo tem este cargo. Passe essa pessoa para outro cargo antes de inativar."
         : `${users} colaboradores ativos têm este cargo. Passe essas pessoas para outro cargo antes de inativar.`,
     sections: [
-      { title: "O que impede", rows: [{ icon: IMPACT_ICONS.USERS, text: activePeopleText(users) }] },
+      {
+        title: "O que impede",
+        rows: [
+          { icon: IMPACT_ICONS.USERS, iconColor: colors.frames.error, text: activePeopleText(users) },
+        ],
+      },
       {
         title: "Não impedem",
         rows: [

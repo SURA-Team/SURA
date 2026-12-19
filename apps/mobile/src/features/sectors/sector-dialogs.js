@@ -47,7 +47,7 @@ export function sectorInactivationConfirmDialog(
     sections: [
       {
         rows: [
-          { icon: "menu", text: JOB_TITLES_LEAVE_TEXT },
+          { icon: IMPACT_ICONS.JOB_TITLES, text: JOB_TITLES_LEAVE_TEXT },
           ...invitationsEffectRows(pendingInvitationsCount),
           { icon: IMPACT_ICONS.HISTORY, text: HISTORY_KEPT_TEXT },
         ],
