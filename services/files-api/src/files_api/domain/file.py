@@ -121,6 +121,9 @@ class FileAccessMode(str, Enum):
 # Vinculo da foto de perfil com a pessoa (`linkFile`, gravado pelo Servico de Usuarios):
 # enquanto existe, a foto e a atual (D2 da SPEC-001; ADR-049, item 3).
 PROFILE_LINK_TYPE = "userProfile"
+# Vinculo do anexo com a mensagem do Chat (`linkFile`, gravado pelo Servico de Chat): so
+# vale para o `chatAttachment` enviado pelo autor da mensagem (ADR-054, item 11; SPEC-029).
+CHAT_MESSAGE_LINK_TYPE = "chatMessage"
 
 
 @dataclass(frozen=True, slots=True)

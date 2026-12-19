@@ -1112,7 +1112,7 @@ paths:
       operationId: getFileSummary
       security:
         - serviceToken: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o

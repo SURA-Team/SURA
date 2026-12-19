@@ -43,6 +43,26 @@ def present_file(record: FileRecord, uploaded_by_name: str | None = None) -> dic
     return file
 
 
+def present_file_summary(record: FileRecord) -> dict[str, Any]:
+    """Monta o resumo de `getFileSummary`, sem conteudo nem URL (SPEC-029, R10).
+
+    `name` fica ausente quando nao informado.
+    """
+
+    summary: dict[str, Any] = {
+        "id": record.file_id,
+        "purpose": record.purpose.value,
+        "contentType": record.content_type.value,
+        "sizeBytes": record.size_bytes,
+        "status": record.status.value,
+        "uploadedById": record.uploaded_by_id,
+    }
+    if record.name is not None:
+        summary["name"] = record.name
+
+    return summary
+
+
 def present_file_view(view: FileView) -> dict[str, Any]:
     """Monta o objeto `File` com o nome de quem enviou (`getFile` e `searchFiles`)."""
 

@@ -18,6 +18,7 @@ Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etap
 | `issueFileReadUrl` (interna) | `GET /api/v1/files/{fileId}/read-url` | Aprovada |
 | `linkFile` (interna) | `PUT /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
 | `unlinkFile` (interna) | `DELETE /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
+| `getFileSummary` (interna) | `GET /api/v1/files/{fileId}/summary` | Implementada (SPEC-029) |
 | `listFolders` | `GET /api/v1/folders` | Implementada (SPEC-002) |
 | `createFolder` | `POST /api/v1/folders` | Implementada (SPEC-002) |
 | `getFolder` | `GET /api/v1/folders/{folderId}` | Implementada (SPEC-002) |
@@ -86,6 +87,12 @@ Quando o envio do binário falha, o cliente reaproveita o registro (SPEC-001, FR
 ## Vínculos e rotina de órfãos
 
 O consumidor informa que passou a usar o arquivo com `linkFile` e que deixou de usar com `unlinkFile`. As duas operações respondem HTTP 204 e são idempotentes, para permitir retentativa. Arquivo inexistente responde 404; vincular arquivo removido também.
+
+O Serviço de Chat também consome as duas operações, para o anexo da mensagem (`resourceType: chatMessage`, SPEC-029). Nesse tipo, `linkFile` exige o parâmetro de consulta `authorUserId`, com o autor da mensagem: sem ele, HTTP 400 `VALIDATION_ERROR` com `details.field: authorUserId`. Só é vinculado o arquivo `chatAttachment` enviado por essa pessoa (`uploadedById`); o de outra finalidade ou de outra pessoa recebe a mesma resposta do arquivo inexistente, HTTP 404 `FILE_NOT_FOUND`, sem revelar que ele existe (ADR-054, item 11). Nos demais tipos, `authorUserId` é ignorado, e `unlinkFile` não o usa.
+
+## Resumo do arquivo para o Chat
+
+`getFileSummary` (`GET /api/v1/files/{fileId}/summary`) é de consumo interno, só para o Serviço de Chat (`x-sura-consumidor: [chat]`; outro serviço recebe HTTP 403). Devolve `id`, `name` (quando informado), `purpose`, `contentType`, `sizeBytes`, `status` e `uploadedById`, sem conteúdo nem URL, para o Chat conferir o anexo sem confiar no tipo declarado pelo aplicativo (SPEC-029, R10). Atende o arquivo em qualquer situação, inclusive `quarantined` e `removed`; arquivo inexistente responde HTTP 404 `FILE_NOT_FOUND`. A autenticação é a das demais operações internas (ADR-031): token de serviço fora de `local` e `test`.
 
 A rotina de órfãos remove dos dois buckets e marca como `removed` o arquivo que estiver sem vínculo há mais de 24 horas (ADR-015), em qualquer situação, inclusive em quarentena. A janela começa na criação do registro e recomeça a cada desvínculo. Cada execução faz uma passagem e termina; de dentro de `services/files-api`, com as mesmas variáveis do serviço:
 

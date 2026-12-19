@@ -46,8 +46,11 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "issueFileReadUrl": frozenset(
         {"estrutura-organizacional", "chat", "gerenciamento-de-tarefas", "usuarios"}
     ),
-    "linkFile": frozenset({"estrutura-organizacional", "usuarios"}),
-    "unlinkFile": frozenset({"estrutura-organizacional", "usuarios"}),
+    # O Chat vincula e desvincula o anexo da mensagem e consulta o resumo do arquivo
+    # antes de aceita-lo (SPEC-029, R10).
+    "linkFile": frozenset({"estrutura-organizacional", "usuarios", "chat"}),
+    "unlinkFile": frozenset({"estrutura-organizacional", "usuarios", "chat"}),
+    "getFileSummary": frozenset({"chat"}),
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})
 USER_TOKEN_HEADER = "X-Forwarded-Authorization"

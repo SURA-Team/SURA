@@ -58,6 +58,7 @@ def _call(
         "issueFileReadUrl": ("GET", f"/api/v1/files/{file_id}/read-url"),
         "linkFile": ("PUT", f"/api/v1/files/{file_id}/links/property/prop-1"),
         "unlinkFile": ("DELETE", f"/api/v1/files/{file_id}/links/property/prop-1"),
+        "getFileSummary": ("GET", f"/api/v1/files/{file_id}/summary"),
     }[operation]
     headers = {}
     if service_token is not None:
@@ -73,15 +74,21 @@ def _error_code(response: Any) -> str:
 
 
 OPERATIONS = sorted(INTERNAL_OPERATION_CONSUMERS)
-SUCCESS_STATUS = {"issueFileReadUrl": 409, "linkFile": 204, "unlinkFile": 204}
+SUCCESS_STATUS = {
+    "issueFileReadUrl": 409,
+    "linkFile": 204,
+    "unlinkFile": 204,
+    "getFileSummary": 200,
+}
 
 
 def test_ListaDeConsumidoresEAMesmaDoContratoDeArquivos() -> None:
     # `x-sura-consumidor` das operacoes com a tag `Interno` do contrato de Arquivos.
     assert INTERNAL_OPERATION_CONSUMERS == {
         "issueFileReadUrl": {STRUCTURE, CHAT, TASKS, USERS},
-        "linkFile": {STRUCTURE, USERS},
-        "unlinkFile": {STRUCTURE, USERS},
+        "linkFile": {STRUCTURE, USERS, CHAT},
+        "unlinkFile": {STRUCTURE, USERS, CHAT},
+        "getFileSummary": {CHAT},
     }
 
 
@@ -143,11 +150,13 @@ def test_CredencialDeServicoInvalidaRetorna401(
     [
         ("issueFileReadUrl", AUTH),
         ("linkFile", AUTH),
-        ("linkFile", CHAT),
         ("linkFile", TASKS),
         ("unlinkFile", AUTH),
-        ("unlinkFile", CHAT),
         ("unlinkFile", TASKS),
+        ("getFileSummary", AUTH),
+        ("getFileSummary", STRUCTURE),
+        ("getFileSummary", USERS),
+        ("getFileSummary", TASKS),
     ],
 )
 def test_ServicoForaDaListaDeConsumidoresRetorna403(
@@ -173,8 +182,11 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
         ("issueFileReadUrl", USERS),
         ("linkFile", STRUCTURE),
         ("linkFile", USERS),
+        ("linkFile", CHAT),
         ("unlinkFile", STRUCTURE),
         ("unlinkFile", USERS),
+        ("unlinkFile", CHAT),
+        ("getFileSummary", CHAT),
     ],
 )
 def test_ComCredencialValidaRespondeEmTodosOsAmbientes(
