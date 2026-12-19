@@ -134,3 +134,36 @@ def test_ClienteDeUsuariosTemTimeoutRetentativaECircuitBreaker() -> None:
 def test_CircuitBreakerDeUsuariosRecusaZero(name: str) -> None:
     with pytest.raises(ValueError, match=name):
         load_files_settings({name: "0"})
+
+
+# SPEC-002, T002: Estrutura Organizacional para o acesso as pastas.
+
+
+def test_ClienteDeEstruturaTemTimeoutRetentativaECircuitBreaker() -> None:
+    padrao = load_files_settings({})
+
+    assert padrao.org_api_base_url == "http://localhost:8010/api/v1"
+    assert padrao.org_api_timeout_seconds == 2.0
+    assert padrao.org_api_max_retries == 1
+    assert padrao.org_api_circuit_failure_threshold == 5
+    assert padrao.org_api_circuit_reset_seconds == 30.0
+
+    ajustado = load_files_settings(
+        {
+            "ORG_API_BASE_URL": "http://toxiproxy:8666",
+            "ORG_API_TIMEOUT_SECONDS": "1.5",
+            "ORG_API_MAX_RETRIES": "0",
+        }
+    )
+
+    assert ajustado.org_api_base_url == "http://toxiproxy:8666"
+    assert ajustado.org_api_timeout_seconds == 1.5
+    assert ajustado.org_api_max_retries == 0
+
+
+@pytest.mark.parametrize(
+    "name", ["ORG_API_CIRCUIT_FAILURE_THRESHOLD", "ORG_API_CIRCUIT_RESET_SECONDS"]
+)
+def test_CircuitBreakerDeEstruturaRecusaZero(name: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        load_files_settings({name: "0"})

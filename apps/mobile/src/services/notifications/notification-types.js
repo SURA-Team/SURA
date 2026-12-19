@@ -19,6 +19,7 @@ export const NOTIFICATION_TYPES = Object.freeze({
   FILE_RELEASED: "files.fileReleased",
   FILE_REJECTED: "files.fileRejected",
   PHOTO_REJECTED: "profile.photoRejected",
+  EMERGENCY_ACCESS_OPENED: "files.emergencyAccessOpened",
 });
 
 /**
@@ -30,6 +31,7 @@ export const NOTIFICATION_SCREENS = Object.freeze({
   FILE: "file",
   REJECTED_FILE: "rejectedFile",
   PROFILE_PHOTO: "profilePhoto",
+  EMERGENCY_ACCESS: "emergencyAccess",
 });
 
 /** `PushPlatform`. */

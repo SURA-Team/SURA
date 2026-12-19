@@ -185,6 +185,31 @@ def list_roles(
     )
 
 
+# Antes de `/{code}`, para `directory` nao virar codigo de perfil.
+@roles_router.get(
+    "/directory",
+    operation_id="listRoleDirectory",
+    tags=["Interno"],
+    dependencies=[Depends(require_internal_consumer("listRoleDirectory"))],
+)
+def list_role_directory(request: Request, service: RoleServiceDep) -> SuccessResponse:
+    """Perfis sem o `admin`, pelo nome, so com codigo e nome, para o Servico de Arquivos.
+
+    Interna, com o token de servico do ADR-031 e sem credencial de usuario (SPEC-002, D1
+    do plano; ADR-054, item 5). Somente leitura e idempotente.
+    """
+
+    _validate_query(NoQuery, request)
+
+    return build_success_response(
+        {
+            "items": [
+                {"code": role.code, "name": role.name} for role in service.list_role_directory()
+            ]
+        }
+    )
+
+
 @roles_router.get("/{code}", operation_id="getRole")
 def get_role(
     request: Request, code: RoleCodePath, principal: PrincipalDep, service: RoleServiceDep
@@ -304,15 +329,19 @@ def _present_role(role: Role) -> dict[str, Any]:
 
 
 def _present_catalog_permission(permission: CatalogPermission) -> dict[str, Any]:
-    """`CatalogPermission` do contrato."""
+    """`CatalogPermission` do contrato; `includedInAdmin` so aparece quando e falso."""
 
-    return {
+    item: dict[str, Any] = {
         "code": permission.code,
         "service": permission.service,
         "description": permission.description,
         "allowedScopes": [scope.value for scope in permission.allowed_scopes],
         "status": "discontinued" if permission.discontinued else "active",
     }
+    if not permission.included_in_admin:
+        item["includedInAdmin"] = False
+
+    return item
 
 
 @job_title_roles_router.get("/{jobTitleId}", operation_id="getJobTitleRoles")
@@ -926,7 +955,12 @@ def register_permission_catalog(
     change = catalog_service.register(
         service,
         [
-            PermissionDefinition(item.code, item.description, tuple(item.allowedScopes))
+            PermissionDefinition(
+                item.code,
+                item.description,
+                tuple(item.allowedScopes),
+                included_in_admin=item.includedInAdmin,
+            )
             for item in catalog.permissions
         ],
         correlation_id,

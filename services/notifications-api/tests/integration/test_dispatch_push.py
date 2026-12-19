@@ -47,6 +47,15 @@ CASES: dict[str, dict[str, Any]] = {
     "files.fileReleased": {"item": "file-1", "params": {"fileName": "Planta Hotel Batel"}},
     "files.fileRejected": {"item": "file-2", "params": {"fileName": "Contrato secreto"}},
     "profile.photoRejected": {"item": "file-3", "params": {}},
+    "files.emergencyAccessOpened": {
+        "item": "emergency-1",
+        "params": {
+            "folderId": "folder-1",
+            "folderName": "Contratos",
+            "openedTime": "14:02",
+            "expiresTime": "15:02",
+        },
+    },
     TEST_CHAT_TYPE: {
         "item": "conversa-1",
         "actor": ACTOR,

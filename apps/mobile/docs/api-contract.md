@@ -671,6 +671,40 @@ Comportamento do app:
   bloco "Informações" da pré-visualização mostra a linha "Tamanho", depois de
   "Tipo", com `formatFileSize` ("2,4 MB"); sem o campo, a linha não aparece.
 
+### Pastas (SPEC-002)
+
+`src/services/files/folders-service.js` consome as 15 operações de pasta do
+[contrato de Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml)
+(tag `Pastas`), pela API real ou pelo mock, com o mesmo nome de função de cada
+operação (`listFolders`, `createFolder`, `getFolder`, `renameFolder`,
+`deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`,
+`getFolderGrantOptions`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`,
+`getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`). As
+regras ficam no
+[ADR-054](../../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)
+e na [SPEC-002](../../../specs/002-acesso-por-pastas/spec.md); o app só mostra o
+que o servidor decide.
+
+- **Arquivos da pasta.** O conteúdo da pasta usa `searchFiles` com `folderId`, e
+  "Arquivos fora de pastas" usa `withoutFolder`. O envio iniciado dentro de uma
+  pasta manda o `folderId` no `createFile`; o iniciado na raiz não manda.
+- **O que a tela oferece.** "Nova pasta" na raiz só aparece com `canCreateFolder`
+  de `listFolders`; "Quem pode acessar" só é editável com `canManageAccess`. A
+  tela de conceder usa `getFolderGrantOptions` para os perfis e as unidades e o
+  `listUsers` de Usuários para escolher a pessoa.
+- **Gravação do acesso.** "Salvar acesso" manda as retiradas e depois as
+  concessões, uma por vez, e para no primeiro erro; o que falta continua na tela
+  para "Tentar novamente". `ACCESS_GRANT_ALREADY_EXISTS` conta como feito. O
+  acesso por pessoa e a troca do arquivo entre seguir a pasta e ter acesso
+  próprio são gravados na hora.
+- **Recusas.** `FOLDER_ACCESS_DENIED` vira "Você não tem acesso a esta pasta" e,
+  para o `admin`, a opção de abrir o acesso de emergência;
+  `FOLDER_NAME_ALREADY_EXISTS`, a mensagem do ARQ 02.11 no campo;
+  `FOLDER_NOT_EMPTY`, o ARQ 02.14; `EMERGENCY_ACCESS_ALREADY_OPEN` leva à pasta,
+  porque o acesso já está aberto.
+- **Acesso de emergência.** O fim vem de `viewerAccess.emergencyAccess.expiresAt`
+  em `getFolder`; a tela confere a cada 30 s e, no fim, mostra o ARQ 02.41.
+
 ## Chat
 
 `src/services/chat/chat-service.js` consome as 18 operações públicas do

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from files_api.application.errors import (
@@ -17,9 +18,12 @@ from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.permission_resolver import AccessTokenRejectedError
 from files_api.application.ports.upload_url_signer import SignedUrl, UploadUrlSigner
 from files_api.application.upload_access import check_can_upload, check_uploader
-from files_api.domain.file import FileRecord, NewFile
+from files_api.domain.file import FilePurpose, FileRecord, NewFile
 from files_api.domain.permissions import Principal, create_permission_for
 from files_api.domain.upload_policy import UploadPolicy
+
+if TYPE_CHECKING:
+    from files_api.application.folder_access import FolderAccess
 
 # Sem configuracao, so imagem: documento e audio exigem varredura configurada (ADR-053).
 IMAGES_ONLY_POLICY = UploadPolicy(scan_configured=False)
@@ -51,14 +55,21 @@ class FileService:
         file_id_factory: Callable[[], str] = new_file_id,
         clock: Callable[[], datetime] = utc_now,
         policy: UploadPolicy = IMAGES_ONLY_POLICY,
+        folder_access: FolderAccess | None = None,
     ) -> None:
+        self._folder_access = folder_access
         self._repository = repository
         self._upload_url_signer = upload_url_signer
         self._file_id_factory = file_id_factory
         self._clock = clock
         self._policy = policy
 
-    def create(self, principal: Principal, data: NewFile) -> FileUploadView:
+    def create(
+        self,
+        principal: Principal,
+        data: NewFile,
+        correlation_id: str | None = None,
+    ) -> FileUploadView:
         """Cria o registro em quarentena e devolve a URL assinada de escrita.
 
         A permissao depende da finalidade (ADR-054, item 4) e vem antes da validacao:
@@ -82,6 +93,10 @@ class FileService:
         if rejected_field is not None:
             raise InvalidFileInputError(rejected_field)
 
+        # SPEC-002 (`DEC-066` q3): pasta de destino so na biblioteca, com acesso a ela.
+        if data.folder_id is not None:
+            self._check_destination(principal, data, correlation_id)
+
         record = FileRecord.create(
             file_id=self._file_id_factory(),
             data=data,
@@ -91,7 +106,13 @@ class FileService:
         # A assinatura vem antes da gravacao: se ela falhar, nenhum registro fica sem
         # URL de envio.
         upload_url = self._sign(record)
-        self._repository.save(record)
+        if record.folder_id is not None:
+            # Com a pasta bloqueada: a exclusao da pasta vazia e o envio se enfileiram.
+            assert self._folder_access is not None
+            if not self._folder_access.folders.save_file_in_folder(record):
+                raise InvalidFileInputError("folderId")
+        else:
+            self._repository.save(record)
 
         return FileUploadView(record=record, upload_url=upload_url)
 
@@ -123,3 +144,17 @@ class FileService:
             record.content_type.value,
             record.size_bytes,
         )
+
+    def _check_destination(
+        self, principal: Principal, data: NewFile, correlation_id: str | None
+    ) -> None:
+        if data.purpose is not FilePurpose.GENERAL or self._folder_access is None:
+            raise InvalidFileInputError("folderId")
+        assert data.folder_id is not None
+        access = self._folder_access
+        folder = access.folders.get_folder(data.folder_id)
+        if folder is None:
+            raise InvalidFileInputError("folderId")
+        now = access.clock()
+        context = access.context(principal, correlation_id)
+        access.require_folder_access(context, folder, access.evaluator(context, now))

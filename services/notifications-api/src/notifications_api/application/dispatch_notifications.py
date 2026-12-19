@@ -296,7 +296,7 @@ class DispatchNotifications:
 
         notifications: list[NewNotification] = []
         if entry.in_center and accepted:
-            title = entry.title
+            title = entry.render_title(params)
             summary = entry.render_summary(params, actor_name)
             target = entry.target(item_id, params)
             notifications = [

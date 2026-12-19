@@ -683,6 +683,45 @@ uploadBatchId`. O mock o guarda à parte, sem devolvê-lo nas respostas;
 `getMockUploadBatchId(fileId)` o mostra aos testes. O mock de Arquivos não cria
 avisos na central.
 
+#### Pastas (SPEC-002)
+
+`src/services/files/folders-service.mock.js` serve as 15 operações de pasta do
+[contrato de Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml)
+e o `folderId` de `searchFiles` e `createFile`, com o acesso do
+[ADR-054](../../../docs/02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)
+calculado no próprio mock. Os dados ficam em
+`src/services/mocks/fixtures/folders-fixtures.js`: 9 pastas na Sede (Financeiro e
+RH) e no Hotel Batel, 6 concessões (uma individual já vencida) e 6 PDFs dentro
+das pastas, somados aos arquivos da biblioteca.
+
+Cada conta faz um papel no acesso às pastas:
+
+| Conta | Papel no mock | O que dá para ver |
+| --- | --- | --- |
+| `rh@sura.test` | Responsável pelo Financeiro da Sede | Cria pastas na raiz, gere o acesso de Contratos, Fiscal e "Pasta vazia" e dá acesso por pessoa |
+| `gestor@sura.test` | Responsável pelo Hotel Batel | Gere o acesso das pastas do Batel; nas do Financeiro, vê "Quem pode acessar" só para leitura (ARQ 02.21). Sem `files.files.create`, não cria, renomeia nem exclui pasta (ARQ 02.15) |
+| `gestor-setor@sura.test` | Colaboradora do RH, sem responsabilidade | Vê as pastas concedidas ao perfil Gestor e "Notas fiscais 2026" no início, sem a pasta-mãe (ARQ 02.49); a concessão individual dela em Contratos está vencida |
+| `admin@sura.test` | Administrador | Não vê nenhuma pasta; pelo endereço direto, vê a opção de abrir o acesso de emergência (ARQ 02.35) |
+
+Nenhuma conta tem `files.folders.readAll`: a visão da Diretoria (ARQ 02.08) só
+aparece nos testes automatizados. Os nomes de quem recebe ou concede acesso saem
+de `MOCK_USER_NAMES` e, para as demais pessoas, dos usuários ativos do mock de
+Usuários (`mockUserName`); a busca de pessoa da concessão individual usa o
+`listUsers` do mock.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Falha ao criar ou renomear | Nome de pasta `falha` | HTTP 503 |
+| Nome repetido | Criar "2025" ou "2026" dentro de Contratos | HTTP 409 `FOLDER_NAME_ALREADY_EXISTS` (ARQ 02.11) |
+| Pasta com conteúdo | Excluir Contratos | HTTP 409 `FOLDER_NOT_EMPTY` (ARQ 02.14) |
+| Pasta vazia | Abrir ou excluir "Pasta vazia" | ARQ 02.03 e 02.13 |
+| Sem acesso | Com `gestor-setor@sura.test`, abrir `/files/folders/folder-fotos` | HTTP 403 `FOLDER_ACCESS_DENIED` (ARQ 02.07) |
+| Acesso de emergência | Com `admin@sura.test`, abrir `/files/folders/folder-contratos` e abrir o acesso | Vale 1 hora, também nas subpastas 2025 e 2026; uma segunda abertura na mesma pasta responde 409 `EMERGENCY_ACCESS_ALREADY_OPEN` |
+| Aviso aos responsáveis | Abrir o acesso de emergência em Contratos com `admin@sura.test` e entrar com `rh@sura.test`, sem recarregar o app | A central mostra "Acesso de emergência em Contratos" (ARQ 02.43), e o toque abre o detalhe (ARQ 02.44) |
+
+O estado das pastas e das concessões vive na memória do processo e volta ao
+inicial quando o app recarrega.
+
 ### Chat (SPEC-022, SPEC-024 e SPEC-032)
 
 `src/services/chat/chat-service.js` segue as 18 operações públicas do
