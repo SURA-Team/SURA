@@ -82,6 +82,7 @@ class _Counters:
     links_updated: int = 0
     skipped_changed: int = 0
     without_active_owner: list[str] = field(default_factory=list)
+    notice_keys: list[str] = field(default_factory=list)
 
 
 class ReconcileAssignees:
@@ -121,6 +122,9 @@ class ReconcileAssignees:
                     counters.without_active_owner.append(task.id)
                 continue
             self._apply(task, decision, counters, correlation_id)
+        # Um envio so no fim: com o Servico de Notificacoes lento, a passagem nao espera por
+        # tarefa.
+        publish_after_commit(self._notifications, counters.notice_keys, correlation_id)
 
         return ReconciliationReport(
             checked_tasks=len(tasks),
@@ -230,7 +234,7 @@ class ReconcileAssignees:
                 system_assignment_notices(current, updated),
                 updated.updated_at,
             )
-        publish_after_commit(self._notifications, notice_keys, correlation_id)
+        counters.notice_keys.extend(notice_keys)
 
         if decision.kind is ReassignmentKind.UPDATE_LINKS:
             counters.links_updated += 1

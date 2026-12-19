@@ -14,7 +14,8 @@ Em cada pagina, numa transacao so:
    tipo e o horario, para os avisos do mesmo horario sairem num push so (D10).
 
 No fim da passagem, os pedidos gravados sao publicados juntos, pelo mesmo caminho dos
-avisos de mudanca (D3); o que falhar, a rotina `publish_notifications` repete.
+avisos de mudanca (D3); o que falhar, a rotina `publish_notifications` repete, e so
+enquanto o aviso ainda vale (`application/stale_deadline_notices.py`).
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.domain.deadline_notices import (
     STAGE_TYPES,
     DeadlineDecision,
+    deadline_event_key,
     deadline_window_end,
     decide_deadline_notice,
 )
@@ -121,7 +123,6 @@ def deadline_notice(task: Task, decision: DeadlineDecision) -> TaskNotice | None
     notification_type = decision.notification_type
     if notification_type is None or decision.scheduled_at is None or task.assignee_id is None:
         return None
-    anchor = task.notice_anchor_at or task.created_at
     scheduled_utc = decision.scheduled_at.astimezone(UTC)
     return TaskNotice(
         type=notification_type,
@@ -129,7 +130,6 @@ def deadline_notice(task: Task, decision: DeadlineDecision) -> TaskNotice | None
         recipient_id=task.assignee_id,
         actor_id=None,
         occurred_at=scheduled_utc,
-        # Uma vez por tarefa, etapa e ancora: a repeticao volta `duplicate` (D8).
-        event_key=f"{task.id}:{notification_type}:{int(anchor.timestamp())}",
+        event_key=deadline_event_key(task, notification_type),
         group_key=f"{notification_type}:{scheduled_utc.strftime('%Y-%m-%dT%H:%M:%SZ')}",
     )

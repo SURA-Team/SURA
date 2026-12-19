@@ -65,6 +65,7 @@ def log_outbox_report(
             publishedCount=len(report.published),
             rejectedCount=len(report.rejected),
             retriedCount=len(report.retried),
+            discardedCount=len(report.discarded),
             purgedCount=report.purged,
         )
 

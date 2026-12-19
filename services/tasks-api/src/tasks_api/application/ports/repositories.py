@@ -7,6 +7,7 @@ historico so recebe inclusao e leitura (D12).
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time
@@ -31,6 +32,10 @@ class TaskRepository(Protocol):
 
     def get(self, task_id: str) -> Task | None:
         """A tarefa pelo identificador, inclusive a excluida (quem decide a visao e o caso de uso)."""
+        ...
+
+    def get_many(self, task_ids: Collection[str]) -> dict[str, Task]:
+        """As tarefas com os ids dados, inclusive as excluidas; a que nao existe falta."""
         ...
 
     def get_by_idempotency_key(self, created_by: str, idempotency_key: str) -> Task | None: ...

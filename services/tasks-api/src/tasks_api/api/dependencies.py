@@ -16,11 +16,12 @@ from functools import lru_cache
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, Header, Request
+from fastapi import BackgroundTasks, Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
+from tasks_api.api.deferred_notifications import DeferredNotificationPublisher
 from tasks_api.api.etag import parse_if_match
 from tasks_api.application.change_task_status import ChangeTaskStatus
 from tasks_api.application.create_task import CreateTask, utc_now
@@ -45,6 +46,7 @@ from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.application.return_task import ReturnTask
+from tasks_api.application.stale_deadline_notices import StaleDeadlineNotices
 from tasks_api.application.task_people import TaskPeople
 from tasks_api.application.update_task import UpdateTask
 from tasks_api.domain.permissions import Principal
@@ -209,6 +211,7 @@ def build_notification_outbox_dispatcher(
         outbox=PostgresNotificationOutbox(session_factory),
         publisher=publisher,
         clock=clock,
+        stale_notices=StaleDeadlineNotices(PostgresUnitOfWork(session_factory)),
     )
 
 
@@ -226,12 +229,18 @@ def build_immediate_notifications(
 
 
 def get_immediate_notifications(
+    background_tasks: BackgroundTasks,
     session_factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
     publisher: Annotated[NotificationPublishing, Depends(get_notification_publisher)],
     settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
 ) -> ImmediateNotificationPublishing:
-    return build_immediate_notifications(session_factory, publisher, settings.sura_env, clock)
+    """Na requisicao, o aviso sai depois da resposta: quem agiu nao espera o envio."""
+
+    return DeferredNotificationPublisher(
+        background_tasks,
+        build_immediate_notifications(session_factory, publisher, settings.sura_env, clock),
+    )
 
 
 NotificationsDep = Annotated[

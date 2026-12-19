@@ -74,6 +74,14 @@ class NotificationOutbox(Protocol):
         ...
 
 
+class StaleNotices(Protocol):
+    """Pedidos que perderam o sentido enquanto esperavam o envio."""
+
+    def keys_of(self, entries: Sequence[OutboxEntry], now: datetime) -> list[str]:
+        """As chaves que nao devem mais sair, entre os pedidos reservados."""
+        ...
+
+
 class NotificationPublishing(Protocol):
     """Publicacao em `publishNotifications` (`sura_common.notifications`)."""
 
@@ -85,7 +93,8 @@ class NotificationPublishing(Protocol):
 class ImmediateNotificationPublishing(Protocol):
     """Publicacao logo depois da alteracao confirmada, sem esperar a rotina (SC-002).
 
-    Nunca levanta: o que falhar fica no pedido de envio, para a rotina.
+    Nunca levanta: o que falhar fica no pedido de envio, para a rotina. Numa requisicao, sai
+    depois da resposta, para quem agiu nao esperar o Servico de Notificacoes.
     """
 
     def publish_now(self, event_keys: Sequence[str], correlation_id: str | None) -> None: ...

@@ -17,6 +17,10 @@ nao manda a "vespera" depois do "atraso".
 
 A ancora e a etapa voltam ao comeco quando a tarefa nasce, quando o prazo muda, quando ela
 e reaberta e quando o responsavel muda (data-model.md, "Quando a ancora e a etapa mudam").
+
+O pedido de envio que espera repeticao e conferido de novo antes de cada tentativa
+(`is_still_due`): a tarefa pode ter mudado, ou o horario ter passado, desde que ele foi
+gravado (FR-002 e FR-003).
 """
 
 from __future__ import annotations
@@ -55,6 +59,9 @@ STAGE_TYPES: dict[DeadlineStage, str] = {
     DeadlineStage.TODAY: DUE_TODAY,
     DeadlineStage.OVERDUE: TASK_OVERDUE,
 }
+
+
+DEADLINE_TYPES = frozenset(STAGE_TYPES.values())
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +137,37 @@ def deadline_window_end(now: datetime, time_zone: str) -> date:
     """
 
     return now.astimezone(ZoneInfo(time_zone)).date() + timedelta(days=1)
+
+
+def deadline_event_key(task: Task, notification_type: str) -> str:
+    """Uma chave por tarefa, etapa e ancora: a repeticao volta `duplicate` (D8)."""
+
+    anchor = task.notice_anchor_at or task.created_at
+    return f"{task.id}:{notification_type}:{int(anchor.timestamp())}"
+
+
+def is_still_due(
+    task: Task | None,
+    *,
+    event_key: str,
+    notification_type: str,
+    recipient_id: str,
+    scheduled_at: datetime,
+    now: datetime,
+) -> bool:
+    """O aviso de prazo ja gravado ainda pode sair (FR-002, FR-003 e D7)?
+
+    Nao quando a tarefa foi concluida, devolvida, excluida ou passada a outra pessoa, quando
+    a ancora mudou (outro prazo ou reabertura) nem quando o horario passou da tolerancia.
+    """
+
+    if task is None or task.deleted_at is not None or task.status is TaskStatus.DONE:
+        return False
+    if task.assignee_id != recipient_id:
+        return False
+    if deadline_event_key(task, notification_type) != event_key:
+        return False
+    return now - scheduled_at <= LATE_TOLERANCE
 
 
 def needs_rearm(before: Task, after: Task) -> bool:

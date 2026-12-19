@@ -10,6 +10,8 @@ gravou tenta publicar na hora (`publish_now`); o que nao foi aceito e repetido p
   ainda o entrega.
 - Demais falhas: repete com espera de 5 segundos a 5 minutos.
 - O pedido com mais de 30 dias e apagado, porque o aviso ja nao entraria na central.
+- O aviso de prazo que deixou de valer enquanto esperava (tarefa concluida, devolvida ou com
+  outro prazo, ou horario passado ha mais de 2 horas) e apagado sem publicar (FR-002, FR-003).
 
 A reserva leva `next_attempt_at` para daqui a 60 segundos: duas passagens ao mesmo tempo
 nao publicam o mesmo pedido, e o pedido de um processo que caiu volta sozinho.
@@ -27,6 +29,7 @@ from tasks_api.application.ports.notification_outbox import (
     NotificationOutbox,
     NotificationPublishing,
     OutboxEntry,
+    StaleNotices,
 )
 
 # Reserva de quem esta publicando.
@@ -75,6 +78,8 @@ class OutboxPassReport:
     published: list[str] = field(default_factory=list)
     rejected: list[OutboxFailure] = field(default_factory=list)
     retried: list[OutboxFailure] = field(default_factory=list)
+    # Avisos de prazo apagados sem publicar, porque deixaram de valer.
+    discarded: list[str] = field(default_factory=list)
     purged: int = 0
 
 
@@ -88,7 +93,9 @@ class NotificationOutboxDispatcher:
         clock: Callable[[], datetime] = utc_now,
         batch_size: int = DEFAULT_BATCH_SIZE,
         max_batches: int = DEFAULT_MAX_BATCHES,
+        stale_notices: StaleNotices | None = None,
     ) -> None:
+        self._stale_notices = stale_notices
         self._outbox = outbox
         self._publisher = publisher
         self._clock = clock
@@ -107,7 +114,7 @@ class NotificationOutboxDispatcher:
             entries = self._outbox.claim_due(now, now + CLAIM_LEASE, self._batch_size)
             if not entries:
                 break
-            self._publish(entries, report, correlation_id)
+            self._publish(self._drop_stale(entries, report, now), report, correlation_id)
             if len(entries) < self._batch_size:
                 break
         return report
@@ -126,9 +133,22 @@ class NotificationOutboxDispatcher:
             return report
         now = self._clock()
         entries = self._outbox.claim_keys(list(event_keys), now, now + CLAIM_LEASE)
-        if entries:
-            self._publish(entries, report, correlation_id)
+        self._publish(self._drop_stale(entries, report, now), report, correlation_id)
         return report
+
+    def _drop_stale(
+        self, entries: list[OutboxEntry], report: OutboxPassReport, now: datetime
+    ) -> list[OutboxEntry]:
+        """Apaga os avisos que deixaram de valer e devolve os que ainda saem."""
+
+        if self._stale_notices is None or not entries:
+            return entries
+        stale = set(self._stale_notices.keys_of(entries, now))
+        if not stale:
+            return entries
+        self._outbox.delete(sorted(stale))
+        report.discarded.extend(sorted(stale))
+        return [entry for entry in entries if entry.event_key not in stale]
 
     def _publish(
         self,
@@ -136,6 +156,8 @@ class NotificationOutboxDispatcher:
         report: OutboxPassReport,
         correlation_id: str | None,
     ) -> None:
+        if not entries:
+            return
         results = self._publisher.publish([entry.event for entry in entries], correlation_id)
         by_key: dict[str, EventPublishResult] = {result.event_key: result for result in results}
         delivered: list[str] = []

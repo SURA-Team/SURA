@@ -7,6 +7,7 @@ atraso em 11/12 as 12:00 UTC. As tarefas sao armadas em `NOW` (08/12, 15:00 UTC)
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -16,7 +17,12 @@ from stored_tasks import NOW, RETURNED_BY_BRUNO, build_task, freeze_clock, read,
 from tasks_app import TasksTestApp, full_token
 from tasks_database import requires_postgres
 
-from tasks_api.api.dependencies import build_immediate_notifications
+from tasks_api.api.dependencies import (
+    build_immediate_notifications,
+    build_notification_outbox_dispatcher,
+)
+from tasks_api.application.notice_publisher import to_event
+from tasks_api.application.notification_outbox import OutboxPassReport
 from tasks_api.application.publish_deadline_notices import (
     DeadlinePassReport,
     PublishDeadlineNotices,
@@ -24,7 +30,12 @@ from tasks_api.application.publish_deadline_notices import (
 from tasks_api.application.reconcile_assignees import ReconcileAssignees
 from tasks_api.domain.deadline_notices import DeadlineStage
 from tasks_api.domain.task import Task, TaskStatus
+from tasks_api.domain.task_notices import TaskNotice
 from tasks_api.infrastructure.database.models import NotificationOutboxModel
+from tasks_api.infrastructure.postgres_notification_outbox import (
+    PostgresNotificationOutboxWriter,
+)
+from tasks_api.infrastructure.postgres_task_repository import PostgresTaskRepository
 from tasks_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 
 pytestmark = requires_postgres
@@ -336,3 +347,110 @@ def test_servico_fora_a_etapa_fica_gravada_e_o_pedido_espera(
         [row] = list(session.scalars(select(NotificationOutboxModel)))
     assert row.event_type == "tasks.dueEve"
     assert read(tasks_app, task.id).deadline_notice_stage == DeadlineStage.EVE
+
+
+# --- O pedido que espera repeticao e conferido de novo (FR-002, FR-003 e SC-004) ---------
+
+
+def _retry(app: TasksTestApp, at: datetime) -> OutboxPassReport:
+    """Passagem da rotina do pedido de envio, com o Servico de Notificacoes de volta."""
+
+    app.notifications.down = False
+    return build_notification_outbox_dispatcher(
+        app.session_factory, app.notifications, lambda: at
+    ).run_pass("c-repeticao")
+
+
+def _waiting_eve(app: TasksTestApp, **changes: Any) -> Task:
+    """Tarefa com o aviso de vespera gravado e nao aceito: o servico estava fora."""
+
+    task = _task(app, **changes)
+    app.notifications.down = True
+    _pass(app, EVE_AT)
+    assert len(_waiting(app)) == 1
+    return task
+
+
+def _waiting(app: TasksTestApp) -> list[NotificationOutboxModel]:
+    with app.session_factory() as session:
+        return list(session.scalars(select(NotificationOutboxModel)))
+
+
+def _change(app: TasksTestApp, task: Task, **changes: Any) -> None:
+    current = read(app, task.id)
+    with app.session_factory.begin() as session:
+        PostgresTaskRepository(session).save_if_version(
+            replace(current, **changes), current.version
+        )
+
+
+def test_o_pedido_que_ainda_vale_sai_na_repeticao(tasks_app: TasksTestApp) -> None:
+    task = _waiting_eve(tasks_app)
+
+    report = _retry(tasks_app, EVE_AT + timedelta(hours=2))
+
+    assert report.discarded == []
+    assert _deadline_notices(tasks_app) == [("tasks.dueEve", "bruno", task.id)]
+    assert _waiting(tasks_app) == []
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"status": TaskStatus.DONE, "completed_at": EVE_AT},
+        RETURNED_BY_BRUNO,
+        {"due_date": date(2026, 12, 20), "notice_anchor_at": EVE_AT + timedelta(minutes=1)},
+        {"due_date": None, "notice_anchor_at": EVE_AT + timedelta(minutes=1)},
+        {"assignee_id": "carla", "notice_anchor_at": EVE_AT + timedelta(minutes=1)},
+        {"deleted_at": EVE_AT, "deletion_reason": "deleted_by_creator"},
+    ],
+    ids=["concluida", "devolvida", "outro-prazo", "sem-prazo", "outra-pessoa", "excluida"],
+)
+def test_o_pedido_que_deixou_de_valer_e_apagado_sem_publicar(
+    tasks_app: TasksTestApp, changes: dict[str, Any]
+) -> None:
+    task = _waiting_eve(tasks_app)
+    _change(tasks_app, task, **changes)
+
+    report = _retry(tasks_app, EVE_AT + timedelta(minutes=5))
+
+    assert report.discarded == [f"{task.id}:tasks.dueEve:{int(NOW.timestamp())}"]
+    assert report.published == []
+    assert _deadline_notices(tasks_app) == []
+    assert _waiting(tasks_app) == []
+
+
+def test_o_horario_passado_ha_mais_de_2_horas_nao_sai_atrasado(
+    tasks_app: TasksTestApp,
+) -> None:
+    _waiting_eve(tasks_app)
+
+    report = _retry(tasks_app, EVE_AT + timedelta(hours=2, seconds=1))
+
+    assert len(report.discarded) == 1
+    assert _deadline_notices(tasks_app) == []
+    assert _waiting(tasks_app) == []
+
+
+def test_o_aviso_de_mudanca_sai_mesmo_com_a_tarefa_ja_concluida(
+    tasks_app: TasksTestApp,
+) -> None:
+    task = _task(tasks_app, status=TaskStatus.DONE, completed_at=NOW)
+    event = to_event(
+        TaskNotice(
+            type="tasks.taskCompleted",
+            task_id=task.id,
+            recipient_id="ana",
+            actor_id="bruno",
+            occurred_at=NOW,
+            event_key=f"{task.id}:tasks.taskCompleted:2",
+        )
+    )
+    with tasks_app.session_factory.begin() as session:
+        PostgresNotificationOutboxWriter(session).stage(event, NOW)
+
+    # Conta um fato que ja aconteceu: sai mesmo um dia depois (D3).
+    report = _retry(tasks_app, NOW + timedelta(days=1))
+
+    assert report.discarded == []
+    assert report.published == [event.event_key]

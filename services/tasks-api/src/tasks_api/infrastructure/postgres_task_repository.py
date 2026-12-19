@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from dataclasses import replace
 from datetime import date, datetime, time
 
@@ -79,6 +80,14 @@ class PostgresTaskRepository:
             return None
         row = self._session.get(TaskModel, key)
         return _to_task(row) if row is not None else None
+
+    def get_many(self, task_ids: Collection[str]) -> dict[str, Task]:
+        if not task_ids:
+            return {}
+        rows = self._session.execute(
+            select(TaskModel).where(TaskModel.id.in_([uuid.UUID(task_id) for task_id in task_ids]))
+        ).scalars()
+        return {task.id: task for task in map(_to_task, rows)}
 
     def get_by_idempotency_key(self, created_by: str, idempotency_key: str) -> Task | None:
         row = self._session.execute(
