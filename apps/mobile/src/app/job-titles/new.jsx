@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
@@ -31,6 +31,12 @@ import {
   validateNewJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
 import useReconnectWatch from "@/features/job-titles/use-reconnect-watch";
+import {
+  HANDOFF_KINDS,
+  LINKS_ORIGIN,
+  handoffItem,
+  offerItemHandoff,
+} from "@/features/links/item-handoff";
 import useAuth from "@/hooks/useAuth";
 import {
   listRoles,
@@ -77,8 +83,18 @@ const SUBTITLE = "O cargo não fica preso a um setor. Cada setor escolhe seus ca
  * Sem conexão em `createJobTitle` (CARG 07.26; D8; DEC-096 q3): a faixa aparece,
  * sem botão, o preenchido fica e **Cadastrar cargo** fica indisponível. Quando a
  * conexão volta, a faixa sai sozinha e o botão volta, sem reenviar.
+ *
+ * Aberto pela seleção dos cargos do setor, em Vínculos (`origin=links`,
+ * DEC-045; SPEC-008), oferece o cargo à seleção assim que ele existe e, ao
+ * concluir, volta para ela, sem o cartão de cadastro concluído. Se os perfis
+ * falharem, o cartão "Cargo criado sem perfis" continua; voltar dele leva à
+ * seleção com o cargo marcado (FR-018 e D6 da SPEC-008). Sem o parâmetro,
+ * nada muda.
  */
 export default function NewJobTitleScreen() {
+  const params = useLocalSearchParams();
+  const origin = Array.isArray(params?.origin) ? params.origin[0] : params?.origin;
+  const fromLinks = origin === LINKS_ORIGIN;
   const { user } = useAuth();
   const roles = user?.roles;
   const [permissions, setPermissions] = useState(null);
@@ -162,6 +178,7 @@ export default function NewJobTitleScreen() {
 
     // Daqui em diante o cargo existe: uma falha não volta ao formulário, que
     // tentaria criá-lo de novo.
+    if (fromLinks) offerItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE, handoffItem(jobTitle));
     const actions = {
       onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
       onBackToList: leaveForm,
@@ -182,6 +199,11 @@ export default function NewJobTitleScreen() {
           onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
         }),
       );
+      return;
+    }
+
+    if (fromLinks) {
+      leaveForm();
       return;
     }
 

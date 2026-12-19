@@ -1,32 +1,23 @@
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import FieldError from "@/components/ui/FieldError";
-import Icon from "@/components/ui/Icon";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import TextField, { fieldStyles } from "@/components/ui/TextField";
 import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
 import AssigneePicker from "@/features/tasks/components/AssigneePicker";
-import TaskSourceLink from "@/features/tasks/components/TaskSourceLink";
+import TaskFormFields, {
+  TASK_FORM_ERROR_MESSAGES,
+} from "@/features/tasks/components/TaskFormFields";
 import {
   buildTaskInput,
   chatSourceOf,
   createInitialTaskForm,
   fieldErrorOf,
-  isPastDue,
-  maskDate,
-  maskTime,
-  singleLineTitle,
-  TASK_DESCRIPTION_MAX_LENGTH,
   TASK_FAILURE,
-  TASK_FORM_ERRORS,
-  TASK_TITLE_MAX_LENGTH,
   taskFailureOf,
   validateTaskForm,
 } from "@/features/tasks/task-form-model";
@@ -38,7 +29,7 @@ import useBackTo from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { createTask } from "@/services/tasks/tasks-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors } from "@/theme";
 
 // Textos dos frames TAR 35.01 a 35.09 e 35.21; os do colega, de 35.03 e 35.07. Os marcados com PENDENTE não estão
 // nos frames e ficam para a UX/UI confirmar (conferência da T095).
@@ -48,16 +39,6 @@ const TEXTS = Object.freeze({
   // Frame 35.15: aberta a partir de uma mensagem do Chat.
   subtitleFromChat: "A partir de uma mensagem do Chat.",
   titleFromChatHint: "Começo da mensagem. Ajuste se quiser.",
-  titlePlaceholder: "Ex.: Conferir o estoque de xampu e sabonete",
-  descriptionPlaceholder: "Ex.: A lâmpada do banheiro queimou",
-  self: "Eu (lembrete)",
-  selfDetail: "Só você vê",
-  selfHint: "Sem escolher um colega, vira um lembrete só seu.",
-  change: "Trocar",
-  sharedHint: (name) => `Só você e ${name} veem esta tarefa.`,
-  datePlaceholder: "Sem prazo",
-  timePlaceholder: "Hora",
-  dueHint: "Sem hora, o prazo vence no fim do dia.",
   pastDue: "Esse prazo já passou. A tarefa vai ser criada como atrasada.",
   submit: "Criar lembrete",
   submitTask: "Criar tarefa",
@@ -74,23 +55,9 @@ const TEXTS = Object.freeze({
   // o do lembrete não está desenhado.
   created: "Lembrete criado.",
   sent: (name) => `Tarefa enviada para ${name}.`,
-  // PENDENTE (UX/UI): o aviso do colega que não pode mais receber a tarefa não
-  // está nos frames.
-  notEligible: "Essa pessoa não pode mais receber a tarefa. Escolha outro colega.",
 });
 
 const SELF_INITIALS_FALLBACK = "Eu";
-
-const ERROR_MESSAGES = Object.freeze({
-  [TASK_FORM_ERRORS.TITLE_REQUIRED]: "Digite um título para a tarefa.",
-  // PENDENTE (UX/UI): as mensagens abaixo não estão nos frames.
-  [TASK_FORM_ERRORS.TITLE_INVALID]: `Use um título de até ${TASK_TITLE_MAX_LENGTH} caracteres.`,
-  [TASK_FORM_ERRORS.DESCRIPTION_INVALID]: `Use uma descrição de até ${TASK_DESCRIPTION_MAX_LENGTH} caracteres.`,
-  [TASK_FORM_ERRORS.DATE_INVALID]: "Data inválida. Use DD/MM/AAAA.",
-  [TASK_FORM_ERRORS.TIME_INVALID]: "Hora inválida. Use HH:MM.",
-  [TASK_FORM_ERRORS.TIME_WITHOUT_DATE]: "Informe a data do prazo para usar a hora.",
-  [TASK_FORM_ERRORS.ASSIGNEE_NOT_ELIGIBLE]: TEXTS.notEligible,
-});
 
 /**
  * Criar tarefa (SPEC-035, história 1; frames TAR 35.01 a 35.09, 35.16, 35.20 e
@@ -236,7 +203,7 @@ export default function NewTaskScreen() {
       <View style={styles.screen}>
         <AssigneePicker
           context={context}
-          notice={ERROR_MESSAGES[errors.assignee]}
+          notice={TASK_FORM_ERROR_MESSAGES[errors.assignee]}
           onBack={() => setIsPickerOpen(false)}
           onSelect={(option) => {
             update("assignee", option);
@@ -248,10 +215,6 @@ export default function NewTaskScreen() {
       </View>
     );
   }
-
-  const dueError = errors.dueDate ?? errors.dueTime;
-  const showPastDue = !dueError && isPastDue(form);
-  const { assignee } = form;
 
   return (
     <View style={styles.screen}>
@@ -278,112 +241,21 @@ export default function NewTaskScreen() {
             />
           </View>
         ) : null}
-        <View style={styles.formCard}>
-          <TextField
-            autoCapitalize="sentences"
-            editable={!isSubmitting}
-            error={ERROR_MESSAGES[errors.title]}
-            hint={form.source ? TEXTS.titleFromChatHint : undefined}
-            label="TÍTULO"
-            maxLength={TASK_TITLE_MAX_LENGTH}
-            onChangeText={(value) => update("title", singleLineTitle(value))}
-            placeholder={TEXTS.titlePlaceholder}
-            value={form.title}
-          />
-          <TextField
-            editable={!isSubmitting}
-            error={ERROR_MESSAGES[errors.description]}
-            label="DESCRIÇÃO"
-            maxLength={TASK_DESCRIPTION_MAX_LENGTH}
-            multiline
-            onChangeText={(value) => update("description", value)}
-            placeholder={TEXTS.descriptionPlaceholder}
-            value={form.description}
-          />
-          <TaskSourceLink source={form.source} />
-          <View style={styles.field}>
-            <Text style={fieldStyles.label}>RESPONSÁVEL</Text>
-            <View
-              accessibilityLabel={`Responsável: ${assignee ? assignee.name : TEXTS.self}`}
-              style={[styles.assignee, errors.assignee && styles.assigneeError]}
-            >
-              <Avatar
-                name={assignee ? assignee.name : selfName}
-                size={32}
-                uri={assignee?.photoUrl}
-              />
-              <View accessible style={styles.assigneeTexts}>
-                <Text numberOfLines={1} style={styles.assigneeName}>
-                  {assignee ? assignee.name : TEXTS.self}
-                </Text>
-                {assignee && !assignee.jobTitleName ? null : (
-                  <Text numberOfLines={1} style={styles.assigneeDetail}>
-                    {assignee ? assignee.jobTitleName : TEXTS.selfDetail}
-                  </Text>
-                )}
-              </View>
-              <Pressable
-                accessibilityHint="Abre a escolha do responsável"
-                accessibilityLabel={`${TEXTS.change} o responsável`}
-                accessibilityRole="button"
-                disabled={isSubmitting}
-                hitSlop={10}
-                onPress={() => setIsPickerOpen(true)}
-              >
-                <Text style={styles.change}>{TEXTS.change}</Text>
-              </Pressable>
-            </View>
-            {errors.assignee ? (
-              <FieldError message={ERROR_MESSAGES[errors.assignee]} />
-            ) : (
-              <Text style={fieldStyles.hintText}>
-                {assignee ? TEXTS.sharedHint(assignee.name) : TEXTS.selfHint}
-              </Text>
-            )}
-          </View>
-          <View style={styles.field}>
-            <View style={styles.dueRow}>
-              <TextField
-                accessibilityLabel="Data do prazo, DD/MM/AAAA"
-                editable={!isSubmitting}
-                error={ERROR_MESSAGES[errors.dueDate]}
-                keyboardType="number-pad"
-                label="PRAZO"
-                onChangeText={(value) => update("dueDate", maskDate(value))}
-                placeholder={TEXTS.datePlaceholder}
-                style={styles.dueDate}
-                value={form.dueDate}
-              />
-              {/* Sem rótulo próprio no frame: o espaço mantém a hora alinhada à data. */}
-              <TextField
-                accessibilityLabel="Hora do prazo, HH:MM"
-                // Acinzentada até haver data, como no frame 35.01 (revisão do PR #177).
-                disabled={!form.dueDate}
-                editable={!isSubmitting}
-                error={ERROR_MESSAGES[errors.dueTime]}
-                keyboardType="number-pad"
-                label=" "
-                onChangeText={(value) => update("dueTime", maskTime(value))}
-                placeholder={TEXTS.timePlaceholder}
-                style={styles.dueTime}
-                value={form.dueTime}
-              />
-            </View>
-            {dueError ? null : showPastDue ? (
-              <View accessibilityLiveRegion="polite" style={styles.pastDue}>
-                <Icon color={colors.status.warningText} name="alert" size={16} />
-                <Text style={styles.pastDueText}>{TEXTS.pastDue}</Text>
-              </View>
-            ) : (
-              <Text style={fieldStyles.hintText}>{TEXTS.dueHint}</Text>
-            )}
-          </View>
-        </View>
+        <TaskFormFields
+          errors={errors}
+          form={form}
+          isSubmitting={isSubmitting}
+          onChange={update}
+          onChangeAssignee={() => setIsPickerOpen(true)}
+          pastDueText={TEXTS.pastDue}
+          selfName={selfName}
+          titleHint={form.source ? TEXTS.titleFromChatHint : undefined}
+        />
       </KeyboardAwareScrollView>
       <ActionBar
         action={{
           disabled: isOffline,
-          label: assignee ? TEXTS.submitTask : TEXTS.submit,
+          label: form.assignee ? TEXTS.submitTask : TEXTS.submit,
           loading: isSubmitting,
           loadingLabel: TEXTS.submitting,
           onPress: submit,
@@ -404,41 +276,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     gap: 16,
-  },
-  formCard: {
-    gap: 16,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    backgroundColor: colors.surface.default,
-  },
-  field: { gap: 6 },
-  assignee: {
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 13,
-    borderWidth: 1,
-    borderColor: colors.palette.grey[200],
-    borderRadius: 8,
-    backgroundColor: colors.surface.default,
-  },
-  assigneeError: { borderColor: colors.wireframe.errorStrong },
-  assigneeTexts: { flex: 1, minWidth: 0 },
-  change: { ...typography.small, ...fontVariants.inter.semiBold, color: colors.brand.primary },
-  assigneeName: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.text.primary },
-  assigneeDetail: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
-  dueRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  dueDate: { flex: 186 },
-  dueTime: { flex: 128 },
-  pastDue: { flexDirection: "row", gap: 6, alignItems: "flex-start" },
-  pastDueText: {
-    flex: 1,
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.status.warningText,
   },
   serverError: { gap: 4 },
   retry: { alignSelf: "flex-start" },

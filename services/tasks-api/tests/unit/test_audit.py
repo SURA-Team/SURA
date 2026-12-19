@@ -1,4 +1,4 @@
-"""Eventos de auditoria do tasks-api (SPEC-035, T017; D12)."""
+"""Eventos de auditoria do tasks-api (SPEC-035, T017; SPEC-036, T013; D12)."""
 
 from __future__ import annotations
 
@@ -31,6 +31,10 @@ def _event(action: AuditAction, **metadata: object) -> AuditEvent:
         AuditAction.TASK_ASSIGNEE_CHANGED_BY_SYSTEM,
         AuditAction.REMINDER_DELETED_BY_SYSTEM,
         AuditAction.TASKS_PURGED,
+        AuditAction.TASK_UPDATED,
+        AuditAction.TASK_STATUS_CHANGED,
+        AuditAction.TASK_RETURNED,
+        AuditAction.REMINDER_DELETED,
     ],
 )
 def test_alteracoes_sao_da_categoria_de_cadastro(action: AuditAction) -> None:
@@ -58,7 +62,16 @@ def test_evento_leva_identificadores() -> None:
     assert event.metadata == {"assigneeId": "u-2", "reminder": False}
 
 
-@pytest.mark.parametrize("key", ["title", "description"])
-def test_evento_com_titulo_ou_descricao_e_recusado(key: str) -> None:
+@pytest.mark.parametrize("key", ["title", "description", "returnReason"])
+def test_evento_com_conteudo_da_tarefa_e_recusado(key: str) -> None:
     with pytest.raises(InvalidAuditEventError):
-        _event(AuditAction.TASK_CREATED, **{key: "Conferir o estoque"})
+        _event(AuditAction.TASK_RETURNED, **{key: "Conferir o estoque"})
+
+
+def test_alteracoes_da_pessoa_tem_os_nomes_da_spec_036() -> None:
+    assert [
+        AuditAction.TASK_UPDATED.value,
+        AuditAction.TASK_STATUS_CHANGED.value,
+        AuditAction.TASK_RETURNED.value,
+        AuditAction.REMINDER_DELETED.value,
+    ] == ["TaskUpdated", "TaskStatusChanged", "TaskReturned", "ReminderDeleted"]

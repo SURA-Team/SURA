@@ -39,9 +39,13 @@ import { ROLES } from "../../permissions/roles";
 // canais; o gerente cria canais; o colaborador comum so usa o Chat comum, que
 // exige apenas autenticacao.
 //
-// Em Tarefas (SPEC-035), todos os papeis criam lembrete e tarefa e consultam as
-// proprias tarefas, como no backend (DEC-023 q1, ADR-047).
-const TASKS_PERMISSIONS = Object.freeze(["tasks.tasks.create", "tasks.tasks.read"]);
+// Em Tarefas (SPEC-035 e SPEC-036), todos os papeis criam lembrete e tarefa e
+// consultam e alteram as proprias tarefas, como no backend (DEC-023 q1, ADR-047).
+const TASKS_PERMISSIONS = Object.freeze([
+  "tasks.tasks.create",
+  "tasks.tasks.read",
+  "tasks.tasks.update",
+]);
 
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([

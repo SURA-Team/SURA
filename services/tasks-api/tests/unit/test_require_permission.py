@@ -1,4 +1,7 @@
-"""Conferencia de token e permissao nas rotas (SPEC-035, T020; D3, ADR-019, RN-AUTH-28/29)."""
+"""Conferencia de token e permissao nas rotas (SPEC-035, T020; D3, ADR-019, RN-AUTH-28/29).
+
+A SPEC-036 (T022) acrescenta `tasks.tasks.update` e a leitura do `If-Match`.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +12,7 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from tasks_api.api.dependencies import (
+    IfMatchDep,
     get_audit_trail,
     get_permission_resolver,
     require_permission,
@@ -20,7 +24,13 @@ from tasks_api.application.ports.permission_resolver import (
     PermissionResolutionUnavailableError,
 )
 from tasks_api.domain.audit import AuditAction, AuditCategory
-from tasks_api.domain.permissions import TASKS_CREATE, GrantedPermission, Principal
+from tasks_api.domain.permissions import (
+    TASKS_CREATE,
+    TASKS_READ,
+    TASKS_UPDATE,
+    GrantedPermission,
+    Principal,
+)
 from tasks_api.infrastructure.audit import InMemoryAuditTrail
 
 TOKEN = "token-do-usuario"
@@ -48,6 +58,13 @@ def _client(outcome: Principal | Exception) -> tuple[TestClient, FakeResolver, I
         principal: Annotated[Principal, Depends(require_permission(TASKS_CREATE))],
     ) -> dict[str, str | None]:
         return {"userId": principal.user_id}
+
+    @app.put("/api/v1/tasks/{taskId}/status")
+    def change(
+        principal: Annotated[Principal, Depends(require_permission(TASKS_UPDATE))],
+        expected_version: IfMatchDep,
+    ) -> dict[str, int | None]:
+        return {"expectedVersion": expected_version}
 
     resolver = FakeResolver(outcome)
     trail = InMemoryAuditTrail()
@@ -143,3 +160,31 @@ def test_auth_api_indisponivel_da_503() -> None:
 
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+
+
+# Alteracoes (SPEC-036, T022)
+
+
+def test_alterar_exige_tasks_update() -> None:
+    client, _, _ = _client(_principal(TASKS_CREATE, TASKS_READ))
+
+    response = client.put("/api/v1/tasks/t-1/status", headers=AUTH)
+
+    assert response.status_code == 403
+    assert response.json()["error"]["details"] == {"requiredPermission": "tasks.tasks.update"}
+
+
+@pytest.mark.parametrize(
+    ("if_match", "expected"),
+    [(None, None), ('"v3"', 3), ("qualquer", 0)],
+)
+def test_if_match_chega_como_versao_e_a_ausencia_nao_da_400(
+    if_match: str | None, expected: int | None
+) -> None:
+    client, _, _ = _client(_principal(TASKS_UPDATE))
+    headers = AUTH if if_match is None else {**AUTH, "If-Match": if_match}
+
+    response = client.put("/api/v1/tasks/t-1/status", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"expectedVersion": expected}

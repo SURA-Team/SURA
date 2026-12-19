@@ -17,13 +17,18 @@ from sura_common.tracing import (
 
 from files_api.application.file_contents import FileContents
 from files_api.application.file_link_service import FileLinkService
+from files_api.application.file_notifications import notification_events
 from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
 from files_api.application.file_uploader_options import FileUploaderOptions
+from files_api.application.notification_outbox import NotificationOutboxDispatcher
 from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.malware_scanner import MalwareScanner
+from files_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
 from files_api.application.ports.object_storage import ObjectStorage
 from files_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -48,6 +53,9 @@ from files_api.infrastructure.clients import (
     UsersApiLookupClient,
 )
 from files_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from files_api.infrastructure.clients.notifications_api_publisher import (
+    build_notifications_publisher,
+)
 from files_api.infrastructure.clients.service_token import build_service_token_provider
 from files_api.infrastructure.clients.users_api_lookup import USERS_LOOKUP_FAILED
 from files_api.infrastructure.content_validators import default_content_validators
@@ -55,9 +63,13 @@ from files_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
+from files_api.infrastructure.immediate_notification_publisher import (
+    ImmediateNotificationPublisher,
+)
 from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
     PostgresFileRepository,
+    PostgresNotificationOutbox,
 )
 from files_api.infrastructure.scanning import (
     SimulatedMalwareScanner,
@@ -97,9 +109,31 @@ def build_file_repository(settings: FilesSettings) -> FileRepository:
     """Escolhe o repositorio de arquivos pelo FILES_REPOSITORY_BACKEND."""
 
     if settings.repository_backend == "postgres":
-        return PostgresFileRepository(get_session_factory())
+        # A transicao da quarentena grava o pedido de envio dos avisos (SPEC-040, D17).
+        return PostgresFileRepository(get_session_factory(), notifications=notification_events)
 
     return InMemoryFileRepository()
+
+
+def build_notification_outbox_dispatcher(settings: FilesSettings) -> NotificationOutboxDispatcher:
+    """Publicacao dos pedidos de envio de avisos (SPEC-040, D3)."""
+
+    return NotificationOutboxDispatcher(
+        outbox=PostgresNotificationOutbox(get_session_factory()),
+        publisher=build_notifications_publisher(settings),
+    )
+
+
+def build_immediate_notifications(
+    settings: FilesSettings,
+) -> ImmediateNotificationPublishing | None:
+    """Publicacao logo depois da mudanca; sem banco, nao ha pedido de envio nem aviso."""
+
+    if settings.repository_backend != "postgres":
+        return None
+    return ImmediateNotificationPublisher(
+        build_notification_outbox_dispatcher(settings), env=settings.sura_env
+    )
 
 
 @lru_cache
@@ -200,6 +234,7 @@ def build_quarantine_verification(
         validators=default_content_validators(),
         scanner=build_malware_scanner(settings),
         security_events=build_security_event_log(settings),
+        notifications=build_immediate_notifications(settings),
     )
 
 
