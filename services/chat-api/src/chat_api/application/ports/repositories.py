@@ -641,9 +641,14 @@ class MuteRepository(Protocol):
         """Os silêncios que valem agora nos períodos vigentes de `user_id`, por conversa."""
         ...
 
+    def unread_counts(self, user_id: str, conversation_ids: Sequence[str]) -> dict[str, int]:
+        """As não lidas dos períodos vigentes de `user_id`, por conversa: `last_seq -
+        last_read_seq` sem as respostas em thread (SPEC-030, N7)."""
+        ...
+
     def unread_total(self, user_id: str) -> int:
-        """Soma de `last_seq - last_read_seq` dos períodos vigentes de `user_id`, sem as
-        conversas silenciadas e só com solicitação aceita ou sem solicitação (SPEC-023)."""
+        """Soma das não lidas dos períodos vigentes de `user_id`, sem as conversas
+        silenciadas e só com solicitação aceita ou sem solicitação (SPEC-023)."""
         ...
 
     def notification_recipients(self, conversation_id: str) -> list[RecipientFacts]:

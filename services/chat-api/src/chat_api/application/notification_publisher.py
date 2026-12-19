@@ -227,13 +227,15 @@ class MessageNotifications:
         conversation_name: str | None,
         mentioned_user_ids: Sequence[str] = (),
         mentions_everyone: bool = False,
+        thread_audience_user_ids: Sequence[str] | None = None,
     ) -> tuple[str, ...]:
         """Grava os avisos da mensagem nova na transação aberta; devolve as chaves.
 
         Quem recebe sai das participações vigentes, com as não lidas e o silêncio de
         agora, lidos depois da gravação da mensagem e do avanço da marca do autor.
         As menções (SPEC-030, T041) já vêm conferidas contra os participantes vigentes:
-        a menção fura o silêncio (DEC-006 q3).
+        a menção fura o silêncio (DEC-006 q3). Na resposta em thread, só a plateia dela
+        recebe (SPEC-030, N7); `None` é mensagem fora da thread.
         """
 
         facts = MessageFacts(
@@ -246,6 +248,11 @@ class MessageNotifications:
             request_effect=request_effect,
             mentioned_user_ids=frozenset(mentioned_user_ids),
             mentions_everyone=mentions_everyone,
+            thread_audience_user_ids=(
+                frozenset(thread_audience_user_ids)
+                if thread_audience_user_ids is not None
+                else None
+            ),
         )
         planned = plan_notifications(facts, repos.mutes.notification_recipients(conversation.id))
         now = self._clock()
