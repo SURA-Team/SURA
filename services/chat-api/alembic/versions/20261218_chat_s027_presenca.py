@@ -1,7 +1,7 @@
 """presenca das conexoes em tempo real e permissao no ticket (SPEC-027)
 
 Revision ID: 20261218_chat_s027_presenca
-Revises: 20261217_chat033
+Revises: chat_s028_thread
 Create Date: 2026-12-18 00:00:00.000000
 """
 
@@ -15,7 +15,7 @@ from alembic import op
 revision: str = "20261218_chat_s027_presenca"
 # Ponta das migracoes do chat-api ao implementar (`alembic heads`; T3 do mapa de contrato
 # do Chat): quem fizer o segundo merge refaz este `down_revision`.
-down_revision: str | None = "20261217_chat033"
+down_revision: str | None = "chat_s028_thread"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

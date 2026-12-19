@@ -1,13 +1,15 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
+import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
+import useTaskNotice from "@/features/chat/useTaskNotice";
 import AssigneePicker from "@/features/tasks/components/AssigneePicker";
 import TaskFormFields, {
   TASK_FORM_ERROR_MESSAGES,
@@ -17,6 +19,7 @@ import {
   chatSourceOf,
   createInitialTaskForm,
   fieldErrorOf,
+  noticeConversationOf,
   TASK_FAILURE,
   taskFailureOf,
   validateTaskForm,
@@ -55,6 +58,15 @@ const TEXTS = Object.freeze({
   // o do lembrete não está desenhado.
   created: "Lembrete criado.",
   sent: (name) => `Tarefa enviada para ${name}.`,
+  // SPEC-030, história 5: aberta do Chat (CHAT 30.16 a 30.19).
+  titleFromChat: "Criar tarefa",
+  serverErrorFromChat: "Não foi possível criar a tarefa. O que você preencheu continua aqui. Tente novamente.",
+  createdFromChat: (title) => `Tarefa “${title}” criada.`,
+  viewTask: "Ver tarefa",
+  forbiddenTitleFromChat: "Você não pode criar tarefas aqui",
+  forbiddenDescriptionFromChat:
+    "Você não tem permissão para criar tarefas nesta lista. Fale com o seu gestor.",
+  understood: "Entendi",
 });
 
 const SELF_INITIALS_FALLBACK = "Eu";
@@ -83,6 +95,14 @@ const SELF_INITIALS_FALLBACK = "Eu";
  * texto, que pode ser mudado, e a origem aparece abaixo da descrição e vai no
  * `source` de `createTask`. Salvar volta para a conversa; cancelar não cria
  * nada (cenários 3.1, 3.3, 3.4 e 3.8).
+ *
+ * SPEC-030, história 5 (T079): aberta do Chat, pela ação na mensagem ou pelo
+ * /tarefa (este só com `text` e `conversationId`, sem origem), o título é "Criar
+ * tarefa" (CHAT 30.16). Depois de criar, pede o aviso "Fulano criou a tarefa X"
+ * na conversa (`publishTaskNotice`) e mostra "Tarefa “X” criada." com "Ver tarefa"
+ * (CHAT 30.17). A falha mostra o aviso do CHAT 30.18, com "Tentar novamente" na
+ * barra; o 403 mostra o pop-up do CHAT 30.19 sobre o formulário, e "Entendi"
+ * volta para a conversa.
  */
 export default function NewTaskScreen() {
   const { can, isLoading, hasError, reload } = usePermissionsState();
@@ -93,6 +113,9 @@ export default function NewTaskScreen() {
   // Aberta a partir do Chat (história 3; SPEC-030, história 5): o texto da
   // mensagem e a origem chegam como parâmetros da rota.
   const params = useLocalSearchParams();
+  const noticeConversationId = noticeConversationOf(params);
+  const fromChat = Boolean(noticeConversationId);
+  const publishNotice = useTaskNotice(context);
   const [form, setForm] = useState(() =>
     createInitialTaskForm(undefined, {
       text: Array.isArray(params.text) ? params.text[0] : params.text,
@@ -129,8 +152,19 @@ export default function NewTaskScreen() {
     setHasServerError(false);
 
     try {
-      await createTask(buildTaskInput(form), form.idempotencyKey, context);
-      showTaskNotice(form.assignee ? TEXTS.sent(form.assignee.name) : TEXTS.created);
+      const created = await createTask(buildTaskInput(form), form.idempotencyKey, context);
+      if (fromChat) {
+        // A tarefa já existe: o aviso na conversa não segura a volta (useTaskNotice).
+        publishNotice(noticeConversationId, created?.id);
+        const taskId = created?.id;
+        showTaskNotice(TEXTS.createdFromChat(created?.title ?? form.title.trim()), {
+          action: taskId
+            ? { label: TEXTS.viewTask, onPress: () => router.push(`/tasks/${encodeURIComponent(taskId)}`) }
+            : undefined,
+        });
+      } else {
+        showTaskNotice(form.assignee ? TEXTS.sent(form.assignee.name) : TEXTS.created);
+      }
       leave();
     } catch (caught) {
       submittingRef.current = false;
@@ -170,11 +204,12 @@ export default function NewTaskScreen() {
     }
   }
 
-  if (isLoading || hasError || isForbidden || !can(PERMISSIONS.TASKS_CREATE)) {
+  // Do Chat, o 403 aparece no pop-up sobre o formulário (CHAT 30.19).
+  if (isLoading || hasError || (isForbidden && !fromChat) || !can(PERMISSIONS.TASKS_CREATE)) {
     return (
       <View style={styles.screen}>
         <View style={styles.content}>
-          <PageHeading onBack={leave} title={TEXTS.title} />
+          <PageHeading onBack={leave} title={fromChat ? TEXTS.titleFromChat : TEXTS.title} />
           {isLoading ? (
             <SkeletonList count={3} label="Carregando" />
           ) : hasError ? (
@@ -226,10 +261,12 @@ export default function NewTaskScreen() {
         <PageHeading
           onBack={leave}
           subtitle={form.source ? TEXTS.subtitleFromChat : TEXTS.subtitle}
-          title={TEXTS.title}
+          title={fromChat ? TEXTS.titleFromChat : TEXTS.title}
         />
         {isOffline ? <OfflineBanner message={TEXTS.offline} /> : null}
-        {hasServerError ? (
+        {hasServerError && fromChat ? (
+          <InlineNotice message={TEXTS.serverErrorFromChat} />
+        ) : hasServerError ? (
           <View style={styles.serverError}>
             <InlineNotice message={TEXTS.serverError} />
             <Button
@@ -255,12 +292,30 @@ export default function NewTaskScreen() {
       <ActionBar
         action={{
           disabled: isOffline,
-          label: form.assignee ? TEXTS.submitTask : TEXTS.submit,
+          // CHAT 30.18: depois da falha, a barra tenta de novo.
+          label:
+            fromChat && hasServerError
+              ? TEXTS.retry
+              : form.assignee
+                ? TEXTS.submitTask
+                : TEXTS.submit,
           loading: isSubmitting,
           loadingLabel: TEXTS.submitting,
           onPress: submit,
         }}
         secondaryAction={{ disabled: isSubmitting, label: TEXTS.cancel, onPress: leave }}
+      />
+      <AppModal
+        description={TEXTS.forbiddenDescriptionFromChat}
+        iconBackgroundColor={colors.palette.grey[100]}
+        iconColor={colors.palette.grey[900]}
+        iconName="lock"
+        iconSize={32}
+        onRequestClose={leave}
+        primaryAction={{ label: TEXTS.understood }}
+        title={TEXTS.forbiddenTitleFromChat}
+        variant="frame"
+        visible={fromChat && isForbidden}
       />
     </View>
   );

@@ -25,6 +25,10 @@ from org_api.infrastructure.clients.users_api_collaborator_counter import (
     UsersApiPropertyUserLinks,
     UsersApiSectorLinkCounter,
 )
+from org_api.infrastructure.clients.users_api_invitation_canceller import (
+    UsersApiInvitationCancellationClient,
+    UsersApiInvitationCanceller,
+)
 from org_api.infrastructure.clients.users_api_official_link_client import (
     UsersApiOfficialLinkClient,
     UsersApiOfficialLinkReader,
@@ -38,6 +42,9 @@ from org_api.infrastructure.clients.users_api_property_type_sector_inspector imp
 )
 from org_api.infrastructure.clients.users_api_sector_collaborator_counter import (
     UsersApiSectorCollaboratorCounter,
+)
+from org_api.infrastructure.clients.users_api_structure_link_counter import (
+    UsersApiStructureLinkCounter,
 )
 from org_api.infrastructure.clients.users_api_user_lookup import (
     UsersApiUserLookup,
@@ -55,6 +62,8 @@ __all__ = [
     "FilesApiPhotoUrlResolver",
     "FilesApiReadUrlClient",
     "UsersApiCollaboratorCounter",
+    "UsersApiInvitationCancellationClient",
+    "UsersApiInvitationCanceller",
     "UsersApiLinkCountClient",
     "UsersApiOfficialLinkClient",
     "UsersApiOfficialLinkReader",
@@ -65,6 +74,7 @@ __all__ = [
     "UsersApiPropertyUserLinks",
     "UsersApiSectorCollaboratorCounter",
     "UsersApiSectorLinkCounter",
+    "UsersApiStructureLinkCounter",
     "UsersApiUserLookup",
     "UsersApiUserLookupClient",
     "ViaCepAddressProvider",

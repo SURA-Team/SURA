@@ -183,3 +183,60 @@ def test_ClienteMontadoTemTimeoutConfigurado() -> None:
     directory = build_users_api_user_directory(AuthSettings(users_api_timeout_seconds=1.5))
 
     assert directory._client.timeout.read == 1.5
+
+
+# --- Token de servico da propria Auth API (ADR-031; DEC-118 q1; TASK-USER-034) ----------
+
+
+class Tokens:
+    """Token de servico assinado pela propria Auth API (DEC-118 q1), simulado."""
+
+    def __init__(self, falha: Exception | None = None) -> None:
+        self.versao = 1
+        self.invalidados: list[str] = []
+        self.pedidos: list[tuple[str, str | None]] = []
+        self.falha = falha
+
+    def token_for(self, audience: str, correlation_id: str | None = None) -> str:
+        if self.falha is not None:
+            raise self.falha
+        self.pedidos.append((audience, correlation_id))
+        return f"servico-{audience}-{self.versao}"
+
+    def invalidate(self, audience: str) -> None:
+        self.invalidados.append(audience)
+        self.versao += 1
+
+
+def test_AutorizacaoLevaOTokenDeServicoENaoODoUsuario() -> None:
+    recorder = Recorder(httpx.Response(200, json=_body()))
+    source = UsersApiUserDirectory(
+        client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(recorder)),
+        circuit_breaker=CircuitBreaker(failure_threshold=5, reset_timeout_seconds=30),
+        max_retries=1,
+        service_tokens=Tokens(),
+    )
+
+    source.get_authorization(USER_ID, correlation_id="corr-1", access_token="token-do-usuario")
+
+    headers = recorder.requests[0].headers
+    assert headers["Authorization"] == "Bearer servico-usuarios-1"
+    # A rota nao usa o token do usuario (contrato de Usuarios): ele nao sai da Auth API.
+    assert all("token-do-usuario" not in value for value in headers.values())
+
+
+def test_SemOTokenDeServicoAAutorizacaoFicaIndisponivel() -> None:
+    from sura_common.service_auth import ServiceTokenUnavailableError
+
+    recorder = Recorder(httpx.Response(200, json=_body()))
+    source = UsersApiUserDirectory(
+        client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(recorder)),
+        circuit_breaker=CircuitBreaker(failure_threshold=5, reset_timeout_seconds=30),
+        max_retries=1,
+        service_tokens=Tokens(falha=ServiceTokenUnavailableError(error_type="RuntimeError")),
+    )
+
+    with pytest.raises(AuthorizationSourceUnavailableError):
+        source.get_authorization(USER_ID)
+
+    assert recorder.requests == []

@@ -25,15 +25,16 @@ class JobTitleUsage:
 
 
 class JobTitleUsageInspector(Protocol):
+    """Lanca StructureLinkCountUnavailableError quando o Servico de Usuarios nao responde."""
+
     def inspect(self, job_title_id: str) -> JobTitleUsage: ...
 
 
 class NoJobTitleUsageInspector:
-    """Informa que o cargo nao esta em uso, enquanto nao ha fonte real dos dados.
+    """Informa que o cargo nao esta em uso: o padrao do servico construido sem inspetor.
 
-    PENDENTE: ligar aos setores que listam o cargo e ao Servico de Usuarios, quando o
-    contrato de Usuarios contar ocupantes e convites por cargo. Ate la, a exclusao e a
-    inativacao nao sao bloqueadas por uso.
+    Nos ambientes, a ligacao usa o `SectorListJobTitleUsageInspector`, com as contagens
+    reais (SPEC-010, D4).
     """
 
     def inspect(self, job_title_id: str) -> JobTitleUsage:

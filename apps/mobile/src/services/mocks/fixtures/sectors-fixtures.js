@@ -52,10 +52,34 @@ export function isMockUsersServiceAvailable() {
 // é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
 export const MOCK_SECTOR_CONFLICT_NAME = "conflito";
 
+// Convites pendentes de cada setor, por propriedade. Não bloqueiam a inativação
+// do setor nem a retirada dele de um tipo: são cancelados quando a operação é
+// concluída (ADR-052). Qualidade não tem colaboradores nem tipo: a inativação
+// dela, ou a retirada depois de incluída em Hotéis, conclui e os cancela. São
+// sintéticos: não saem dos usuários do mock.
+export const MOCK_SECTOR_PENDING_INVITATIONS = Object.freeze({
+  "sector-recepcao": Object.freeze({ "property-4": 2, "property-8": 1 }),
+  "sector-qualidade": Object.freeze({ "property-4": 1, "property-9": 1 }),
+});
+
 // Incluir este setor neste tipo simula outra pessoa salvando antes: HTTP 412.
 export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({
   type: "headquarters",
   sectorId: "sector-qualidade",
+});
+
+// Retirar este setor deste tipo simula o Serviço de Usuários indisponível na
+// contagem: HTTP 503 `SERVICE_UNAVAILABLE`, sem aplicar nada (SPEC-008).
+export const MOCK_TYPE_SECTORS_UNAVAILABLE = Object.freeze({
+  type: "headquarters",
+  sectorId: "sector-juridico",
+});
+
+// Retirar este cargo deste setor simula o Serviço de Usuários indisponível:
+// HTTP 503 `SERVICE_UNAVAILABLE`, sem aplicar nada (SPEC-008).
+export const MOCK_SECTOR_JOB_TITLES_UNAVAILABLE = Object.freeze({
+  sectorId: "sector-copa",
+  jobTitleId: "job-title-kitchen-assistant",
 });
 
 // [nome, tipo, colaboradores, status]

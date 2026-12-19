@@ -650,6 +650,16 @@ def test_servico_que_nao_consome_a_operacao_retorna_403(harness: Harness) -> Non
     assert response.json()["error"]["code"] == "FORBIDDEN"
 
 
+def test_arquivos_com_token_valido_consulta(harness: Harness) -> None:
+    # SPEC-002: o nome de quem recebeu ou abriu o acesso a pasta.
+    _use_environment("production")
+
+    response = _with_service_token(harness, "arquivos")
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()["data"]["items"]] == ["user-ana"]
+
+
 def test_estrutura_organizacional_com_token_valido_consulta(harness: Harness) -> None:
     _use_environment("production")
 

@@ -4,13 +4,14 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import ImpactSections from "@/components/ui/ImpactSections";
 import InlineNotice from "@/components/ui/InlineNotice";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import RecentHistory from "@/features/history/components/RecentHistory";
 import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
-import InactivationImpacts from "@/features/properties/components/InactivationImpacts";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
 import {
@@ -29,14 +30,12 @@ import {
   inactivatedDialog,
 } from "@/features/properties/property-dialogs";
 import { FloatingNotice } from "@/features/chat/components/ChatParts";
+import { cancelledInvitationsNotice, toCount } from "@/features/impact/impact-messages";
 import {
   getManagersFieldMessage,
   toPropertyManagersInput,
 } from "@/features/properties/property-form-model";
-import {
-  describeInactivationBlock,
-  describePropertyChanges,
-} from "@/features/properties/property-presentation";
+import { describePropertyChanges } from "@/features/properties/property-presentation";
 import { propertySectorRoute } from "@/features/properties/use-property-sector";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -45,6 +44,7 @@ import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   activateProperty,
   getProperty,
+  getPropertyInactivationImpact,
   inactivateProperty,
   listPropertyManagers,
 } from "@/services/properties/properties-service";
@@ -75,6 +75,8 @@ export default function PropertyDetailsScreen() {
   const [loadState, setLoadState] = useState("loading");
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // Consulta prévia da inativação em andamento (PROP 10.01 a 10.03).
+  const [checkingInactivation, setCheckingInactivation] = useState(false);
   const [notice, setNotice] = useState(null);
   // Aviso flutuante da reativação concluída (PROP 13.22).
   const [floatingNotice, setFloatingNotice] = useState(null);
@@ -133,6 +135,56 @@ export default function PropertyDetailsScreen() {
 
   useFocusEffect(loadDetails);
 
+  // PROP 10.03; a lista de usuários abre já filtrada pela propriedade (D9).
+  function blockedDialogFor(details) {
+    return inactivationBlockedDialog(record.property.name, details, {
+      onShowCollaborators: () => router.push({ pathname: "/users", params: { propertyId } }),
+    });
+  }
+
+  // Consulta prévia ao tocar em inativar (SPEC-010, D16): bloqueada, abre o
+  // bloqueio sem a confirmação; livre, a confirmação com os convites a
+  // cancelar. Falha da consulta: o padrão do PROP 10.05, e "Tentar novamente"
+  // repete a consulta (cenário 4.9; DEC-083 q1).
+  async function openInactivation() {
+    setCheckingInactivation(true);
+
+    try {
+      const impact = await getPropertyInactivationImpact(propertyId, { roles: user?.roles });
+
+      if (impact.blocked) {
+        setDialog(blockedDialogFor(impact.details));
+        return;
+      }
+
+      setDialog(
+        inactivationConfirmDialog(record.property.name, confirmInactivation, {
+          pendingInvitationsCount: toCount(impact.details?.effects?.pendingInvitationsCount),
+        }),
+      );
+    } catch (error) {
+      switch (error?.code) {
+        case "PROPERTY_ALREADY_INACTIVE":
+          await loadProperty().catch(() => {});
+          setNotice({ message: ALREADY_INACTIVE_NOTICE, tone: ALERT_TONES.INFO });
+          return;
+        case "FORBIDDEN":
+          setDialog(forbiddenDialog("inativar"));
+          return;
+        default:
+          setDialog(inactivationUnavailableDialog(openInactivationAgain));
+      }
+    } finally {
+      setCheckingInactivation(false);
+    }
+  }
+
+  // "Tentar novamente" da consulta prévia: fecha o aviso e consulta de novo.
+  function openInactivationAgain() {
+    setDialog(null);
+    return openInactivation();
+  }
+
   // Só `getProperty` traz `history` (SPEC-012, pesquisa D10): a nova tentativa do
   // bloco e o fim de uma alteração recarregam o detalhe. Sem a permissão, nada é
   // consultado.
@@ -154,6 +206,22 @@ export default function PropertyDetailsScreen() {
 
       setRecord(result);
       reloadHistory();
+      // Com convites cancelados, o aviso flutuante do PROP 10.04 e o aviso da
+      // tela; sem eles, a conclusão do PROP 05.24 (SPEC-010, D19).
+      const cancelledNotice = cancelledInvitationsNotice(
+        "Propriedade inativada.",
+        result.effects?.cancelledInvitationsCount,
+      );
+
+      if (cancelledNotice) {
+        setDialog(null);
+        setNotice({
+          message: "Os detalhes já mostram a nova situação.",
+          tone: ALERT_TONES.INFO,
+        });
+        setFloatingNotice(cancelledNotice);
+        return;
+      }
       // Conclusão do PROP 05.24 no lugar do aviso curto.
       setDialog(
         inactivatedDialog(result.property?.name ?? record.property.name, {
@@ -164,16 +232,7 @@ export default function PropertyDetailsScreen() {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
         case "PROPERTY_HAS_LINKED_USERS":
-          setDialog(
-            inactivationBlockedDialog(
-              describeInactivationBlock(record.property.name, error.details),
-              {
-              // A lista de usuários abre já filtrada pela propriedade (D9).
-                onShowCollaborators: () =>
-                  router.push({ pathname: "/users", params: { propertyId } }),
-              },
-            ),
-          );
+          setDialog(blockedDialogFor(error.details));
           return;
         // PROP 05.25: a situação é recarregada e o aviso fica no detalhe.
         case "PROPERTY_ALREADY_INACTIVE":
@@ -327,13 +386,7 @@ export default function PropertyDetailsScreen() {
       <PropertyDetails
         canManage={canUpdate}
         onActivate={openActivation}
-        onInactivate={() =>
-          setDialog(
-            inactivationConfirmDialog(record.property.name, confirmInactivation, {
-              collaboratorsCount: record.property.collaboratorsCount,
-            }),
-          )
-        }
+        onInactivate={openInactivation}
         onOpenSector={(sector) =>
           router.push(
             propertySectorRoute(propertyId, sector.id, {
@@ -347,8 +400,8 @@ export default function PropertyDetailsScreen() {
     );
   }
 
-  // `impacts` é a caixa dos PROP 05.20 e 05.23; o resto vai para o `AppModal`.
-  const { impacts, ...dialogProps } = dialog ?? {};
+  // `sections` são as caixas dos PROP 10.01 a 10.03; o resto vai para o `AppModal`.
+  const { sections, ...dialogProps } = dialog ?? {};
   const showsEditBar = loadState === "ready" && canUpdate;
 
   return (
@@ -431,10 +484,11 @@ export default function PropertyDetailsScreen() {
               variant="frame"
             />
           </>
-        ) : impacts ? (
-          <InactivationImpacts items={impacts} />
+        ) : sections ? (
+          <ImpactSections sections={sections} />
         ) : null}
       </AppModal>
+      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
       <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
     </View>
   );

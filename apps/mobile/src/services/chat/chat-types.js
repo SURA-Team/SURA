@@ -122,6 +122,8 @@ export const REALTIME_EVENT = Object.freeze({
   MESSAGE_CREATED: "message.created",
   // SPEC-025: recibo de entrega e leitura, só às conexões do autor.
   RECEIPT_UPDATED: "receipt.updated",
+  // SPEC-028: contador e silêncio de uma conversa, só às conexões da própria pessoa.
+  NOTIFICATION_STATE_UPDATED: "notificationState.updated",
   CONNECTION_CLOSING: "connection.closing",
   PONG: "pong",
   // SPEC-027: estado visível dos colegas assinados, só às conexões que assinaram.
@@ -170,6 +172,15 @@ export const LINK_PREVIEW_STATUS = Object.freeze({
   UNAVAILABLE: "unavailable",
 });
 
+// --- SPEC-028: notificações e silenciar conversa --------------------------------
+
+/** `MuteDuration`: 8 horas, 1 semana ou até tirar o silêncio (DEC-006 q3; CHAT 28.05). */
+export const MUTE_DURATION = Object.freeze({
+  EIGHT_HOURS: "eightHours",
+  ONE_WEEK: "oneWeek",
+  ALWAYS: "always",
+});
+
 // --- SPEC-034: mensagens fixadas, favoritas e categorias ----------------------
 
 /** `PinDuration`: 24 horas, 7 dias ou até alguém desafixar (DEC-018 q3). */
@@ -195,6 +206,16 @@ export const SAVED_MESSAGES_ERROR_CODES = Object.freeze({
 export const SAVED_MESSAGES_REALTIME_EVENT = Object.freeze({
   PINNED_MESSAGES_UPDATED: "conversation.pinnedMessagesUpdated",
 });
+
+// --- SPEC-030: reações -------------------------------------------------------
+
+/** Evento do Contrato WebSocket do Chat que a SPEC-030 acrescenta para as reações (pesquisa, R2). */
+export const REACTIONS_REALTIME_EVENT = Object.freeze({
+  REACTIONS_UPDATED: "message.reactionsUpdated",
+});
+
+/** Tamanho máximo do emoji de `SetReactionInput`, em pontos de código (pesquisa, R1). */
+export const REACTION_EMOJI_MAX_CODE_POINTS = 16;
 
 // --- SPEC-033: busca no histórico ---------------------------------------------
 

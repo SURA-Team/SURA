@@ -50,6 +50,10 @@ class _Messages:
     def get(self, message_id: str) -> Message | None:
         return MESSAGE if message_id == MESSAGE.id else None
 
+    # SPEC-030 (T051): a mensagem deste teste nao abre thread.
+    def thread_summaries(self, *_args: Any) -> dict[str, Any]:
+        return {}
+
 
 @dataclass
 class _Realtime:

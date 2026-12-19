@@ -25,16 +25,20 @@ from chat_api.api.schemas.messages import (
     connection_closing_event,
     message_created_event,
     message_updated_event,
+    reactions_updated_event,
     receipt_updated_event,
 )
+from chat_api.api.schemas.notifications import notification_state_updated_event
 from chat_api.api.schemas.presence import presence_updated_event
 from chat_api.api.schemas.saved_messages import pinned_messages_event
 from chat_api.application.member_sync_service import utc_now
 from chat_api.application.message_fanout import MessageFanout
 from chat_api.application.message_updated_fanout import MessageUpdatedFanout
+from chat_api.application.notification_state_fanout import NotificationStateFanout
 from chat_api.application.pinned_fanout import PinnedFanout
 from chat_api.application.presence_service import PresenceService
 from chat_api.application.profile_resolver import ProfileResolver
+from chat_api.application.reaction_fanout import ReactionFanout
 from chat_api.application.realtime_notice_router import RealtimeNoticeRouter
 from chat_api.application.receipt_fanout import ReceiptFanout
 from chat_api.infrastructure.clients.restricted_profile_lookup import (
@@ -140,6 +144,15 @@ def build_realtime_runtime(
     # SPEC-034: o aviso `pinnedMessages` chega pela mesma escuta.
     fanout.pinned = PinnedFanout(
         PostgresUnitOfWork(session_factory), profiles, registry, pinned_messages_event, log
+    )
+    # SPEC-030 (T023): o aviso `reactionsUpdated` vira `message.reactionsUpdated`.
+    fanout.reactions = ReactionFanout(
+        PostgresUnitOfWork(session_factory), registry, reactions_updated_event, log
+    )
+    # SPEC-028 (T013): o aviso `notificationState` vira `notificationState.updated` so as
+    # conexoes da propria pessoa.
+    fanout.notification_state = NotificationStateFanout(
+        PostgresUnitOfWork(session_factory), registry, notification_state_updated_event, log
     )
     # SPEC-027: presenca das conexoes desta instancia.
     presence = PresenceService(

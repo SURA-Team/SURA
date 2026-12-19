@@ -14,6 +14,7 @@ import {
   resolveSegmentIndex,
   segmentIndexAt,
 } from "@/components/ui/SegmentedControl/segment-position";
+import { SEGMENTED_CONTROL_TONES } from "@/components/ui/SegmentedControl/tones";
 import { colors, fontVariants, typography } from "@/theme";
 
 const SETTLE_DURATION = 220;
@@ -22,12 +23,16 @@ const SETTLE_DURATION = 220;
 const HORIZONTAL_ACTIVATION = 6;
 const VERTICAL_FAILURE = 10;
 
+const IDLE_LABEL_COLORS = {
+  [SEGMENTED_CONTROL_TONES.BRAND]: colors.text.onBrand,
+  [SEGMENTED_CONTROL_TONES.LIGHT]: colors.palette.grey[600],
+};
+
 /** Fundo escuro da marca, ou claro, como as abas de Minhas tarefas (TAR 36.01). */
 export const SEGMENTED_CONTROL_APPEARANCES = Object.freeze({ BRAND: "brand", SOFT: "soft" });
 
 /** Rótulo cuja cor vai da marca à do rótulo em repouso conforme o marcador se afasta. */
-function SegmentLabel({ index, isSelected, isSoft, label, position }) {
-  const restingColor = isSoft ? colors.palette.grey[600] : colors.text.onBrand;
+function SegmentLabel({ idleColor, index, isSelected, isSoft, label, position }) {
   const colorStyle = useAnimatedStyle(() => {
     const distance = Math.min(Math.abs(position.get() - index), 1);
 
@@ -35,7 +40,7 @@ function SegmentLabel({ index, isSelected, isSoft, label, position }) {
       color: interpolateColor(
         distance,
         [0, 1],
-        [colors.brand.primary, restingColor],
+        [colors.brand.primary, idleColor],
       ),
     };
   });
@@ -56,6 +61,7 @@ function SegmentLabel({ index, isSelected, isSoft, label, position }) {
  *
  * Controlado: o marcador sempre volta para onde `value` estiver.
  *
+ * @param {"brand" | "light"} [tone] `SEGMENTED_CONTROL_TONES`.
  * @param {"brand" | "soft"} [appearance] `SEGMENTED_CONTROL_APPEARANCES`.
  * @param {boolean} [disabled] não troca; a aparência fica com quem usa, em `style`.
  */
@@ -65,10 +71,12 @@ export default function SegmentedControl({
   onChange,
   accessibilityLabel,
   appearance = SEGMENTED_CONTROL_APPEARANCES.BRAND,
+  tone = SEGMENTED_CONTROL_TONES.BRAND,
   disabled = false,
   style,
 }) {
   const isSoft = appearance === SEGMENTED_CONTROL_APPEARANCES.SOFT;
+  const isLight = tone === SEGMENTED_CONTROL_TONES.LIGHT;
   const count = options.length;
   const selectedIndex = Math.max(
     options.findIndex((option) => option.value === value),
@@ -169,7 +177,7 @@ export default function SegmentedControl({
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="tablist"
-      style={[styles.container, isSoft && styles.softContainer, style]}
+      style={[styles.container, isLight && styles.containerLight, isSoft && styles.softContainer, style]}
     >
       <GestureDetector gesture={Gesture.Race(pan, tap)}>
         <View
@@ -180,7 +188,10 @@ export default function SegmentedControl({
           }
           style={styles.track}
         >
-          <Animated.View pointerEvents="none" style={[styles.thumb, isSoft && styles.softThumb, thumbStyle]} />
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.thumb, isLight && styles.thumbLight, isSoft && styles.softThumb, thumbStyle]}
+          />
 
           {options.map((option, index) => (
             // O toque é tratado pelo gesto; aqui fica só a acessibilidade.
@@ -195,6 +206,7 @@ export default function SegmentedControl({
               style={[styles.segment, isSoft && styles.softSegment]}
             >
               <SegmentLabel
+                idleColor={IDLE_LABEL_COLORS[isSoft ? SEGMENTED_CONTROL_TONES.LIGHT : tone]}
                 index={index}
                 isSelected={index === selectedIndex}
                 isSoft={isSoft}
@@ -215,6 +227,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: colors.brand.deep,
   },
+  containerLight: { borderRadius: 12, backgroundColor: colors.surface.tint },
   track: { flexDirection: "row" },
   thumb: {
     position: "absolute",
@@ -224,6 +237,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.surface.default,
   },
+  thumbLight: { borderRadius: 8 },
   segment: {
     flex: 1,
     minHeight: 38,

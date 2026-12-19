@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Any
 
 from users_api.domain.user import UserStatus
 
@@ -133,6 +134,74 @@ class StartedCancellation:
 
     cancellation_id: str
     resumed: bool
+
+
+class CancellationReason(StrEnum):
+    """Motivo do cancelamento em lote (`PendingInvitationCancellationInput.reason`)."""
+
+    PROPERTY_INACTIVATED = "property_inactivated"
+    SECTOR_INACTIVATED = "sector_inactivated"
+    JOB_TITLE_INACTIVATED = "job_title_inactivated"
+    SECTOR_REMOVED_FROM_PROPERTY_TYPE = "sector_removed_from_property_type"
+    JOB_TITLE_REMOVED_FROM_SECTOR = "job_title_removed_from_sector"
+
+
+@dataclass(frozen=True, slots=True)
+class CancellationOrigin:
+    """Operacao de Estrutura Organizacional que originou o cancelamento em lote."""
+
+    operation: str
+    resource_type: str
+    resource_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class BatchCancellation:
+    """Cancelamento em lote pedido por Estrutura Organizacional (SPEC-010, D3 e D5).
+
+    `operation_key` e a chave idempotente da operacao dela, gravada em cada registro.
+    """
+
+    operation_key: str
+    reason: CancellationReason
+    origin: CancellationOrigin
+
+    def details(self) -> dict[str, Any]:
+        """Campos da auditoria e do evento `cancelled` (D13), sem dado pessoal."""
+
+        return {
+            "reason": self.reason.value,
+            "origin": {
+                "operation": self.origin.operation,
+                "resourceType": self.origin.resource_type,
+                "resourceId": self.origin.resource_id,
+            },
+            "operationKey": self.operation_key,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class StartedBatchCancellation:
+    """Convite do lote, ainda pendente, com o registro do cancelamento a confirmar.
+
+    `cancellation_id` e a chave idempotente da revogacao. `sends` e o retrato dos envios do
+    convite (id e se foi concluido): um retrato diferente depois indica que houve reenvio.
+    `requested_by` e `requested_at` refazem o registro que outro lote tenha substituido.
+    """
+
+    user_id: str
+    cancellation_id: str
+    sends: frozenset[tuple[str, bool]]
+    requested_by: str | None
+    requested_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class BatchCancellationResult:
+    """Convites cancelados nesta chamada e o total confirmado com a chave (D5)."""
+
+    confirmed: tuple[StartedBatchCancellation, ...]
+    cancelled_count: int
 
 
 @dataclass(frozen=True, slots=True)

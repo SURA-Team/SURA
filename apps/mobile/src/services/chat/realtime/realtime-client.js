@@ -12,6 +12,7 @@ import {
 import { MockRealtimeSocket } from "./realtime-client.mock";
 import { subscribeMessageUpdated } from "./message-updated-events";
 import { subscribePinnedMessagesUpdated } from "./pinned-messages-events";
+import { subscribeReactionsUpdated } from "./reaction-events";
 import { deliveryConfirmationOf, subscribeReceiptUpdated } from "./receipt-events";
 import {
   hasRecentInteraction,
@@ -570,6 +571,8 @@ export function createRealtimeClient({
     },
     /** `receipt.updated` (SPEC-025): `{ conversationId, recipientId, items }`, só nas conexões do autor. */
     subscribeReceiptUpdated: (listener) => subscribeReceiptUpdated(eventListeners, listener),
+    /** `message.reactionsUpdated` (SPEC-030): as reações novas de uma mensagem, de qualquer conversa. */
+    subscribeReactionsUpdated: (listener) => subscribeReactionsUpdated(eventListeners, listener),
   };
 }
 

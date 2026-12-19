@@ -10,6 +10,7 @@ import pytest
 from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+    PropertyLinkCount,
 )
 from org_api.infrastructure.clients import (
     CircuitBreaker,
@@ -289,16 +290,62 @@ def test_FalhaDoServicoNaoEntraNoCache() -> None:
     assert counter.count_active_collaborators(["p-1"]) == {"p-1": 0}
 
 
-def test_ConsultaSemCachePedeAoServicoDeUsuariosEAtualizaOCache() -> None:
+def _vinculos(
+    calls: list[list[str]], linked: int = 3, pending: object = 2
+) -> Callable[[httpx.Request], httpx.Response]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        ids = request.url.params.get_list("propertyId")
+        calls.append(ids)
+        items = [
+            {"propertyId": pid, "collaboratorsCount": linked, "pendingInvitationsCount": pending}
+            for pid in ids
+        ]
+        return httpx.Response(200, json={"success": True, "data": {"items": items}})
+
+    return handler
+
+
+def test_VinculosDaPropriedadePulamOCacheEOAtualizam() -> None:
     calls: list[list[str]] = []
     clock = _Relogio()
-    counter = _counter(_client_com_cache(_handler_que_conta(calls), ttl=30, clock=clock))
+    counter = _counter(_client_com_cache(_vinculos(calls), ttl=30, clock=clock))
 
     counter.count_active_collaborators(["p-1"])
-    counter.count_active_collaborators(["p-1"], use_cache=False)
+    links = counter.count_property_links(["p-1"])
     counter.count_active_collaborators(["p-1"])
 
+    assert links == {"p-1": PropertyLinkCount(3, 2)}
     assert calls == [["p-1"], ["p-1"]]
+
+
+def test_VinculosDaPropriedadeSaoPedidosEmBlocosDeCem() -> None:
+    calls: list[list[str]] = []
+    ids = [f"p-{index}" for index in range(101)]
+
+    links = _counter(_client(_vinculos(calls))).count_property_links([*ids, "p-0"])
+
+    assert list(links) == ids
+    assert [len(call) for call in calls] == [100, 1]
+
+
+def test_SemPropriedadesOsVinculosNaoSaoConsultados() -> None:
+    calls: list[list[str]] = []
+
+    assert _counter(_client(_vinculos(calls))).count_property_links([]) == {}
+    assert calls == []
+
+
+@pytest.mark.parametrize("pending", [None, -1, True, "2"])
+def test_VinculosComConvitesForaDoContratoSaoIndisponibilidade(pending: object) -> None:
+    counter = _counter(_client(_vinculos([], pending=pending)))
+
+    with pytest.raises(CollaboratorCountUnavailableError):
+        counter.count_property_links(["p-1"])
+
+
+def test_VinculosSemAContagemDeConvitesSaoIndisponibilidade() -> None:
+    with pytest.raises(CollaboratorCountUnavailableError):
+        _counter(_client(_ok_for)).count_property_links(["p-1"])
 
 
 def _forbidden(required: str = "users.links.read") -> httpx.Response:

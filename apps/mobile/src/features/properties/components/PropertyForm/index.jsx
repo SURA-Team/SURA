@@ -1,12 +1,22 @@
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice from "@/components/ui/InlineNotice";
+import Toast from "@/components/ui/Toast";
+import DraftOfferCard from "@/features/drafts/components/DraftOfferCard";
+import DraftOfflineBanner from "@/features/drafts/components/DraftOfflineBanner";
+import DraftSavedBadge from "@/features/drafts/components/DraftSavedBadge";
+import { DRAFT_FORM_TYPES } from "@/features/drafts/draft-form-types";
+import { OFFER_BODY, SUBMIT_FAILED } from "@/features/drafts/draft-messages";
+import { DISCARDED_NOTICE_MS, useFormDraft } from "@/features/drafts/useFormDraft";
+import useIsOffline from "@/features/drafts/useIsOffline";
 import PageHeading from "@/components/ui/PageHeading";
 import StepProgress from "@/components/ui/StepProgress";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
 import PropertyReviewStep from "@/features/properties/components/PropertyReviewStep";
+import { DRAFT_CONFIG } from "@/services/drafts/draft-config";
 import {
   findFirstInvalidStep,
   findStepByField,
@@ -38,6 +48,44 @@ const LAST_STEP = PROPERTY_FORM_STEPS.length - 1;
 const ADDRESS_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "address");
 const CONTACT_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "contact");
 
+// Rascunho do cadastro (SPEC-041): só os dados da propriedade, sem dado
+// pessoal (DEC-127 q1). Responsáveis, telefone, e-mail, observações, foto e
+// descrição ficam fora até o parecer do Jurídico (DEC-127 q2).
+export const PROPERTY_DRAFT_FIELDS = Object.freeze([
+  "name",
+  "type",
+  "document",
+  "zipCode",
+  "stateCode",
+  "city",
+  "street",
+  "number",
+  "complement",
+  "district",
+]);
+const DRAFT_FIELD_SET = new Set(PROPERTY_DRAFT_FIELDS);
+
+// Escolhidos numa lista, sem "sair do campo": gravam ao escolher (SPEC-041,
+// FR-004).
+const DRAFT_SELECT_FIELDS = new Set(["type", "stateCode"]);
+
+// Fora do rascunho: se algum deles estiver preenchido, "Cancelar" pergunta
+// antes de sair, porque eles se perderiam (DEC-129).
+export const PROPERTY_FIELDS_OUTSIDE_DRAFT = Object.freeze([
+  "managers",
+  "phone",
+  "email",
+  "notes",
+  "photo",
+  "photoDescription",
+]);
+
+function isFilled(value) {
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === "object") return true;
+  return typeof value === "string" ? value.trim() !== "" : value != null;
+}
+
 const STEP_COMPONENTS = [
   PropertyDataStep,
   PropertyAddressStep,
@@ -62,6 +110,13 @@ const STEP_SUBTITLES = Object.freeze({
  * mesmas etapas como seções independentes, salvas uma de cada vez.
  *
  * @param {object} [initialValues] valores de partida. Por padrão, os vazios.
+ * @param {string | null} [draftUserId] usuário dono do rascunho (SPEC-041). Sem
+ *   ele, o formulário não lê nem grava rascunho.
+ * @param {(info: { hasDraft: boolean, hasFieldsOutsideDraft: boolean }) => void} [onCancel]
+ *   "Cancelar" na primeira etapa. Com rascunho, a tela sai sem perguntar, salvo
+ *   quando há campos fora do rascunho preenchidos (DEC-129).
+ * @param {(values: object) => Promise<boolean | void>} onSubmit devolve `true`
+ *   quando o servidor confirmou o cadastro; só então o rascunho é apagado.
  */
 export default function PropertyForm({
   title = "Cadastrar nova propriedade",
@@ -72,10 +127,23 @@ export default function PropertyForm({
   onSubmit,
   onCancel,
   onDirtyChange,
+  draftUserId = null,
 }) {
   const { width } = useWindowDimensions();
+  const draft = useFormDraft({
+    formType: DRAFT_FORM_TYPES.PROPERTY,
+    userId: draftUserId,
+    labelField: "name",
+  });
+  const hasDraft =
+    Boolean(draftUserId) && DRAFT_CONFIG.enabledFormTypes.includes(DRAFT_FORM_TYPES.PROPERTY);
+  const isOffline = useIsOffline();
+  const [submitFailed, setSubmitFailed] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const [values, setValues] = useState(initialValues);
+  // Os valores mais recentes, para gravar o campo no `onBlur` sem esperar a
+  // próxima renderização.
+  const valuesRef = useRef(initialValues);
   const [errors, setErrors] = useState({});
   const [currentStep, setCurrentStep] = useState(0);
   const [furthestStep, setFurthestStep] = useState(0);
@@ -144,6 +212,7 @@ export default function PropertyForm({
         : fieldOrPatch;
 
     setSubmitError("");
+    setSubmitFailed(false);
     // O erro de um campo some assim que ele é editado; o resto do formulário
     // mantém os erros que já estavam à vista.
     setErrors((current) => {
@@ -154,8 +223,51 @@ export default function PropertyForm({
       touched.forEach((field) => delete next[field]);
       return next;
     });
+    valuesRef.current = { ...valuesRef.current, ...patch };
     setValues((current) => ({ ...current, ...patch }));
     onDirtyChange?.(true);
+
+    // Qualquer campo preenchido com o aviso aberto descarta o rascunho anterior,
+    // inclusive os que não entram nele (SPEC-041, FR-006).
+    Object.entries(patch).forEach(([field, fieldValue]) => draft.fieldChanged(field, fieldValue));
+
+    // Listas gravam ao escolher; a busca do CEP preenche vários campos de uma
+    // vez, e eles gravam ao chegar (SPEC-041, FR-004). O texto digitado grava
+    // ao sair do campo (`leaveField`).
+    const isPatch = typeof fieldOrPatch !== "string";
+    Object.entries(patch).forEach(([field, fieldValue]) => {
+      if (!DRAFT_FIELD_SET.has(field)) return;
+      if (DRAFT_SELECT_FIELDS.has(field) || (isPatch && field !== "zipCode")) {
+        draft.fieldLeft(field, fieldValue);
+      }
+    });
+  }
+
+  /** Grava no rascunho o campo de texto que o colaborador acabou de deixar. */
+  function leaveField(field) {
+    if (DRAFT_FIELD_SET.has(field)) draft.fieldLeft(field, valuesRef.current[field]);
+  }
+
+  async function acceptDraft() {
+    const { values: restored } = await draft.accept();
+    const next = { ...INITIAL_PROPERTY_FORM_VALUES, ...restored };
+    valuesRef.current = next;
+    setValues(next);
+    setErrors({});
+    onDirtyChange?.(true);
+    // O rascunho restaurado abre na etapa Dados (PROP 14.03).
+    if (currentStep !== 0) goToStep(0);
+  }
+
+  function handleCancel() {
+    draft.cancel();
+    draft.dismissNotice();
+    onCancel?.({
+      hasDraft,
+      hasFieldsOutsideDraft: PROPERTY_FIELDS_OUTSIDE_DRAFT.some((field) =>
+        isFilled(valuesRef.current[field]),
+      ),
+    });
   }
 
   /** Valida da etapa atual até `targetStep - 1`, parando na primeira inválida. */
@@ -202,9 +314,12 @@ export default function PropertyForm({
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError("");
+    setSubmitFailed(false);
 
     try {
-      await onSubmit(values);
+      const confirmed = await onSubmit(values);
+      // Só a confirmação do servidor apaga o rascunho (SPEC-014, FR-010).
+      if (confirmed === true) await draft.clearAfterSuccess();
     } catch (error) {
       // O serviço aponta o campo recusado (o CNPJ repetido, PROP 02.7); leva o
       // usuário até ele. O resto vira aviso geral.
@@ -214,6 +329,10 @@ export default function PropertyForm({
       if (fieldStep !== -1) {
         setErrors({ [field]: fieldMessage });
         goToStep(fieldStep);
+      } else if (hasDraft) {
+        // Envio falhou com rascunho: a faixa do PROP 14.08, com o rascunho
+        // mantido.
+        setSubmitFailed(true);
       } else {
         setSubmitError(message);
       }
@@ -247,8 +366,10 @@ export default function PropertyForm({
       return;
     }
 
-    onCancel?.();
-  }, [currentStep, goToStep, onCancel]);
+    handleCancel();
+    // `handleCancel` só lê refs e props estáveis do gancho.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep, goToStep, onCancel, hasDraft]);
 
   const handleHardwareBack = useCallback(() => {
     goBack();
@@ -275,6 +396,7 @@ export default function PropertyForm({
         notice={step === currentStep ? getFormErrorNotice(errors) : null}
         addressLookup={addressLookup}
         onChange={updateValue}
+        onFieldBlur={leaveField}
         onManagersAvailabilityChange={step === CONTACT_STEP ? setAreManagersAvailable : undefined}
         onEditStep={handleStepPress}
         options={options}
@@ -302,6 +424,20 @@ export default function PropertyForm({
           subtitle={STEP_SUBTITLES[PROPERTY_FORM_STEPS[currentStep].key]}
           title={title}
         />
+
+        {/* Avisos do rascunho acima das etapas (PROP 14.08, 14.09 e 14.10). */}
+        {submitFailed ? (
+          <InlineAlert
+            action={{ label: "Tentar novamente", onPress: handleSubmit }}
+            title={SUBMIT_FAILED}
+            tone={ALERT_TONES.DANGER}
+          />
+        ) : null}
+        {draft.notice?.kind === "saveFailed" ? (
+          <InlineAlert title={draft.notice.message} tone={ALERT_TONES.WARNING} />
+        ) : null}
+        {hasDraft && isOffline ? <DraftOfflineBanner /> : null}
+
         <StepProgress
           currentStep={currentStep}
           estimate={PROPERTY_FORM_ESTIMATE}
@@ -309,6 +445,19 @@ export default function PropertyForm({
           onStepPress={handleStepPress}
           steps={PROPERTY_FORM_STEPS}
         />
+
+        {/* Selo "Rascunho salvo" (PROP 14.06) e aviso "Continuar de onde
+            parou?" (PROP 14.01), que nunca aparecem juntos (FR-003). */}
+        {draft.savedBadgeVisible ? <DraftSavedBadge /> : null}
+        {draft.status === "offer" ? (
+          <DraftOfferCard
+            body={OFFER_BODY.property({
+              label: draft.offerLabel,
+              savedAt: draft.offerSavedAt,
+            })}
+            onAccept={acceptDraft}
+          />
+        ) : null}
 
         <View style={styles.viewport}>
           {outgoingStep !== null ? (
@@ -343,7 +492,7 @@ export default function PropertyForm({
             buttonStyle={BUTTON_STYLES.CLEAR}
             disabled={isSubmitting}
             label={currentStep === 0 ? cancelLabel : "Voltar"}
-            onPress={currentStep === 0 ? onCancel : goBack}
+            onPress={currentStep === 0 ? handleCancel : goBack}
             size={BUTTON_SIZES.LARGE}
             style={[styles.secondaryAction, isSubmitting && styles.dimmed]}
             textStyle={styles.actionText}
@@ -364,6 +513,14 @@ export default function PropertyForm({
           />
         </View>
       </View>
+
+      {/* "O rascunho anterior foi descartado." (PROP 14.04), acima da barra. */}
+      <Toast
+        bottomOffset={96}
+        duration={DISCARDED_NOTICE_MS}
+        message={draft.notice?.kind === "discarded" ? draft.notice.message : null}
+        onHide={draft.dismissNotice}
+      />
     </View>
   );
 }

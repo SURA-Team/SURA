@@ -7,6 +7,9 @@ as permissoes que a Auth API devolveria. O pedido do ticket da conexao em tempo 
 (SPEC-024) le `sessionId` e `exp` do token: para ele, `jwt_token` monta um token no
 formato JWT, sem assinatura, com as mesmas permissoes na claim `permissions`.
 
+O Servico de Notificacoes (SPEC-028) e o duble `FakeNotificationPublishing`: guarda os
+eventos publicados e responde `accepted`, ou falha com `down = True`.
+
 `build_chat_app(engine, realtime=True)` liga tambem o tempo real da instancia (registro,
 escuta `LISTEN` e verificacao de prazo), que so sobe com o cliente usado como gerenciador
 de contexto (`with app.client:`), como o `lifespan` do servidor.
@@ -28,13 +31,20 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import sessionmaker
+from sura_common.notifications import (
+    EventPublishResult,
+    NotificationEvent,
+    PublishOutcome,
+)
 
 from chat_api.api.dependencies import (
     get_audit_trail,
     get_chat_settings,
+    get_notification_publishing,
     get_permission_resolver,
     get_profile_resolver,
     get_session_factory,
+    get_tasks_client,
     get_user_directory,
 )
 from chat_api.api.realtime_runtime import RealtimeRuntime, build_realtime_runtime
@@ -45,6 +55,7 @@ from chat_api.application.ports.directory import (
     StructureRef,
 )
 from chat_api.application.ports.permission_resolver import AccessTokenRejectedError
+from chat_api.application.ports.tasks_client import TaskSummary
 from chat_api.application.profile_resolver import ProfileResolver
 from chat_api.domain.permissions import GrantedPermission, Principal
 from chat_api.infrastructure.audit import InMemoryAuditTrail
@@ -219,12 +230,55 @@ def _fold(value: str | None) -> str:
 
 
 @dataclass
+class FakeNotificationPublishing:
+    """`publishNotifications` em memoria (SPEC-028): `down` simula a falha de rede."""
+
+    published: list[NotificationEvent] = field(default_factory=list)
+    calls: int = 0
+    down: bool = False
+
+    def publish(
+        self, events: Sequence[NotificationEvent], correlation_id: str | None = None
+    ) -> list[EventPublishResult]:
+        self.calls += 1
+        if self.down:
+            return [
+                EventPublishResult(e.event_key, PublishOutcome.RETRY, "network_error")
+                for e in events
+            ]
+        self.published.extend(events)
+        return [EventPublishResult(e.event_key, PublishOutcome.ACCEPTED) for e in events]
+
+
+class FakeTasks:
+    """`getTaskSummary` do Gerenciamento de Tarefas (SPEC-030, T068), pelo contrato: o
+    resumo gravado em `put`, `None` (404) para o resto e indisponivel com `down`."""
+
+    def __init__(self) -> None:
+        self.summaries: dict[str, TaskSummary] = {}
+        self.down = False
+        self.calls = 0
+
+    def put(self, summary: TaskSummary) -> None:
+        self.summaries[summary.id] = summary
+
+    def get_task_summary(self, task_id: str, correlation_id: str | None) -> TaskSummary | None:
+        del correlation_id
+        self.calls += 1
+        if self.down:
+            raise DependencyUnavailableError("tasks-api")
+        return self.summaries.get(task_id)
+
+
+@dataclass
 class ChatTestApp:
     client: TestClient
     users: FakeUsers
     structure: FakeStructure
     audit: InMemoryAuditTrail
     session_factory: sessionmaker
+    notifications: FakeNotificationPublishing = field(default_factory=FakeNotificationPublishing)
+    tasks: FakeTasks = field(default_factory=FakeTasks)
 
     @property
     def realtime(self) -> RealtimeRuntime:
@@ -295,10 +349,16 @@ def build_chat_app(
         users=users, structure=structure, files=FakeFiles()
     )
     app.dependency_overrides[get_audit_trail] = lambda: audit
+    notifications = FakeNotificationPublishing()
+    app.dependency_overrides[get_notification_publishing] = lambda: notifications
+    tasks = FakeTasks()
+    app.dependency_overrides[get_tasks_client] = lambda: tasks
     return ChatTestApp(
         client=TestClient(app, backend_options=_backend_options()),
         users=users,
         structure=structure,
         audit=audit,
         session_factory=session_factory,
+        notifications=notifications,
+        tasks=tasks,
     )

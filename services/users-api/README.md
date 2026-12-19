@@ -13,6 +13,8 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `listPropertyUserLinks` | `GET /api/v1/users/links?propertyId=&page=&pageSize=` | Estrutura Organizacional |
 | `countPropertyUserLinks` | `GET /api/v1/users/link-counts?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
+| `countStructureUserLinks` | `GET /api/v1/users/structure-link-counts?sectorId=&jobTitleId=` (um setor, cargos repetidos, até 100, ou ambos) | Estrutura Organizacional |
+| `cancelPendingInvitations` | `POST /api/v1/users/invitations/pending-cancellations` | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
 | `lookupUsersByIds` | `GET /api/v1/users/lookup?id=&propertyId=` (`id` repetido, até 100) | Estrutura Organizacional |
@@ -48,6 +50,8 @@ A [TASK-USER-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks
 
 `inviteUser` e `resendInvitation` ([TASK-USER-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md)) pedem à Auth API a emissão da senha temporária (`issueTemporaryPassword`). Quem envia o e-mail único do convite, com a senha temporária e o link de download do aplicativo, é a Auth API; este serviço não envia e-mail nem tem configuração de SMTP ou de link ([ADR-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [TASK-USER-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md)). O convite é apresentado como enviado assim que a Auth API confirma a emissão; sem a confirmação, a resposta é HTTP 503 e a repetição retoma o envio com a mesma chave.
 
+`cancelPendingInvitations` (SPEC-010, ADR-026) cancela em lote os convites pendentes dos alvos informados por Estrutura Organizacional. Revoga cada senha temporária na Auth API antes de mudar qualquer situação: se uma revogação falhar, responde 503 e nenhum convite é cancelado. Repetir com a mesma `operationKey` retoma o que ficou pendente e devolve o total da chave; a mesma chave com outro motivo ou outra origem responde 409 `IDEMPOTENCY_KEY_CONFLICT`. O convite aceito ou cancelado durante o lote não é alterado nem contado. Se algum foi reenviado nesse meio-tempo, responde 503 sem cancelar nada, e a repetição com a mesma chave revoga a senha nova. Não exige permissão do usuário, que é só o autor registrado na auditoria.
+
 ### Vínculos e contagens
 
 São colaboradores da propriedade os usuários com vínculo oficial nela e situação `active`, `registration_pending` ou `blocked`, conforme a decisão de Eduardo Kipper de 2026-10-15. A lista e a contagem usam o mesmo critério, e propriedade sem colaboradores ou desconhecida devolve zero, e não erro. O colaborador que ainda não concluiu o autocadastro aparece sem `name`, no fim da lista.
@@ -57,9 +61,11 @@ A [TASK-USER-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks
 - `countSectorUserLinks` devolve um item por par setor e propriedade, sem repetição, na ordem dos setores e, em cada setor, na das propriedades, com `linkedUsersCount` (colaboradores) e `pendingInvitationsCount` (usuários em `invited` ou `invitation_expired` cujo vínculo indicado no convite está no par). Convites cancelados e usuários inativos não entram. Estrutura Organizacional a usa para recusar a retirada de setor do tipo de propriedade.
 - `listPropertyJobTitles` devolve, por propriedade, os `jobTitleId` distintos dos colaboradores, em ordem crescente (por ponto de código, calculada no serviço, e não pela collation do banco), sem filtrar pela situação do cargo nem do setor.
 
+A SPEC-010 acrescenta `countStructureUserLinks`, que conta, no mesmo critério, os colaboradores e os convites pendentes de um setor, de cargos ou de cargos dentro do setor, em todas as propriedades, e o `pendingInvitationsCount` em `countPropertyUserLinks`. Exige `users.links.read` sem escopo.
+
 Par ou propriedade sem vínculo, ou desconhecidos, devolvem zero ou lista vazia, e não erro.
 
-As quatro exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
+As cinco exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
 
 Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose essas rotas respondem 503.
 
@@ -103,6 +109,18 @@ Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a pr
 - O corpo leva o estado atual, lido depois do commit, e não o evento: `active` com a propriedade do vínculo oficial vigente (nula sem vínculo), ou `inactive` sem propriedade. O `effectiveAt` é tomado antes dessa leitura. Usuário em outra situação, como o autocadastro pendente ou o bloqueado, não é enviado.
 - Timeout de 2 segundos, até 3 tentativas e circuit breaker. A falha não desfaz nem impede a operação: vai para o log JSON como `chat_member_sync_failed`, com a correlação e sem dado pessoal, e o Chat corrige a diferença no acesso e na reconciliação.
 - Com `SERVICE_CLIENT_SECRET`, o aviso leva o token de serviço do `usuarios` para o `chat` (ADR-031, T086 da SPEC-022), pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. Sem o segredo, o aviso sai sem o token, o que só `local` e `test` aceitam. A falha na Auth API vai para o log com o motivo `service_token_unavailable`. O `X-Correlation-ID` da requisição é repassado.
+
+### Avisos ao Serviço de Notificações
+
+O serviço publica avisos no Serviço de Notificações por `publishNotifications` ([Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml)), pelo pedido de envio da [SPEC-040](../../specs/040-notificacoes-do-sura/plan.md) (D3; [ADR-060](../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)):
+
+- O evento é gravado na tabela `notification_outbox` na mesma transação do fato (`infrastructure/postgres_notification_outbox.py`), e desfeito com ela.
+- `application/notification_outbox.py` publica os pedidos vencidos em lotes de até 100 e apaga o aceito. Os outros voltam com espera crescente, de 5 segundos a 5 minutos, ou de uma hora quando o Serviço de Notificações os recusa com 400 ou 403; o pedido com mais de 30 dias é apagado sem publicar. A reserva de 60 segundos impede duas passagens de publicarem o mesmo pedido. A tabela vem da migração `20261214_spec040a_notification_outbox`.
+- A rotina `python -m users_api.jobs.publish_notifications` faz uma passagem e termina, com as variáveis do serviço. No Compose, o laço `users-notifications` a repete a cada `USERS_NOTIFICATIONS_INTERVAL_SECONDS` (padrão `30`). A saída é uma linha JSON por pedido com falha e um resumo, sem dado pessoal.
+- O cliente (`infrastructure/clients/notifications_api_publisher.py`) usa o `NotificationPublisher` do `sura-common`, com o token de serviço do `usuarios` para `notificacoes` quando há `SERVICE_CLIENT_SECRET` (ADR-031). Variáveis `NOTIFICATIONS_API_BASE_URL` (no Compose, `http://notifications-api:8060/api/v1`) e `NOTIFICATIONS_API_TIMEOUT_SECONDS` (padrão `3`).
+- Ainda nenhum fato grava pedido: `stage_notification` não é chamado em nenhum caso de uso. O aviso de convite cancelado (história 3 da SPEC-040, T081 a T084) espera a SPEC-010; até lá, o `users-api` não publica nenhum aviso. A foto de perfil recusada é avisada pelo `files-api`.
+
+O Serviço de Notificações consulta `lookupUserDirectory`, que aceita o consumidor `notificacoes`.
 
 ## Como rodar
 

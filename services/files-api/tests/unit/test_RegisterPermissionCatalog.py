@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
+from sura_common.service_auth import ServiceTokenUnavailableError
 
 from files_api import register_permission_catalog as command
 from files_api.domain.permissions import PERMISSION_CATALOG, PERMISSION_DESCRIPTIONS
@@ -35,27 +36,26 @@ def _registered(registered: int, discontinued: list[str] | None = None) -> httpx
     )
 
 
-def test_PayloadTrazAsTresPermissoesComDescricaoESemEscopo() -> None:
+def test_PayloadTrazAsQuatroPermissoesComDescricaoESemEscopo() -> None:
     # SPEC-001: o anexo do Chat tem permissao propria de criacao (ADR-054, item 3).
+    # SPEC-002: `files.folders.readAll` vai com `includedInAdmin: false`, e as demais com o
+    # padrao verdadeiro (ADR-054, item 5; pesquisa, R3).
     payload = command.catalog_payload()
+
+    def item(code: str, included_in_admin: bool = True) -> dict:
+        return {
+            "code": code,
+            "description": PERMISSION_DESCRIPTIONS[code],
+            "allowedScopes": [],
+            "includedInAdmin": included_in_admin,
+        }
 
     assert payload == {
         "permissions": [
-            {
-                "code": "files.files.create",
-                "description": PERMISSION_DESCRIPTIONS["files.files.create"],
-                "allowedScopes": [],
-            },
-            {
-                "code": "files.files.read",
-                "description": PERMISSION_DESCRIPTIONS["files.files.read"],
-                "allowedScopes": [],
-            },
-            {
-                "code": "files.chatAttachments.create",
-                "description": PERMISSION_DESCRIPTIONS["files.chatAttachments.create"],
-                "allowedScopes": [],
-            },
+            item("files.files.create"),
+            item("files.files.read"),
+            item("files.chatAttachments.create"),
+            item("files.folders.readAll", included_in_admin=False),
         ]
     }
     assert all(item["description"] for item in payload["permissions"])
@@ -224,3 +224,62 @@ def test_ConfiguracaoDoServicoDeUsuarios() -> None:
 
     with pytest.raises(ValueError):
         load_files_settings({"USERS_API_TIMEOUT_SECONDS": "0"})
+
+
+# Token de servico do ADR-031 no registro (TASK-USER-034).
+class _Tokens:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.audiences: list[str] = []
+        self._error = error
+
+    def token_for(self, audience: str, correlation_id: str | None = None) -> str:
+        self.audiences.append(audience)
+        if self._error is not None:
+            raise self._error
+        return "token-de-arquivos"
+
+
+def test_ComProvedorORegistroLevaOTokenDeServicoParaUsuarios() -> None:
+    seen: list[httpx.Request] = []
+    tokens = _Tokens()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    command.register_catalog(_http(handler), "corr", service_tokens=tokens)  # type: ignore[arg-type]
+
+    assert seen[0].headers["Authorization"] == "Bearer token-de-arquivos"
+    assert tokens.audiences == ["usuarios"]
+
+
+def test_SemProvedorORegistroSaiSemAuthorization() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    command.register_catalog(_http(handler), "corr")
+
+    assert "Authorization" not in seen[0].headers
+
+
+def test_SemTokenDeServicoORegistroFalhaSemChamarOServicoDeUsuarios(records: _Records) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    exit_code = command.main(
+        settings=FilesSettings(sura_env="test"),
+        client=_http(handler),
+        service_tokens=_Tokens(ServiceTokenUnavailableError(status_code=401)),  # type: ignore[arg-type]
+    )
+
+    assert exit_code != 0
+    assert seen == []
+    [record] = records.lines
+    assert record["reason"] == "service_token_unavailable"
+    assert record["statusCode"] == 401

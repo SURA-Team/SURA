@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from threading import RLock
 from typing import TYPE_CHECKING
 
@@ -64,9 +65,10 @@ class InMemoryPropertyTypeSectorRepository:
         sector_ids: tuple[str, ...],
         expected_version: int,
         history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectors:
         return self.replace_with_ended_managers(
-            property_type, sector_ids, expected_version, history
+            property_type, sector_ids, expected_version, history, before_commit
         ).sectors
 
     def replace_with_ended_managers(
@@ -75,6 +77,7 @@ class InMemoryPropertyTypeSectorRepository:
         sector_ids: tuple[str, ...],
         expected_version: int,
         history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectorsReplacement:
         with self._lock:
             current = self.get(property_type)
@@ -94,6 +97,8 @@ class InMemoryPropertyTypeSectorRepository:
                 for sector_id in changed
             }
             property_ids = self._property_ids(property_type)
+            if before_commit is not None:
+                before_commit()
 
             self._by_type[property_type] = replaced
             ended = (

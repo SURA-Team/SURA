@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # Serviços previstos no HLD geral do SURA, seção 5.3.
-SERVICOS=(auth usuarios org arquivos chat tarefas)
+SERVICOS=(auth usuarios org arquivos chat tarefas notificacoes)
 
 for servico in "${SERVICOS[@]}"; do
     variavel_senha="$(echo "${servico}" | tr '[:lower:]' '[:upper:]')_DB_PASSWORD"

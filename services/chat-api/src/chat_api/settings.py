@@ -26,6 +26,8 @@ DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000/api/v1"
 DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
 DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_ORG_API_BASE_URL = "http://localhost:8010/api/v1"
+# SPEC-030: conferencia da tarefa do aviso "criou a tarefa" (`getTaskSummary`).
+DEFAULT_TASKS_API_BASE_URL = "http://localhost:8050/api/v1"
 # Intervalo da rotina `chat-member-reconciliation` (pesquisa da SPEC-022, R3): 15 minutos.
 DEFAULT_RECONCILIATION_INTERVAL_SECONDS = 900
 # Conexao em tempo real (SPEC-024, ADR-043). O endereco publico e o `wss://` devolvido no
@@ -63,6 +65,11 @@ ENVS_WITH_LINK_PREVIEW_TEST_HOSTS = ENVS_WITHOUT_SERVICE_TOKEN
 # Prazo para editar e excluir a propria mensagem, contado do envio (SPEC-031, pesquisa R3,
 # DEC-004 q1): 15 minutos.
 DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS = 900
+# Servico de Notificacoes (SPEC-028, pesquisa R4): recebe os avisos do Chat por
+# `publishNotifications`, com o token de servico (ADR-031) e tempo limite de 3 s, como o
+# files-api (SPEC-040). A repeticao e da rotina `publish_notifications`.
+DEFAULT_NOTIFICATIONS_API_URL = "http://localhost:8060/api/v1"
+DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
 
 
 @dataclass(frozen=True)
@@ -108,6 +115,7 @@ class ChatSettings:
     users_api: DependencySettings = DependencySettings(DEFAULT_USERS_API_BASE_URL)
     org_api: DependencySettings = DependencySettings(DEFAULT_ORG_API_BASE_URL)
     files_api: DependencySettings = DependencySettings(DEFAULT_FILES_API_BASE_URL)
+    tasks_api: DependencySettings = DependencySettings(DEFAULT_TASKS_API_BASE_URL)
     reconciliation_interval_seconds: int = DEFAULT_RECONCILIATION_INTERVAL_SECONDS
     # Segredo do Chat para pedir o token de servico a Auth API (ADR-031). Vazio, o Chat
     # nao envia o token, o que so `local` e `test` aceitam; fora deles, a carga recusa.
@@ -124,6 +132,8 @@ class ChatSettings:
     message_purge_batch_size: int = DEFAULT_MESSAGE_PURGE_BATCH_SIZE
     link_preview: LinkPreviewSettings = LinkPreviewSettings()
     message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
+    notifications_api_url: str = DEFAULT_NOTIFICATIONS_API_URL
+    notifications_api_timeout_seconds: float = DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS
 
 
 def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
@@ -157,6 +167,7 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         users_api=_read_dependency(source, "USERS_API", DEFAULT_USERS_API_BASE_URL),
         org_api=_read_dependency(source, "ORG_API", DEFAULT_ORG_API_BASE_URL),
         files_api=_read_dependency(source, "FILES_API", DEFAULT_FILES_API_BASE_URL),
+        tasks_api=_read_dependency(source, "TASKS_API", DEFAULT_TASKS_API_BASE_URL),
         reconciliation_interval_seconds=_read_positive_int(
             source,
             "CHAT_RECONCILIATION_INTERVAL_SECONDS",
@@ -197,6 +208,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
         ),
         link_preview=link_preview,
+        notifications_api_url=_read_string(
+            source, "CHAT_NOTIFICATIONS_API_URL", DEFAULT_NOTIFICATIONS_API_URL
+        ),
     )
 
 

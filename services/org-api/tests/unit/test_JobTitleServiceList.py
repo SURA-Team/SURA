@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from history_support import history_recorder
+from invitation_cancellation_support import build_cancellations
 from job_title_fixtures import (
     ADMIN,
     build_job_title_context,
@@ -185,6 +186,7 @@ def test_CA1_FiltroSectorTypeRestringeAosCargosDosSetoresDoTipoAntesDaPaginacao(
         repository=ctx.repository,
         code_sequence=ctx.sequence,
         audit_trail=ctx.audit,
+        cancellations=build_cancellations(),
         history_recorder=history_recorder(),
         sector_job_titles=_FakeSectorJobTitles(
             {SectorType.OPERATIONAL: frozenset({"job-title-1", "job-title-3"})}
@@ -205,6 +207,7 @@ def test_FiltroTodasSeSomaAoSectorType() -> None:
         repository=ctx.repository,
         code_sequence=ctx.sequence,
         audit_trail=ctx.audit,
+        cancellations=build_cancellations(),
         history_recorder=history_recorder(ctx.history_names),
         sector_job_titles=_FakeSectorJobTitles(
             {SectorType.OPERATIONAL: frozenset({"job-title-1", "job-title-3"})}

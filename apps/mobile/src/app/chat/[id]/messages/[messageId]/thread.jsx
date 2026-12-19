@@ -1,0 +1,167 @@
+import { useLocalSearchParams } from "expo-router";
+import { useCallback } from "react";
+import { FlatList, StyleSheet, View } from "react-native";
+import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
+import Composer from "@/features/chat/components/Composer";
+import { ThreadHeader } from "@/features/chat/components/ConversationHeader";
+import MessageBubble from "@/features/chat/components/MessageBubble";
+import {
+  replyCountTextOf,
+  THREAD_PLACEHOLDER,
+  ThreadDivider,
+  ThreadEmpty,
+  ThreadLoading,
+} from "@/features/chat/components/ThreadScreen";
+import {
+  composerStateOf,
+  CONVERSATION_KIND,
+  conversationKindOf,
+  loadFailureOf,
+} from "@/features/chat/conversation-presentation";
+import { isFormerParticipant } from "@/features/chat/history-access";
+import { rememberedMessageOf } from "@/features/chat/message-info-model";
+import { replyCountOf } from "@/features/chat/thread-model";
+import useThreadMessages from "@/features/chat/useThreadMessages";
+import useServiceContext from "@/features/users/useServiceContext";
+import useBackTo from "@/hooks/useBackTo";
+import useServiceLoad from "@/hooks/useServiceLoad";
+import { getConversation } from "@/services/chat/chat-service";
+import { colors } from "@/theme";
+
+function firstParam(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Thread de uma mensagem (SPEC-030, T054; cenário 3.4; CHAT 30.12 a 30.14):
+ * o cabeçalho "Tópico", a mensagem de origem no topo, a divisão com a
+ * contagem e as respostas, da mais antiga para a mais recente. Carregando,
+ * "Carregando respostas…" e os blocos cinza (30.14); sem respostas, o convite
+ * (30.13). O campo de escrever, com "Responder no tópico", segue a regra da
+ * conversa: só para quem escreve nela (cenário 3.6).
+ *
+ * A mensagem de origem aparece desde a abertura quando veio da conversa (a
+ * mesma guarda em memória das informações da mensagem); depois, a que
+ * `listThreadMessages` devolve. A falha da carga usa o estado de falha das
+ * mensagens da conversa: o frame não a desenha, e o pedido está com a UX/UI.
+ */
+export default function ThreadScreen() {
+  const params = useLocalSearchParams();
+  const conversationId = firstParam(params.id);
+  const rootId = firstParam(params.messageId);
+  const context = useServiceContext();
+  const leave = useBackTo(`/chat/${encodeURIComponent(conversationId ?? "")}`);
+  const { data: conversation } = useServiceLoad(
+    useCallback(() => getConversation(conversationId, context), [context, conversationId]),
+    { onFocus: true },
+  );
+  const thread = useThreadMessages(conversationId, rootId, context);
+  const root = thread.root ?? rememberedMessageOf(rootId);
+  const isDirect = conversation ? conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT : false;
+  const canWrite = Boolean(
+    conversation && composerStateOf(conversation).canWrite && !isFormerParticipant(conversation) && !conversation.readOnly,
+  );
+  const mentionTarget =
+    conversation && canWrite
+      ? {
+          conversationId: conversation.id,
+          conversationType: conversation.type,
+          canPublish: Boolean(conversation.viewer?.canPublish),
+          viewerId: context?.userId,
+        }
+      : null;
+
+  const rows = rowsOf(thread, root);
+
+  function renderItem({ item }) {
+    switch (item.kind) {
+      case "loading":
+        return <ThreadLoading />;
+      case "empty":
+        return <ThreadEmpty />;
+      case "divider":
+        return <ThreadDivider text={replyCountTextOf(item.count)} />;
+      case "failure":
+        return (
+          <ChatLoadFailure
+            errorDescription="Confira sua internet e tente novamente."
+            errorTitle="Não foi possível carregar as respostas"
+            failure={loadFailureOf(thread.error)}
+            onBack={leave}
+            onRetry={thread.reload}
+          />
+        );
+      default:
+        return (
+          <MessageBubble
+            canRetry={Boolean(item.pending?.canRetry)}
+            context={context}
+            isOwn={item.pending ? true : item.message.author?.id === context.userId}
+            message={item.message}
+            onRetry={item.pending ? () => thread.retry(item.pending.clientMessageId) : undefined}
+            showAuthor={!isDirect}
+            status={item.pending ? item.pending.status : undefined}
+          />
+        );
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <ThreadHeader conversation={conversation} onBack={leave} />
+      <FlatList
+        contentContainerStyle={styles.content}
+        data={rows}
+        keyExtractor={(item) => item.key}
+        onEndReached={thread.loadMore}
+        onEndReachedThreshold={0.5}
+        renderItem={renderItem}
+        style={styles.list}
+      />
+      {canWrite && thread.status === "ready" ? (
+        <Composer context={context} mention={mentionTarget} onSend={thread.send} placeholder={THREAD_PLACEHOLDER} />
+      ) : null}
+    </View>
+  );
+}
+
+/** As linhas da tela: a origem, a divisão ou o estado, e as respostas. */
+function rowsOf(thread, root) {
+  const rows = [];
+  if (root) rows.push({ key: `root:${root.id}`, kind: "message", message: root });
+  if (thread.status === "error") {
+    rows.push({ key: "failure", kind: "failure" });
+    return rows;
+  }
+  if (thread.status !== "ready") {
+    rows.push({ key: "loading", kind: "loading" });
+    return rows;
+  }
+  const count = Math.max(replyCountOf(thread.root), thread.items.length);
+  if (count === 0 && thread.pending.length === 0) {
+    rows.push({ key: "empty", kind: "empty" });
+    return rows;
+  }
+  rows.push({ key: "divider", kind: "divider", count: Math.max(count, 1) });
+  for (const message of thread.items) rows.push({ key: `message:${message.id}`, kind: "message", message });
+  for (const pending of thread.pending) {
+    rows.push({ key: `pending:${pending.clientMessageId}`, kind: "message", message: pending, pending });
+  }
+
+  return rows;
+}
+
+// Valores do CHAT 30.12 ("Mensagens").
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background.default },
+  list: { flex: 1 },
+  content: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    paddingTop: 16,
+    paddingBottom: 12,
+    gap: 10,
+  },
+});

@@ -74,3 +74,61 @@ def test_PreCondicaoFalhaRetorna412ComOCodigoDoContrato() -> None:
     assert required.status_code == 428
     assert required.json()["error"]["code"] == "PRECONDITION_REQUIRED"
     assert required.json()["error"]["message"] == "Informe a versão do registro no header If-Match."
+
+
+def test_RecusaPorImpedimentoDevolveDetailsComEffectsEAsContagensZeradas() -> None:
+    # SPEC-010, T018 (FR-005 e D9): os convites ficam so em `effects`.
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from org_api.api.errors import register_error_handlers
+    from org_api.application.errors import (
+        JobTitleHasLinkedUsersError,
+        JobTitleInUseError,
+        PropertyHasLinkedUsersError,
+        PropertyTypeSectorRemovalBlockedError,
+        SectorHasLinkedUsersError,
+        SectorJobTitleRemovalBlockedError,
+    )
+    from org_api.domain.operation_impact import impact_details
+
+    effects = {"pendingInvitationsCount": 0}
+    users = impact_details({"linkedUsersCount": 4}, effects)
+    cases = [
+        (PropertyHasLinkedUsersError(users), "PROPERTY_HAS_LINKED_USERS"),
+        (JobTitleHasLinkedUsersError(users), "JOB_TITLE_HAS_LINKED_USERS"),
+        (
+            SectorHasLinkedUsersError(impact_details({"propertyTypes": ["hotel"]}, effects)),
+            "SECTOR_HAS_LINKED_USERS",
+        ),
+        (
+            PropertyTypeSectorRemovalBlockedError(impact_details({"sectors": []}, effects)),
+            "SECTOR_HAS_LINKED_USERS",
+        ),
+        (
+            SectorJobTitleRemovalBlockedError(impact_details({"jobTitles": []}, effects)),
+            "JOB_TITLE_HAS_LINKED_USERS",
+        ),
+        (
+            JobTitleInUseError(impact_details({"sectorsCount": 2, "linkedUsersCount": 0})),
+            "JOB_TITLE_IN_USE",
+        ),
+    ]
+    app = FastAPI()
+    register_error_handlers(app)
+
+    @app.get("/recusa/{index}")
+    def _recusa(index: int) -> None:
+        raise cases[index][0]
+
+    client = TestClient(app)
+
+    for index, (error, code) in enumerate(cases):
+        response = client.get(f"/recusa/{index}")
+
+        assert response.status_code == 409
+        body = response.json()["error"]
+        assert body["code"] == code
+        assert body["details"] == error.details
+        assert "pendingInvitationsCount" not in body["details"]
+        assert body["details"].get("effects", effects) == effects

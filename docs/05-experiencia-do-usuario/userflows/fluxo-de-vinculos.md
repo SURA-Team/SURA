@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-13
 tags:
   - status/aprovado
   - tipo/ux
@@ -82,7 +82,7 @@ Só aparecem os tipos de vínculo que o colaborador pode ver ou editar.
 
 1. O colaborador filtra a lista e abre um setor.
 2. O aplicativo mostra os cargos do setor, escolhidos entre os cargos ativos do catálogo.
-3. O colaborador marca e desmarca cargos e salva ([FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md)).
+3. O colaborador marca e desmarca cargos e salva; sem nenhum cargo marcado, o aplicativo pede confirmação antes de gravar, pela UX/UI (Bee) em 2026-12-09, na [DEC-064](https://suricatotask.lovable.app/decisoes) do Suricato (q2) ([FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md)).
 
 ### 5.3 Cargos
 
@@ -101,18 +101,20 @@ Só aparecem os tipos de vínculo que o colaborador pode ver ou editar.
 
 ## 6. Botão "adicionar"
 
-| Tela | Leva ao cadastro de |
+| Tela | Leva a |
 | --- | --- |
-| Propriedades → setores do tipo | Setor |
-| Setores → lista | Setor |
-| Setores → cargos do setor | Cargo |
-| Cargos → lista | Cargo |
-| Cargos → perfis do cargo | Perfil |
-| Perfis → lista | Perfil |
+| Propriedades → setores do tipo | Cadastro de setor, com volta à seleção |
+| Setores → lista | Cadastro de setor |
+| Setores → cargos do setor | Cadastro de cargo, com volta à seleção |
+| Cargos → lista | Cadastro de cargo |
+| Cargos → perfis do cargo | Cadastro de perfil |
+| Perfis → lista | Cadastro de perfil |
 
 O botão só aparece para quem tem a permissão de cadastro correspondente.
 
-> **PENDENTE:** definir para onde o colaborador volta ao concluir ou cancelar o cadastro aberto pelo botão "adicionar", e se o item recém-cadastrado volta já marcado na tela de seleção.
+Nos setores do tipo e nos cargos do setor, a seleção já mostra todos os itens ativos, e o "+ Adicionar" abre direto o cadastro. Ao concluir, o colaborador volta à seleção com o item recém-cadastrado marcado e ainda sem gravar; ao cancelar, volta sem nada novo marcado. Decisão da UX/UI (Bee) de 2026-12-09, na [DEC-045](https://suricatotask.lovable.app/decisoes) do Suricato (q1); o comportamento está na [Especificação de UX/UI — Vínculos](../especificacoes/especificacao-de-ux-ui-vinculos.md), seção 5.3.
+
+> **PENDENTE:** nas demais telas da tabela, definir para onde o colaborador volta ao concluir ou cancelar o cadastro aberto pelo botão "adicionar" e, nos perfis do cargo, se o perfil recém-cadastrado volta já marcado.
 
 ## 7. Bloqueios e exceções
 

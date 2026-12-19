@@ -10,7 +10,7 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(20000);
 
 const mockSession = { user: null };
-const mockPermissions = { granted: [], isLoading: false };
+const mockPermissions = { granted: [], isLoading: false, hasError: false, reload: jest.fn() };
 // Pilha de rotas: a última é a tela em foco.
 const mockNavigation = { stack: [], onChange: () => {}, Route: null };
 
@@ -43,8 +43,8 @@ jest.mock("@/hooks/useUserPermissions", () => ({
   usePermissionsState: () => ({
     can: (permission) => mockPermissions.granted.includes(permission),
     isLoading: mockPermissions.isLoading,
-    hasError: false,
-    reload: () => {},
+    hasError: mockPermissions.hasError,
+    reload: mockPermissions.reload,
   }),
 }));
 // O controle usa Reanimated e gestos, que não rodam no Jest: aqui, só as opções.
@@ -86,6 +86,7 @@ const AssigneePicker = require("@/features/tasks/components/AssigneePicker").def
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
 const TaskSourceLink = require("@/features/tasks/components/TaskSourceLink").default;
 const TaskStatusBadge = require("@/features/tasks/components/TaskStatusBadge").default;
+const { clearTaskCache } = require("@/features/tasks/task-cache");
 const { clearTaskNotice, currentTaskNotice } = require("@/features/tasks/task-notice");
 const { takeTaskRefusal } = require("@/features/tasks/task-refusal");
 const { ApiRequestError } = require("@/services/http/errors");
@@ -261,6 +262,9 @@ beforeEach(() => {
     PERMISSIONS.TASKS_UPDATE,
   ];
   mockPermissions.isLoading = false;
+  mockPermissions.hasError = false;
+  mockPermissions.reload = jest.fn();
+  clearTaskCache();
   isOnline.mockImplementation(async () => true);
 });
 
@@ -546,6 +550,206 @@ describe("detalhe", () => {
     );
     expect(button("Concluir tarefa").props.disabled).toBe(true);
     expect(button("Editar").props.disabled).toBe(true);
+  });
+
+  // Na API, as permissões são lidas a cada tela: sem internet, a leitura delas também
+  // falha, e o detalhe aberto pelo aviso não pode parar nela (SPEC-037, "Sem conexão").
+  describe("aberto pelo aviso sem internet (TAR 37.06)", () => {
+    const NEEDS_INTERNET = "Você precisa de internet para abrir esta tarefa";
+    const ERROR_TITLE = "Não foi possível carregar a tarefa";
+    let getTask;
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    /** O aparelho confere a rede a cada 3 segundos, e a tela lê de novo 1 depois. */
+    async function waitForNextRead() {
+      await act(async () => jest.advanceTimersByTimeAsync(3000));
+      await act(async () => jest.advanceTimersByTimeAsync(1000));
+    }
+
+    function failNetwork() {
+      getTask = jest
+        .spyOn(tasksService, "getTask")
+        .mockImplementation(async () => Promise.reject(apiError(0, "NETWORK_ERROR")));
+    }
+
+    function disconnect() {
+      mockPermissions.hasError = true;
+      isOnline.mockImplementation(async () => false);
+      failNetwork();
+    }
+
+    async function reconnect() {
+      getTask.mockRestore();
+      isOnline.mockImplementation(async () => true);
+      // Como no gancho real: ler de novo volta a "carregando" até a resposta.
+      mockPermissions.reload.mockImplementation(() => {
+        Object.assign(mockPermissions, { hasError: false, isLoading: true });
+      });
+      await waitForNextRead();
+      await rerender();
+      mockPermissions.isLoading = false;
+      await rerender();
+    }
+
+    it("a tarefa já aberta mostra os últimos dados, com as ações indisponíveis", async () => {
+      const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+      await render(BRUNO, ["/tasks", detailPath(task)]);
+      disconnect();
+      await render(BRUNO, [detailPath(task)]);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Repor o frigobar",
+          "Sem internet. Concluir, mudar o status e devolver voltam quando a internet voltar.",
+        ]),
+      );
+      expect(texts()).not.toContain(ERROR_TITLE);
+      expect(button("Concluir tarefa").props.disabled).toBe(true);
+      expect(button("Devolver a quem criou").props.disabled).toBe(true);
+
+      await tasksMock.updateTask(task.id, { title: "Repor o cofre" }, task.version, contextOf(ANA));
+      await reconnect();
+      expect(mockPermissions.reload).toHaveBeenCalledTimes(1);
+      expect(texts()).toContain("Repor o cofre");
+    });
+
+    it("a tarefa nunca aberta avisa que precisa de internet e abre quando ela volta", async () => {
+      const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+      disconnect();
+      await render(BRUNO, [detailPath(task)]);
+
+      expect(texts()).toContain(NEEDS_INTERNET);
+      expect(texts()).not.toContain(ERROR_TITLE);
+      expect(texts()).not.toContain("Levar berço");
+
+      // Ainda sem internet, o botão tenta de novo, e o aviso continua.
+      await act(async () => screen().findByType(StateCard).props.action.onPress());
+      expect(mockPermissions.reload).toHaveBeenCalledTimes(1);
+      expect(texts()).toContain(NEEDS_INTERNET);
+
+      await reconnect();
+      expect(texts()).toContain("Levar berço");
+      expect(texts()).not.toContain(NEEDS_INTERNET);
+    });
+
+    // A rede está no ar, mas o pedido não chega ao servidor: nada avisa que a conexão
+    // voltou, e os dados guardados continuam antigos até uma leitura dar certo.
+    it("com a rede no ar, os últimos dados ficam com a faixa até uma leitura dar certo", async () => {
+      const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+      await render(BRUNO, ["/tasks", detailPath(task)]);
+      const banner =
+        "Sem internet. Concluir, mudar o status e devolver voltam quando a internet voltar.";
+      await tasksMock.updateTask(task.id, { title: "Repor o cofre" }, task.version, contextOf(ANA));
+      failNetwork();
+      await render(BRUNO, [detailPath(task)]);
+      expect(texts()).toEqual(expect.arrayContaining(["Repor o frigobar", banner]));
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        await waitForNextRead();
+        expect(texts()).toEqual(expect.arrayContaining(["Repor o frigobar", banner]));
+        expect(button("Concluir tarefa").props.disabled).toBe(true);
+      }
+      expect(getTask.mock.calls.length).toBeGreaterThanOrEqual(3);
+
+      getTask.mockRestore();
+      await waitForNextRead();
+      expect(texts()).toContain("Repor o cofre");
+      expect(texts()).not.toContain(banner);
+      expect(button("Concluir tarefa").props.disabled).toBe(false);
+    });
+
+    // O pedido saiu e não voltou a tempo: ler não muda nada no servidor, e a tela trata
+    // como falta de conexão, como a central de avisos.
+    it("o tempo esgotado também mostra os últimos dados, com a faixa", async () => {
+      const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+      await render(BRUNO, ["/tasks", detailPath(task)]);
+      getTask = jest
+        .spyOn(tasksService, "getTask")
+        .mockImplementation(async () => Promise.reject(apiError(0, "REQUEST_TIMEOUT")));
+      await render(BRUNO, [detailPath(task)]);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Repor o frigobar",
+          "Sem internet. Concluir, mudar o status e devolver voltam quando a internet voltar.",
+        ]),
+      );
+      expect(texts()).not.toContain(ERROR_TITLE);
+    });
+
+    it("com a rede no ar, a tarefa nunca aberta abre sozinha quando o servidor responde", async () => {
+      const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+      failNetwork();
+      await render(BRUNO, [detailPath(task)]);
+      expect(texts()).toContain(NEEDS_INTERNET);
+
+      await waitForNextRead();
+      expect(texts()).toContain(NEEDS_INTERNET);
+
+      getTask.mockRestore();
+      await waitForNextRead();
+      expect(texts()).toContain("Levar berço");
+      expect(texts()).not.toContain(NEEDS_INTERNET);
+    });
+
+    // O servidor volta entre as duas leituras: a das permissões falha, e a da tarefa, não.
+    describe("a tarefa chega, mas a leitura das permissões ainda falhou", () => {
+      /** Uma leitura das permissões que termina em falha ou com a lista. */
+      async function finishPermissions(hasError) {
+        await rerender();
+        Object.assign(mockPermissions, { hasError, isLoading: false });
+        await rerender();
+      }
+
+      beforeEach(async () => {
+        const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+        disconnect();
+        mockPermissions.reload.mockImplementation(() => {
+          Object.assign(mockPermissions, { hasError: false, isLoading: true });
+        });
+        await render(BRUNO, [detailPath(task)]);
+        isOnline.mockImplementation(async () => true);
+        await waitForNextRead();
+        getTask.mockRestore();
+        await finishPermissions(true);
+      });
+
+      it("mostra a tarefa com a faixa e lê as permissões de novo sozinha", async () => {
+        expect(texts()).toContain("Levar berço");
+        expect(texts()).not.toContain(ERROR_TITLE);
+        expect(button("Concluir tarefa").props.disabled).toBe(true);
+
+        await waitForNextRead();
+        expect(mockPermissions.reload).toHaveBeenCalledTimes(2);
+        await finishPermissions(false);
+        expect(texts()).toContain("Levar berço");
+        expect(button("Concluir tarefa").props.disabled).toBe(false);
+      });
+
+      it("se falhar outra vez, fica no erro com nova tentativa, sem repetir", async () => {
+        await waitForNextRead();
+        await finishPermissions(true);
+        expect(texts()).toContain(ERROR_TITLE);
+
+        await waitForNextRead();
+        await waitForNextRead();
+        expect(mockPermissions.reload).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it("com internet, a falha das permissões continua no erro com nova tentativa", async () => {
+      const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+      mockPermissions.hasError = true;
+      await render(BRUNO, ["/tasks", detailPath(task)]);
+
+      const { title, action } = screen().findByType(StateCard).props;
+      expect(title).toBe(ERROR_TITLE);
+      expect(texts()).not.toContain("Levar berço");
+      await act(async () => action.onPress());
+      expect(mockPermissions.reload).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
