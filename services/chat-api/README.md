@@ -150,6 +150,26 @@ A [SPEC-025 — Status de envio, entrega e leitura](../../specs/025-status-de-en
 - **Aviso `receipts`:** cada gravação que muda algum recibo manda, na mesma transação, `pg_notify('chat_realtime', ...)` com o tipo `receipts` e só identificadores (conversa, destinatário e intervalo de `seq`). A escuta o põe na fila da conversa, depois do `message` que o precedeu, e `application/receipt_fanout.py` entrega `receipt.updated` só às conexões do autor, em lotes de até 100 mensagens.
 - **Logs:** `chat_receipts_recorded`, `chat_receipts_failed` e `chat_realtime_receipts_fanout`, só com identificadores e quantidades.
 
+## Presença
+
+A [SPEC-027 — Indicadores de presença](../../specs/027-indicadores-de-presenca/spec.md) acrescenta a assinatura `presence.subscribe` e o evento `presence.updated` do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-027](../../specs/027-indicadores-de-presenca/plan.md) e na [pesquisa](../../specs/027-indicadores-de-presenca/research.md).
+
+- **Tabela `chat_presence_connections`** (migração `20261218_chat_s027_presenca`): uma linha por conexão aberta, com o colaborador, a instância e `expires_at`. É `UNLOGGED`: não vai ao WAL nem às réplicas e é esvaziada se o PostgreSQL cair sem parar direito; o batimento seguinte de cada instância a refaz. A mesma migração acrescenta `realtime_tickets.can_contact_restricted`, a permissão de quem recebe, resolvida no pedido do ticket.
+- **Ciclo:** a abertura grava a linha; o fechamento põe a linha em carência (`is_open = false`); cada instância renova as próprias linhas a cada batimento; a varredura apaga as vencidas com `FOR UPDATE SKIP LOCKED` e avisa quem ficou sem linha válida. Todas as horas vêm do `now()` do banco. No desligamento, as linhas da instância vão para a carência.
+- **Onde fica:** a regra do estado visível e a validação da assinatura ficam em `domain/presence.py`; a orquestração, em `application/presence_service.py`; o banco, em `infrastructure/postgres_presence_repository.py`. O roteador `application/realtime_notice_router.py` separa os avisos `presence` dos demais do canal `chat_realtime`.
+- **Aviso `presence`:** leva só o `userId`. Cada instância relê o estado e entrega `presence.updated` só às conexões que assinam o colega e só quando o estado mudou para aquela conexão.
+- **Perfil restrito:** a marcação do colega vem do cache de perfis (`ProfileResolver.chat_permissions`), pelo adaptador `infrastructure/clients/restricted_profile_lookup.py`; se não puder ser conferida, o colega fica `hidden`.
+- **Logs:** `chat_presence_subscribed`, `chat_presence_delivered`, `chat_presence_swept` e `chat_presence_failure`, só com quantidades: nunca o colaborador nem a hora de entrada ou saída.
+
+| Variável | Uso |
+| --- | --- |
+| `CHAT_PRESENCE_HEARTBEAT_SECONDS` | Intervalo do batimento de cada instância (padrão 10). |
+| `CHAT_PRESENCE_TTL_SECONDS` | Validade da linha renovada pelo batimento (padrão 30); precisa ser maior que o batimento. |
+| `CHAT_PRESENCE_GRACE_SECONDS` | Carência depois do fechamento, para a reconexão rápida não virar ausente (padrão 15). |
+| `CHAT_PRESENCE_SWEEP_SECONDS` | Intervalo da varredura das linhas vencidas (padrão 5). |
+
+O aviso `presence` chega pela mesma escuta `LISTEN` do tempo real, que precisa de conexão direta ao PostgreSQL, sem *pooler* em modo de transação.
+
 ## Busca no histórico
 
 A [SPEC-033 — Busca no histórico](../../specs/033-busca-no-historico/spec.md) acrescenta `searchMessages` (`GET /chat/search/messages`) e `listSearchPeople` (`GET /chat/search/people`) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml). As decisões técnicas estão no [plano da SPEC-033](../../specs/033-busca-no-historico/plan.md).

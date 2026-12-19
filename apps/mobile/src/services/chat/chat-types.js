@@ -124,6 +124,24 @@ export const REALTIME_EVENT = Object.freeze({
   RECEIPT_UPDATED: "receipt.updated",
   CONNECTION_CLOSING: "connection.closing",
   PONG: "pong",
+  // SPEC-027: estado visível dos colegas assinados, só às conexões que assinaram.
+  PRESENCE_UPDATED: "presence.updated",
+});
+
+/**
+ * `action` da assinatura de presença (SPEC-027; Contrato WebSocket do Chat,
+ * `presenceSubscribe`): a lista substitui a anterior; vazia cancela.
+ */
+export const PRESENCE_SUBSCRIBE_ACTION = "presence.subscribe";
+
+/** Colegas por assinatura (`userIds`, `maxItems`). */
+export const PRESENCE_SUBSCRIPTION_MAX = 100;
+
+/** `PresenceStatus` (SPEC-027): `hidden` é sem indicador. */
+export const PRESENCE_STATUS = Object.freeze({
+  ONLINE: "online",
+  AWAY: "away",
+  HIDDEN: "hidden",
 });
 
 /**

@@ -71,6 +71,7 @@ import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
 import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
+import usePresence from "@/features/chat/usePresence";
 import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -100,6 +101,10 @@ const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a inte
 // No cabeçalho da conversa 1 pra 1 (CHAT 24.09 e 26.12); grupo e canal
 // mantêm a linha de sempre (resposta da UX/UI à SPEC-026, 026-3).
 const OFFLINE_SUBTITLE = "Sem internet";
+// SPEC-027 (CHAT 27.07): sem conexão, o cabeçalho diz "Sem internet" e não
+// mostra a presença. O texto do aviso do 27.07 ("Quem está online volta a
+// aparecer…") disputa a faixa com o do CHAT 25.03, dos sinais de entrega e
+// leitura; até a resposta da UX/UI, fica o da SPEC-025.
 
 // Edição salva (SPEC-031, CHAT 31.06).
 const EDITED_NOTICE = "Mensagem editada.";
@@ -203,6 +208,16 @@ export default function ConversationScreen() {
     useCallback(() => getConversation(conversationId, context), [context, conversationId]),
     { onFocus: true },
   );
+  // SPEC-027 (T032): presença do colega na conversa 1 pra 1, com ele ativo.
+  const presenceTarget =
+    conversation &&
+    conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT &&
+    conversation.counterpart?.status !== "inactive"
+      ? conversation.counterpart?.id
+      : null;
+  const presenceIds = useMemo(() => (presenceTarget ? [presenceTarget] : []), [presenceTarget]);
+  const presenceOf = usePresence(presenceIds, { enabled: Boolean(presenceTarget) });
+
   // SPEC-026 (T046): também no canal da propriedade, pelos avisos 26.10 e 22.19.
   const showsHistory = Boolean(conversation) && loadsHistoryOf(conversation);
   const { data: history } = useServiceLoad(
@@ -497,6 +512,7 @@ export default function ConversationScreen() {
         conversation={conversation}
         onBack={leave}
         onOpenDetails={openDetails}
+        presence={presenceTarget ? presenceOf(presenceTarget) : null}
         subtitle={subtitle}
       />
       <PinnedBanner

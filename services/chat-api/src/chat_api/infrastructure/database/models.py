@@ -315,6 +315,32 @@ class RealtimeTicketModel(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # SPEC-027 (ADR-062, item 2): se quem pediu o ticket tinha
+    # `chat.restrictedProfiles.contact`; vale para a conexao aberta com ele.
+    can_contact_restricted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+
+class PresenceConnectionModel(Base):
+    """Conexao aberta ou em carencia, para a presenca (SPEC-027, data-model.md).
+
+    Tabela `UNLOGGED`, criada pela migracao: sem data de entrada nem de saida, so a
+    validade da linha (FR-002).
+    """
+
+    __tablename__ = "chat_presence_connections"
+    __table_args__ = (
+        Index("ix_chat_presence_connections_user_expires", "user_id", "expires_at"),
+        Index("ix_chat_presence_connections_expires_at", "expires_at"),
+        {"prefixes": ["UNLOGGED"]},
+    )
+
+    connection_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    instance_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    is_open: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class ConversationHistoryModel(Base):
