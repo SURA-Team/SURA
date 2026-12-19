@@ -145,6 +145,24 @@ Fachada dos serviços (escolhe a implementação)
   recusas (`GROUP_FAILURE`) ficam em `features/chat/group-model.js`, e as listas
   numeradas (diretório e participantes), em `features/chat/useNumberedPages.js`.
 
+- `src/app/notifications/index.jsx`: central de notificações
+  ([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md), NOTIF 40.03 a
+  40.07), aberta pelo sino do `AppHeader` (`NotificationBell`). A lista e as
+  ações ficam em `features/notifications/useNotificationCenter.js` e
+  `notification-list-model.js`. `unavailable.jsx` é o item que não está mais
+  disponível (NOTIF 40.10), e `profile-photo.jsx`, a foto de perfil recusada
+  aberta pelo aviso. Aberta pelo push agrupado, a central recebe `groupId` e
+  mostra primeiro os avisos desse grupo (NOTIF 40.09; DEC-115 q2). O aviso
+  cujo destino é a própria central, como o convite cancelado, só fica lido, e a
+  pessoa continua na central (DEC-115 q1).
+- `src/app/files/rejected.jsx`: arquivo recusado aberto pelo aviso (ARQ 01.21,
+  SPEC-040), sem consultar o arquivo, que já foi removido.
+- O aviso de notificações desligadas (NOTIF 40.11,
+  `features/notifications/components/NotificationsOffNotice`) aparece na lista do
+  Chat e na `home.jsx`, só com a permissão negada e fora da web.
+- `src/app/_layout.jsx` também instala o `NotificationsProvider` dentro do
+  `AuthProvider` e chama `useNotificationResponseRouting`, que abre o destino do
+  push tocado ou o guarda até o login.
 - `src/app/tasks/index.jsx`: Minhas tarefas (SPEC-036, TAR 36.01 a 36.10), com
   as abas Lembretes, Recebidas e Enviadas, os grupos por prazo e as concluídas
   recolhidas. O estado das abas e os textos do item ficam em
@@ -181,13 +199,6 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
-- `src/app/notifications/index.jsx`: central de notificações
-  ([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md), NOTIF 40.03 a
-  40.07), aberta pelo sino do `AppHeader` (`NotificationBell`). A lista e as
-  ações ficam em `features/notifications/useNotificationCenter.js` e
-  `notification-list-model.js`. `unavailable.jsx` é o item que não está mais
-  disponível (NOTIF 40.10), e `profile-photo.jsx`, a foto de perfil recusada
-  aberta pelo aviso.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
@@ -281,7 +292,9 @@ componente (`<Nome>/index.jsx`):
   em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
   com `job-title-presentation.js`, `job-title-form-model.js` e
   `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
-  `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
+  `LinkBlockedItems`, `LinkToast`, `ParentJobTitlePicker`, `PermissionGroup`,
+  `SelectionActions` e os estados de `LinkStates`, com a árvore de cargos em
+  `job-title-tree.js`, a volta do cadastro em `item-handoff.js`, as
   permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
   textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
   selos em `link-presentation.js`, as leituras completas das seleções em
@@ -600,8 +613,9 @@ ambiente.
   precisa de um build novo.
 - `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
   client precisa de um build novo. O push só chega com as contas do FCM e do
-  APNs, ainda `PENDENTE`; sem o `google-services.json`, o Android não registra o
-  aparelho, e na web não há push.
+  APNs, ainda `PENDENTE`. O `google-services.json` fica fora do repositório, e o
+  `app.json` ainda não aponta `android.googleServicesFile`: sem ele, o Android
+  não registra o aparelho (`isPushConfigured`). Na web não há push.
 - O cliente HTTP não implementa retry, exceto a repetição única depois de
   recuperar o acesso num HTTP 401.
 - Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas

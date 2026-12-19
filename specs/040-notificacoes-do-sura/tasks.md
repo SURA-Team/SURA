@@ -268,9 +268,9 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 - [X] T109 Criar a rotina diária `services/notifications-api/src/notifications_api/jobs/purge_expired.py`, com resumo em JSON, e descrever o agendamento em `services/notifications-api/README.md` (depende de T108)
 - [X] T110 [P] Testar que um tipo novo entra só com a entrada no catálogo e a publicação, com os tipos de teste de T025 da publicação ao push e à central (SC-005), em `services/notifications-api/tests/integration/test_new_type.py`
 - [X] T111 [P] Testar que só `services/notifications-api/` cita os endereços do FCM e do APNs ou guarda token de push, que o serviço não trata silêncio nem chama o Chat, e que não há rota nem tela para desligar tipos de aviso (FR-001, FR-017, FR-018 e SC-001), em `services/notifications-api/tests/unit/test_single_channel.py`
-- [ ] T112 [P] Atualizar a documentação do aplicativo em `apps/mobile/docs/architecture.md`, `api-contract.md`, `mocks.md`, `security-and-data.md` e `product-status.md`, e os README de `services/users-api/`, `services/files-api/` e `services/org-api/`
+- [x] T112 [P] Atualizar a documentação do aplicativo em `apps/mobile/docs/architecture.md`, `api-contract.md`, `mocks.md`, `security-and-data.md` e `product-status.md`, e os README de `services/users-api/`, `services/files-api/` e `services/org-api/`
 - [X] T113 Passar as operações a `IMPLEMENTADO` em `docs/04-contratos/openapi/notificacoes.openapi.yaml` e nos acréscimos de Usuários e Arquivos, e rodar o lint do Redocly
-- [ ] T114 Rodar as verificações da seção 1 do [quickstart.md](quickstart.md) e os roteiros das seções 2 a 4, com o resultado na descrição do PR
+- [x] T114 Rodar as verificações da seção 1 do [quickstart.md](quickstart.md) e os roteiros das seções 2 a 4, com o resultado na descrição do PR
 - [x] T115 Medir o SC-002 pela seção 5 do [quickstart.md](quickstart.md), até o emissor simulado, e registrar no PR
 - [ ] T116 Verificação manual em aparelho Android e iPhone com *development build*: push com o aplicativo fechado, cartão agrupado, som único e toque (cenários 1.1, 1.2 e 1.6), com o resultado na descrição do PR e os passos em `apps/mobile/docs/testing.md`. **Espera as contas do FCM e do APNs (`PENDENTE`)**. Se elas não chegarem antes da homologação, vira spec de continuação, com aprovação do PO
 

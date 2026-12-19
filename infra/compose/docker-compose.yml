@@ -458,8 +458,15 @@ services:
     environment:
       SURA_ENV: ${SURA_ENV:-development}
       USERS_API_BASE_URL: http://users-api:8020/api/v1
+      # Com o segredo, o registro pede o token de serviço à auth-api (TASK-USER-034): o
+      # mesmo endereço do org-api; sem ele, o padrão do serviço é o localhost do contêiner.
+      AUTH_API_BASE_URL: ${ORG_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      # Fora de local e test, o org-api não inicia sem o segredo (ADR-031, TASK-USER-034).
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     depends_on:
       users-api:
+        condition: service_healthy
+      auth-api:
         condition: service_healthy
     restart: "no"
 
@@ -477,6 +484,9 @@ services:
       USERS_API_BASE_URL: ${ORG_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       # Serviço de Arquivos real (TASK-INFRA-016), já sob /api/v1.
       FILES_API_BASE_URL: http://files-api:8030/api/v1
+      # Segredo do org-api para pedir o token de serviço à auth-api (ADR-031,
+      # TASK-USER-034). Com SURA_ENV=development, o org-api não inicia sem ele.
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     # A auth-api e o users-api são consultados a cada requisição: um deles fora do ar não
     # impede o org-api de subir (as operações respondem 503 até ele voltar).
     depends_on:
@@ -720,6 +730,20 @@ services:
       chat-api-init:
         condition: service_completed_successfully
     restart: unless-stopped
+
+  # Preenchimento do texto buscável das mensagens antigas (SPEC-033, pesquisa R2), como o
+  # chat-message-purge, mas uma vez só: grava messages.search_text em lotes de
+  # CHAT_SEARCH_BACKFILL_BATCH_SIZE e termina. É idempotente; rodar de novo não muda nada.
+  chat-search-backfill:
+    build: *chat-api-build
+    command: ["python", "-m", "chat_api.jobs.backfill_search_text"]
+    environment:
+      <<: *chat-api-environment
+      CHAT_SEARCH_BACKFILL_BATCH_SIZE: ${CHAT_SEARCH_BACKFILL_BATCH_SIZE:-500}
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+    restart: "no"
 
   # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
   # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela

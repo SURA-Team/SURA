@@ -365,7 +365,9 @@ nada:
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
-| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+| Retirar setor com colaboradores em alguma propriedade do tipo (só o setor que já estava no tipo nas fixtures; o incluído durante a execução não tem usuários nas propriedades do tipo e é retirado) | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total da operação em `details.effects.pendingInvitationsCount` |
+| Retirar setor só com convites pendentes (`MOCK_TYPE_SECTOR_PENDING_INVITATIONS`) | Grava a retirada: convites não impedem (TASK-DOC-066) |
+| Retirar Jurídico da Sede (`MOCK_TYPE_SECTORS_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar |
 
 Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
 um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
@@ -426,12 +428,13 @@ a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-
 | Sem `etag` / `etag` desatualizado | 428 / 412 |
 | Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
-| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+| Retirar, de setor com colaboradores, cargo com ocupantes (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total em `details.effects.pendingInvitationsCount`; cargo só com convites, como o Concierge na Recepção, é retirado |
+| Retirar Auxiliar de Copa da Copa (`MOCK_SECTOR_JOB_TITLES_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE` |
 
 A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
 
-Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
-Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista na
+Recepção. Para ver o conflito (412), grave a lista de outro
 aparelho, ou pelo serviço, com a tela aberta.
 
 ### Cargos (TASK-ORG-006 e TASK-ORG-013)
@@ -674,6 +677,11 @@ contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a
 mostra só a data.
 Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
 tamanho informado no `createFile`.
+O `createFile` aceita o `uploadBatchId` opcional (SPEC-040): valor que não é
+texto, ou texto vazio, recebe 400 `VALIDATION_ERROR` com `details.field =
+uploadBatchId`. O mock o guarda à parte, sem devolvê-lo nas respostas;
+`getMockUploadBatchId(fileId)` o mostra aos testes. O mock de Arquivos não cria
+avisos na central.
 
 ### Chat (SPEC-022, SPEC-024 e SPEC-032)
 
@@ -870,6 +878,9 @@ colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
   mais, cujo toque abre o NOTIF 40.10). As datas contam do momento da leitura, e
   os textos são os do catálogo do
   [modelo de dados da SPEC-040](../../../specs/040-notificacoes-do-sura/data-model.md).
+  O convite cancelado existe só no mock: o `users-api` ainda não o publica
+  (história 3 da SPEC-040, que espera a SPEC-010). O toque nele só o marca como
+  lido, e a central continua aberta. Os avisos do mock não trazem `groupId`.
 - **Lido:** idempotente; o aviso de outra conta é ignorado sem erro. A resposta
   traz o `unreadCount` atualizado.
 - **Aparelho:** um registro por `deviceIdentifier`; o mesmo token em outro
@@ -886,6 +897,7 @@ colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
 | As duas formas juntas | Enviar `notificationIds` e `items` | HTTP 400 `VALIDATION_ERROR` |
 | Módulo desconhecido | `items.module` fora da lista | HTTP 400 `VALIDATION_ERROR`, `details.field = items.module` |
 | Plataforma inválida | `registerPushDevice` com `platform` diferente de `android` e `ios` | HTTP 400 `VALIDATION_ERROR`, `details.field = platform` |
+| Sem conexão | `setNotificationsMockScenario("offline")` | Falha de rede (`status: 0`); com a central já carregada, NOTIF 40.06; sem nada carregado, 40.07 |
 | Central vazia | `setNotificationsMockScenario("empty")` | Lista vazia e contador zero |
 | Serviço fora do ar | `setNotificationsMockScenario("error")` | HTTP 503 `SERVICE_UNAVAILABLE` |
 

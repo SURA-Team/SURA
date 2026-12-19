@@ -167,7 +167,7 @@ export default function LinkRolePermissionsScreen() {
     }
 
     if ((permissionsLoaded && !canRead) || loadState === "forbidden") {
-      return <LinkNoAccess access="o acesso às permissões do perfil" />;
+      return <LinkNoAccess />;
     }
 
     if (loadState === "not-found") {

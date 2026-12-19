@@ -150,9 +150,27 @@ A [SPEC-025 — Status de envio, entrega e leitura](../../specs/025-status-de-en
 - **Aviso `receipts`:** cada gravação que muda algum recibo manda, na mesma transação, `pg_notify('chat_realtime', ...)` com o tipo `receipts` e só identificadores (conversa, destinatário e intervalo de `seq`). A escuta o põe na fila da conversa, depois do `message` que o precedeu, e `application/receipt_fanout.py` entrega `receipt.updated` só às conexões do autor, em lotes de até 100 mensagens.
 - **Logs:** `chat_receipts_recorded`, `chat_receipts_failed` e `chat_realtime_receipts_fanout`, só com identificadores e quantidades.
 
+## Busca no histórico
+
+A [SPEC-033 — Busca no histórico](../../specs/033-busca-no-historico/spec.md) acrescenta `searchMessages` (`GET /chat/search/messages`) e `listSearchPeople` (`GET /chat/search/people`) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml). As decisões técnicas estão no [plano da SPEC-033](../../specs/033-busca-no-historico/plan.md).
+
+- **Coluna e índice** (migração `20261217_chat033`): `messages.search_text`, o `body` sem formatação, sem acento, sem caixa e com os símbolos trocados por espaço (`search_document`, em `domain/message_search.py`), e o índice GIN parcial `ix_messages_search_text` sobre `to_tsvector('simple'::regconfig, search_text)`, sem a mensagem excluída. Sem extensão do PostgreSQL. A coluna é gravada no envio e na edição, na mesma instrução; a exclusão lógica e o expurgo não precisam de passo próprio.
+- **Consulta** (`infrastructure/postgres_message_search_repository.py`): junta as mensagens aos períodos de quem busca, com a mesma regra da leitura da conversa; a conversa excluída de Solicitações fica de fora, e a pendente e a arquivada vêm com `requestStatus`. As palavras são achadas pelo começo, em frase: o índice escolhe as mensagens com todas as palavras, e a ordem é conferida depois, só até encher a página.
+- **Pessoas do filtro:** quem esteve na conversa enquanto a pessoa podia lê-la, mais ela mesma, com os nomes do cache de perfis (`lookupUserDirectory`).
+- **Log:** uma linha `chat_search` por chamada, com a operação, se houve texto, os filtros como verdadeiro ou falso, a quantidade e o tempo; nunca o texto buscado, o trecho, o nome da categoria nem a pessoa filtrada.
+- **Preenchimento das mensagens antigas.** As mensagens gravadas antes da migração ficam com `search_text` nulo e não são achadas até a rotina `chat-search-backfill` rodar. Ela roda uma vez, depois do deploy, em lotes de `CHAT_SEARCH_BACKFILL_BATCH_SIZE` (padrão 500, de 1 a 10.000), com `FOR UPDATE SKIP LOCKED`, e termina; é idempotente. Sem agendador na nuvem, roda à mão na implantação; no Compose, o serviço `chat-search-backfill` a roda uma vez a cada `up`. A linha de log `chat_search_backfill_finished` traz a quantidade, os lotes e a duração, sem texto nem identificador; o código de saída é 1 na configuração inválida (nada é gravado) ou quando um lote falha.
+
+```bash
+python -m chat_api.jobs.backfill_search_text
+```
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_SEARCH_BACKFILL_BATCH_SIZE` | Mensagens por lote do `chat-search-backfill` (padrão 500, de 1 a 10.000). |
+
 ## Como rodar
 
-Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e as rotinas `chat-member-reconciliation` e `chat-message-purge`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
+Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e as rotinas `chat-member-reconciliation`, `chat-message-purge` e `chat-search-backfill`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
 
 Fora do Docker, copie `.env.example` para `.env`, ajuste as URLs e rode:
 
@@ -187,6 +205,7 @@ python -m pytest services/chat-api
 | --- | --- |
 | `CHAT_TEST_POSTGRES_URL` | PostgreSQL vazio e descartável, de preferência com o usuário da aplicação, dono do banco e sem ser superusuário (ex.: `postgresql+psycopg://sura_chat:SENHA@127.0.0.1:5432/chat_test`). O esquema `public` é recriado a cada sessão. |
 | `CHAT_E2E_GATEWAY_URL`, `CHAT_E2E_ACCESS_TOKEN` e `CHAT_E2E_CONVERSATION_ID` | Teste de ponta a ponta do tempo real pelo gateway local (`tests/integration/test_realtime_end_to_end.py`): endereço do gateway (ex.: `http://localhost:8080`), access token de um colaborador ativo, obtido pelo login, e uma conversa em que ele pode escrever. Com o Compose no ar. |
+| `CHAT_PERF_SEARCH` | Com `1`, roda a medida do SC-001 da busca (`tests/integration/test_search_performance.py`, 200 mil mensagens, cerca de 30 segundos), fora da suíte padrão. |
 | `CHAT_TEST_TOXIPROXY_URL` | API de controle do Toxiproxy (`http://127.0.0.1:8474`), com os mocks de Estrutura, Usuários e Arquivos nas portas 8666, 8667 e 8668, como no Compose (`up -d toxiproxy`). |
 
 O CI roda o lint e todos os testes, inclusive os de integração: sobe um PostgreSQL de serviço, com o usuário `sura_chat`, e os mocks Prism com o Toxiproxy, no mesmo layout de portas do Compose.

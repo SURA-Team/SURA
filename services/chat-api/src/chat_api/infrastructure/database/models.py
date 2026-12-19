@@ -263,6 +263,18 @@ class MessageModel(Base):
         Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
         # Lotes do expurgo (SPEC-026, pesquisa R7).
         Index("ix_messages_created_at", "created_at"),
+        # SPEC-033 (migracao `chat033`): texto buscavel sem espacos nas pontas e o indice
+        # GIN parcial de texto completo, sem a excluida (data-model.md; pesquisa R1).
+        CheckConstraint(
+            "search_text IS NULL OR search_text = btrim(search_text)",
+            name="ck_messages_search_text_trimmed",
+        ),
+        Index(
+            "ix_messages_search_text",
+            text("to_tsvector('simple'::regconfig, search_text)"),
+            postgresql_using="gin",
+            postgresql_where=text("deleted_at IS NULL AND search_text IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -284,6 +296,9 @@ class MessageModel(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_by_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     deletion_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # SPEC-033: `body` sem formatacao, sem acento e sem caixa (`search_document`); nulo sem
+    # texto e na mensagem ainda nao preenchida pela rotina `backfill_search_text`.
+    search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class RealtimeTicketModel(Base):

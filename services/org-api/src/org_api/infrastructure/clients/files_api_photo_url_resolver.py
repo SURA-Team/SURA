@@ -1,12 +1,14 @@
 """URL de leitura da foto pelo `issueFileReadUrl` do Servico de Arquivos (ADR-015).
 
 Uma chamada por arquivo, com timeout, retentativa e circuit breaker (HLD 5.4).
-Repassa o token do usuario enquanto a autenticacao entre servicos esta PENDENTE.
+Fora de `local` e `test`, leva o token de servico do ADR-031 em `Authorization` e o do
+usuario em `X-Forwarded-Authorization` (TASK-USER-034).
 A URL nao e guardada: cada leitura da propriedade pede uma nova, que vale 15 minutos.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
@@ -25,6 +27,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 READ_URL_PATH = "files/{file_id}/read-url"
 
@@ -51,9 +54,11 @@ class FilesApiReadUrlClient:
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
         failure_log: DependencyFailureLog | None = None,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("files-api")
 
@@ -122,7 +127,7 @@ class FilesApiReadUrlClient:
         access_token: str,
         correlation_id: str | None,
     ) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {access_token}"}
+        headers = internal_call_headers(access_token, self._service_token)
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
         path = READ_URL_PATH.format(file_id=_encode_path_segment(file_id))
