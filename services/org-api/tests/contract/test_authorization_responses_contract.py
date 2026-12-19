@@ -234,7 +234,6 @@ def test_PermissaoSoComEscopoESemVinculoRecusa(api: Api) -> None:
 def test_403TrazAPermissaoExigidaEmTodoAmbiente(api: Api, monkeypatch, env: str) -> None:
     # Criterio 5: o corpo do 403 nao varia com o ambiente.
     monkeypatch.setenv("SURA_ENV", env)
-    # Fora de local e test, o org-api nao sobe sem o segredo do token de servico (SPEC-010).
     monkeypatch.setenv("SERVICE_CLIENT_SECRET", "segredo-de-teste")
     get_org_settings.cache_clear()
     api.auth.permissions = []

@@ -1,7 +1,7 @@
 """chave, motivo e origem em invitation_cancellations
 
 Revision ID: 20261208_user033a
-Revises: 20261210_spec017a
+Revises: 20261210_spec002a
 Create Date: 2026-12-08 00:00:00.000000
 """
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261208_user033a"
-down_revision: str | None = "20261210_spec017a"
+down_revision: str | None = "20261210_spec002a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -18,6 +18,7 @@ from sura_common.tracing import (
 
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
+from org_api.application.files_structure_queries import FilesStructureQueries
 from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.history_service import HistoryService
 from org_api.application.invitation_cancellation import InvitationCancellations
@@ -101,6 +102,7 @@ from org_api.infrastructure.clients.invitation_cancellation_log import (
     StructuredCancellationFailureLog,
 )
 from org_api.infrastructure.clients.service_token import (
+    FILES_AUDIENCE,
     USERS_AUDIENCE,
     build_service_token_provider,
     service_token_for,
@@ -367,13 +369,6 @@ def build_sector_job_title_repository(
 
 
 @lru_cache
-def get_service_token_provider() -> ServiceTokenProvider | None:
-    """Um provedor do token de servico do org-api para o processo (ADR-031; SPEC-010, D11)."""
-
-    return build_service_token_provider(get_org_settings())
-
-
-@lru_cache
 def get_users_api_circuit_breaker() -> CircuitBreaker:
     """Um circuit breaker para todo o Servico de Usuarios, dividido pelos dois clientes."""
 
@@ -396,9 +391,9 @@ def get_users_api_client() -> UsersApiLinkCountClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
         cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
-        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
     )
 
 
@@ -440,8 +435,16 @@ def get_property_manager_client() -> UsersApiPropertyManagerClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
+
+
+@lru_cache
+def get_service_token_provider() -> ServiceTokenProvider | None:
+    """Um provedor do token de servico para todo o org-api (ADR-031; TASK-USER-034)."""
+
+    return build_service_token_provider(get_org_settings())
 
 
 @lru_cache
@@ -467,6 +470,7 @@ def get_files_api_client() -> FilesApiReadUrlClient:
         ),
         circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), FILES_AUDIENCE),
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
 
@@ -482,6 +486,7 @@ def get_files_api_links_client() -> FilesApiPhotoFileLinksClient:
         ),
         circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), FILES_AUDIENCE),
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
 
@@ -674,6 +679,7 @@ def get_official_link_client() -> UsersApiOfficialLinkClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
@@ -735,6 +741,7 @@ def get_user_lookup_client() -> UsersApiUserLookupClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
@@ -915,6 +922,26 @@ def get_structure_lookup_queries(
     """Consultas internas por identificador, para o Servico de Chat (SPEC-022)."""
 
     return StructureLookupQueries(properties=properties, job_titles=job_titles)
+
+
+def get_files_structure_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
+) -> FilesStructureQueries:
+    """Consultas internas do Servico de Arquivos para o acesso as pastas (SPEC-002)."""
+
+    return FilesStructureQueries(
+        properties=properties,
+        sectors=sectors,
+        type_sectors=type_sectors,
+        sector_managers=sector_managers,
+    )
 
 
 def get_organizational_manager_queries(

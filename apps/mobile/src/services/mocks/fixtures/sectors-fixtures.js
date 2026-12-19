@@ -68,6 +68,20 @@ export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({
   sectorId: "sector-qualidade",
 });
 
+// Retirar este setor deste tipo simula o Serviço de Usuários indisponível na
+// contagem: HTTP 503 `SERVICE_UNAVAILABLE`, sem aplicar nada (SPEC-008).
+export const MOCK_TYPE_SECTORS_UNAVAILABLE = Object.freeze({
+  type: "headquarters",
+  sectorId: "sector-juridico",
+});
+
+// Retirar este cargo deste setor simula o Serviço de Usuários indisponível:
+// HTTP 503 `SERVICE_UNAVAILABLE`, sem aplicar nada (SPEC-008).
+export const MOCK_SECTOR_JOB_TITLES_UNAVAILABLE = Object.freeze({
+  sectorId: "sector-copa",
+  jobTitleId: "job-title-kitchen-assistant",
+});
+
 // [nome, tipo, colaboradores, status]
 // Presença e número de propriedades não ficam aqui: são derivados dos setores de
 // cada tipo de propriedade (`property-type-sectors-store.js`), como no ADR-017.

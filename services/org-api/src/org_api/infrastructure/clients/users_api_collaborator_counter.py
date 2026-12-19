@@ -4,9 +4,9 @@
 Ate 100 propriedades (e 100 setores) por chamada, com timeout, retentativa, circuit breaker
 (HLD 5.4) e, na contagem por propriedade e nos cargos por propriedade (TASK-ORG-010), um
 cache de vida curta em memoria. A contagem por setor (TASK-USER-012) e a da inativacao da
-propriedade (SPEC-010) decidem uma escrita e nao usam cache, e os vinculos (TASK-ORG-056)
-trazem dado pessoal e tambem nao usam. Com `service_token`, a chamada leva o token de servico
-do ADR-031 em `Authorization` e o do usuario em `X-Forwarded-Authorization` (SPEC-010, D11).
+propriedade (SPEC-010) decidem uma escrita e nao usam cache, e os vinculos (TASK-ORG-056) trazem dado pessoal e tambem nao usam. Fora de
+`local` e `test`, leva o token de servico do ADR-031 em `Authorization` e o do usuario em
+`X-Forwarded-Authorization` (TASK-USER-034).
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from threading import Lock
 from typing import Any
 
 import httpx
+from sura_common.tracing import CORRELATION_ID_HEADER
 
 from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
@@ -46,10 +47,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
-from org_api.infrastructure.clients.service_token import (
-    ServiceTokenSource,
-    users_api_headers,
-)
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 LINK_COUNTS_PATH = "users/link-counts"
 SECTOR_LINK_COUNTS_PATH = "users/sector-link-counts"
@@ -82,11 +80,11 @@ class UsersApiLinkCountClient:
         failure_log: DependencyFailureLog | None = None,
         cache_ttl_seconds: float = 0.0,
         clock: Callable[[], float] = time.monotonic,
-        service_token: ServiceTokenSource | None = None,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
-        self._service_token = service_token
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("users-api")
         self._cache_ttl_seconds = cache_ttl_seconds
@@ -392,7 +390,9 @@ class UsersApiLinkCountClient:
         correlation_id: str | None,
         unavailable: type[Exception],
     ) -> httpx.Response:
-        headers = users_api_headers(access_token, correlation_id, self._service_token)
+        headers = internal_call_headers(access_token, self._service_token)
+        if correlation_id:
+            headers[CORRELATION_ID_HEADER] = correlation_id
 
         for attempt in range(self._max_retries + 1):
             try:

@@ -12,7 +12,7 @@ distintos sao divididos em lotes.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import httpx
@@ -33,6 +33,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 USER_LOOKUP_PATH = "users/lookup"
 # Maximo de parametros `id` por chamada no contrato de Usuarios.
@@ -48,9 +49,11 @@ class UsersApiUserLookupClient:
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
         failure_log: DependencyFailureLog | None = None,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("users-api")
 
@@ -130,8 +133,11 @@ class UsersApiUserLookupClient:
         params: list[tuple[str, str]],
         correlation_id: str | None,
     ) -> httpx.Response:
-        # Sem `Authorization`: consumo interno, sem credencial de usuario (TASK-DOC-084).
-        headers = {CORRELATION_ID_HEADER: correlation_id} if correlation_id else {}
+        # Sem o token do usuario: consumo interno (TASK-DOC-084). Fora de `local` e `test`,
+        # leva o token de servico do ADR-031 (TASK-USER-034).
+        headers = internal_call_headers(None, self._service_token)
+        if correlation_id:
+            headers[CORRELATION_ID_HEADER] = correlation_id
 
         for attempt in range(self._max_retries + 1):
             try:

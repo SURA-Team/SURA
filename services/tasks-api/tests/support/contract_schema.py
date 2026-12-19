@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from httpx import Response
 
 CONTRACT = (
     Path(__file__).resolve().parents[4]
@@ -33,6 +34,22 @@ def assert_matches(value: Any, schema_name: str) -> None:
 
     errors = list(_check(value, {"$ref": f"#/components/schemas/{schema_name}"}, "$"))
     assert not errors, errors
+
+
+def contract_example(response_name: str) -> Any:
+    """O `example` de `components.responses.<nome>`, para conferir codigo e mensagem."""
+
+    response = _contract()["components"]["responses"][response_name]
+    return response["content"]["application/json"]["example"]
+
+
+def assert_error_example(response: Response, status_code: int, response_name: str) -> None:
+    """A recusa com o codigo HTTP, o codigo de erro e a mensagem do exemplo do contrato."""
+
+    assert response.status_code == status_code, response.text
+    assert_matches(response.json(), "Error")
+    error, example = response.json()["error"], contract_example(response_name)["error"]
+    assert (error["code"], error["message"]) == (example["code"], example["message"])
 
 
 def _resolve(schema: dict[str, Any]) -> dict[str, Any]:

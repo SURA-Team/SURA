@@ -40,19 +40,25 @@ from org_api.settings import OrgSettings
 SERVICE_IDENTIFIER = "estrutura-organizacional"
 _CHAT = frozenset({"chat"})
 _USERS = frozenset({"usuarios"})
+_FILES = frozenset({"arquivos"})
 _TASKS = frozenset({"gerenciamento-de-tarefas"})
 # Copia de `x-sura-consumidor` do contrato de Estrutura Organizacional, so das operacoes
 # protegidas por esta dependencia; conferida por teste de contrato.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     # O Servico de Usuarios mostra o cargo e a propriedade de cada responsavel que fica no
-    # 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10).
-    "lookupPropertiesByIds": _CHAT | _USERS,
+    # 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10). O Servico de Arquivos
+    # consulta o tipo da propriedade de quem cria a pasta (SPEC-002, ADR-054, item 2).
+    "lookupPropertiesByIds": _CHAT | _USERS | _FILES,
     # Tarefas mostra o cargo na escolha do responsavel (SPEC-035, ADR-047).
     "lookupJobTitlesByIds": _CHAT | _USERS | _TASKS,
     "checkUserPropertyManagerChange": _USERS,
     "applyUserPropertyManagerChange": _USERS,
     # Troca automatica do responsavel inativado (SPEC-035, D11, ADR-046).
     "resolveOrganizationalManager": _TASKS,
+    # Acesso as pastas: responsaveis da unidade e lista de unidades (SPEC-002, ADR-054).
+    "getUserManagedUnits": _FILES,
+    "getUnitManagers": _FILES,
+    "listPropertyDirectory": _FILES,
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})
 # Relativo: `AUTH_API_BASE_URL` ja termina em `/api/v1`.

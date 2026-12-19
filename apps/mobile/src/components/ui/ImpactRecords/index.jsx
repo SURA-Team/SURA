@@ -8,8 +8,9 @@ import { colors, fontVariants } from "@/theme";
  * em destaque e a contagem embaixo, separados por um divisor.
  *
  * @param {Array<{ icon: string, name: string, subtitle?: string }>} records
+ * @param {string | null} [more] resumo do que não coube ("E mais 2 propriedades.").
  */
-export default function ImpactRecords({ records }) {
+export default function ImpactRecords({ records, more }) {
   if (!records?.length) return null;
 
   return (
@@ -34,6 +35,7 @@ export default function ImpactRecords({ records }) {
           </View>
         </View>
       ))}
+      {more ? <Text style={styles.more}>{more}</Text> : null}
     </View>
   );
 }
@@ -64,6 +66,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 23,
     color: colors.palette.grey[900],
+  },
+  more: {
+    ...fontVariants.inter.regular,
+    paddingVertical: 12,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
   },
   subtitle: {
     ...fontVariants.inter.regular,

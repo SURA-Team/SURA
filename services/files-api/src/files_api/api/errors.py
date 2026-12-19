@@ -17,9 +17,17 @@ from sura_common.responses import build_error_response
 
 from files_api.api.internal_auth import ServiceNotAllowedError
 from files_api.application.errors import (
+    AccessGrantAlreadyExistsError,
+    AccessSourceUnavailableError,
+    EmergencyAccessAlreadyOpenError,
+    EmergencyAccessNotFoundError,
     FileContentNotReceivedError,
     FileInQuarantineError,
     FileUploadClosedError,
+    FolderAccessDeniedError,
+    FolderNameAlreadyExistsError,
+    FolderNotEmptyError,
+    FolderNotFoundError,
     InvalidFileInputError,
     PermissionDeniedError,
     StoredFileNotFoundError,
@@ -29,6 +37,7 @@ from files_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from files_api.application.ports.user_access_directory import DirectoryUnavailableError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -48,6 +57,21 @@ FILE_UPLOAD_CLOSED_CODE = "FILE_UPLOAD_CLOSED"
 FILE_UPLOAD_CLOSED_MESSAGE = "O envio deste arquivo já foi encerrado."
 FILE_CONTENT_NOT_RECEIVED_CODE = "FILE_CONTENT_NOT_RECEIVED"
 FILE_CONTENT_NOT_RECEIVED_MESSAGE = "O conteúdo do arquivo ainda não foi recebido."
+# Pastas e acesso (SPEC-002), com as mensagens dos exemplos do contrato de Arquivos.
+FOLDER_NOT_FOUND_CODE = "FOLDER_NOT_FOUND"
+FOLDER_NOT_FOUND_MESSAGE = "Pasta não encontrada."
+FOLDER_ACCESS_DENIED_CODE = "FOLDER_ACCESS_DENIED"
+FOLDER_ACCESS_DENIED_MESSAGE = "Você não tem acesso a esta pasta."
+FOLDER_NAME_ALREADY_EXISTS_CODE = "FOLDER_NAME_ALREADY_EXISTS"
+FOLDER_NAME_ALREADY_EXISTS_MESSAGE = "Já existe uma pasta com esse nome aqui."
+FOLDER_NOT_EMPTY_CODE = "FOLDER_NOT_EMPTY"
+FOLDER_NOT_EMPTY_MESSAGE = "Esvazie a pasta antes de excluí-la."
+ACCESS_GRANT_ALREADY_EXISTS_CODE = "ACCESS_GRANT_ALREADY_EXISTS"
+ACCESS_GRANT_ALREADY_EXISTS_MESSAGE = "Esse acesso já foi concedido."
+EMERGENCY_ACCESS_ALREADY_OPEN_CODE = "EMERGENCY_ACCESS_ALREADY_OPEN"
+EMERGENCY_ACCESS_ALREADY_OPEN_MESSAGE = "Você já tem um acesso de emergência aberto nesta pasta."
+EMERGENCY_ACCESS_NOT_FOUND_CODE = "EMERGENCY_ACCESS_NOT_FOUND"
+EMERGENCY_ACCESS_NOT_FOUND_MESSAGE = "Acesso de emergência não encontrado."
 
 
 def error_response(
@@ -171,6 +195,75 @@ def register_error_handlers(app: FastAPI) -> None:
             FILE_CONTENT_NOT_RECEIVED_MESSAGE,
         )
 
+    async def on_folder_not_found(request: Request, exc: FolderNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND, FOLDER_NOT_FOUND_CODE, FOLDER_NOT_FOUND_MESSAGE
+        )
+
+    async def on_folder_access_denied(
+        request: Request, exc: FolderAccessDeniedError
+    ) -> JSONResponse:
+        # Sem `requiredPermission`: nao ha permissao do catalogo a informar (ADR-019).
+        del request
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            FOLDER_ACCESS_DENIED_CODE,
+            FOLDER_ACCESS_DENIED_MESSAGE,
+            {"reason": exc.reason},
+        )
+
+    async def on_folder_name_exists(
+        request: Request, exc: FolderNameAlreadyExistsError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            FOLDER_NAME_ALREADY_EXISTS_CODE,
+            FOLDER_NAME_ALREADY_EXISTS_MESSAGE,
+            {"field": "name"},
+        )
+
+    async def on_folder_not_empty(request: Request, exc: FolderNotEmptyError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            FOLDER_NOT_EMPTY_CODE,
+            FOLDER_NOT_EMPTY_MESSAGE,
+            {"hasFiles": exc.has_files, "hasSubfolders": exc.has_subfolders},
+        )
+
+    async def on_grant_exists(
+        request: Request, exc: AccessGrantAlreadyExistsError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            ACCESS_GRANT_ALREADY_EXISTS_CODE,
+            ACCESS_GRANT_ALREADY_EXISTS_MESSAGE,
+        )
+
+    async def on_emergency_open(
+        request: Request, exc: EmergencyAccessAlreadyOpenError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            EMERGENCY_ACCESS_ALREADY_OPEN_CODE,
+            EMERGENCY_ACCESS_ALREADY_OPEN_MESSAGE,
+            {"emergencyAccessId": exc.emergency_id},
+        )
+
+    async def on_emergency_not_found(
+        request: Request, exc: EmergencyAccessNotFoundError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            EMERGENCY_ACCESS_NOT_FOUND_CODE,
+            EMERGENCY_ACCESS_NOT_FOUND_MESSAGE,
+        )
+
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(InvalidFileInputError, on_invalid_file_input)
     app.add_exception_handler(FileUploadClosedError, on_upload_closed)
@@ -183,6 +276,16 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
     app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
+    # Usuarios ou Estrutura fora, quando a decisao dependia deles (ADR-007; SPEC-002).
+    app.add_exception_handler(AccessSourceUnavailableError, on_permission_unavailable)
+    app.add_exception_handler(DirectoryUnavailableError, on_permission_unavailable)
+    app.add_exception_handler(FolderNotFoundError, on_folder_not_found)
+    app.add_exception_handler(FolderAccessDeniedError, on_folder_access_denied)
+    app.add_exception_handler(FolderNameAlreadyExistsError, on_folder_name_exists)
+    app.add_exception_handler(FolderNotEmptyError, on_folder_not_empty)
+    app.add_exception_handler(AccessGrantAlreadyExistsError, on_grant_exists)
+    app.add_exception_handler(EmergencyAccessAlreadyOpenError, on_emergency_open)
+    app.add_exception_handler(EmergencyAccessNotFoundError, on_emergency_not_found)
 
 
 def _first_field(errors: list[Any]) -> str | None:

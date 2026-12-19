@@ -2,8 +2,10 @@ import { listJobTitles } from "@/services/job-titles/job-titles-service";
 import { listRoles } from "@/services/job-title-roles/job-title-roles-service";
 import { listSectors } from "@/services/sectors/sectors-service";
 
-// Leituras completas das seleções de Vínculos: os itens que podem ser marcados
-// vêm de listas paginadas, lidas página a página até o fim.
+// Leituras completas de Vínculos: as seleções (setores do tipo e cargos do
+// setor) mostram todos os itens ativos (D14 revista em 2026-12-09), e o seletor
+// de cargo superior e os perfis vêm de listas paginadas, lidas página a página
+// até o fim.
 
 // Máximo de `pageSize` dos contratos.
 const MAX_PAGE_SIZE = 100;

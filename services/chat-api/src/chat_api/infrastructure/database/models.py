@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -24,6 +26,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from chat_api.infrastructure.database.base import Base
@@ -233,6 +236,62 @@ class ConversationParticipantModel(Base):
     )
 
 
+class ConversationMuteModel(Base):
+    """Silêncio de uma conversa num período de participação (SPEC-028, modelo de dados,
+    `conversation_mutes`; migração `chat_s028_silencio`). Vale enquanto `duration` é
+    `always` ou `muted_until` está no futuro; o vencido só deixa de valer."""
+
+    __tablename__ = "conversation_mutes"
+    __table_args__ = (
+        CheckConstraint(
+            "duration IN ('eightHours', 'oneWeek', 'always')",
+            name="ck_conversation_mutes_duration",
+        ),
+        CheckConstraint(
+            "(duration = 'always') = (muted_until IS NULL)",
+            name="ck_conversation_mutes_until",
+        ),
+        CheckConstraint(
+            "muted_until IS NULL OR muted_until > muted_at",
+            name="ck_conversation_mutes_order",
+        ),
+    )
+
+    # Quem sai e volta ganha outro período e começa sem silêncio (pesquisa R1).
+    participant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("conversation_participants.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    duration: Mapped[str] = mapped_column(String(16), nullable=False)
+    muted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    muted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class NotificationOutboxModel(Base):
+    """Pedido de envio de aviso ao Servico de Notificacoes (SPEC-028, modelo de dados,
+    `notification_outbox`; migracao `chat_s028_avisos`). Gravado na transacao da mensagem e
+    apagado quando o 202 chega; o com mais de 30 dias e apagado pela rotina. Nunca guarda o
+    texto da mensagem."""
+
+    __tablename__ = "notification_outbox"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    # A mesma em toda repeticao: o Servico de Notificacoes devolve `duplicate`.
+    event_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    # O `NotificationEvent` pronto, conforme o contrato de Notificacoes.
+    event: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False
+    )
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    # So o codigo do erro, sem conteudo.
+    last_error: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class MessageModel(Base):
     """Mensagem de texto de uma conversa (modelo de dados da SPEC-024, `messages`)."""
 
@@ -263,6 +322,18 @@ class MessageModel(Base):
         Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
         # Lotes do expurgo (SPEC-026, pesquisa R7).
         Index("ix_messages_created_at", "created_at"),
+        # SPEC-033 (migracao `chat033`): texto buscavel sem espacos nas pontas e o indice
+        # GIN parcial de texto completo, sem a excluida (data-model.md; pesquisa R1).
+        CheckConstraint(
+            "search_text IS NULL OR search_text = btrim(search_text)",
+            name="ck_messages_search_text_trimmed",
+        ),
+        Index(
+            "ix_messages_search_text",
+            text("to_tsvector('simple'::regconfig, search_text)"),
+            postgresql_using="gin",
+            postgresql_where=text("deleted_at IS NULL AND search_text IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -284,6 +355,9 @@ class MessageModel(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_by_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     deletion_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # SPEC-033: `body` sem formatacao, sem acento e sem caixa (`search_document`); nulo sem
+    # texto e na mensagem ainda nao preenchida pela rotina `backfill_search_text`.
+    search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class RealtimeTicketModel(Base):

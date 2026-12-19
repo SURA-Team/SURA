@@ -38,14 +38,17 @@ export function Caption({ children, style }) {
  * Barra fixa no rodapé, fora da rolagem, com a ação principal, uma ação
  * secundária opcional e uma legenda (CHAT 22.01, 22.07, 22.17 e 22.21).
  * `note`, opcional, fica acima do botão, como o aviso do limite de categorias
- * (SPEC-034, CHAT 34.20).
+ * (SPEC-034, CHAT 34.20). Com `children`, a barra mostra os botões de quem usa
+ * (TAR 36.11 a 36.14).
  */
-export function ActionBar({ action, secondaryAction, caption, note }) {
+export function ActionBar({ action, secondaryAction, caption, note, children }) {
   return (
     <View style={styles.actionBar}>
       <View style={styles.actionBarContent}>
         {note ? <Text style={styles.actionBarNote}>{note}</Text> : null}
-        <Button size={BUTTON_SIZES.LARGE} style={styles.actionButton} {...action} />
+        {children ?? (
+          <Button size={BUTTON_SIZES.LARGE} style={styles.actionButton} {...action} />
+        )}
         {secondaryAction ? (
           <Button
             buttonStyle={BUTTON_STYLES.CLEAR}
@@ -60,13 +63,33 @@ export function ActionBar({ action, secondaryAction, caption, note }) {
   );
 }
 
-/** Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29). */
-export function OfflineBanner({ message, action }) {
+/**
+ * Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29).
+ *
+ * @param {string} [icon] `wifi-off` é o ícone branco do TAR 36.09; o padrão, o
+ * `offline`, tem cor própria.
+ * @param {object} [style] opcional: ajuste da faixa, como o recuo 14/12, o espaço
+ * de 10 e o ícone no alto das telas de tarefas (TAR 36.09 e 36.16).
+ * @param {object} [textStyle] opcional: ajuste do texto, pelo mesmo motivo. Sem
+ * os dois, a faixa fica como no Chat.
+ */
+export function OfflineBanner({
+  message,
+  action,
+  icon = "offline",
+  iconSize = 18,
+  style,
+  textStyle,
+}) {
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.offlineBanner}>
-      <Icon color={colors.text.onBrand} name="offline" size={18} />
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+      style={[styles.offlineBanner, style]}
+    >
+      <Icon color={colors.text.onBrand} name={icon} size={iconSize} />
       <View style={styles.offlineTexts}>
-        <Text style={styles.offlineText}>{message}</Text>
+        <Text style={[styles.offlineText, textStyle]}>{message}</Text>
         {/* Ação opcional, como "Tentar novamente" (PROP 09.13). */}
         {action ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
@@ -90,12 +113,29 @@ export function InfoNote({ message, style }) {
 
 const FLOATING_NOTICE_DURATION = 4000;
 
+export const FLOATING_NOTICE_TONES = Object.freeze({ SUCCESS: "success", ATTENTION: "attention" });
+
 /**
  * Aviso flutuante que some sozinho, como "Grupo criado. Os participantes já
  * podem conversar." (CHAT 22.10). Quem usa guarda a mensagem e a apaga em
  * `onHide`, chamado depois de alguns segundos.
+ *
+ * @param {{ label: string, onPress: () => void }} [action] ação à direita, como
+ * "Desfazer" (TAR 36.10). Sem ela, o aviso não recebe toque.
+ * @param {"success" | "attention"} [tone] `FLOATING_NOTICE_TONES`.
+ * @param {boolean} [isProminent] sombra, texto e ícone maiores dos avisos das tarefas
+ * (TAR 36.10, 36.23 e 36.26). Com `action`, já vem ligado.
+ * @param {number} [bottom] distância da base, para ficar acima da barra de ação.
  */
-export function FloatingNotice({ message, onHide, style }) {
+export function FloatingNotice({
+  message,
+  onHide,
+  action,
+  tone = FLOATING_NOTICE_TONES.SUCCESS,
+  bottom,
+  isProminent = Boolean(action),
+  style,
+}) {
   useEffect(() => {
     if (!message) return undefined;
 
@@ -110,11 +150,37 @@ export function FloatingNotice({ message, onHide, style }) {
     <View
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      pointerEvents="none"
-      style={[styles.floating, style]}
+      pointerEvents={action ? "box-none" : "none"}
+      style={[
+        styles.floating,
+        isProminent && styles.floatingProminent,
+        bottom !== undefined && { bottom },
+        style,
+      ]}
     >
-      <Icon color={colors.palette.green[500]} name="check-circle" size={18} />
-      <Text style={styles.floatingText}>{message}</Text>
+      {tone === FLOATING_NOTICE_TONES.ATTENTION ? (
+        <Icon color={colors.palette.yellow[500]} name="alert-triangle" size={18} />
+      ) : (
+        <Icon
+          color={isProminent ? colors.tasks.noticeCheck : colors.palette.green[500]}
+          name="check-circle"
+          size={isProminent ? 20 : 18}
+        />
+      )}
+      <Text style={[styles.floatingText, isProminent && styles.floatingTextProminent]}>
+        {message}
+      </Text>
+      {action ? (
+        <Pressable
+          accessibilityLabel={action.label}
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={action.onPress}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <Text style={styles.floatingAction}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -192,14 +258,19 @@ export function SkeletonRows({ count = 3 }) {
   ));
 }
 
-/** Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02). */
-export function ListLoadingCaption({ label }) {
+/**
+ * Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02).
+ *
+ * @param {object} [style] opcional: ajuste do texto, como o 13 cinza 500 de
+ * "Carregando suas tarefas…" (TAR 36.05). Sem ele, fica como no Chat.
+ */
+export function ListLoadingCaption({ label, style }) {
   return (
     <Text
       accessibilityLiveRegion="polite"
       accessibilityRole="progressbar"
       accessibilityState={{ busy: true }}
-      style={styles.caption}
+      style={[styles.caption, style]}
     >
       {label}
     </Text>
@@ -390,6 +461,20 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.medium,
     flex: 1,
     color: colors.text.onBrand,
+  },
+  floatingProminent: {
+    paddingHorizontal: 14,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  floatingTextProminent: { ...typography.p },
+  floatingAction: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    color: colors.tasks.noticeAction,
   },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
   badgeBrand: { backgroundColor: colors.surface.tint, borderColor: colors.border.lavenderStrong },

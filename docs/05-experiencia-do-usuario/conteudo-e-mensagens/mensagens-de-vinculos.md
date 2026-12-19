@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-12-10
+atualizado_em: 2026-12-19
 tags:
   - tipo/ux
   - status/aprovado
@@ -22,7 +22,7 @@ tags:
 
 Este documento define os textos das mensagens das telas do menu Vínculos, citadas na [Especificação de UX/UI — Vínculos](../especificacoes/especificacao-de-ux-ui-vinculos.md). É entregável da [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
-Os textos dos estados que o Figma desenha foram transcritos dos frames da seção VÍNCULOS do arquivo WIREFRAME em 2026-10-21, e o frame é a fonte. Os textos marcados como "proposto" ainda não têm frame, ou corrigem um frame, e são proposta de redação. Nenhum texto cria regra nova.
+Os textos dos estados que o Figma desenha foram transcritos dos frames da seção VÍNCULOS do arquivo WIREFRAME em 2026-10-21, e o frame é a fonte. Os de Propriedades, de Setores e de Cargos seguem os frames VINC 08.01 a 08.61 da página SPEC 008 — VÍNCULOS, revistos em 2026-12-09 e transcritos em 2026-12-13, que substituem os VINC 03.x a 05.x e 09 a 16 nessas telas; os links estão em "Telas e frames do Figma" da [SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md). Os textos marcados como "proposto" ainda não têm frame, ou corrigem um frame, e são proposta de redação. Nenhum texto cria regra nova.
 
 Fora do escopo: títulos, rótulos e textos de ajuda das telas, que estão nos frames e na especificação; as mensagens dos cadastros de setor, de cargo e de perfil, salvo o aviso de perfis não gravados (6.3); e as mensagens dos setores do tipo de propriedade, que continuam na seção 4.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) e são só referenciadas aqui (seção 4).
 
@@ -38,20 +38,30 @@ Valem os princípios e o padrão de UX Writing da seção 2 do Conteúdo e Mensa
 
 ## 2. Estados das listas e das seleções
 
-Textos dos frames de Setores (VINC 04.1.1 a 04.1.5), de Tipos (VINC 02.3 e 02.4) e de Permissões do perfil (VINC 06.2.2 e 06.2.5). Os frames das demais listas e seleções seguem o mesmo modelo, trocando a entidade.
+Textos dos frames VINC 08.xx (Propriedades, Setores e Cargos), de Tipos (VINC 02.3 e 02.4) e de Permissões do perfil (VINC 06.2.2 e 06.2.5). Os frames da lista de Perfis seguem o modelo de 2026-10-21, trocando a entidade.
 
 | Estado | Título | Texto | Ação |
 | --- | --- | --- | --- |
 | Carregando | — | **Carregando <setores, cargos, perfis…>…** | — |
-| Lista vazia | **Nenhum <setor, cargo ou perfil> cadastrado ainda** | **Cadastre o primeiro <setor> para começar a organizar os vínculos.** | **Adicionar <setor>** |
-| Seleção vazia, setores do tipo | **Nenhum setor disponível** | **Cadastre um setor para vincular ao tipo <Hotéis ou Sede>.** | **Adicionar setor** |
-| Seleção vazia, cargo superior | **Nenhum cargo disponível** | **Cadastre um cargo para escolher o cargo superior.** | **Adicionar cargo** |
+| Lista vazia, setores (VINC 08.25) | **Nenhum setor cadastrado ainda** | **Cadastre um setor para escolher os cargos dele.** | **Adicionar setor**, na barra fixa |
+| Lista vazia, cargos (VINC 08.46) | **Nenhum cargo cadastrado ainda** | **Cadastre um cargo para definir a árvore de cargos.** | **Adicionar cargo**, na barra fixa |
+| Lista vazia, perfis | **Nenhum perfil cadastrado ainda** | **Cadastre o primeiro perfil para começar a organizar os vínculos.** | **Adicionar perfil** |
+| Seleção vazia, setores do tipo (VINC 08.15) | **Nenhum setor ativo cadastrado** | **Cadastre um setor para vinculá-lo a este tipo de propriedade.** | **Adicionar setor** |
+| Seleção vazia, cargos do setor (VINC 08.36) | **Nenhum cargo ativo no catálogo** | **Cadastre um cargo para incluí-lo neste setor.** | **Adicionar cargo** |
+| Seleção vazia, cargo superior (VINC 08.57) | **Nenhum cargo disponível** | **Não há outro cargo ativo para ficar acima deste. Cadastre um cargo ou deixe este no topo.** | **Adicionar cargo** |
 | Seleção vazia, permissões do perfil | **Nenhuma permissão disponível** | **Este perfil ainda não tem permissões para marcar.** (ver seção 10) | — |
-| Nenhum resultado | **Nenhum <setor> encontrado** | **Não encontramos <setores> para "<termo>". Revise a busca ou limpe os filtros.** | **Limpar busca** |
-| Erro de carregamento | **Não foi possível carregar os <setores, cargos, perfis, tipos de vínculo…>** | **Verifique sua conexão e tente novamente.** | **Tentar novamente** |
-| Sem permissão | **Você não tem acesso a esta área** | **Fale com um administrador para liberar a visualização de <setores>.**; nos tipos, **…liberar o acesso aos tipos de vínculo.**; nas permissões, **…liberar o acesso às permissões do perfil.** | **Voltar ao início** |
+| Nenhum resultado, setores (VINC 08.26) | **Nenhum setor encontrado** | **Nenhum setor corresponde a "<termo>".** | **Limpar busca** |
+| Nenhum resultado, cargos (VINC 08.47) | **Nenhum cargo encontrado** | **Não encontramos cargos com "<termo>".** | **Limpar busca** |
+| Erro de carregamento (VINC 08.04, 08.16, 08.27, 08.37, 08.48 e 08.59) | **Não foi possível carregar <os tipos de propriedade, os setores do tipo, os setores, os cargos do setor, os cargos, a árvore de cargos, os perfis, os tipos de vínculo…>** | **Confira sua internet e tente novamente.** | **Tentar novamente** |
+| Sem permissão (VINC 08.05, 08.17, 08.28, 08.38, 08.49 e 08.60) | **Você não tem acesso a esta área** | **Peça acesso a um administrador para ver os vínculos.** | **Voltar ao início** |
 
-Na escolha do tipo de vínculo, o rodapé é **Você vê só os tipos que pode consultar ou editar.**, e os cartões mostram **Pode editar** ou **Só consulta**.
+Os textos de erro de carregamento e de sem permissão valem em todo o menu Vínculos, inclusive nos tipos e em Perfis, para as telas não divergirem (D16 da [pesquisa da SPEC-008](../../../specs/008-vinculos/research.md)).
+
+Os textos da [DEC-046](https://suricatotask.lovable.app/decisoes) (q3), de 2026-12-07, para a seleção vazia e para a lista completa deixaram de valer: a UX/UI (Bee) registrou em 2026-12-09 que a decisão não se aplica, porque a lista completa saiu das telas ([DEC-045](https://suricatotask.lovable.app/decisoes) q1).
+
+Na escolha do tipo de vínculo, o rodapé é **Você vê só os tipos que pode consultar ou editar.**, e os cartões mostram **Pode editar** ou **Só consulta**. Na escolha entre Sede e Hotéis, os cartões mostram **Pode editar** ou **Só ver** (VINC 08.01 e 08.02).
+
+Na seleção aberta só para consulta, o aviso acima da lista é **Você pode ver, mas não editar, os setores deste tipo.** (VINC 08.12) ou **Você pode ver, mas não editar, os cargos deste setor.** (VINC 08.33).
 
 ## 3. Gravação
 
@@ -71,18 +81,34 @@ Proposto: não há frame de Vínculos para este estado.
 
 | Situação | Título | Texto | Ações | Frames |
 | --- | --- | --- | --- | --- |
-| Alterações salvas | **Alterações salvas** | **As alterações foram salvas e registradas.** | **Fechar** | VINC 09.1 a 09.4 |
-| Descartar alterações | **Descartar alterações?** | **Você tem alterações não salvas. Se sair agora, elas serão perdidas.** | **Descartar** e **Continuar editando** | VINC 10.1 a 10.4 |
-| Conflito, setores do tipo | **Esta lista foi alterada** | **Outra pessoa alterou os setores do tipo enquanto você editava. Recarregue para ver a versão mais recente.** | **Recarregar** | VINC 11.1 |
-| Conflito, cargos do setor | **Esta lista foi alterada** | **Outra pessoa alterou os cargos do setor enquanto você editava. Recarregue para ver a versão mais recente.** | **Recarregar** | VINC 11.2 |
+| Alterações salvas nos setores do tipo, nos cargos do setor e no cargo superior | — | **Alterações salvas.** | Aviso na tela, que some sozinho | VINC 08.10, 08.32 e 08.54 |
+| Alterações salvas nos perfis do cargo e nas permissões do perfil | **Alterações salvas** | **As alterações foram salvas e registradas.** | **Fechar** | VINC 09.3 e 09.4 |
+| Item cadastrado pelo "+ Adicionar" da seleção | — | **Setor cadastrado e marcado. Salve para aplicar.** ou **Cargo cadastrado e marcado. Salve para aplicar.** | Aviso na tela, que some sozinho | VINC 08.13 e 08.34 |
+| Descartar alterações | **Descartar alterações?** | **Você tem alterações não salvas. Se sair agora, elas serão perdidas.** | **Sim, descartar** e **Continuar editando** | VINC 08.18, 08.39 e 10.4 |
+| Conflito, setores do tipo | **Esta lista foi alterada** | **Outra pessoa mudou os setores enquanto você editava. Atualize a tela para ver como está agora.** | **Atualizar e revisar**, no lugar de **Salvar alterações** | VINC 08.19 |
+| Conflito, cargos do setor | **Esta lista foi alterada** | **Outra pessoa mudou os cargos do setor enquanto você editava. Atualize a tela para ver como está agora.** | **Atualizar e revisar**, no lugar de **Salvar alterações** | VINC 08.40 |
+
+O **Sim, descartar** e o **Salvar alterações ({n})** da barra fixa das seleções, com {n} igual à quantidade de mudanças, são da UX/UI, de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1). O **Recarregar e revisar** da mesma decisão deu lugar ao **Atualizar e revisar** dos frames VINC 08.19 e 08.40, na revisão dos frames de 2026-12-09 ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md)).
+
+Durante a gravação, o botão mostra **Salvando…** (VINC 08.09). Nas seleções, o item mudado tem o selo **Adicionado** ou **Retirado**, e o recém-cadastrado, também o selo **Novo**, pela UX/UI (Bee) em 2026-12-09, na [DEC-064](https://suricatotask.lovable.app/decisoes) (q1).
 
 Nas telas de Vínculos, estes textos substituem, para os setores do tipo, o texto adaptado do conflito da seção 3.5 e o "Setores atualizados." da seção 3.3 do Conteúdo e Mensagens — Estrutura Organizacional, que não tinham frame.
 
-Em Cargos, que tem duas gravações, o texto de sucesso diz qual foi salva (proposto): **Os perfis do cargo foram salvos e registrados.** ou **O cargo superior foi salvo e registrado.**
+Em Cargos, que tem duas gravações, o cargo superior usa o aviso na tela (VINC 08.54), e o pop-up dos perfis diz o que foi salvo (proposto): **Os perfis do cargo foram salvos e registrados.**
 
 ### 3.3 Erro de gravação
 
-Aviso acima da seleção, que continua na tela. Proposto: os frames não desenham o erro de gravação de Vínculos, e o texto segue o PROP 06.4.
+Aviso acima da seleção, que continua na tela.
+
+Nos setores do tipo, nos cargos do setor e no cargo superior, o serviço indisponível e a falta de internet têm texto próprio, com **Tentar novamente**, que repete a gravação:
+
+| Situação | Título | Texto | Frames |
+| --- | --- | --- | --- |
+| Serviço indisponível (HTTP 503) | **Serviço indisponível** | **O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes.** | VINC 08.21 |
+| Sem internet, nas seleções | — | **Sem internet. Suas marcações continuam aqui e podem ser salvas quando a internet voltar.** | VINC 08.22 e 08.43 |
+| Sem internet, no cargo superior | — | **Sem internet. Sua escolha continua aqui e pode ser salva quando a internet voltar.** | VINC 08.61 |
+
+Nas demais falhas, e nos perfis do cargo e nas permissões do perfil, vale o texto da tabela abaixo. Proposto: os frames não o desenham, e ele segue o PROP 06.4.
 
 | Seleção | Texto |
 | --- | --- |
@@ -96,11 +122,13 @@ Aviso acima da seleção, que continua na tela. Proposto: os frames não desenha
 
 Em Vínculos → Propriedades valem os textos da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, como determina a TASK-UX-016: aviso de alcance, nenhum setor marcado, erro ao salvar, setor inexistente, setor não permitido e retirada bloqueada, com a lista das propriedades que impediram a retirada. Os convites pendentes deixaram de impedir a retirada de setor do tipo e passam a ser cancelados, por decisão do Tech Lead de 2026-10-31; os textos dos convites estão na seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional.
 
-**Retirada bloqueada** (`SECTOR_HAS_LINKED_USERS`, VINC 10.03, no lugar do VINC 12.1)
+O aviso de alcance segue os frames VINC 10.01 e VINC 10.02, que acrescentam ao VINC 08.08 as linhas do setor que sai e dos convites a cancelar, sem a quantidade de propriedades, que ainda não tem fonte (SPEC-011): **A mudança vale para todas as propriedades deste tipo** / **Os setores marcados passam a valer em todas as propriedades do tipo {tipo}.**, com **Salvar alterações** e **Voltar**. A revisão dos frames de 2026-12-09 ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md)) substitui o texto do VINC 14, da [DEC-033](https://suricatotask.lovable.app/decisoes) (q1), com **Salvar troca**.
+
+**Retirada bloqueada** (`SECTOR_HAS_LINKED_USERS`, VINC 10.03, no lugar do VINC 08.20 e do VINC 12.1)
 
 | Elemento | Conteúdo |
 | --- | --- |
-| Título | **Não é possível retirar o setor** |
+| Título | **Não é possível retirar o setor**; com vários setores, **Não é possível retirar os setores** (proposto) |
 | Texto | **{setor} tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar. Nada foi alterado.** |
 | Lista | Um item por propriedade de `details`: **{propriedade}** com **{n} pessoas** (com uma: **1 pessoa**) |
 | Ação | **Entendi** (DEC-033 q5) |
@@ -109,7 +137,7 @@ Textos validados pela UX/UI em 2026-12-10 no frame VINC 10.03 da [SPEC-010 — B
 
 O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pessoas e 1 convite pendente. Transfira as pessoas e cancele o convite antes de retirar.**, com **Entendi**) foi alinhado à lista das propriedades que impediram a retirada no VINC 10.03, que o substitui, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
 
-> **PENDENTE (conflito):** o frame VINC 14 traz outro texto para o aviso de alcance: **Esta troca vale para todo o tipo** / **Os setores marcados passam a valer nas 8 propriedades do tipo Hotéis.**, com **Salvar troca** e **Voltar**, em vez do PROP 06.1. Decidir, pela UX/UI, se o VINC 14 se alinha à seção 4.5 ou se a seção 4.5 é revista.
+A retirada bloqueada de setor do tipo segue o frame VINC 10.03, que substitui o VINC 08.20, com a lista das propriedades que a impediram e só **Entendi**, pela UX/UI (Bee) em 2026-12-09, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q5). Opção não escolhida: manter o **Ver colaboradores** da DOC-066 (b6 e b8).
 
 ## 5. Setores
 
@@ -126,11 +154,11 @@ O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pe
 | Aviso de sucesso com convites cancelados (VINC 10.07) | **Alterações salvas. {m} convites pendentes foram cancelados.** Com um convite: **Alterações salvas. 1 convite pendente foi cancelado.** |
 | Serviço de Usuários indisponível ou falha da consulta prévia | VINC 10.08 (DEC-083 q1) |
 
-**Retirada bloqueada** (`JOB_TITLE_HAS_LINKED_USERS`, VINC 10.06, no lugar do VINC 12.2)
+**Retirada bloqueada** (`JOB_TITLE_HAS_LINKED_USERS`, VINC 10.06, no lugar do VINC 08.41 e do VINC 12.2)
 
 | Elemento | Conteúdo |
 | --- | --- |
-| Título | **Não é possível retirar o cargo** |
+| Título | **Não é possível retirar o cargo**; com vários cargos, **Não é possível retirar os cargos** (proposto) |
 | Texto | **Estes cargos têm pessoas ativas no setor {setor}. Transfira as pessoas antes de retirar. Nada foi alterado.** |
 | Lista | Um item por cargo de `details.jobTitles`: **{cargo}** com **{n} pessoas ativas** (com uma: **1 pessoa ativa**) |
 | Ação | **Entendi** (DEC-033 q5) |
@@ -141,12 +169,28 @@ Textos validados pela UX/UI em 2026-12-10 nos frames VINC 10.04 a VINC 10.08 da 
 
 O nome do cargo e as contagens do bloqueio vêm de `details.jobTitles`. As formas no singular não estão nos frames e seguem o plural deles.
 
+**Nenhum cargo marcado, ao salvar** (VINC 08.31): a lista vazia é permitida, mas pede confirmação antes de gravar, pela UX/UI (Bee) em 2026-12-09, na [DEC-064](https://suricatotask.lovable.app/decisoes) (q2).
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **O setor vai ficar sem cargos** |
+| Texto | **Tudo bem, isso é permitido.** |
+| Ação principal | **Salvar mesmo assim** |
+| Ação secundária | **Voltar**, que fecha sem gravar e mantém a seleção |
+
+**Setor inativo** (`SECTOR_ALREADY_INACTIVE`, VINC 08.42), em pop-up:
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Este setor está inativo** |
+| Texto | **Não é possível mudar os cargos de um setor inativo. Reative o setor para editar. Nada foi alterado.** |
+| Ação | **Entendi** |
+
 **Outras recusas** (propostas)
 
 | Situação | Texto |
 | --- | --- |
 | Cargo inexistente ou inativo (HTTP 400) | **Um dos cargos selecionados não existe mais ou foi inativado. Nenhuma alteração foi feita. Atualize a lista e tente de novo.** |
-| Setor inativo (`SECTOR_ALREADY_INACTIVE`) | **Este setor está inativo e não recebe cargos. Nenhuma alteração foi feita.** |
 
 ## 6. Cargos
 
@@ -169,12 +213,14 @@ Mensagens no campo "Cargo superior". Nada muda quando a escolha é recusada.
 | Recusa | Texto | Frame |
 | --- | --- | --- |
 | O próprio cargo (`VALIDATION_ERROR` em `parentJobTitleId`) | **Um cargo não pode ficar acima dele mesmo. Escolha outro cargo.** | proposto |
-| Ciclo (`JOB_TITLE_HIERARCHY_CYCLE`) | **Este cargo está abaixo do cargo que você está editando. Escolha um cargo que não esteja abaixo dele.** | proposto, no lugar do VINC 13.1 |
-| Cargo inativo (`VALIDATION_ERROR` em `parentJobTitleId`) | **Esse cargo está inativo. Escolha um cargo ativo.** | VINC 13.2 |
+| Ciclo (`JOB_TITLE_HIERARCHY_CYCLE`) | **Escolha outro cargo. Este já está abaixo do cargo que você está editando.** | VINC 08.55 |
+| Cargo inativo (`VALIDATION_ERROR` em `parentJobTitleId`) | **Este cargo foi inativado. Escolha outro cargo.** | VINC 08.56 |
 
-O VINC 13.1 traz **Escolha outro cargo. Este já está acima do cargo que você está editando.** O texto descreve o ciclo ao contrário — o cargo recusado está abaixo, e não acima, do cargo editado — e o frame usa o próprio cargo como exemplo. Por isso as duas primeiras linhas são propostas.
+O VINC 08.55 corrige o VINC 13.1, que descrevia o ciclo ao contrário. O texto do próprio cargo continua proposto: nenhum frame o desenha.
 
-A opção do seletor que deixa o cargo no topo da árvore é **Sem cargo superior** (proposto), o mesmo texto que os cartões do VINC 05.1 usam.
+Textos fixos da tela (VINC 08.50 e 08.51): a ajuda do campo, **Quem fica acima deste cargo na árvore de cargos.**; a nota, **Ao salvar, muda só o cargo superior. O nome e os perfis continuam iguais.**; e, na folha de escolha, **Escolha quem fica acima**, **O próprio cargo e os que estão abaixo dele não aparecem aqui.** e **Confirmar**.
+
+A opção que deixa o cargo no topo da árvore é **Sem cargo superior** (VINC 08.51), o mesmo texto que os cartões da lista usam.
 
 ### 6.3 Cadastro do cargo — perfis não gravados
 
@@ -232,11 +278,9 @@ O aviso não tem ação de fechar.
 
 ## 9. Textos que o Figma ainda não desenha
 
-Têm texto proposto, sem frame: falta de permissão na gravação (3.1), sucesso separado de perfis e de cargo superior (3.2), erros de gravação de cargos do setor, perfis, cargo superior e permissões (3.3), retirada bloqueada de vários cargos e recusas dos cargos do setor (5.1), todas as mensagens de perfis do cargo (6.1), recusa pelo próprio cargo e por ciclo e a opção "Sem cargo superior" (6.2), grupos, alcances e mensagens das permissões do perfil (7.1).
+Têm texto proposto, sem frame: falta de permissão na gravação (3.1), sucesso dos perfis do cargo (3.2), erros de gravação que não são serviço indisponível nem falta de internet (3.3), título da retirada bloqueada de vários cargos e cargo inexistente ou inativo nos cargos do setor (5.1), todas as mensagens de perfis do cargo (6.1), recusa pelo próprio cargo (6.2) e grupos, alcances e mensagens das permissões do perfil (7.1). **Limpar seleção**, botão de texto ao lado do contador dos setores do tipo, é da UX/UI, de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) (q2), e está no VINC 08.06.
 
 ## 10. Pendências
-
-> **PENDENTE (conflito):** texto do VINC 14 diferente da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional (seção 4). O conflito do VINC 12.1 foi decidido pela UX/UI em 2026-10-30.
 
 > **PENDENTE:** o texto do VINC 06.2.2, "Este perfil ainda não tem permissões para marcar.", descreve o perfil, mas o estado vazio é o do catálogo sem permissões registradas. Proposta, a confirmar no frame: **Nenhum serviço registrou permissões ainda.**
 

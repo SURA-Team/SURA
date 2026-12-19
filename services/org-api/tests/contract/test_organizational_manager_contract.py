@@ -166,6 +166,7 @@ def test_ForaDosLimitesRetorna400SemEcoarOValor(
 
 
 def _use_environment(env: str) -> None:
+    # Fora de `local` e `test`, o org-api exige o segredo do token de servico (TASK-USER-034).
     settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER

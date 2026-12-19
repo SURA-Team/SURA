@@ -53,6 +53,11 @@ DEFAULT_CHAT_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_CHAT_API_MAX_RETRIES = 2
 DEFAULT_CHAT_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_CHAT_API_CIRCUIT_RESET_SECONDS = 30.0
+# Servico de Notificacoes, que recebe os pedidos de envio de avisos (`publishNotifications`,
+# SPEC-040, D3). Responde sob /api/v1 na porta 8060. Tempo limite de 3 s; a repeticao e
+# da rotina `users_api.jobs.publish_notifications`, e nao do cliente.
+DEFAULT_NOTIFICATIONS_API_BASE_URL = "http://localhost:8060/api/v1"
+DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
 
 
 @dataclass(frozen=True)
@@ -87,6 +92,8 @@ class UsersSettings:
     chat_api_max_retries: int = DEFAULT_CHAT_API_MAX_RETRIES
     chat_api_circuit_failure_threshold: int = DEFAULT_CHAT_API_CIRCUIT_FAILURE_THRESHOLD
     chat_api_circuit_reset_seconds: float = DEFAULT_CHAT_API_CIRCUIT_RESET_SECONDS
+    notifications_api_base_url: str = DEFAULT_NOTIFICATIONS_API_BASE_URL
+    notifications_api_timeout_seconds: float = DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS
     # Segredo do users-api para pedir o token de servico a Auth API (ADR-031). Vazio, o
     # users-api nao envia o token ao Chat, o que so `local` e `test` aceitam; fora deles,
     # a carga recusa.
@@ -212,6 +219,16 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
             source,
             "CHAT_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_CHAT_API_CIRCUIT_RESET_SECONDS,
+            float,
+            0,
+        ),
+        notifications_api_base_url=_read_string(
+            source, "NOTIFICATIONS_API_BASE_URL", DEFAULT_NOTIFICATIONS_API_BASE_URL
+        ),
+        notifications_api_timeout_seconds=_read_number(
+            source,
+            "NOTIFICATIONS_API_TIMEOUT_SECONDS",
+            DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS,
             float,
             0,
         ),

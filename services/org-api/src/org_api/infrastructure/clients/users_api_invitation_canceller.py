@@ -9,11 +9,12 @@ resposta perdida nao cancela duas vezes nem perde a contagem.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
 import httpx
+from sura_common.tracing import CORRELATION_ID_HEADER
 
 from org_api.application.ports.invitation_canceller import (
     CancellationOutcome,
@@ -32,10 +33,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
-from org_api.infrastructure.clients.service_token import (
-    ServiceTokenSource,
-    users_api_headers,
-)
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 PENDING_CANCELLATIONS_PATH = "users/invitations/pending-cancellations"
 MAX_TARGETS_PER_CALL = 100
@@ -70,7 +68,7 @@ class UsersApiInvitationCancellationClient:
         client: httpx.Client,
         circuit_breaker: CircuitBreaker,
         failure_log: DependencyFailureLog | None = None,
-        service_token: ServiceTokenSource | None = None,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
@@ -126,7 +124,9 @@ class UsersApiInvitationCancellationClient:
         nao prova que a primeira chamada nao cancelou.
         """
 
-        headers = users_api_headers(access_token, correlation_id, self._service_token)
+        headers = internal_call_headers(access_token, self._service_token)
+        if correlation_id:
+            headers[CORRELATION_ID_HEADER] = correlation_id
         failure = _Failure()
 
         for _ in range(MAX_ATTEMPTS):

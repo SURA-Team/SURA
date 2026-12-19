@@ -36,6 +36,12 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const {
+  HANDOFF_KINDS,
+  resetItemHandoff,
+  startItemHandoff,
+  takeItemHandoff,
+} = require("@/features/links/item-handoff");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { resetSectors } = require("@/services/mocks/sectors-store");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
@@ -120,6 +126,9 @@ afterEach(() => {
   resetUsersMock();
   setMockUsersServiceAvailable(true);
   router.push.mockClear();
+  resetItemHandoff();
+  router.back.mockClear();
+  router.replace.mockClear();
 });
 
 // SPEC-006, história 3 (SET 06.32 a 06.48; D14 e D15).
@@ -677,6 +686,39 @@ describe("cadastro de setor", () => {
 
     expect(dialogTitle()).toBeNull();
     expect(router.replace).toHaveBeenCalledWith("/sectors");
+  });
+  async function createSpa(params) {
+    await render(NewSectorScreen, { params });
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", "Spa");
+      fields.props.onChange("type", "operational");
+    });
+    await pressButton("Próximo");
+    await pressButton("Cadastrar setor");
+  }
+
+  it("aberto pela seleção de Vínculos (`origin=links`), oferece o setor e volta, sem a confirmação (SPEC-008, D6 revista pela DEC-045)", async () => {
+    jest.spyOn(router, "canGoBack").mockReturnValue(true);
+    startItemHandoff(HANDOFF_KINDS.CREATED_SECTOR);
+    await createSpa({ origin: "links" });
+
+    expect(dialogTitle()).toBeNull();
+    expect(texts()).not.toContain("Setor cadastrado");
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(takeItemHandoff(HANDOFF_KINDS.CREATED_SECTOR)).toEqual({
+      id: expect.any(String),
+      name: "Spa",
+    });
+  });
+
+  it("sem `origin`, mantém a confirmação e não oferece o setor à lista completa", async () => {
+    startItemHandoff(HANDOFF_KINDS.CREATED_SECTOR);
+    await createSpa({});
+
+    expect(dialogTitle()).toBe("Setor cadastrado");
+    expect(router.back).not.toHaveBeenCalled();
+    expect(takeItemHandoff(HANDOFF_KINDS.CREATED_SECTOR)).toBeNull();
   });
 });
 

@@ -49,7 +49,8 @@ const TONE_STYLES = {
  * de sucesso e de erro são anunciados pelo leitor de tela assim que aparecem.
  *
  * @param {{ label: string, onPress: () => void }} [action] link abaixo da
- *   frase, como o "Tentar novamente" do PROP 09.27.
+ *   frase, como o "Tentar novamente" do PROP 09.27 e dos avisos de falha na
+ *   gravação de Vínculos (VINC 08.21 e 08.22).
  * @param {string} [icon] troca o ícone do tom, para telas cujo frame usa outro.
  * @param {object} [titleStyle] acrescentado ao estilo do título.
  * @param {object} [descriptionStyle] acrescentado ao estilo da frase de apoio.
@@ -91,16 +92,19 @@ export default function InlineAlert({
         size={20}
       />
       <View style={[styles.texts, usersAction && actionStyles.texts]}>
-        <Text
-          style={[
-            styles.title,
-            usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
-            isErrorWithAction && actionStyles.errorText,
-            titleStyle,
-          ]}
-        >
-          {title}
-        </Text>
+        {/* Sem título, o texto fica alinhado ao ícone, sem uma linha vazia. */}
+        {title ? (
+          <Text
+            style={[
+              styles.title,
+              usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
+              isErrorWithAction && actionStyles.errorText,
+              titleStyle,
+            ]}
+          >
+            {title}
+          </Text>
+        ) : null}
         {description ? (
           <Text
             style={[

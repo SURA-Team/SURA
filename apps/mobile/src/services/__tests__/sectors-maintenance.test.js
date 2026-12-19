@@ -16,6 +16,7 @@ const {
 } = require("../sectors/sectors-service");
 const { listJobTitles } = require("../job-titles/job-titles-service");
 const { countSectorInvitations, resetSectors } = require("../mocks/sectors-store");
+const { resetJobTitles } = require("../mocks/job-titles-store");
 const { resetSectorJobTitles } = require("../mocks/sector-job-titles-store");
 const {
   propertyTypesOfSector,
@@ -32,6 +33,7 @@ const MANAGER = { roles: [ROLES.MANAGER] };
 
 afterEach(() => {
   resetSectors();
+  resetJobTitles();
   resetSectorJobTitles();
   resetPropertyTypeSectors();
   resetUsersMock();
@@ -340,6 +342,56 @@ describe("cargos do setor", () => {
 
     const after = await getSectorJobTitles("sector-recepcao");
     expect(after.jobTitles.map((jobTitle) => jobTitle.id)).toEqual(ids);
+  });
+
+  // SPEC-008 (D8): convites pendentes não impedem a retirada.
+  it("grava a retirada de cargo só com convites pendentes", async () => {
+    const { jobTitles, etag } = await getSectorJobTitles("sector-recepcao");
+    const ids = jobTitles.map((jobTitle) => jobTitle.id);
+    expect(ids).toContain("job-title-concierge");
+
+    // Concierge tem 1 convite pendente e nenhum ocupante.
+    const result = await replaceSectorJobTitles(
+      "sector-recepcao",
+      { jobTitleIds: ids.filter((id) => id !== "job-title-concierge") },
+      { etag, ...HR },
+    );
+
+    expect(result.jobTitles.map((jobTitle) => jobTitle.id)).not.toContain("job-title-concierge");
+  });
+
+  it("soma no 409 os convites dos cargos retirados, com e sem ocupantes", async () => {
+    const { jobTitles, etag } = await getSectorJobTitles("sector-recepcao");
+    const ids = jobTitles.map((jobTitle) => jobTitle.id);
+
+    const error = await replaceSectorJobTitles(
+      "sector-recepcao",
+      {
+        jobTitleIds: ids.filter(
+          (id) => id !== "job-title-receptionist" && id !== "job-title-concierge",
+        ),
+      },
+      { etag, ...HR },
+    ).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 409, code: "JOB_TITLE_HAS_LINKED_USERS" });
+    expect(error.details.jobTitles.map((jobTitle) => jobTitle.id)).toEqual(["job-title-receptionist"]);
+    expect(error.details.effects).toEqual({ pendingInvitationsCount: 1 });
+  });
+
+  it("recusa com 503 a retirada com o Serviço de Usuários indisponível, sem aplicar nada", async () => {
+    const before = await getSectorJobTitles("sector-copa");
+    const ids = before.jobTitles.map((jobTitle) => jobTitle.id);
+    expect(ids).toContain("job-title-kitchen-assistant");
+
+    await expect(
+      replaceSectorJobTitles(
+        "sector-copa",
+        { jobTitleIds: ids.filter((id) => id !== "job-title-kitchen-assistant") },
+        { etag: before.etag, ...HR },
+      ),
+    ).rejects.toMatchObject({ status: 503, code: "SERVICE_UNAVAILABLE" });
+    await expect(getSectorJobTitles("sector-copa")).resolves.toEqual(before);
   });
 
   it("recusa setor inativo, versão desatualizada e falta de permissão", async () => {

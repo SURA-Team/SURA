@@ -1,13 +1,15 @@
-"""Concessao das permissoes de Tarefas a todos os perfis (SPEC-035, T026; D3 e DEC-023 q1).
+"""Concessao das permissoes de Tarefas a todos os perfis (SPEC-035, T026 e D3; SPEC-036, D2;
+DEC-023 q1).
 
 Uso: `python -m users_api.grant_permissions_to_all_roles`. Comando de implantacao: roda uma
 vez em cada ambiente, depois do registro do catalogo `tasks`
-(`python -m tasks_api.register_permission_catalog`). Acrescenta `tasks.tasks.create` e
-`tasks.tasks.read`, sem escopo, a todos os perfis existentes, pelo mesmo caso de uso de
-`replaceRolePermissions` (Vinculos -> Perfis): sem retirar nenhuma permissao, com a
-invalidacao do cache de autorizacao (ADR-030) e um evento de auditoria por perfil
-alterado. O perfil que ja tem as duas nao muda, e repetir o comando nao muda nada. O
-`admin` ja as recebe pelo ADR-030 e fica de fora.
+(`python -m tasks_api.register_permission_catalog`). Acrescenta `tasks.tasks.create`,
+`tasks.tasks.read` e `tasks.tasks.update`, sem escopo, a todos os perfis existentes, pelo
+mesmo caso de uso de `replaceRolePermissions` (Vinculos -> Perfis): sem retirar nenhuma
+permissao, com a invalidacao do cache de autorizacao (ADR-030) e um evento de auditoria por
+perfil alterado. O perfil que ja tem as tres nao muda, o que tem so as duas da SPEC-035
+recebe a terceira, e repetir o comando nao muda nada. O `admin` ja as recebe pelo ADR-030 e
+fica de fora.
 
 Termina com codigo de saida 1 quando o catalogo `tasks` ainda nao foi registrado ou
 quando a gravacao de um perfil falha; os perfis ja alterados continuam alterados, e a
@@ -51,7 +53,11 @@ from users_api.settings import UsersSettings, load_users_settings
 
 LOGGER_NAME = "users_api.grant_permissions_to_all_roles"
 TASKS_CATALOG = "tasks"
-PERMISSIONS_TO_GRANT: tuple[str, ...] = ("tasks.tasks.create", "tasks.tasks.read")
+PERMISSIONS_TO_GRANT: tuple[str, ...] = (
+    "tasks.tasks.create",
+    "tasks.tasks.read",
+    "tasks.tasks.update",
+)
 PAGE_SIZE = 100
 # O comando age como o sistema: a auditoria sai sem usuario, e so a permissao de
 # alterar perfis e usada, para passar pelo mesmo caso de uso da tela.

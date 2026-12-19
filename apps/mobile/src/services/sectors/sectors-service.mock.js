@@ -3,13 +3,15 @@ import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import { assertNotBlocked, completedEffects, operationImpact } from "../mocks/operation-impact";
-import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
+import { MOCK_PROPERTIES, sectorsOfType } from "../mocks/fixtures/properties-fixtures";
 import { PROPERTY_STATUS } from "../properties/property-status";
 import { JOB_TITLE_STATUS } from "../mocks/fixtures/job-titles-fixtures";
 import {
   MOCK_SECTOR_CONFLICT_NAME,
   MOCK_SECTOR_ERROR_NAME,
+  MOCK_SECTOR_JOB_TITLES_UNAVAILABLE,
   MOCK_TYPE_SECTORS_CONFLICT,
+  MOCK_TYPE_SECTORS_UNAVAILABLE,
   PRESENCE_BY_PROPERTY_TYPE,
   SECTOR_PRESENCE_OPTIONS,
   SECTOR_STATUS,
@@ -357,11 +359,19 @@ function propertyIdsOfType(type) {
 }
 
 /**
- * Propriedades do tipo que ainda têm colaboradores no setor, com os convites que
- * seriam cancelados em cada uma.
+ * Propriedades do tipo que ainda têm usuários ativos no setor, no formato de
+ * `details.sectors[].properties[]` do contrato: `linkedUsersCount` e, à parte,
+ * em `effects`, os convites que seriam cancelados em cada uma (TASK-DOC-066).
+ *
+ * Como no `org-api`, contam só os usuários do setor nas propriedades do tipo.
+ * As contagens do mock são sintéticas: só o setor que já estava no tipo nas
+ * fixtures tem usuários nele. O setor incluído no tipo durante a execução não
+ * tem ninguém nas propriedades dele e é retirado, mesmo com usuários em
+ * propriedades de outro tipo.
  */
 function blockingPropertiesOf(type, sector) {
   if (sector.collaboratorsCount <= 0) return [];
+  if (!sectorsOfType(type).some((original) => original.id === sector.id)) return [];
 
   const sectorsCount = Math.max(1, sectorIdsOfType(type).length);
 
@@ -375,6 +385,14 @@ function blockingPropertiesOf(type, sector) {
   }));
 }
 
+/** HTTP 503 do Serviço de Usuários indisponível na retirada (contrato e TASK-DOC-066). */
+function usersServiceUnavailable() {
+  return new ApiRequestError("Serviço temporariamente indisponível.", {
+    status: 503,
+    code: "SERVICE_UNAVAILABLE",
+  });
+}
+
 /**
  * O que impede a retirada dos setores do tipo e o que ela cancelaria, para a
  * recusa e para a consulta prévia (SPEC-010, D6). Só os usuários bloqueiam; o
@@ -382,6 +400,13 @@ function blockingPropertiesOf(type, sector) {
  * e por isso não aparecem em `details.sectors` (ADR-052).
  */
 function assessTypeSectorsRemoval(type, removedIds) {
+  if (
+    type === MOCK_TYPE_SECTORS_UNAVAILABLE.type &&
+    removedIds.includes(MOCK_TYPE_SECTORS_UNAVAILABLE.sectorId)
+  ) {
+    throw usersServiceUnavailable();
+  }
+
   const propertyIds = propertyIdsOfType(type);
   const sectors = removedIds
     .map(findSectorRecord)
@@ -432,7 +457,8 @@ export async function getPropertyTypeSectorsRemovalImpact(
  * setor com colaboradores em alguma propriedade do tipo é 409
  * `SECTOR_HAS_LINKED_USERS`, com `details.sectors`; sem `etag` é 428 e com
  * `etag` desatualizado é 412. Os convites pendentes dos setores retirados não
- * bloqueiam: são cancelados, com a quantidade em `effects` (ADR-052).
+ * bloqueiam: são cancelados, com a quantidade em `effects` (ADR-052). Retirar
+ * `MOCK_TYPE_SECTORS_UNAVAILABLE` é 503, também na consulta prévia.
  *
  * `context.roles` existe só no mock, que não tem sessão: o servidor real deriva
  * as permissões do access token.
@@ -793,6 +819,13 @@ function jobTitleUsageInSector(sector, jobTitleId) {
  * ocupantes, que não aparecem em `details.jobTitles` (ADR-052).
  */
 function assessJobTitlesRemoval(sector, removedIds) {
+  if (
+    sector.id === MOCK_SECTOR_JOB_TITLES_UNAVAILABLE.sectorId &&
+    removedIds.includes(MOCK_SECTOR_JOB_TITLES_UNAVAILABLE.jobTitleId)
+  ) {
+    throw usersServiceUnavailable();
+  }
+
   const removed = removedIds.map((jobTitleId) => ({
     id: jobTitleId,
     name: findJobTitleRecord(jobTitleId)?.name,
@@ -845,7 +878,8 @@ export async function getSectorJobTitlesRemovalImpact(
  * retirar cargo com ocupantes, num setor com colaboradores, é 409
  * `JOB_TITLE_HAS_LINKED_USERS` com `details.jobTitles`; sem `etag` é 428 e com
  * `etag` desatualizado é 412. Os convites pendentes dos cargos retirados não
- * bloqueiam: são cancelados, com a quantidade em `effects` (ADR-052).
+ * bloqueiam: são cancelados, com a quantidade em `effects` (ADR-052). Retirar
+ * `MOCK_SECTOR_JOB_TITLES_UNAVAILABLE` é 503, também na consulta prévia.
  *
  * A tela da lista de cargos do setor é do menu Vínculos (TASK-DOC-043).
  */

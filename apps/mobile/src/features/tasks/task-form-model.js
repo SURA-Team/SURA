@@ -62,6 +62,39 @@ export function createInitialTaskForm(newKey = () => Crypto.randomUUID(), prefil
   };
 }
 
+/**
+ * Sem responsável: a tarefa devolvida, até quem criou escolher alguém (SPEC-036,
+ * D5). É diferente de `null`, que é "Eu (lembrete)".
+ */
+export const UNASSIGNED = Object.freeze({ id: null });
+
+export const isUnassigned = (assignee) => assignee?.id === null;
+
+/** `YYYY-MM-DD` para `DD/MM/AAAA`; vazio sem prazo. */
+function toFormDate(date) {
+  return date ? date.split("-").reverse().join("/") : "";
+}
+
+function assigneeOfTask(task) {
+  if (task.returned) return UNASSIGNED;
+  if (task.reminder) return null;
+
+  // Sem o Serviço de Usuários, a pessoa vem só com o identificador (D10).
+  return task.assignee ?? { id: task.assigneeId };
+}
+
+/** Estado inicial da edição, a partir da `Task` (SPEC-036, história 3). */
+export function createEditTaskForm(task) {
+  return {
+    title: task.title,
+    description: task.description ?? "",
+    assignee: assigneeOfTask(task),
+    dueDate: toFormDate(task.dueDate),
+    dueTime: task.dueTime ?? "",
+    source: task.source ?? null,
+  };
+}
+
 /** O título é de uma linha: a quebra de linha colada vira espaço. */
 export function singleLineTitle(text) {
   return String(text ?? "").replace(/\r\n|\r|\n/g, " ");
@@ -175,6 +208,32 @@ export function buildTaskInput(form) {
   if (form.source) input.source = form.source;
 
   return input;
+}
+
+/**
+ * Corpo de `updateTask` (`TaskUpdateInput`), só com o que mudou; vazio quando nada
+ * mudou (SPEC-036, D6). `null` limpa a descrição, o prazo ou a hora; limpar o prazo
+ * já limpa a hora.
+ *
+ * "Eu (lembrete)" manda o `id` de quem criou. A devolvida sem escolha nova não manda
+ * `assigneeId`, para não virar lembrete sem querer.
+ */
+export function buildTaskChanges(task, form) {
+  const changes = {};
+  const title = form.title.trim();
+  if (title !== task.title) changes.title = title;
+  const description = form.description.trim() ? form.description : null;
+  if (description !== (task.description ?? null)) changes.description = description;
+  if (!isUnassigned(form.assignee)) {
+    const assigneeId = form.assignee?.id ?? task.createdById;
+    if (assigneeId !== task.assigneeId) changes.assigneeId = assigneeId;
+  }
+  const dueDate = toContractDate(form.dueDate);
+  if (dueDate !== (task.dueDate ?? null)) changes.dueDate = dueDate;
+  const dueTime = toContractTime(form.dueTime);
+  if (dueDate && dueTime !== (task.dueTime ?? null)) changes.dueTime = dueTime;
+
+  return changes;
 }
 
 function pad(value) {

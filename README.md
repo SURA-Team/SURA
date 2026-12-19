@@ -267,6 +267,7 @@ Portas locais:
 | Reconciliação do Chat (`chat-member-reconciliation`) | sem porta | Log do resumo da passagem |
 | Tasks API (`tasks-api`) | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8050` |
 | Reconciliação do responsável das tarefas (`tasks-assignee-reconciliation`) | sem porta | Log do resumo da passagem |
+| Notifications API (`notifications-api`) | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8060` |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` (interface em `S3_BIND`) | `http://localhost:9000/healthz` |
@@ -277,6 +278,7 @@ Portas locais:
 | Mock de Autenticação e Acessos (via Toxiproxy) | `8669` | Prism na porta interna `4010` |
 | Mock de Chat (via Toxiproxy) | `8670` | Prism na porta interna `4010` |
 | Mock de Gerenciamento de Tarefas (via Toxiproxy) | `8671` | Prism na porta interna `4010` |
+| Mock de Notificações (via Toxiproxy) | `8672` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
 
 Os e-mails da `auth-api` (código de redefinição de senha e e-mail único do convite, com a
@@ -318,8 +320,8 @@ Desde a TASK-INFRA-019, a composição usa os serviços reais por padrão (veja
 O PostgreSQL tem um banco lógico e um usuário por serviço, conforme o
 [ADR-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
 O script `infra/compose/postgres/init/01-bancos-por-servico.sh` cria os bancos
-`sura_auth`, `sura_usuarios`, `sura_org`, `sura_arquivos`, `sura_chat` e
-`sura_tarefas`, cada um acessível somente pelo usuário de mesmo nome. As senhas
+`sura_auth`, `sura_usuarios`, `sura_org`, `sura_arquivos`, `sura_chat`,
+`sura_tarefas` e `sura_notificacoes`, cada um acessível somente pelo usuário de mesmo nome. As senhas
 vêm das variáveis `<SERVICO>_DB_PASSWORD` do `infra/compose/.env`.
 
 O `sura_tarefas` tem ainda dois papéis, criados por
@@ -330,6 +332,17 @@ permissões nas tabelas vêm da migração do `tasks-api`. **Quem já tinha o vo
 antes da SPEC-035 precisa copiar as duas senhas do `infra/compose/.env.example` e recriar o
 volume com `down -v`, o que apaga os dados locais.** Veja o
 [README do `tasks-api`](services/tasks-api/README.md).
+
+O `sura_notificacoes`, do `notifications-api` (SPEC-040), entrou depois. Quem já tinha o
+volume do banco pode criá-lo sem apagar os dados: copie `NOTIFICACOES_DB_PASSWORD` do
+`infra/compose/.env.example` para o `infra/compose/.env` e rode, com o PostgreSQL de pé
+(troque `<senha>` pelo valor do `.env` e `sura_admin` pelo `POSTGRES_USER`, se mudou):
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec postgres psql -v ON_ERROR_STOP=1 -U sura_admin -d sura_admin -c "CREATE ROLE sura_notificacoes LOGIN PASSWORD '<senha>'"
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec postgres psql -v ON_ERROR_STOP=1 -U sura_admin -d sura_admin -c "CREATE DATABASE sura_notificacoes OWNER sura_notificacoes"
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec postgres psql -v ON_ERROR_STOP=1 -U sura_admin -d sura_admin -c "REVOKE ALL ON DATABASE sura_notificacoes FROM PUBLIC" -c "GRANT CONNECT, TEMPORARY ON DATABASE sura_notificacoes TO sura_notificacoes"
+```
 
 O script roda apenas quando o volume do banco está vazio. Depois de mudar as
 senhas ou a lista de serviços, recrie o volume (isso apaga os dados locais):
@@ -419,6 +432,7 @@ checkout: os mocks acompanham o contrato da mesma branch do código.
 | Autenticação e Acessos | `autenticacao-e-acessos.openapi.yaml` | `http://toxiproxy:8669` | `http://localhost:8669` |
 | Chat | `chat.openapi.yaml` | `http://toxiproxy:8670` | `http://localhost:8670` |
 | Gerenciamento de Tarefas | `gerenciamento-de-tarefas.openapi.yaml` | `http://toxiproxy:8671` | `http://localhost:8671` |
+| Notificações | `notificacoes.openapi.yaml` | `http://toxiproxy:8672` | `http://localhost:8672` |
 
 Desde a
 [TASK-INFRA-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-019-servicos-reais-no-ambiente-local.md),
@@ -443,6 +457,8 @@ exemplo, `up -d org-api`). Sem nenhuma dessas variáveis, vale o serviço real.
 | `tasks-api` e `tasks-assignee-reconciliation` | Usuários | `http://users-api:8020/api/v1` | `TASKS_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
 | `tasks-api` e `tasks-assignee-reconciliation` | Estrutura Organizacional | `http://org-api:8010/api/v1` | `TASKS_ORG_API_BASE_URL` | `http://toxiproxy:8666` |
 | `tasks-api` | Arquivos | `http://files-api:8030/api/v1` | `TASKS_FILES_API_BASE_URL` | `http://toxiproxy:8668` |
+| `notifications-api` | Autenticação e Acessos | `http://auth-api:8000/api/v1` | `NOTIFICATIONS_AUTH_API_BASE_URL` | `http://toxiproxy:8669` |
+| `notifications-api` | Usuários | `http://users-api:8020/api/v1` | `NOTIFICATIONS_USERS_API_BASE_URL` | `http://toxiproxy:8667` |
 
 O `org-api` chama sempre o `files-api` real, e o `users-api`, a Auth API real. O
 mock de Arquivos continua disponível para serviços fora do Docker. O registro do
@@ -505,9 +521,10 @@ em rede confiável e volte ao padrão depois.
 | --- | --- |
 | `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
-| `/api/v1/files` | `files-api` |
+| `/api/v1/files` e `/api/v1/folders` (SPEC-002) | `files-api` |
 | `/api/v1/chat/` e as subrotas, menos `/api/v1/chat/members/` | `chat-api` |
 | `/api/v1/tasks` e as subrotas | `tasks-api` |
+| `/api/v1/notifications` e as subrotas, menos `/api/v1/notifications/events` | `notifications-api` |
 | `/api/v1/users` e as subrotas de cliente (`invitations`, `me`, `me/registration`, `address-lookup`, `{id}`, `{id}/invitation/resend`, `{id}/invitation/cancel`, `{id}/transfer`, `{id}/inactivate` e `{id}/roles`), `/api/v1/roles`, `/api/v1/roles/{code}`, `/api/v1/roles/{code}/permissions`, `/api/v1/permissions` e `/api/v1/job-title-roles/{jobTitleId}` | `users-api` |
 | Qualquer outro | HTTP 404, com os cabeçalhos CORS |
 
@@ -520,9 +537,11 @@ composição. São as do `auth-api`, como
 `/users/sector-link-counts`, `/users/structure-link-counts` (SPEC-010), `/users/property-job-titles`,
 `/users/property-manager-candidates`, `/users/identity`, `/users/lookup` (SPEC-013),
 `/users/{id}/identity`, `/users/{id}/authorization`, `/users/directory`,
-`/users/directory/lookup` e `/permission-catalogs/{service}`; as do `org-api`,
-`/properties/lookup`, `/job-titles/lookup` e `/organizational-managers/resolve` (SPEC-035);
-e a do `chat-api`, `/chat/members/{userId}` (SPEC-022). As rotas do
+`/users/directory/lookup`, `/users/{id}/official-link`, `/roles/directory` (SPEC-002) e
+`/permission-catalogs/{service}`; as do `org-api`, `/properties/lookup`,
+`/properties/directory`, `/managed-units/{userId}` (SPEC-002), `/job-titles/lookup` e
+`/organizational-managers/resolve` (SPEC-035); a do `chat-api`, `/chat/members/{userId}`
+(SPEC-022); e a do `notifications-api`, `/notifications/events` (SPEC-040). As rotas do
 `users-api` são uma lista fechada: uma operação de cliente nova no contrato precisa
 ser acrescentada em `infra/compose/gateway/nginx.conf`.
 
@@ -701,6 +720,7 @@ Jobs principais:
   um serviço roda quando o serviço ou `packages/python/sura-common/` muda. Os
   testes de contrato da `auth-api` rodam dentro do passo dela.
 - `Python lint/test chat-api`: job próprio, porque sobe PostgreSQL e os mocks.
+- `Python lint/test notifications-api`: job próprio, porque sobe PostgreSQL (SPEC-040).
 - `Build de imagens Docker`: roda quando um Dockerfile, o `.dockerignore` ou as
   dependências dos projetos empacotados por imagem mudam.
 - `Scanning de dependencias`: job preparado, mas desativado ate a base de

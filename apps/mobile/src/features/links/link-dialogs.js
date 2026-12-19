@@ -1,19 +1,20 @@
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import {
   IMPACT_ICON_STYLES,
-  activePeopleText,
   destructiveAction,
   impactUnavailableDialog,
   invitationsEffectRows,
-  toCount,
 } from "@/features/impact/impact-messages";
+import { joinNames } from "@/features/links/link-blocked-removal";
 
-// Pop-ups do menu Vínculos, com os textos do Conteúdo e Mensagens — Vínculos
-// (seções 3 e 5.1). Cada função devolve as props do `AppModal`.
+// Pop-ups do menu Vínculos, com os textos dos frames VINC 08.xx (D16 da
+// pesquisa da SPEC-008) e, no que eles não desenham, os do Conteúdo e Mensagens
+// — Vínculos (seções 3 e 5.1). Cada função devolve as props do `AppModal`.
 
 /**
- * Alterações salvas (VINC 09.1 a 09.4). Em Cargos, `description` diz qual das
- * duas gravações foi salva (seção 3.2).
+ * Alterações salvas, no bloco de perfis do cargo. As seleções e o cargo
+ * superior mostram "Alterações salvas." no aviso da tela (VINC 08.10, 08.32 e
+ * 08.54). `description` diz qual gravação foi salva (seção 3.2).
  */
 export function savedDialog(description = "As alterações foram salvas e registradas.") {
   return {
@@ -24,14 +25,14 @@ export function savedDialog(description = "As alterações foram salvas e regist
   };
 }
 
-/** Descartar alterações (VINC 10.1 a 10.4). */
+/** Descartar alterações (VINC 08.18 e 08.39), com "Sim, descartar". */
 export function discardChangesDialog(onDiscard) {
   return {
     iconName: "alert",
     title: "Descartar alterações?",
     description: "Você tem alterações não salvas. Se sair agora, elas serão perdidas.",
     primaryAction: {
-      label: "Descartar",
+      label: "Sim, descartar",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onDiscard,
     },
@@ -67,16 +68,6 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
   };
 }
 
-function joinNames(names) {
-  if (names.length <= 1) return names[0] ?? "";
-
-  return `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
-}
-
-function peopleText(count) {
-  return count === 1 ? "1 pessoa" : `${count} pessoas`;
-}
-
 /**
  * Aviso de alcance ao salvar os setores do tipo (VINC 10.01 e 10.02): o que
  * sai do tipo e os convites a cancelar, quando houver. Não se fecha sozinho:
@@ -108,31 +99,27 @@ export function typeSectorsScopeDialog(
 }
 
 /**
- * Retirada de setor do tipo bloqueada (VINC 10.03): uma linha por propriedade
- * com pessoas ativas, somando os setores retirados. Só **Entendi** (DEC-033 q5).
+ * Salvar os cargos do setor sem nenhum cargo marcado (VINC 08.31; FR-022 e
+ * DEC-064 q2): nada é gravado antes de "Salvar mesmo assim". Não se fecha
+ * sozinho, como o aviso de alcance.
  */
-export function typeSectorsBlockedDialog(details = {}) {
-  const sectors = Array.isArray(details.sectors) ? details.sectors : [];
-  const names = sectors.map((sector) => sector.name).filter(Boolean);
-  const properties = new Map();
-
-  sectors.forEach((sector) =>
-    (sector.properties ?? []).forEach((property) => {
-      const known = properties.get(property.id) ?? { name: property.name, count: 0 };
-      known.count += toCount(property.linkedUsersCount);
-      properties.set(property.id, known);
-    }),
-  );
-
+export function emptySectorJobTitlesDialog(onSave) {
   return {
-    ...IMPACT_ICON_STYLES.BLOCKED,
-    title: "Não é possível retirar o setor",
-    description: `${joinNames(names) || "O setor"} ${names.length > 1 ? "têm" : "tem"} pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar. Nada foi alterado.`,
-    records: [...properties.values()].map((property) => ({
-      icon: "building",
-      name: property.name,
-      subtitle: peopleText(property.count),
-    })),
+    iconName: "alert",
+    title: "O setor vai ficar sem cargos",
+    description: "Tudo bem, isso é permitido.",
+    primaryAction: { label: "Salvar mesmo assim", onPress: onSave, closeOnPress: false },
+    secondaryAction: { label: "Voltar" },
+  };
+}
+
+/** `SECTOR_ALREADY_INACTIVE` na gravação dos cargos do setor (VINC 08.42). */
+export function inactiveSectorDialog() {
+  return {
+    iconName: "alert",
+    title: "Este setor está inativo",
+    description:
+      "Não é possível mudar os cargos de um setor inativo. Reative o setor para editar. Nada foi alterado.",
     primaryAction: { label: "Entendi" },
   };
 }
@@ -162,21 +149,19 @@ export function sectorJobTitlesRemovalDialog(
 }
 
 /**
- * Retirada de cargo do setor bloqueada (VINC 10.06): uma linha por cargo com
- * pessoas ativas no setor. Só **Entendi** (DEC-033 q5).
+ * Retirada bloqueada por pessoas ativas (VINC 10.03 e 10.06, no lugar do 08.20 e
+ * do 08.41): o texto e as linhas de `link-blocked-removal.js` e só "Entendi"
+ * (DEC-033 q5). Os convites não são citados: não impedem (SPEC-010, FR-020).
+ *
+ * @param {"building" | "user"} icon das linhas: propriedade ou cargo.
  */
-export function sectorJobTitlesBlockedDialog(sectorName, details = {}) {
-  const jobTitles = Array.isArray(details.jobTitles) ? details.jobTitles : [];
-
+export function blockedRemovalDialog({ title, description, items, more }, icon) {
   return {
     ...IMPACT_ICON_STYLES.BLOCKED,
-    title: "Não é possível retirar o cargo",
-    description: `Estes cargos têm pessoas ativas no setor ${sectorName}. Transfira as pessoas antes de retirar. Nada foi alterado.`,
-    records: jobTitles.map((jobTitle) => ({
-      icon: "user",
-      name: jobTitle.name,
-      subtitle: activePeopleText(toCount(jobTitle.linkedUsersCount)),
-    })),
+    title,
+    description,
+    records: items.map((item) => ({ icon, name: item.title, subtitle: item.detail })),
+    more,
     primaryAction: { label: "Entendi" },
   };
 }
