@@ -52,6 +52,9 @@ class FileModel(Base):
         nullable=True,
         index=True,
     )
+    # Envio de varios arquivos, gerado pelo aplicativo (`uploadBatchId`, SPEC-040, D17):
+    # agrupa os avisos de verificacao do mesmo envio. Ausente nos envios anteriores.
+    upload_batch_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
     @classmethod
     def create(cls, record: FileRecord) -> FileModel:
@@ -61,12 +64,13 @@ class FileModel(Base):
             storage_key=record.storage_key,
             uploaded_by_id=record.uploaded_by_id,
             uploaded_at=record.uploaded_at,
+            upload_batch_id=record.upload_batch_id,
         )
         model.update_from_domain(record)
         return model
 
     def update_from_domain(self, record: FileRecord) -> None:
-        # Finalidade, chave e responsavel sao imutaveis depois da criacao. Tipo e
+        # Finalidade, chave, responsavel e envio sao imutaveis depois da criacao. Tipo e
         # tamanho mudam so no reprocessamento da quarentena (ADR-023).
         self.name = record.name
         self.content_type = record.content_type.value
@@ -89,6 +93,7 @@ class FileModel(Base):
             updated_at=_ensure_aware_utc(self.updated_at),
             unlinked_at=_ensure_aware_utc(self.unlinked_at),
             name=self.name,
+            upload_batch_id=self.upload_batch_id,
             scan_requested_at=(
                 _ensure_aware_utc(self.scan_requested_at)
                 if self.scan_requested_at is not None

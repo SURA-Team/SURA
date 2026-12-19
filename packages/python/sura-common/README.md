@@ -8,6 +8,7 @@ Pacote Python comum aos serviços do SURA. Guarda só código transversal pequen
 | --- | --- |
 | `sura_common.errors` | `SuraError`, o erro base com código, mensagem e detalhes |
 | `sura_common.formats` | Normalização e validação de CNPJ, CEP e telefone do Brasil |
+| `sura_common.notifications` | Cliente de `publishNotifications`, do Serviço de Notificações (SPEC-040): os eventos em lotes e um resultado por evento (`NotificationPublisher`) |
 | `sura_common.logging` | Registro de log estruturado e o filtro que omite os valores da query string no log de acesso do uvicorn |
 | `sura_common.responses` | Envelopes de resposta de sucesso e de erro |
 | `sura_common.service_auth` | Token de serviço do ADR-031: a verificação no destino (`ServiceTokenVerifier`) e o pedido, o cache e a renovação no chamador (`ServiceTokenProvider`) |
@@ -44,6 +45,19 @@ Os tipos prontos ficam em `services/org-api/src/org_api/api/schemas/formats.py` 
 ## `sura_common.service_auth`
 
 O serviço de destino confere o token com `ServiceTokenVerifier`, que lê o JWK Set da Auth API por uma função recebida do serviço. O serviço chamador obtém o token com `ServiceTokenProvider`, que monta o pedido de `issueServiceToken` (`POST /auth/service-tokens`), guarda um token por destino até 60 segundos antes de vencer (ou até a metade da validade, se ela for menor) e descarta o token que o destino recusar, por `invalidate`. A chamada HTTP fica com o serviço, numa função que recebe o corpo e a correlação e devolve o JSON da resposta 200; qualquer outra resposta, ou a falha de rede, vira `ServiceTokenUnavailableError`, com o status ou o tipo da falha. O segredo não entra em log, em erro nem no `repr`.
+
+## `sura_common.notifications`
+
+Os módulos emissores gravam o pedido de envio do aviso no próprio banco, na mesma transação do fato, e o repetem até o HTTP 202 (SPEC-040, D3, em [`specs/040-notificacoes-do-sura/plan.md`](../../../specs/040-notificacoes-do-sura/plan.md)). A tabela e o repositório ficam em cada serviço; daqui vem só o cliente. `NotificationPublisher` recebe a função que faz o `POST` (caminho relativo `notifications/events`, corpo, cabeçalhos e tempo limite, padrão de 3 segundos) e, fora de `local` e `test`, o `ServiceTokenProvider`, de quem pede o token para `notificacoes`. `publish(eventos, correlacao)` envia `NotificationEvent` em lotes de até 100 e devolve um `EventPublishResult` por evento, na ordem recebida:
+
+| Resposta | `outcome` | O que o serviço faz com o pedido |
+| --- | --- | --- |
+| 202 | `accepted` ou `duplicate` | Apaga: o Serviço de Notificações já tem o evento |
+| 400 num lote | — | O cliente reenvia o lote um a um, para o evento inválido não prender os outros |
+| 400 ou 403 de um evento só | `rejected` | Guarda, com o código do erro, e repete devagar: é erro de programação |
+| 401, 5xx, tempo esgotado, rede, token indisponível | `retry` | Repete com espera crescente; no 401 o token é descartado |
+
+O resultado traz só o código do erro (`error_code`, até 64 caracteres) e o status, nunca os `params` nem o corpo da resposta. `NotificationEvent.to_payload` e `from_payload` convertem o evento para o JSON do contrato e de volta, para guardá-lo no pedido de envio.
 
 ## Testes
 
