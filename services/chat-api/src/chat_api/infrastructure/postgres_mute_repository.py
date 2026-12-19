@@ -6,9 +6,12 @@ não lidas - SPEC-028, T005 (pesquisa R1 e R2; decisões D1 e D2).
   tabela até o próximo silêncio do período o substituir; não há rotina de limpeza.
 - A gravação lê `clock_timestamp()` uma vez para `muted_at` e `muted_until`, para os dois
   baterem com o prazo (`mute_until`).
-- Total de não lidas: soma de `last_seq - last_read_seq` dos períodos vigentes, sem as
-  conversas silenciadas e só com `request_status` aceito ou nulo (SPEC-023): as conversas
-  em Solicitações, em Arquivadas ou excluídas não entram.
+- Não lidas de uma conversa: `last_seq - last_read_seq`, menos as respostas em thread
+  nesse intervalo, que ficam fora da lista principal (SPEC-030, N7). O índice parcial
+  `ix_messages_thread_seq` acha essas respostas sem varrer a conversa.
+- Total de não lidas: soma das não lidas dos períodos vigentes, sem as conversas
+  silenciadas e só com `request_status` aceito ou nulo (SPEC-023): as conversas em
+  Solicitações, em Arquivadas ou excluídas não entram.
 - Quem recebe o aviso da mensagem (T036): os períodos vigentes, com as não lidas e se o
   silêncio vale agora.
 """
@@ -29,6 +32,18 @@ from chat_api.infrastructure.database.models import ConversationMuteModel
 
 # Silêncio que vale agora, na linha `m` de `conversation_mutes`.
 _ACTIVE_MUTE = "(m.duration = 'always' OR m.muted_until > now())"
+
+# Não lidas do período `p` na conversa `c`, sem as respostas em thread (SPEC-030, N7).
+_UNREAD = """GREATEST(
+    c.last_seq - p.last_read_seq - (
+        SELECT count(*) FROM messages AS t
+        WHERE t.conversation_id = c.id
+          AND t.thread_root_id IS NOT NULL
+          AND t.seq > p.last_read_seq
+          AND t.seq <= c.last_seq
+    ),
+    0
+)"""
 
 
 class PostgresMuteRepository:
@@ -103,7 +118,7 @@ class PostgresMuteRepository:
         total = self._session.execute(
             text(
                 f"""
-                SELECT COALESCE(SUM(GREATEST(c.last_seq - p.last_read_seq, 0)), 0)
+                SELECT COALESCE(SUM({_UNREAD}), 0)
                 FROM conversation_participants AS p
                 JOIN conversations AS c ON c.id = p.conversation_id
                 WHERE p.user_id = :user_id
@@ -119,6 +134,25 @@ class PostgresMuteRepository:
         ).scalar_one()
         return int(total)
 
+    def unread_counts(self, user_id: str, conversation_ids: Sequence[str]) -> dict[str, int]:
+        parsed = [item for item in map(_parse_uuid, conversation_ids) if item is not None]
+        if not parsed:
+            return {}
+        rows = self._session.execute(
+            text(
+                f"""
+                SELECT p.conversation_id, {_UNREAD} AS unread
+                FROM conversation_participants AS p
+                JOIN conversations AS c ON c.id = p.conversation_id
+                WHERE p.user_id = :user_id
+                  AND p.left_at IS NULL
+                  AND p.conversation_id = ANY(:conversation_ids)
+                """
+            ),
+            {"user_id": user_id, "conversation_ids": parsed},
+        ).all()
+        return {str(row.conversation_id): int(row.unread) for row in rows}
+
     def notification_recipients(self, conversation_id: str) -> list[RecipientFacts]:
         parsed = _parse_uuid(conversation_id)
         if parsed is None:
@@ -127,7 +161,7 @@ class PostgresMuteRepository:
             text(
                 f"""
                 SELECT p.user_id,
-                       GREATEST(c.last_seq - p.last_read_seq, 0) AS unread,
+                       {_UNREAD} AS unread,
                        EXISTS (
                            SELECT 1 FROM conversation_mutes AS m
                            WHERE m.participant_id = p.id AND {_ACTIVE_MUTE}

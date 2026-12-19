@@ -6,11 +6,14 @@ import {
   datesLabelOf,
   detailActionsOf,
   detailBadgeOf,
+  detailBadgesOf,
+  isManagerView,
   offlineMessageOf,
   PERSON_NAME_UNAVAILABLE,
   returnNoteOf,
 } from "../task-detail-model";
 import { taskBadgeLabelOf } from "@/features/tasks/components/TaskStatusBadge";
+import { TASK_BADGES } from "@/features/tasks/my-tasks-model";
 
 const ANA = { id: "ana", name: "Ana Souza", jobTitleName: "Governanta" };
 const BRUNO = { id: "bruno", name: "Bruno Lima", photoUrl: "https://exemplo/foto" };
@@ -74,6 +77,35 @@ describe("pessoas", () => {
   });
 });
 
+describe("pelo Painel da equipe (SPEC-038, TAR 38.13 e 38.14)", () => {
+  it("diz de quem é, ou que foi criada por quem vê", () => {
+    expect(boxLabelOf(TASK, "gestor", { isTeam: true })).toBe("Equipe · Bruno Lima");
+    expect(boxLabelOf({ ...TASK, assignee: undefined }, "gestor", { isTeam: true })).toBe("Equipe");
+    expect(boxLabelOf(TASK, "ana", { isTeam: true })).toBe("Equipe · criada por você");
+    expect(boxLabelOf(TASK, "ana")).toBe("Enviada");
+  });
+
+  it("a atrasada mostra os dois selos, e em Minhas tarefas só o do status", () => {
+    const overdue = { ...TASK, overdue: true };
+
+    expect(detailBadgesOf(overdue, { isTeam: true })).toEqual([
+      TASK_BADGES.TODO,
+      TASK_BADGES.OVERDUE,
+    ]);
+    expect(detailBadgesOf(TASK, { isTeam: true })).toEqual([TASK_BADGES.TODO]);
+    expect(detailBadgesOf(overdue)).toEqual([TASK_BADGES.TODO]);
+    expect(detailBadgesOf({ ...overdue, status: "done" }, { isTeam: true })).toEqual([
+      TASK_BADGES.DONE,
+    ]);
+  });
+
+  it("só o gestor não tem papel na tarefa", () => {
+    expect(isManagerView(TASK, "gestor")).toBe(true);
+    expect(isManagerView(TASK, "ana")).toBe(false);
+    expect(isManagerView(TASK, "bruno")).toBe(false);
+  });
+});
+
 describe("datas", () => {
   // Datas no fuso do aparelho, para o teste não depender dele.
   const now = new Date(2026, 11, 4, 15, 0);
@@ -85,6 +117,12 @@ describe("datas", () => {
     [new Date(2026, 11, 2, 9, 0), "Criada em 02/12 às 08:15 · Concluída em 02/12 às 09:00"],
   ])("com a conclusão em %s", (completedAt, label) => {
     expect(datesLabelOf({ createdAt, completedAt: completedAt?.toISOString() }, now)).toBe(label);
+  });
+
+  it("a criada hoje diz hoje (TAR 38.14)", () => {
+    const today = new Date(2026, 11, 4, 7, 30).toISOString();
+
+    expect(datesLabelOf({ createdAt: today }, now)).toBe("Criada hoje às 07:30");
   });
 });
 

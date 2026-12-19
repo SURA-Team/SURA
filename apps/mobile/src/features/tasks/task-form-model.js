@@ -54,7 +54,7 @@ export function createInitialTaskForm(newKey = () => Crypto.randomUUID(), prefil
 
   return {
     ...texts,
-    assignee: null,
+    assignee: prefill.assignee ?? null,
     dueDate: "",
     dueTime: "",
     source: prefill.source ?? null,

@@ -4,7 +4,7 @@
 no contrato de Notificacoes (SPEC-037).
 
 Cobre so o que o contrato usa: `$ref`, `type`, `required`, `additionalProperties: false`,
-`enum`, `minLength`, `maxLength`, `pattern`, `maxItems` e os formatos `date`,
+`nullable`, `enum`, `minLength`, `maxLength`, `pattern`, `maxItems` e os formatos `date`,
 `date-time` e `uri`. O esquema e lido do YAML do contrato, sem copia nos testes: uma
 mudanca no contrato que o servico nao acompanhe quebra o teste.
 """
@@ -83,6 +83,9 @@ def _check(
     value: Any, schema: dict[str, Any], path: str, root: dict[str, Any] | None = None
 ) -> Iterator[str]:
     schema = _resolve(schema, root)
+    # `nullable: true` do OpenAPI 3.0, como `onTimePercent` (SPEC-038).
+    if value is None and schema.get("nullable"):
+        return
     if "enum" in schema and value not in schema["enum"]:
         yield f"{path}: fora do enum"
     kind = schema.get("type")
