@@ -205,7 +205,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 - [X] T078 [P] [US5] Aplicativo: modelo do comando (`/tarefa` e reconhecimento de comando desconhecido, sem tela) em `apps/mobile/src/features/chat/command-model.js`; **o aviso visual de comando inexistente fica bloqueado até a UX/UI desenhá-lo (AGENTS.md, regra 8)**
 - [X] T079 [US5] Aplicativo: ação "Criar tarefa" na mensagem, abertura do formulário `/tasks/new` com o texto e a origem, chamada de `publishTaskNotice` ao salvar em `apps/mobile/src/features/chat/components/MessageActions/` e `useTaskNotice.js`; **a bolha do aviso (`TaskNoticeBubble`) fica bloqueada até a UX/UI desenhar o aviso "Fulano criou a tarefa X"**; o restante da tarefa segue
 - [X] T080 [US5] Aplicativo: `TaskSourceLink` passa a consultar `getMessageReference` e mostra "Mensagem do Chat" sem link quando a resposta é 404, em `apps/mobile/src/features/tasks/components/TaskSourceLink/index.jsx`
-- [ ] T081 [US5] Conferir tela por tela com os frames CHAT 30.16 a 30.20 e TAR 35.17 a 35.19 e registrar o resultado na descrição do PR; o aviso "criou a tarefa" e o de comando inexistente não têm frame e seguem como pedido à UX/UI
+- [X] T081 [US5] Conferir tela por tela com os frames CHAT 30.16 a 30.20 e TAR 35.17 a 35.19 e registrar o resultado na descrição do PR; o aviso "criou a tarefa" e o de comando inexistente não têm frame e seguem como pedido à UX/UI
 
 **Ponto de verificação**: as cinco histórias funcionam sozinhas
 

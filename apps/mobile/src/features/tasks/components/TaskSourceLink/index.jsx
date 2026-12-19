@@ -79,7 +79,7 @@ function InlineSource({ source }) {
       <View style={styles.group} testID="task-source">
         <Text style={styles.inline}>{TASK_SOURCE_TEXTS.detail}</Text>
         <View style={styles.noAccess}>
-          <Icon color={colors.text.muted} name="lock" size={16} />
+          <Icon color={colors.palette.grey[500]} name="lock" size={16} />
           <Text style={styles.caption}>{TASK_SOURCE_TEXTS.noAccess}</Text>
         </View>
       </View>
@@ -91,7 +91,7 @@ function InlineSource({ source }) {
     return (
       <View style={styles.group} testID="task-source">
         <View style={styles.chip}>
-          <Icon color={colors.text.muted} name={removed ? "shield-check" : "trash"} size={14} />
+          <Icon color={colors.palette.grey[500]} name={removed ? "shield-check" : "trash"} size={16} />
           <Text style={styles.chipText}>{removed ? TASK_SOURCE_TEXTS.removed : TASK_SOURCE_TEXTS.deleted}</Text>
         </View>
         <Text style={styles.caption}>{TASK_SOURCE_TEXTS.copiedTextKept}</Text>
@@ -115,18 +115,18 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     fontSize: 13,
     lineHeight: 19,
-    color: colors.text.muted,
+    color: colors.palette.grey[500],
   },
   chip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 10,
     backgroundColor: colors.palette.grey[100],
   },
-  chipText: { ...fontVariants.inter.regular, fontSize: 13, lineHeight: 19, color: colors.text.muted },
+  chipText: { ...fontVariants.inter.regular, fontSize: 13, lineHeight: 19, color: colors.palette.grey[600] },
   card: {
     flexDirection: "row",
     alignItems: "flex-start",
