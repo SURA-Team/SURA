@@ -2,8 +2,9 @@
 
 Abre na hora, com motivo, por 1 hora, sem prorrogacao, e vale para a pasta e todas as
 subpastas dela (revisao de 2026-12-13). A abertura vai para "Acesso
-excepcional a arquivos"; o fim e registrado pela rotina (R5). O aviso aos responsaveis
-espera a notificacao do aplicativo (`DEC-060`): ate la, fica so a auditoria.
+excepcional a arquivos"; o fim e registrado pela rotina (R5). Os responsaveis da
+unidade dona sao avisados (D4): sem a lista deles, a abertura e recusada, para nao haver
+emergencia sem aviso (SC-004).
 """
 
 from __future__ import annotations
@@ -17,8 +18,16 @@ from files_api.application.errors import (
     InvalidFileInputError,
     PermissionDeniedError,
 )
+from files_api.application.file_notifications import (
+    emergency_event_key,
+    emergency_events,
+)
 from files_api.application.folder_access import FolderAccess, new_id
 from files_api.application.folder_service import actor_id
+from files_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
+)
+from files_api.application.ports.organization_directory import OrganizationDirectory
 from files_api.application.ports.user_access_directory import (
     DirectoryUnavailableError,
     UserAccessDirectory,
@@ -37,10 +46,20 @@ class EmergencyAccessView:
 
 
 class EmergencyAccessService:
-    def __init__(self, access: FolderAccess, users: UserAccessDirectory) -> None:
+    def __init__(
+        self,
+        access: FolderAccess,
+        users: UserAccessDirectory,
+        organization: OrganizationDirectory,
+        time_zone: str,
+        notifications: ImmediateNotificationPublishing | None = None,
+    ) -> None:
         self._access = access
         self._folders = access.folders
         self._users = users
+        self._organization = organization
+        self._time_zone = time_zone
+        self._notifications = notifications
 
     def open(
         self,
@@ -72,7 +91,14 @@ class EmergencyAccessService:
             reason=reason,
             now=now,
         )
-        self._folders.open_emergency(emergency)
+        try:
+            managers = self._organization.get_unit_managers(
+                folder.owner.property_id, folder.owner.sector_id, correlation_id
+            )
+        except DirectoryUnavailableError as error:
+            raise AccessSourceUnavailableError from error
+        events = emergency_events(emergency, folder.name, managers, self._time_zone)
+        self._folders.open_emergency(emergency, events)
         self._access.record(
             AccessAuditAction.EMERGENCY_OPENED,
             actor,
@@ -83,6 +109,8 @@ class EmergencyAccessService:
             folder_id=folder.folder_id,
             details={"reason": reason, "expiresAt": emergency.expires_at.isoformat()},
         )
+        if events and self._notifications is not None:
+            self._notifications.publish_now([emergency_event_key(emergency.emergency_id)])
         return self._view(emergency, now, correlation_id)
 
     def get(

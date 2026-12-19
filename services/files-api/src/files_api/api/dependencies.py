@@ -434,9 +434,16 @@ def get_folder_grant_options_service(
 
 
 def get_emergency_access_service(
-    access: FolderAccessDep, users: UsersDep
+    access: FolderAccessDep, users: UsersDep, organization: OrganizationDep
 ) -> EmergencyAccessService:
-    return EmergencyAccessService(access, users)
+    settings = get_files_settings()
+    return EmergencyAccessService(
+        access,
+        users,
+        organization,
+        time_zone=settings.time_zone,
+        notifications=build_immediate_notifications(settings),
+    )
 
 
 def get_file_service(

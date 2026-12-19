@@ -12,6 +12,7 @@ from org_api.api.routes.property_manager_changes import (
 )
 from org_api.api.routes.property_types import router as property_types_router
 from org_api.api.routes.sectors import router as sectors_router
+from org_api.api.routes.unit_managers import router as unit_managers_router
 
 __all__ = [
     "job_titles_router",
@@ -22,4 +23,5 @@ __all__ = [
     "property_manager_changes_router",
     "property_types_router",
     "sectors_router",
+    "unit_managers_router",
 ]

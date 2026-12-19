@@ -849,6 +849,79 @@ paths:
         '403':
           $ref: '#/components/responses/ServiceNotAllowed'
 
+  /unit-managers:
+    get:
+      tags: [Interno]
+      summary: Listar os responsáveis de uma unidade
+      operationId: getUnitManagers
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [arquivos]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Arquivos,
+        que avisa os responsáveis quando um acesso de emergência é aberto (SPEC-002,
+        FR-018). A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`. Pelo ADR-031, a
+        rota nunca é exposta no gateway de API.
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Arquivos, na abertura do acesso
+        de emergência, sem cache e sem réplica (ADR-054, item 8). É o inverso de
+        `getUserManagedUnits`, com as mesmas regras.
+
+        Sem `sectorId`, devolve os responsáveis da propriedade. Com `sectorId`, devolve os
+        responsáveis do setor na propriedade, e não os da propriedade (ADR-054, item 2).
+        Propriedade desconhecida ou inativa, e unidade sem responsável, devolvem a lista
+        vazia, e não erro.
+      parameters:
+        - name: propertyId
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: sectorId
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        '200':
+          description: Responsáveis da unidade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [userIds]
+                    additionalProperties: false
+                    properties:
+                      userIds:
+                        type: array
+                        items:
+                          type: string
+                          maxLength: 64
+              example:
+                success: true
+                data:
+                  userIds: [user-1, user-2]
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+
   /managed-units/{userId}:
     parameters:
       - name: userId

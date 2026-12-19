@@ -210,7 +210,7 @@ A concessão individual não gera item no histórico nem evento em "Alterações
 - **SPEC-013 (PR #150) e SPEC-009.** `getUserManagedUnits` lê os responsáveis da propriedade, da 013 (`property_managers`), e os do setor na propriedade, da 009 (`property_sector_managers`). `listPropertyDirectory` (D1) lê os setores na propriedade, da 009.
   - A **implementação** dessas rotas no `org-api` espera o merge das duas (a `listPropertyDirectory`, só o da 009); até lá, o `files-api` usa o mock (ADR-021).
   - Esta spec não copia nada do que a 013 cria no contrato de Estrutura.
-- **`DEC-060` — notificação do aplicativo.** O aviso aos responsáveis (FR-018, ARQ 02.43 e 02.44) espera a spec de notificações, a SPEC-040. Até lá, a abertura da emergência fica só na auditoria, e o SC-004 não é cumprido por inteiro (ADR-054, Consequências).
+- **`DEC-060` e SPEC-040 — notificação do aplicativo.** Atendida: a SPEC-040 está na `dev`. O aviso aos responsáveis (FR-018, ARQ 02.43 e 02.44) segue a D4, abaixo.
 - **SPEC-020.** Nenhuma dependência: as permissões `files.*` seguem sem escopo.
 
 ## Decisões pendentes
@@ -431,9 +431,21 @@ Só depois de existir um perfil além do `admin` (`DEC-066` q1):
 6. Rotina do fim e do vencimento.
 7. Aplicativo, pelos frames, com a conferência com o Figma.
 8. `org-api`: `getUserManagedUnits`, depois do merge da 013 e da 009, e `listPropertyDirectory`, depois do merge da 009. `users-api`: `listRoleDirectory`.
-9. O aviso de emergência aos responsáveis, que depende da `DEC-060`, depois da SPEC-040.
+9. O aviso de emergência aos responsáveis (D4), com a SPEC-040 já na `dev`.
 
 As regras da D2 (`DEC-080`) seguem a ordem acima: a revisão do ADR-054 já teve merge na `dev` (PR #203). O código da SPEC-001 em que a regra de pasta entra (passo 4) e a migração `20261209_spec001b` precisam estar nesta branch: o Tech Lead traz a SPEC-001 no fim, e até lá as tarefas que tocam esse código esperam.
+
+### D4 — Aviso aos responsáveis no acesso de emergência (2026-12-19)
+
+Fecha o que esperava a SPEC-040 (D20: a spec dona do aviso acrescenta o tipo ao catálogo).
+
+- **Quem recebe:** quem gerencia a unidade dona, a mesma regra do acesso (ADR-054, item 2). Na pasta de propriedade, os responsáveis dela; na pasta de setor, os responsáveis do setor na propriedade. Unidade sem responsável: a emergência abre e não há aviso.
+- **De onde vem a lista:** operação interna nova `getUnitManagers` (`GET /unit-managers?propertyId=&sectorId=`), no `org-api`, com token de serviço (`arquivos`). É o inverso de `getUserManagedUnits`, com as mesmas regras.
+- **Falha da Estrutura na abertura:** a abertura é recusada com 503 e nada é gravado. O SC-004 pede o aviso em 100% das aberturas, e a tela já tem o estado de falha (ARQ 02.39).
+- **Envio:** o pedido vai para o `notification_outbox` do `files-api` na mesma transação da abertura, e é publicado logo depois (SPEC-040, D3).
+- **Catálogo:** tipo `files.emergencyAccessOpened`, com o título e o resumo do ARQ 02.43. Os horários vão prontos do `files-api`, no fuso `FILES_TIME_ZONE` (padrão `America/Sao_Paulo`). O item é o acesso de emergência, e o toque abre a tela nova `emergencyAccess` (ARQ 02.44), com `folderId` e `emergencyAccessId`.
+- **Push:** não leva nome de pasta nem motivo (ADR-060). Texto: "Acesso de emergência" / "O administrador abriu um acesso de emergência em uma pasta sua.". Os frames não desenham o push: o texto fica como pedido de conferência à UX/UI.
+- **Como desfazer:** retirar o tipo do catálogo e a rota; nenhum dado salvo muda.
 
 ## Para a SPEC-001
 

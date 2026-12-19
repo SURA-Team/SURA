@@ -149,7 +149,9 @@ class FolderHarness:
             self.access, self.files, self.users, self.organization
         )
         self.options = FolderGrantOptionsService(self.access, self.users, self.organization)
-        self.emergency = EmergencyAccessService(self.access, self.users)
+        self.emergency = EmergencyAccessService(
+            self.access, self.users, self.organization, time_zone="America/Sao_Paulo"
+        )
         self.query = FileQueryService(self.files, NoUploaderNames(), self.access)
         self.search = FileSearchService(self.files, NoUploaderNames(), self.access)
 

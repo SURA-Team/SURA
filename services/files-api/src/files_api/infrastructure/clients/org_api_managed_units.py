@@ -5,6 +5,8 @@ cache e sem replica (ADR-054, item 8):
 
 - `getUserManagedUnits` (`GET /managed-units/{userId}`): pessoa desconhecida volta com as
   duas listas vazias, e nao com erro;
+- `getUnitManagers` (`GET /unit-managers`): os responsaveis da unidade, para o aviso do
+  acesso de emergencia (SPEC-002, FR-018);
 - `lookupPropertiesByIds` (`GET /properties/lookup`): o tipo e o nome da propriedade;
 - `listPropertyDirectory` (`GET /properties/directory`, D1 do plano).
 
@@ -44,6 +46,20 @@ class OrgApiManagedUnitsClient:
             f"managed-units/{quote(user_id, safe='')}", correlation_id=correlation_id
         )
         return self._parse(response, correlation_id, _parse_managed_units)
+
+    def get_unit_managers(
+        self,
+        property_id: str,
+        sector_id: str | None,
+        correlation_id: str | None,
+    ) -> tuple[str, ...]:
+        params = [("propertyId", property_id)]
+        if sector_id is not None:
+            params.append(("sectorId", sector_id))
+        response = self._caller.get(
+            "unit-managers", params=params, correlation_id=correlation_id
+        )
+        return self._parse(response, correlation_id, _parse_unit_managers)
 
     def lookup_properties(
         self,
@@ -104,6 +120,10 @@ def _parse_managed_units(data: Any) -> ManagedUnits:
             for item in _list(data["propertySectors"])
         ),
     )
+
+
+def _parse_unit_managers(data: Any) -> tuple[str, ...]:
+    return tuple(_text(user_id) for user_id in _list(data["userIds"]))
 
 
 def _parse_properties(data: Any) -> dict[str, PropertyInfo]:

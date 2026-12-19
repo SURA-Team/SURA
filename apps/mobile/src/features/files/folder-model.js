@@ -174,6 +174,37 @@ export function describeEmergencyRemaining(expiresAt, now = Date.now()) {
   return `Termina às ${pad(date.getHours())}:${pad(date.getMinutes())} (faltam ${minutes} min)`;
 }
 
+/** "04/12/2026, 14:02", no fuso do aparelho (ARQ 02.44). */
+export function formatEmergencyMoment(value) {
+  const date = new Date(value ?? "");
+  if (Number.isNaN(date.getTime())) return "";
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * Situação do acesso no detalhe (ARQ 02.44). O frame só desenha o acesso aberto:
+ * "Encerrado" é o texto proposto à UX/UI para depois do prazo.
+ */
+export function describeEmergencyStatus(expiresAt, now = Date.now()) {
+  const end = Date.parse(expiresAt ?? "");
+  if (!Number.isFinite(end) || end <= now) return { active: false, label: "Encerrado" };
+  return { active: true, label: `Aberto · faltam ${Math.max(1, Math.ceil((end - now) / 60000))} min` };
+}
+
+/** "do setor Financeiro" ou "de Hotel Batel", na frase do aviso (ARQ 02.44). */
+function describeUnitInSentence(ownerUnit) {
+  if (ownerUnit?.sectorName) return `do setor ${ownerUnit.sectorName}`;
+  return ownerUnit?.propertyName ? `do ${ownerUnit.propertyName}` : "da sua unidade";
+}
+
+export function describeEmergencyLead(ownerUnit) {
+  return `Aberto pelo administrador numa pasta ${describeUnitInSentence(ownerUnit)}.`;
+}
+
+export function describeEmergencyFootnote(ownerUnit) {
+  return `Você recebeu este aviso porque é responsável ${describeUnitInSentence(ownerUnit)}. A abertura e os arquivos abertos ficam registrados.`;
+}
+
 /** Primeira letra maiúscula, para a linha da unidade dona ("Do setor Financeiro"). */
 export function capitalize(text) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;

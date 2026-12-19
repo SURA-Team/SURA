@@ -10,10 +10,12 @@ Conflitos levantam os erros de `application.errors`: `FolderNameAlreadyExistsErr
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
+
+from sura_common.notifications import NotificationEvent
 
 from files_api.application.ports.visibility import VisibilityScope
 from files_api.domain.access import AccessGrant
@@ -153,9 +155,14 @@ class FolderRepository(Protocol):
         now: datetime,
     ) -> tuple[EmergencyAccess, ...]: ...
 
-    def open_emergency(self, access: EmergencyAccess) -> None:
-        """Grava a abertura; com outra vigente da mesma pessoa na pasta, levanta
-        `EmergencyAccessAlreadyOpenError`."""
+    def open_emergency(
+        self,
+        access: EmergencyAccess,
+        notifications: Sequence[NotificationEvent] = (),
+    ) -> None:
+        """Grava a abertura e, na mesma transacao, os pedidos de aviso (SPEC-040, D3); com
+        outra vigente da mesma pessoa na pasta, levanta `EmergencyAccessAlreadyOpenError`
+        e nada e gravado."""
         ...
 
     def get_emergency(self, emergency_id: str) -> EmergencyAccess | None: ...

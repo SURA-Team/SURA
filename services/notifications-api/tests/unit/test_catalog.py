@@ -16,6 +16,7 @@ from stubs import TEST_CATALOG
 from notifications_api.domain.catalog import (
     CATALOG,
     CONSUMER_MODULES,
+    EMERGENCY_ACCESS_OPENED,
     FILE_REJECTED,
     FILE_RELEASED,
     GROUPED_TARGET,
@@ -51,7 +52,13 @@ def _texts(push: PushText) -> str:
 
 
 def test_os_quatro_tipos_desta_spec_estao_no_catalogo() -> None:
-    assert CATALOG.types == {INVITATION_CANCELLED, FILE_RELEASED, FILE_REJECTED, PHOTO_REJECTED}
+    assert CATALOG.types == {
+        INVITATION_CANCELLED,
+        FILE_RELEASED,
+        FILE_REJECTED,
+        PHOTO_REJECTED,
+        EMERGENCY_ACCESS_OPENED,
+    }
     assert all(entry.in_center for entry in CATALOG)
     # Nenhum tipo desta spec deixa o push ler `params` (D6).
     assert all(entry.push_params == frozenset() for entry in CATALOG)
@@ -86,10 +93,12 @@ def test_destino_so_tem_identificadores(entry: CatalogEntry) -> None:
     target = entry.target(ITEM_ID, params)
 
     assert target.screen
+    identifiers = {params[name] for name in entry.target_id_params}
     for value in target.params.values():
-        assert value == ITEM_ID
-    for value in params.values():
-        assert value not in target.params.values()
+        assert value == ITEM_ID or value in identifiers
+    for name, value in params.items():
+        if name not in entry.target_id_params:
+            assert value not in target.params.values()
 
 
 @pytest.mark.parametrize("entry", ALL_ENTRIES, ids=lambda entry: entry.type)
@@ -121,12 +130,14 @@ def test_parametros_completos_sao_aceitos_e_o_resumo_cabe_na_coluna(
     params = {name: "x" * 300 for name in entry.allowed_params}
     if "reason" in params:
         params["reason"] = "sector_inactivated"
+    # Os identificadores que vao no destino cabem em 64 caracteres.
+    params.update({name: "x" * 64 for name in entry.target_id_params})
 
     entry.validate_params(params)
     summary = entry.render_summary(params, "Nome " * 40)
 
     assert 0 < len(summary) <= SUMMARY_MAX_LENGTH
-    assert len(entry.title) <= 120
+    assert len(entry.render_title(params)) <= 120
 
 
 # Textos do data-model.md
@@ -356,3 +367,33 @@ def test_catalogo_dos_testes_nao_muda_o_catalogo_real() -> None:
     assert len(TEST_CATALOG) == len(CATALOG) + 2
     assert "chat.testMessage" not in CATALOG
     assert "tasks.testAssigned" in TEST_CATALOG
+
+
+def test_AcessoDeEmergenciaTituloResumoDestinoEPushSemNomeDaPasta() -> None:
+    entry = CATALOG.get(EMERGENCY_ACCESS_OPENED)
+    params = {
+        "folderId": "folder-1",
+        "folderName": "Contratos",
+        "openedTime": "14:02",
+        "expiresTime": "15:02",
+    }
+
+    entry.validate_params(params)
+    target = entry.target("emergency-9", params)
+    push = entry.render_push(params, None)
+
+    assert entry.render_title(params) == "Acesso de emergência em Contratos"
+    assert entry.render_summary(params, None) == (
+        "O administrador abriu às 14:02 para manutenção. Vale até 15:02."
+    )
+    assert (target.screen, dict(target.params)) == (
+        "emergencyAccess",
+        {"folderId": "folder-1", "emergencyAccessId": "emergency-9"},
+    )
+    assert "Contratos" not in push.title + push.body
+
+
+def test_TituloComNomeDePastaLongoCabeNaColuna() -> None:
+    entry = CATALOG.get(EMERGENCY_ACCESS_OPENED)
+
+    assert len(entry.render_title({"folderName": "x" * 300})) == 120

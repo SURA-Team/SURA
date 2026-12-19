@@ -1,6 +1,7 @@
 """Port de Estrutura Organizacional para o acesso as pastas (SPEC-002, pesquisa R1 e R2).
 
-Responsabilidades (`getUserManagedUnits`), tipo e nome da propriedade
+Responsabilidades (`getUserManagedUnits` e, no sentido
+inverso, `getUnitManagers`), tipo e nome da propriedade
 (`lookupPropertiesByIds`) e a lista das propriedades ativas com os setores
 (`listPropertyDirectory`, D1 do plano). Erros de dependencia levantam
 `DirectoryUnavailableError`, de `user_access_directory`.
@@ -46,6 +47,13 @@ class DirectoryProperty:
 
 class OrganizationDirectory(Protocol):
     def get_managed_units(self, user_id: str, correlation_id: str | None) -> ManagedUnits: ...
+
+    def get_unit_managers(
+        self,
+        property_id: str,
+        sector_id: str | None,
+        correlation_id: str | None,
+    ) -> tuple[str, ...]: ...
 
     def lookup_properties(
         self,

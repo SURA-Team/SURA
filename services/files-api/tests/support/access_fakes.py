@@ -53,6 +53,7 @@ class FakeOrganization:
     managed: dict[str, ManagedUnits] = field(default_factory=dict)
     properties: dict[str, PropertyInfo] = field(default_factory=dict)
     directory: tuple[DirectoryProperty, ...] = ()
+    unit_managers: dict[tuple[str, str | None], tuple[str, ...]] = field(default_factory=dict)
     down: bool = False
     calls: list[str] = field(default_factory=list)
 
@@ -64,6 +65,12 @@ class FakeOrganization:
     def get_managed_units(self, user_id: str, correlation_id: str | None) -> ManagedUnits:
         self._check(f"managed:{user_id}")
         return self.managed.get(user_id, ManagedUnits())
+
+    def get_unit_managers(
+        self, property_id: str, sector_id: str | None, correlation_id: str | None
+    ) -> tuple[str, ...]:
+        self._check(f"unitManagers:{property_id}:{sector_id}")
+        return self.unit_managers.get((property_id, sector_id), ())
 
     def lookup_properties(
         self, property_ids: Iterable[str], correlation_id: str | None

@@ -51,6 +51,13 @@ export const mockGrants = {
   },
 };
 
+/** Responsáveis da unidade dona (`getUnitManagers`). */
+export function managersOf(ownerUnit) {
+  return Object.keys(MOCK_MANAGED_UNITS).filter((userId) =>
+    managesOwner({ userId }, ownerUnit),
+  );
+}
+
 export const mockEmergencies = {
   find: (emergencyId) => emergencies.find((access) => access.id === emergencyId) ?? null,
   activeFor: (folderId, userId, now = Date.now()) =>

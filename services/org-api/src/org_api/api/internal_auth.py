@@ -57,6 +57,7 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "resolveOrganizationalManager": _TASKS,
     # Acesso as pastas: responsaveis da unidade e lista de unidades (SPEC-002, ADR-054).
     "getUserManagedUnits": _FILES,
+    "getUnitManagers": _FILES,
     "listPropertyDirectory": _FILES,
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})

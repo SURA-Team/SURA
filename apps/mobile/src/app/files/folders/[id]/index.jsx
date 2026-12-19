@@ -50,8 +50,7 @@ const FILES_PAGE_SIZE = 20;
  * 02.16, 02.35, 02.40 e 02.41): subpastas, arquivos, busca e as ações da pasta.
  *
  * O acesso é do servidor (ADR-054): a tela só escolhe o estado pela resposta. A
- * negação ao `admin` oferece o acesso de emergência (ARQ 02.35); o aviso aos
- * responsáveis espera a SPEC-040 (`DEC-060`), e os textos não o prometem.
+ * negação ao `admin` oferece o acesso de emergência (ARQ 02.35).
  */
 export default function FolderScreen() {
   const params = useLocalSearchParams();

@@ -126,3 +126,32 @@ def test_TokenDeServicoSoDoArquivos(seeded: ContractContext, env: str) -> None:
     assert _get(seeded, "bia").status_code == 401
     assert _get(seeded, "bia", token("chat")).status_code == 403
     assert _get(seeded, "bia", token(FILES)).status_code == 200
+
+
+# --- `getUnitManagers` (T101), o sentido inverso ---
+
+
+def _managers(api: ContractContext, **params: str) -> Any:
+    return api.raw_client.get("/api/v1/unit-managers", params=params)
+
+
+def test_ResponsaveisDaUnidadeSaoOInversoDasResponsabilidades(seeded: ContractContext) -> None:
+    def ids(**params: str) -> list[str]:
+        response = _managers(seeded, **params)
+        assert response.status_code == 200, response.text
+        return response.json()["data"]["userIds"]
+
+    assert INTERNAL_OPERATION_CONSUMERS["getUnitManagers"] == {FILES}
+    assert ids(propertyId="property-1") == ["ana", "bia"]
+    # Com setor, so os do setor, e nao os da propriedade (ADR-054, item 2).
+    assert ids(propertyId="property-2", sectorId="sector-1") == ["bia"]
+    assert ids(propertyId="property-1", sectorId="sector-1") == []
+    assert ids(propertyId="property-3") == []
+    assert ids(propertyId="ninguem") == []
+
+
+def test_ResponsaveisSemPropriedadeE400(seeded: ContractContext) -> None:
+    response = _managers(seeded)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"

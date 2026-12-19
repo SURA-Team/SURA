@@ -42,6 +42,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 REPOSITORY_BACKENDS = ("memory", "postgres")
 
@@ -70,6 +71,8 @@ DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS = 30.0
 DEFAULT_NOTIFICATIONS_API_BASE_URL = "http://localhost:8060/api/v1"
 DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
+# Fuso dos horarios que o servico escreve nos avisos (SPEC-002, D4).
+DEFAULT_TIME_ZONE = "America/Sao_Paulo"
 # Ambientes em que o servico sobe sem o segredo do token de servico (ADR-031), como no
 # chat-api.
 ENVS_WITHOUT_SERVICE_TOKEN = frozenset({"local", "test"})
@@ -119,6 +122,7 @@ class FilesSettings:
     scan_backend: str = SCAN_BACKEND_NONE
     simulated_scan_result: str = DEFAULT_SIMULATED_SCAN_RESULT
     service_client_secret: str = field(default="", repr=False)
+    time_zone: str = DEFAULT_TIME_ZONE
 
 
 def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
@@ -243,6 +247,7 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         repository_backend=repository_backend,
         database_url=database_url,
         sura_env=sura_env,
+        time_zone=_read_time_zone(source, "FILES_TIME_ZONE", DEFAULT_TIME_ZONE),
         jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
         s3_public_endpoint_url=_read_string(source, "S3_PUBLIC_ENDPOINT_URL", ""),
         s3_endpoint_url=_read_string(source, "S3_ENDPOINT_URL", ""),
@@ -260,6 +265,17 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         simulated_scan_result=simulated_scan_result,
         service_client_secret=service_client_secret,
     )
+
+
+def _read_time_zone(source: Mapping[str, str], name: str, default: str) -> str:
+    """Le um fuso da base IANA, como `America/Sao_Paulo`; recusa o que nao existe."""
+
+    value = _read_string(source, name, default)
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"{name} deve ser um fuso da base IANA.") from exc
+    return value
 
 
 def _read_string(source: Mapping[str, str], name: str, default: str) -> str:

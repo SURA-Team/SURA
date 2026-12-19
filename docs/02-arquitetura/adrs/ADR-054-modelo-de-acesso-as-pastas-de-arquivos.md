@@ -72,7 +72,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 - O catálogo de permissões precisa marcar a permissão fora do acesso implícito do `admin`. Isso muda o registro de catálogo do Serviço de Usuários, no plano da SPEC-002.
 - No MVP o único perfil é o `admin`, que não vê o conteúdo das pastas. As pastas só têm uso quando houver outro perfil (`DEC-066` q1).
 - Listar e buscar passam a depender de Estrutura Organizacional e de Usuários. Com um deles fora, só não aparece o que dependia dele. O plano mede a latência dessas consultas.
-- O aviso do acesso de emergência usa a notificação do aplicativo, que sai do Chat para uma spec própria (`DEC-060`, pendente). Até ela existir, o aviso não é entregue, e a abertura fica só na auditoria.
+- O aviso do acesso de emergência usa a notificação do aplicativo (SPEC-040), que entra na SPEC-002. Se a Estrutura Organizacional não responder com os responsáveis, a abertura é recusada, para não haver emergência sem aviso.
 - Quem tem `files.files.read` continua vendo os arquivos fora de pastas. Para restringi-los, eles precisam ser movidos para uma pasta.
 - Desde a revisão de 2026-12-09, quem não é responsável da unidade dona deixa de criar pasta e pede a um responsável. A tela só mostra a criação a quem pode criar (UX/UI). Para desfazer a revisão, a criação volta a exigir só `files.files.create`, e é preciso decidir de novo que acesso tem quem cria sem ser responsável.
 - O `chat` entra no `x-sura-consumidor` do `linkFile` e do `unlinkFile`, e o parâmetro do item 11 entra no contrato de Arquivos, no `plan.md` da SPEC-029. Os consumidores atuais, Estrutura Organizacional e Usuários, não mudam: o parâmetro só vale para `chatMessage`.

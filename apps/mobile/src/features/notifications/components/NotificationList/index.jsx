@@ -9,6 +9,7 @@ import { OfflineBanner } from "@/features/chat/components/ChatParts";
 import {
   groupNotificationsForCenter,
   notificationAccessibilityLabel,
+  isWarningNotification,
   notificationIcon,
   notificationMeta,
 } from "@/features/notifications/notification-list-model";
@@ -35,6 +36,7 @@ const SKELETON_ROWS = 5;
 /** Linha do aviso (40.03): ícone, título, resumo, hora, módulo, autor e a marca de não lido. */
 function NotificationRow({ notification, now, onOpen }) {
   const unread = !notification.isRead;
+  const warning = isWarningNotification(notification);
   return (
     <Pressable
       accessibilityLabel={notificationAccessibilityLabel(notification, now)}
@@ -43,8 +45,12 @@ function NotificationRow({ notification, now, onOpen }) {
       style={({ pressed }) => [styles.row, unread && styles.rowUnread, pressed && styles.pressed]}
       testID={`notification-row-${notification.id}`}
     >
-      <View style={styles.iconCircle}>
-        <Icon color={colors.palette.primary[600]} name={notificationIcon(notification)} size={20} />
+      <View style={[styles.iconCircle, warning && styles.iconCircleWarning]}>
+        <Icon
+          color={warning ? colors.wireframe.warningIcon : colors.palette.primary[600]}
+          name={notificationIcon(notification)}
+          size={20}
+        />
       </View>
       <View style={styles.texts}>
         <Text style={[styles.rowTitle, unread && styles.rowTitleUnread]}>{notification.title}</Text>
@@ -278,6 +284,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.palette.primary[50],
   },
+  iconCircleWarning: { backgroundColor: colors.wireframe.warningSurface },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   rowTitle: {
     ...fontVariants.inter.medium,

@@ -6,8 +6,8 @@ secao "Catalogo", que vem dos frames NOTIF 40.03, 40.08 e 40.09.
 
 Conteudo minimo por construcao (FR-007, ADR-060 item 6): as funcoes do push recebem so
 o nome de quem fez a acao, as quantidades do grupo e os `params` listados em
-`push_params`, vazio nos quatro tipos desta spec. O destino do toque recebe so o item, um
-identificador.
+`push_params`, vazio nos quatro tipos desta spec. O destino do toque recebe so identificadores: o item e os `params`
+de `target_id_params`.
 
 Um tipo novo entra com uma entrada aqui e a linha no contrato (SC-005). Os tipos de teste
 de `tests/support/stubs.py` entram num catalogo proprio, montado so nos testes.
@@ -37,6 +37,7 @@ SCREEN_NOTIFICATION_CENTER = "notificationCenter"
 SCREEN_FILE = "file"
 SCREEN_REJECTED_FILE = "rejectedFile"
 SCREEN_PROFILE_PHOTO = "profilePhoto"
+SCREEN_EMERGENCY_ACCESS = "emergencyAccess"
 
 # Som do push (D7): so o primeiro aviso do grupo toca, ou todos.
 SOUND_FIRST_OF_GROUP = "first_of_group"
@@ -131,6 +132,10 @@ class CatalogEntry:
     sound: str = SOUND_FIRST_OF_GROUP
     # Valores aceitos de um parametro, quando o contrato os fixa (o `reason` do convite).
     param_validators: Mapping[str, ParamValidator] = field(default_factory=dict)
+    # Titulo da central que usa um `params`, como o nome da pasta; sem ele, vale `title`.
+    title_from: Callable[[Mapping[str, str]], str] | None = None
+    # `params` que sao identificadores e tambem vao no destino do toque, alem do item.
+    target_id_params: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if self.module not in MODULES:
@@ -139,6 +144,8 @@ class CatalogEntry:
             raise ValueError(f"O tipo {self.type} deve comecar pelo modulo {self.module}.")
         if self.required_params & self.optional_params:
             raise ValueError(f"Parametro obrigatorio e opcional ao mesmo tempo em {self.type}.")
+        if not self.target_id_params <= self.required_params:
+            raise ValueError(f"target_id_params fora dos obrigatorios em {self.type}.")
         if not self.push_params <= self.allowed_params:
             raise ValueError(f"push_params fora dos parametros aceitos em {self.type}.")
         if self.sound not in {SOUND_FIRST_OF_GROUP, SOUND_ALWAYS}:
@@ -160,6 +167,10 @@ class CatalogEntry:
         for name, validator in self.param_validators.items():
             if name in params and not validator(params[name]):
                 raise InvalidParamsError(name, "invalid_format")
+
+    def render_title(self, params: Mapping[str, str]) -> str:
+        title = self.title if self.title_from is None else self.title_from(params)
+        return _truncate(title, TITLE_MAX_LENGTH)
 
     def render_summary(self, params: Mapping[str, str], actor_name: str | None) -> str:
         return _truncate(self.summary(params, actor_name), SUMMARY_MAX_LENGTH)
@@ -335,6 +346,38 @@ PHOTO_REJECTED = "profile.photoRejected"
 _PHOTO_REJECTED_PUSH = PushText("Foto de perfil recusada", "Envie outra foto no seu perfil.")
 
 
+# --- files.emergencyAccessOpened -------------------------------------------------------
+
+# Aviso aos responsaveis da unidade dona (SPEC-002, FR-018; ARQ 02.43). O item e o acesso
+# de emergencia. O push nao leva o nome da pasta nem o motivo (ADR-060).
+EMERGENCY_ACCESS_OPENED = "files.emergencyAccessOpened"
+_EMERGENCY_PUSH = PushText(
+    "Acesso de emergência",
+    "O administrador abriu um acesso de emergência em uma pasta sua.",
+)
+
+
+def _is_identifier(value: str) -> bool:
+    """Cabe no destino do toque: ate 64 caracteres, sem espaco (`NotificationTarget`)."""
+
+    return 0 < len(value) <= 64 and not any(char.isspace() for char in value)
+
+
+def _emergency_summary(params: Mapping[str, str], actor_name: str | None) -> str:
+    del actor_name
+    return (
+        f"O administrador abriu às {params['openedTime']} para manutenção. "
+        f"Vale até {params['expiresTime']}."
+    )
+
+
+def _emergency_target(item_id: str, params: Mapping[str, str]) -> Target:
+    return Target(
+        SCREEN_EMERGENCY_ACCESS,
+        MappingProxyType({"folderId": params.get("folderId", ""), "emergencyAccessId": item_id}),
+    )
+
+
 ENTRIES: tuple[CatalogEntry, ...] = (
     CatalogEntry(
         type=INVITATION_CANCELLED,
@@ -382,6 +425,21 @@ ENTRIES: tuple[CatalogEntry, ...] = (
         # Nao agrupa: sem `groupKey`, o grupo e o tipo com o item (D7).
         push_grouped=lambda context: _PHOTO_REJECTED_PUSH,
         target=lambda item_id, params: Target(SCREEN_PROFILE_PHOTO, MappingProxyType({})),
+    ),
+    CatalogEntry(
+        type=EMERGENCY_ACCESS_OPENED,
+        module="files",
+        in_center=True,
+        title="Acesso de emergência",
+        title_from=lambda params: f"Acesso de emergência em {params['folderName']}",
+        summary=_emergency_summary,
+        push=_fixed_push(_EMERGENCY_PUSH.title, _EMERGENCY_PUSH.body),
+        # Nao agrupa: sem `groupKey`, o grupo e o tipo com o item (D7).
+        push_grouped=lambda context: _EMERGENCY_PUSH,
+        target=_emergency_target,
+        required_params=frozenset({"folderId", "folderName", "openedTime", "expiresTime"}),
+        target_id_params=frozenset({"folderId"}),
+        param_validators={"folderId": _is_identifier},
     ),
 )
 

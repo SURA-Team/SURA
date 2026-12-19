@@ -1,8 +1,8 @@
 // Acesso de emergência do `admin` (SPEC-002, US5; T092): motivo (ARQ 02.36),
 // motivo obrigatório (ARQ 02.37), abrindo (ARQ 02.38), falha (ARQ 02.39), acesso
 // aberto com o tempo restante (ARQ 02.40), acesso encerrado (ARQ 02.41) e sem
-// permissão (ARQ 02.42). O ARQ 02.35 está em folder-screens.test.js. O aviso aos
-// responsáveis espera a SPEC-040 (`DEC-060`): a tela não o promete.
+// permissão (ARQ 02.42). O ARQ 02.35 está em folder-screens.test.js. Do aviso aos
+// responsáveis, o ARQ 02.43 (central) e o 02.44 (detalhe).
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 
@@ -39,6 +39,10 @@ const { Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const EmergencyScreen = require("@/app/files/folders/[id]/emergency").default;
 const FolderScreen = require("@/app/files/folders/[id]/index").default;
+const DetailScreen = require("@/app/files/folders/[id]/emergency-detail").default;
+const notificationsMock = require("@/services/notifications/notifications-service.mock");
+const { resolveNotificationTarget } = require("@/services/notifications/notification-targets");
+const { notificationIcon } = require("@/features/notifications/notification-list-model");
 const { resetFilesMock } = require("@/services/files/files-service.mock");
 const foldersMock = require("@/services/files/folders-service.mock");
 const { resetFoldersMockState } = require("@/services/files/folders-mock-state");
@@ -241,5 +245,66 @@ describe("pasta com o acesso de emergência (ARQ 02.40 e 02.41)", () => {
       params: { id: IDS.CONTRACTS, name: "Contratos" },
     });
     await expect(foldersMock.getFolder(IDS.CONTRACTS, ADMIN)).rejects.toMatchObject({ code: "FOLDER_ACCESS_DENIED" });
+  });
+});
+
+describe("aviso aos responsáveis (FR-018; T102)", () => {
+  const MANAGER = { roles: [ROLES.MANAGER], userId: MOCK_FOLDER_USERS.FINANCE_MANAGER };
+
+  async function openAndReadNotice() {
+    notificationsMock.resetNotificationsMock();
+    const access = await foldersMock.openFolderEmergencyAccess(
+      IDS.CONTRACTS,
+      { reason: "Arquivo corrompido" },
+      ADMIN,
+    );
+    const { items } = await notificationsMock.listNotifications({}, MANAGER);
+    return { access, notice: items[0] };
+  }
+
+  test("ARQ 02.43: o responsável recebe o aviso, e o toque leva ao detalhe", async () => {
+    const { access, notice } = await openAndReadNotice();
+
+    expect(notice.title).toBe("Acesso de emergência em Contratos");
+    expect(notice.summary).toMatch(/^O administrador abriu às \d\d:\d\d para manutenção\. Vale até \d\d:\d\d\.$/);
+    expect(notice.summary).not.toContain("Arquivo corrompido");
+    expect(notificationIcon(notice)).toBe("shield");
+    expect(await resolveNotificationTarget(notice, MANAGER)).toEqual({
+      pathname: "/files/folders/[id]/emergency-detail",
+      params: { id: IDS.CONTRACTS, emergencyAccessId: access.id },
+    });
+  });
+
+  test("ARQ 02.43: quem não é responsável abre o item indisponível", async () => {
+    const { notice } = await openAndReadNotice();
+    const member = { roles: [ROLES.MANAGER], userId: MOCK_FOLDER_USERS.MEMBER };
+
+    expect(await resolveNotificationTarget(notice, member)).toEqual({
+      pathname: "/notifications/unavailable",
+    });
+  });
+
+  test("ARQ 02.44: mostra quem abriu, o prazo, o motivo e leva à pasta", async () => {
+    const { access } = await openAndReadNotice();
+    mockAuth.user = { id: MANAGER.userId, roles: MANAGER.roles };
+    Object.assign(mockParams, { id: IDS.CONTRACTS, emergencyAccessId: access.id });
+
+    await render(DetailScreen);
+    const texts = renderer.root
+      .findAllByType(Text)
+      .map((node) => [].concat(node.props.children).join(""));
+
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        "Acesso de emergência",
+        "Aberto pelo administrador numa pasta do setor Financeiro.",
+        "Contratos",
+        "Marina Souza",
+        "Aberto · faltam 60 min",
+        "Arquivo corrompido",
+        "Você recebeu este aviso porque é responsável do setor Financeiro. A abertura e os arquivos abertos ficam registrados.",
+        "Ver pasta",
+      ]),
+    );
   });
 });

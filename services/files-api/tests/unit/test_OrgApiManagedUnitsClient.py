@@ -143,3 +143,19 @@ def test_TipoDePropriedadeDesconhecidoViraIndisponibilidade() -> None:
     response = _ok({"items": [{"id": "p", "name": "P", "type": "resort", "status": "active"}]})
     with pytest.raises(DirectoryUnavailableError):
         _client(lambda request: response).lookup_properties(["p"], None)
+
+
+def test_ResponsaveisDaUnidadeComESemSetor() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _ok({"userIds": ["u-1", "u-2"]})
+
+    client = _client(handler)
+
+    assert client.get_unit_managers("p-sede", "s-fin", "corr-1") == ("u-1", "u-2")
+    client.get_unit_managers("p-hotel", None, "corr-2")
+    assert seen[0].url.path == "/api/v1/unit-managers"
+    assert dict(seen[0].url.params) == {"propertyId": "p-sede", "sectorId": "s-fin"}
+    assert dict(seen[1].url.params) == {"propertyId": "p-hotel"}

@@ -16,6 +16,7 @@ from org_api.api.routes import (
     property_manager_changes_router,
     property_types_router,
     sectors_router,
+    unit_managers_router,
 )
 
 # O log de acesso nao grava os valores da query string: `query` de `listPropertyManagers`
@@ -35,6 +36,7 @@ app.include_router(organizational_managers_router)
 app.include_router(property_manager_changes_router)
 # Rota interna, so para o Servico de Arquivos (SPEC-002, ADR-054).
 app.include_router(managed_units_router)
+app.include_router(unit_managers_router)
 
 
 @app.get("/health", tags=["health"])

@@ -37,6 +37,7 @@ export default function FilesLayout() {
           <Stack.Screen name="folders/[id]/index" />
           <Stack.Screen name="folders/[id]/access" />
           <Stack.Screen name="folders/[id]/emergency" />
+          <Stack.Screen name="folders/[id]/emergency-detail" />
           <Stack.Screen name="folders/[id]/files/[fileId]/access" />
         </Stack>
       </View>

@@ -200,3 +200,50 @@ def test_OpcoesComFonteForaRespondem503(h: FolderHarness, folder_id: str, down: 
 
     with pytest.raises((AccessSourceUnavailableError, DirectoryUnavailableError)):
         h.options.options(principal(FIN_MANAGER), folder_id, CID)
+
+
+# --- Aviso aos responsaveis (FR-018; T100) ---
+
+
+def _owner(h: FolderHarness, folder_id: str) -> tuple[str, str | None]:
+    owner = h.folders.get_folder(folder_id).owner
+    return (owner.property_id, owner.sector_id)
+
+
+def test_US5c2_AbrirAvisaOsResponsaveisDaUnidadeDona(h: FolderHarness, folder_id: str) -> None:
+    h.organization.unit_managers[_owner(h, folder_id)] = ("manager-1", "manager-2")
+
+    view = h.emergency.open(ADMIN_P, folder_id, "Arquivo corrompido", CID)
+
+    (event,) = h.folders.notifications
+    assert event.type == "files.emergencyAccessOpened"
+    assert event.item_id == view.access.emergency_id
+    assert [item.user_id for item in event.recipients] == ["manager-1", "manager-2"]
+    assert event.params["folderId"] == folder_id
+    # 1 hora de diferenca, no fuso do SURA; o motivo nao vai no aviso.
+    assert event.params["openedTime"] != event.params["expiresTime"]
+    assert "Arquivo corrompido" not in str(event.to_payload())
+
+
+def test_US5c2_UnidadeSemResponsavelAbreSemDestinatario(h: FolderHarness, folder_id: str) -> None:
+    view = h.emergency.open(ADMIN_P, folder_id, "Motivo", CID)
+
+    assert view.active is True
+    assert h.folders.notifications == []
+
+
+def test_SC004_SemEstruturaAAberturaERecusadaENadaEGravado(
+    h: FolderHarness, folder_id: str
+) -> None:
+    before = len(h.audit.events)
+
+    def down(*args):
+        raise DirectoryUnavailableError("org-api")
+
+    h.organization.get_unit_managers = down
+
+    with pytest.raises(AccessSourceUnavailableError):
+        h.emergency.open(ADMIN_P, folder_id, "Motivo", CID)
+
+    assert h.folders.list_active_emergencies(ADMIN, h.now) == ()
+    assert len(h.audit.events) == before

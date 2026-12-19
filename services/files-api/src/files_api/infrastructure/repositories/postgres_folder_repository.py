@@ -8,11 +8,13 @@ O historico funcional entra na mesma transacao da alteracao (ADR-029).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import and_, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, sessionmaker
+from sura_common.notifications import NotificationEvent
 
 from files_api.application.errors import (
     AccessGrantAlreadyExistsError,
@@ -37,6 +39,9 @@ from files_api.infrastructure.database.models import (
     FileModel,
     FolderHistoryModel,
     FolderModel,
+)
+from files_api.infrastructure.repositories.postgres_notification_outbox import (
+    stage_notification,
 )
 from files_api.infrastructure.repositories.visibility_sql import (
     folder_visible,
@@ -306,7 +311,11 @@ class PostgresFolderRepository:
             )
             return tuple(model.to_domain() for model in models)
 
-    def open_emergency(self, access: EmergencyAccess) -> None:
+    def open_emergency(
+        self,
+        access: EmergencyAccess,
+        notifications: Sequence[NotificationEvent] = (),
+    ) -> None:
         with self._session_factory.begin() as session:
             _lock_folder(session, access.folder_id)
             existing = session.scalar(
@@ -319,6 +328,8 @@ class PostgresFolderRepository:
             if existing is not None:
                 raise EmergencyAccessAlreadyOpenError(existing)
             session.add(EmergencyAccessModel.create(access))
+            for event in notifications:
+                stage_notification(session, event, access.opened_at)
 
     def get_emergency(self, emergency_id: str) -> EmergencyAccess | None:
         with self._session_factory() as session:

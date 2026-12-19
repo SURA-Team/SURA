@@ -1,6 +1,6 @@
 """Consultas internas da Estrutura para o Servico de Arquivos (SPEC-002; ADR-054, item 8).
 
-Atendem `getUserManagedUnits` e `listPropertyDirectory`. Nao conferem permissao de
+Atendem `getUserManagedUnits`, `getUnitManagers` e `listPropertyDirectory`. Nao conferem permissao de
 usuario: o chamador e autenticado pelo token de servico (ADR-031). Somente leitura, sem
 paginacao e sem guardar resposta.
 """
@@ -74,6 +74,25 @@ class FilesStructureQueries:
                 if (prop := listed.get(item.property_id)) is not None and prop.accepts_new_links
             ),
         )
+
+    def unit_managers(self, property_id: str, sector_id: str | None) -> tuple[str, ...]:
+        """O inverso de `managed_units`: quem gerencia a propriedade ou o setor nela.
+
+        Com setor, so os responsaveis do setor, e nao os da propriedade (ADR-054, item 2).
+        Unidade desconhecida, inativa ou sem responsavel volta vazia.
+        """
+
+        prop = self._properties.get_by_ids((property_id,)).get(property_id)
+        if prop is None or not prop.accepts_new_links:
+            return ()
+
+        managers = (
+            prop.data.managers
+            if sector_id is None
+            else self._sector_managers.get(property_id, sector_id).managers
+        )
+
+        return tuple(manager.user_id for manager in managers)
 
     def property_directory(self) -> tuple[DirectoryProperty, ...]:
         properties = sorted(

@@ -7,8 +7,11 @@ para a busca e a exclusao enxergarem o mesmo estado.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime
+
+from sura_common.notifications import NotificationEvent
 
 from files_api.application.errors import (
     AccessGrantAlreadyExistsError,
@@ -40,6 +43,8 @@ class InMemoryFolderRepository:
         self._folders: dict[str, Folder] = {}
         self._grants: dict[str, AccessGrant] = {}
         self._emergencies: dict[str, EmergencyAccess] = {}
+        # Pedidos de aviso gravados com a abertura (no PostgreSQL, `notification_outbox`).
+        self.notifications: list[NotificationEvent] = []
         self._history: list[FolderHistoryEntry] = []
 
     # --- Pastas ---
@@ -205,7 +210,11 @@ class InMemoryFolderRepository:
             if access.opened_by_id == opened_by_id and access.is_active(now)
         )
 
-    def open_emergency(self, access: EmergencyAccess) -> None:
+    def open_emergency(
+        self,
+        access: EmergencyAccess,
+        notifications: Sequence[NotificationEvent] = (),
+    ) -> None:
         for existing in self._emergencies.values():
             if (
                 existing.folder_id == access.folder_id
@@ -214,6 +223,7 @@ class InMemoryFolderRepository:
             ):
                 raise EmergencyAccessAlreadyOpenError(existing.emergency_id)
         self._emergencies[access.emergency_id] = access
+        self.notifications.extend(notifications)
 
     def get_emergency(self, emergency_id: str) -> EmergencyAccess | None:
         return self._emergencies.get(emergency_id)

@@ -1889,9 +1889,6 @@ paths:
       x-sura-permissao: >-
         Ser responsável da unidade dona da pasta ou ser quem abriu o acesso (ADR-054,
         item 5).
-      x-sura-pendencia: >-
-        O aviso que leva a esta consulta (ARQ 02.43 e 02.44) depende da notificação do
-        aplicativo (`DEC-060`).
       description: |
         Devolve o acesso de emergência, com quem abriu, o motivo, a abertura e o fim
         (ARQ 02.40, 02.41 e 02.44). `active` diz se ele ainda vale. O nome de quem abriu

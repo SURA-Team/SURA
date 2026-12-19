@@ -6,6 +6,12 @@ import {
 } from "../mocks/fixtures/folders-fixtures";
 import { buildInitialUsers } from "../mocks/fixtures/users-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
+import {
+  NOTIFICATION_MODULES,
+  NOTIFICATION_SCREENS,
+  NOTIFICATION_TYPES,
+} from "../notifications/notification-types";
+import { addMockNotification } from "../notifications/notifications-service.mock";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import { ROLES } from "../permissions/roles";
 import {
@@ -21,6 +27,7 @@ import {
   hasPermission,
   isAdmin,
   isGrantExpired,
+  managersOf,
   managesOwner,
   mockEmergencies,
   mockFolders,
@@ -414,6 +421,30 @@ function presentEmergency(access) {
   };
 }
 
+function clockTime(value) {
+  const date = new Date(value);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+// O aviso do catálogo `files.emergencyAccessOpened` na central de cada responsável.
+function notifyManagers(folder, access) {
+  for (const userId of managersOf(folder.ownerUnit)) {
+    addMockNotification(userId, {
+      id: nextId("notification"),
+      type: NOTIFICATION_TYPES.EMERGENCY_ACCESS_OPENED,
+      module: NOTIFICATION_MODULES.FILES,
+      title: `Acesso de emergência em ${folder.name}`,
+      summary: `O administrador abriu às ${clockTime(access.openedAt)} para manutenção. Vale até ${clockTime(access.expiresAt)}.`,
+      occurredAt: access.openedAt,
+      itemId: access.id,
+      target: {
+        screen: NOTIFICATION_SCREENS.EMERGENCY_ACCESS,
+        params: { folderId: folder.id, emergencyAccessId: access.id },
+      },
+    });
+  }
+}
+
 // `openFolderEmergencyAccess`
 export async function openFolderEmergencyAccess(folderId, { reason } = {}, context) {
   await mockLatency();
@@ -440,6 +471,7 @@ export async function openFolderEmergencyAccess(folderId, { reason } = {}, conte
     expiresAt: new Date(now + EMERGENCY_DURATION_MS).toISOString(),
   };
   mockEmergencies.add(access);
+  notifyManagers(folder, access);
   return presentEmergency(access);
 }
 

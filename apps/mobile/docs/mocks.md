@@ -717,6 +717,7 @@ Usuários (`mockUserName`); a busca de pessoa da concessão individual usa o
 | Pasta vazia | Abrir ou excluir "Pasta vazia" | ARQ 02.03 e 02.13 |
 | Sem acesso | Com `gestor-setor@sura.test`, abrir `/files/folders/folder-fotos` | HTTP 403 `FOLDER_ACCESS_DENIED` (ARQ 02.07) |
 | Acesso de emergência | Com `admin@sura.test`, abrir `/files/folders/folder-contratos` e abrir o acesso | Vale 1 hora, também nas subpastas 2025 e 2026; uma segunda abertura na mesma pasta responde 409 `EMERGENCY_ACCESS_ALREADY_OPEN` |
+| Aviso aos responsáveis | Abrir o acesso de emergência em Contratos com `admin@sura.test` e entrar com `rh@sura.test`, sem recarregar o app | A central mostra "Acesso de emergência em Contratos" (ARQ 02.43), e o toque abre o detalhe (ARQ 02.44) |
 
 O estado das pastas e das concessões vive na memória do processo e volta ao
 inicial quando o app recarrega.
