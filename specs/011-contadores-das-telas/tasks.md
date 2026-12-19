@@ -50,13 +50,13 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 - [X] T009 [US1] Integração de 1.1, 1.2 (inclusive mais de 100 cargos), 1.4, 1.5 e 1.6 em `services/org-api/tests/integration/test_job_title_counts.py`
 - [X] T010 [P] [US1] Contrato de `listJobTitles` (1.1 e 1.3) e `getJobTitle` (1.4, 1.5 e 1.6) em `services/org-api/tests/contract/test_job_title_counts_contract.py`
-- [ ] T011 [P] [US1] App: indicadores, "N vinculados" e "Nenhum vinculado" (1.3), resumo, prévia com **Ver todos (N)** e sem número ou sem seção (1.5 e 1.6) em `apps/mobile/src/features/job-titles/__tests__/job-title-counts.test.js`
+- [X] T011 [P] [US1] App: indicadores, "N vinculados" e "Nenhum vinculado" (1.3), resumo, prévia com **Ver todos (N)** e sem número ou sem seção (1.5 e 1.6) em `apps/mobile/src/features/job-titles/__tests__/job-title-counts.test.js`
 
 ### Implementação
 
 - [X] T012 [US1] `indicators` (soma sobre o resultado filtrado, sem paginação) e `collaboratorsCount` por item em `services/org-api/src/org_api/application/job_title_service.py` e nos apresentadores
 - [X] T013 [US1] `propertiesCount` e `linkedUsers` em `getJobTitle`, com o nome da propriedade do banco de Estrutura, em `job_title_service.py` e `api/job_title_presenters.py`
-- [ ] T014 [US1] Indicadores, "N vinculados", "Resumo do cargo" e "Colaboradores vinculados" em `apps/mobile/src/features/job-titles/components/` e nas telas de cargos; **Ver todos** abre a lista de usuários filtrada pelo cargo
+- [X] T014 [US1] Indicadores, "N vinculados", "Resumo do cargo" e "Colaboradores vinculados" em `apps/mobile/src/features/job-titles/components/` e nas telas de cargos; **Ver todos** abre a lista de usuários filtrada pelo cargo
 - [ ] T015 [US1] **Conferência com o Figma**: CARG 11.01 e 11.03 pelo MCP, com o resultado no PR; a seção sem colaborador não tem frame (pedido à UX/UI)
 
 ---

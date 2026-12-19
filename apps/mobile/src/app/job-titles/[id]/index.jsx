@@ -17,6 +17,8 @@ import JobTitleOfflineBanner, {
 import RecentHistory from "@/features/history/components/RecentHistory";
 import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
 import useRecentHistory from "@/features/history/use-recent-history";
+import JobTitleLinkedUsers from "@/features/job-titles/components/JobTitleLinkedUsers";
+import JobTitleNumbers from "@/features/job-titles/components/JobTitleNumbers";
 import JobTitleRolesCard from "@/features/job-titles/components/JobTitleRolesCard";
 import {
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
@@ -128,8 +130,9 @@ function rolesCardOf(result) {
  * conexão (CARG 07.34; D8).
  *
  * Sem controle otimista (TASK-DOC-042). O código interno não aparece
- * (RN-ORG-88). Ficam de fora "Colaboradores vinculados" (SPEC-011), o
- * "Histórico recente" (SPEC-012; DEC-030 q2), o setor, que o cargo do catálogo
+ * (RN-ORG-88). Os números de colaboradores e de propriedades e "Colaboradores
+ * vinculados" vêm em `getJobTitle` (SPEC-011; CARG 11.03 e 11.04). Ficam de
+ * fora o "Histórico recente" (SPEC-012; DEC-030 q2), o setor, que o cargo do catálogo
  * não tem (RN-ORG-201), e a exclusão, que a tela não oferece no MVP (FR-019).
  */
 export default function JobTitleDetailsScreen() {
@@ -233,7 +236,7 @@ export default function JobTitleDetailsScreen() {
     try {
       const result = await inactivateJobTitle(jobTitleId, { roles });
 
-      setJobTitle(result);
+      setJobTitle((current) => ({ ...current, ...result }));
       setDialog(null);
       setNotice(null);
       setToast("Cargo inativado.");
@@ -293,7 +296,7 @@ export default function JobTitleDetailsScreen() {
     try {
       const result = await activateJobTitle(jobTitleId, { roles });
 
-      setJobTitle(result);
+      setJobTitle((current) => ({ ...current, ...result }));
       setDialog(null);
       setNotice("Cargo reativado.");
     } catch (error) {
@@ -333,9 +336,7 @@ export default function JobTitleDetailsScreen() {
 
     return (
       <View style={styles.container}>
-        {/* CARG 07.27: topo com nome, situação e a data da última atualização.
-            Os indicadores de colaboradores e de propriedades ficam para a
-            SPEC-011 (FR-004 e FR-013). */}
+        {/* CARG 07.27: topo com nome, situação e a data da última atualização. */}
         <Card variant={CARD_VARIANTS.FRAME}>
           <View style={styles.summary}>
             <View style={styles.nameRow}>
@@ -356,6 +357,23 @@ export default function JobTitleDetailsScreen() {
             ) : null}
           </View>
         </Card>
+
+        {/* CARG 11.03: os números e as pessoas logo abaixo do topo. */}
+        {jobTitle.collaboratorsCount !== undefined || jobTitle.propertiesCount !== undefined ? (
+          <Card variant={CARD_VARIANTS.FRAME}>
+            <JobTitleNumbers
+              numbers={[
+                { label: "Colaboradores", value: jobTitle.collaboratorsCount },
+                { label: "Propriedades", value: jobTitle.propertiesCount },
+              ]}
+            />
+          </Card>
+        ) : null}
+        <JobTitleLinkedUsers
+          linkedUsers={jobTitle.linkedUsers}
+          onRetry={loadDetails}
+          onShowAll={() => router.push(`/users?jobTitleId=${encodeURIComponent(jobTitleId)}`)}
+        />
 
         {/* "Sobre o cargo" sempre aparece (CARG 07.27 e 07.28; D11). */}
         <Card title="Sobre o cargo" variant={CARD_VARIANTS.FRAME}>
@@ -488,10 +506,7 @@ export default function JobTitleDetailsScreen() {
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
-        {/* O subtítulo do frame, "Resumo, equipe e atividade recente.", cita a
-            equipe (SPEC-011), que esta tela ainda não mostra: a tela fica sem
-            subtítulo até a UX/UI dar o texto. A atividade recente é o bloco
-            "Histórico recente" (SPEC-012, história 3). */}
+        {/* Sem subtítulo, como no CARG 11.03. */}
         <PageHeading
           appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar para cargos"

@@ -15,6 +15,7 @@ import SearchFilterBar, { SEARCH_FILTER_APPEARANCES } from "@/components/ui/Sear
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
+import JobTitleNumbers from "@/features/job-titles/components/JobTitleNumbers";
 import JobTitleOfflineBanner, {
   JOB_TITLE_OFFLINE_MESSAGES,
 } from "@/features/job-titles/components/JobTitleOfflineBanner";
@@ -49,6 +50,9 @@ import {
 } from "@/services/permissions/permissions-service";
 import { colors, fontVariants } from "@/theme";
 
+// CARG 11.02: com o Serviço de Usuários fora.
+const COLLABORATORS_UNAVAILABLE_MESSAGE =
+  "O número de colaboradores não está disponível agora. Os outros números estão atualizados.";
 // Aviso da falha de "Mostrar mais" (CARG 07.11; SPEC-007, D5).
 const LOAD_MORE_FAILED_MESSAGE = "Não foi possível carregar mais itens.";
 // "Nome" e a seta do "Ordenar" ficam baixos como no frame (CARG 07.01); a área
@@ -77,8 +81,8 @@ function isOfflineError(error) {
  * faixa de sem conexão, mantém a busca e os cargos e desabilita **Cadastrar
  * cargo** até a carga seguinte dar certo. Sem nenhum cargo carregado, mostra o
  * erro de carregamento (CARG 07.10), até a resposta da UX/UI na DEC-056 q2.
- * Os indicadores e a quantidade de colaboradores do CARG 01 ficam para a
- * SPEC-011 (D7): abrir, buscar e filtrar não chamam o Serviço de Usuários.
+ * Os indicadores e os "N vinculados" vêm na resposta da lista (SPEC-011;
+ * CARG 11.01 e 11.02) e acompanham a busca e os filtros.
  */
 export default function JobTitlesScreen() {
   const { user } = useAuth();
@@ -107,6 +111,7 @@ export default function JobTitlesScreen() {
   // Cargos carregados até aqui, o total e as páginas da última resposta.
   const [items, setItems] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
+  const [indicators, setIndicators] = useState(null);
   const [pages, setPages] = useState({ loaded: 1, total: 1 });
   const [loadState, setLoadState] = useState("loading");
   const [loadingMore, setLoadingMore] = useState(false);
@@ -166,7 +171,8 @@ export default function JobTitlesScreen() {
         setItems(
           responses.reduce((loaded, response) => mergeJobTitlePages(loaded, response.items), []),
         );
-        const { pagination } = responses[responses.length - 1];
+        const { pagination, indicators: latest } = responses[responses.length - 1];
+        setIndicators(latest ?? null);
         setTotalItems(pagination.totalItems);
         setPages({ loaded: responses.length, total: pagination.totalPages });
         setLoadState("ready");
@@ -230,6 +236,7 @@ export default function JobTitlesScreen() {
 
         loadedPagesRef.current = nextPage;
         setItems((current) => mergeJobTitlePages(current, response.items));
+        setIndicators(response.indicators ?? null);
         setTotalItems(response.pagination.totalItems);
         setPages({ loaded: nextPage, total: response.pagination.totalPages });
       })
@@ -470,6 +477,27 @@ export default function JobTitlesScreen() {
                 applyFilters({ ...appliedFilters, [key]: JOB_TITLE_LIST_DEFAULT_FILTERS[key] })
               }
             />
+            {/* CARG 11.01: os indicadores ficam entre os filtros e a lista. */}
+            {hasList && indicators ? (
+              <View style={styles.indicators}>
+                <Text accessibilityRole="header" style={styles.indicatorsTitle}>
+                  Indicadores
+                </Text>
+                <JobTitleNumbers
+                  numbers={[
+                    { label: "Ativos", value: indicators.activeCount },
+                    { label: "Total", value: indicators.totalCount },
+                    { label: "Inativos", value: indicators.inactiveCount },
+                    { label: "Colaboradores", value: indicators.collaboratorsCount },
+                  ]}
+                />
+              </View>
+            ) : null}
+            {hasList && indicators?.collaboratorsCount === null ? (
+              <Text accessibilityLiveRegion="polite" style={styles.unavailableNotice}>
+                {COLLABORATORS_UNAVAILABLE_MESSAGE}
+              </Text>
+            ) : null}
             {/* CARG 01 e 01.8: o total e a ordem ficam acima da lista. */}
             {hasList ? (
               <Text accessibilityRole="header" style={styles.sectionTitle}>
@@ -551,6 +579,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     gap: 16,
+  },
+  indicators: {
+    gap: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
+  indicatorsTitle: {
+    ...fontVariants.inter.bold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  unavailableNotice: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.status.warningText,
   },
   list: {
     paddingHorizontal: 16,
