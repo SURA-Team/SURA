@@ -120,7 +120,7 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 - [ ] T039 [P] Conferir FR-007: nenhuma tela mostra dado fora do MVP nem reserva espaço para ele (SC-005), na conferência com o Figma, com o resultado no PR. Falta conferir nas telas rodando. A tabela da spec não marca nenhum dado como fora do MVP.
 - [X] T040 [P] Atualizar os `README.md` de `org-api` e `users-api` e `apps/mobile/docs/architecture.md`
 - [X] T041 Conferir SC-004 por amostra e SC-002 (sem consulta por item: número de chamadas a Usuários por página, teste em `services/org-api/tests/integration/test_aggregate_calls.py`)
-- [ ] T042 Rodar `ruff` e `pytest` dos dois serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR. Feitos o `ruff`, o `pytest` dos dois serviços, os testes, o lint e os tipos do app e o lint dos contratos. Falta o `quickstart.md` com os serviços no ar, a integração do `users-api` contra um PostgreSQL (pulada sem o banco) e repetir as verificações depois de trazer a `dev`.
+- [ ] T042 Rodar `ruff` e `pytest` dos dois serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR. Feitos o `ruff`, o `pytest` dos dois serviços, os testes, o lint e os tipos do app e o lint dos contratos. As verificações foram repetidas depois de trazer a `dev`; os erros que o lint ainda aponta no contrato de Usuários vêm dela. Falta o `quickstart.md` com os serviços no ar e a integração do `users-api` contra um PostgreSQL (pulada sem o banco).
 
 ---
 
