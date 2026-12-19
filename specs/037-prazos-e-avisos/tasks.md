@@ -125,6 +125,13 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 - [x] T037 Rodar `ruff` e `pytest` de `tasks-api` e `notifications-api`, as verificações do app e o lint do contrato
 - [x] T038 Validar o `quickstart.md`, com push real quando houver credencial (ADR do push, DEC-006 q2), e registrar o resultado no PR
 
+### Correções da revisão de código (2026-12-19)
+
+- [x] T040 Conferir o aviso de prazo com o estado vigente da tarefa antes de cada tentativa de envio (FR-002, FR-003 e SC-004; ajuste de D3) em `services/tasks-api/src/tasks_api/application/stale_deadline_notices.py`, com os testes em `services/tasks-api/tests/integration/test_publish_deadline_notices.py`
+- [x] T041 Publicar o aviso depois da resposta em `services/tasks-api/src/tasks_api/api/deferred_notifications.py` e juntar os avisos da reconciliação num envio só, com os testes em `services/tasks-api/tests/integration/test_change_notices.py`
+- [x] T042 Detalhe: ler a tarefa de novo no push dela e na volta do app, manter a faixa e tentar sozinho até uma leitura dar certo, e só marcar os avisos como lidos com a tarefa na tela, em `apps/mobile/src/app/tasks/[id]/index.jsx`, com os testes em `task-detail-and-edit.test.js` e `task-news.test.js`
+- [x] T043 Marcar como lidos os avisos da tarefa indisponível, ler as marcas de novo quando o "lido" termina e descartar os últimos dados no logout, em `apps/mobile/src/app/tasks/unavailable.jsx`, `useTasksNews.js` e `AuthProvider.jsx`, com os testes em `task-news.test.js`, `task-targets.test.js` e `home-navigation.test.js`
+
 ---
 
 ## Dependências e ordem

@@ -53,7 +53,7 @@ Pedido de envio de aviso ao Serviço de Notificações, gravado na transação d
 
 Índice: `ix_notification_outbox_next_attempt` em `next_attempt_at`.
 
-O pedido aceito (`accepted` ou `duplicate`) é apagado. O de mais de 30 dias também, sem publicar.
+O pedido aceito (`accepted` ou `duplicate`) é apagado. O de mais de 30 dias também, sem publicar, e o de aviso de prazo que deixou de valer enquanto esperava (D3).
 
 ## Catálogo do `notifications-api` (em código)
 

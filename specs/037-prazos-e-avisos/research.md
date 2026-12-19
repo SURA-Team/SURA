@@ -28,6 +28,11 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 
 **Decisão:** o caso de uso grava o pedido em `notification_outbox` na mesma transação da alteração e, depois do commit, tenta publicar na hora; a rotina `publish_notifications` repete a cada 30 segundos o que não foi aceito, com espera de 5 segundos a 5 minutos, e apaga o pedido com mais de 30 dias. O cliente é o `sura_common.notifications`.
 
+**Ajuste da revisão de código (2026-12-19):**
+
+- O aviso de prazo é conferido de novo com a tarefa antes de cada tentativa e é apagado sem sair quando ela foi concluída, devolvida, excluída, passada a outra pessoa ou ganhou outro prazo, ou quando o horário passou da tolerância de D7. Sem isso, um pedido à espera do Serviço de Notificações sairia contra o FR-002, o FR-003 e o SC-004. O aviso de mudança conta um fato que já aconteceu e continua sendo repetido.
+- Na requisição, a publicação na hora acontece depois da resposta (`BackgroundTasks`, como no `chat-api`), para quem agiu não esperar o Serviço de Notificações. Na reconciliação, os avisos da passagem saem juntos, no fim.
+
 **Motivo:** é o padrão da SPEC-040 (D3). Sem mensageria, a queda entre o commit e a chamada perderia o aviso. A publicação imediata atende o SC-002 (10 segundos).
 
 **Alternativas:** publicar direto, sem tabela. Foi descartada porque a falha do Serviço de Notificações perderia o aviso ou desfaria a ação do usuário.
@@ -135,7 +140,7 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 
 ## D13. Contador, marca de novo e lido
 
-**Decisão:** o contador da entrada de Minhas tarefas é o `unreadItemCount` do módulo `tasks` do resumo de Notificações. A marca de novo vem de `listUnreadNotificationItems(module=tasks)`. O detalhe da tarefa usa `useOpenNotificationItem("tasks", [id])`, que marca os avisos da tarefa como lidos em todos os aparelhos (cenário 3.4).
+**Decisão:** o contador da entrada de Minhas tarefas é o `unreadItemCount` do módulo `tasks` do resumo de Notificações. A marca de novo vem de `listUnreadNotificationItems(module=tasks)`. O detalhe da tarefa usa `useOpenNotificationItem("tasks", [id])`, que marca os avisos da tarefa como lidos em todos os aparelhos (cenário 3.4). A tela de indisponível faz o mesmo com a tarefa que a pessoa não vê mais, para o contador não ficar com um item que a lista não mostra.
 
 **Motivo:** a SPEC-040 já entrega os três. O limite de 500 itens de `listUnreadNotificationItems` cobre a meta de 200 tarefas abertas por pessoa (SC-001 da SPEC-036).
 
