@@ -230,6 +230,34 @@ describe("estados ao abrir (USR 19.09, 19.17 e 19.18)", () => {
   });
 });
 
+describe("usuário que não pode ser transferido, ao abrir", () => {
+  it.each([
+    ["USER_ALREADY_INACTIVE", "Este usuário está inativo", "Marina Souza não tem vínculo para transferir."],
+    [
+      "USER_INVALID_STATE",
+      "Ação indisponível",
+      "Esta ação não está disponível para a situação atual do usuário.",
+    ],
+  ])("o 409 %s das opções mostra o motivo, sem \"Tentar novamente\", e volta ao detalhe", async (code, title, description) => {
+    jest
+      .spyOn(usersService, "getTransferOptions")
+      .mockRejectedValue(new ApiRequestError("Recusado.", { status: 409, code }));
+    await render();
+
+    const dialog = modal(title);
+    expect(dialog.props.visible).toBe(true);
+    expect(dialog.props.description).toBe(description);
+    expect(texts()).not.toContain("Opções indisponíveis");
+    expect(hasButton("Tentar novamente")).toBe(false);
+    expect(findButton("Transferir").props.disabled).toBe(true);
+
+    await act(async () => {
+      dialog.props.onRequestClose();
+    });
+    expect(router.replace).toHaveBeenCalledWith(`/users/${USER_ID}`);
+  });
+});
+
 describe("falha da leitura do usuário ou das permissões ao abrir (H4.6 e H4.11)", () => {
   const FORBIDDEN_TITLE = "Sem permissão para esta ação";
   const unavailable = () =>

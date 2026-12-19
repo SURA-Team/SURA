@@ -326,6 +326,19 @@ export function getTransferOutcome(error, user, destination = {}) {
   }
 }
 
+// Recusas de `getUserTransferOptions` sobre o próprio usuário: tentar de novo não
+// muda a resposta.
+const OPENING_REFUSAL_CODES = ["USER_ALREADY_INACTIVE", "USER_INVALID_STATE", "USER_NOT_FOUND"];
+
+/**
+ * Pop-up de quem não pode ser transferido, já ao abrir a tela: o mesmo do envio
+ * (`getTransferOutcome`). `null` nas demais falhas das opções, que são de
+ * disponibilidade (USR 19.17) ou de permissão (USR 19.18).
+ */
+export function getOpeningRefusalDialog(error, user) {
+  return OPENING_REFUSAL_CODES.includes(error?.code) ? getTransferOutcome(error, user).dialog : null;
+}
+
 /**
  * Avisos da transferência concluída (`TransferEnvelope.warnings`, SPEC-013,
  * cenário 5.7), num texto só, para o pop-up de conclusão (PROP 13.29, com o nome

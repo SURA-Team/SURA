@@ -39,6 +39,7 @@ import {
   describeTransferConfirmation,
   describeTransferLock,
   describeTransferWarnings,
+  getOpeningRefusalDialog,
   getTransferOutcome,
   initialTransferValues,
   isDestinationComplete,
@@ -127,6 +128,9 @@ export default function TransferUserScreen() {
   // Sem a permissão de transferir, a operação de opções responde 403: o pop-up
   // do USR 19.18 aparece ao abrir a tela (DEC-114 q9).
   const optionsForbidden = optionsError?.code === "FORBIDDEN";
+  // Usuário inativo ou em situação que não se transfere: o pop-up diz o motivo e
+  // volta ao detalhe, em vez de "Opções indisponíveis" com "Tentar novamente".
+  const openingRefusal = isLoadingOptions ? null : getOpeningRefusalDialog(optionsError, user);
   const lacksPermission = !isLoadingPermissions && (!canTransfer || !canReadRoles);
   // Só o 403 e o 404 dizem que o usuário não existe ou está fora do alcance. As
   // demais falhas ao abrir (503, sem internet) são de disponibilidade e mostram
@@ -137,6 +141,7 @@ export default function TransferUserScreen() {
   const userLoadFailed = !isLoadingUser && Boolean(loadError) && !userOutOfReach;
   const isUnavailable =
     !optionsForbidden &&
+    !openingRefusal &&
     ((permissionsFailed && lacksPermission) ||
       userLoadFailed ||
       (!isLoadingOptions && Boolean(optionsError)));
@@ -652,7 +657,7 @@ export default function TransferUserScreen() {
   const activeOutcome =
     (lacksPermission && !permissionsFailed) || optionsForbidden
       ? TRANSFER_FORBIDDEN_DIALOG
-      : outcomeDialog;
+      : (openingRefusal ?? outcomeDialog);
 
   const overlays = (
     <>
