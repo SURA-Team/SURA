@@ -28,7 +28,7 @@ from tasks_api.application.publish_deadline_notices import (
     PublishDeadlineNotices,
 )
 from tasks_api.application.reconcile_assignees import ReconcileAssignees
-from tasks_api.domain.deadline_notices import DeadlineStage
+from tasks_api.domain.deadline_notices import DeadlineStage, rearm
 from tasks_api.domain.task import Task, TaskStatus
 from tasks_api.domain.task_notices import TaskNotice
 from tasks_api.infrastructure.database.models import NotificationOutboxModel
@@ -418,6 +418,78 @@ def test_o_pedido_que_deixou_de_valer_e_apagado_sem_publicar(
     assert report.published == []
     assert _deadline_notices(tasks_app) == []
     assert _waiting(tasks_app) == []
+
+
+def test_o_aviso_vencido_pela_etapa_seguinte_nao_sai_na_repeticao(
+    tasks_app: TasksTestApp,
+) -> None:
+    # Prazo hoje as 15h locais: "vence hoje" as 17:00 UTC e "venceu" as 18:00 UTC, com o
+    # servico fora nas duas passagens. Na volta sai so o atraso (D7): o "vence hoje" nao
+    # chega junto com ele, nem depois dele.
+    task = _task(
+        tasks_app, due_time=time(15, 0), deadline_notice_stage=DeadlineStage.EVE
+    )
+    fourteen = datetime.fromisoformat("2026-12-10T17:00:00+00:00")
+    fifteen = fourteen + timedelta(hours=1)
+    tasks_app.notifications.down = True
+    _pass(tasks_app, fourteen)
+    _pass(tasks_app, fifteen)
+    assert sorted(row.event_type for row in _waiting(tasks_app)) == [
+        "tasks.dueToday",
+        "tasks.taskOverdue",
+    ]
+
+    report = _retry(tasks_app, fifteen + timedelta(minutes=10))
+
+    assert report.discarded == [f"{task.id}:tasks.dueToday:{int(NOW.timestamp())}"]
+    assert _deadline_notices(tasks_app) == [("tasks.taskOverdue", "bruno", task.id)]
+    assert _waiting(tasks_app) == []
+
+
+# --- A alteracao lida antes da rotina nao volta a etapa (D7; SPEC-036, D19) ---------------
+
+
+def _save(app: TasksTestApp, task: Task, how: str, expected_version: int) -> None:
+    with app.session_factory.begin() as session:
+        repository = PostgresTaskRepository(session)
+        if how == "save_if_version":
+            repository.save_if_version(task, expected_version)
+        else:
+            repository.update(replace(task, version=expected_version + 1))
+
+
+def _advance_stage(app: TasksTestApp, task: Task, stage: DeadlineStage) -> None:
+    with app.session_factory.begin() as session:
+        PostgresTaskRepository(session).set_deadline_notice_stage(task.id, stage)
+
+
+@pytest.mark.parametrize("how", ["save_if_version", "update"])
+def test_alteracao_lida_antes_da_rotina_nao_volta_a_etapa(
+    tasks_app: TasksTestApp, how: str
+) -> None:
+    task = _task(tasks_app)
+    stale = read(tasks_app, task.id)
+    _advance_stage(tasks_app, task, DeadlineStage.TODAY)
+
+    # Sem ancora nova: a etapa fica a do banco, e nao a lida antes da rotina.
+    _save(tasks_app, replace(stale, title="Outro titulo"), how, stale.version)
+
+    assert read(tasks_app, task.id).deadline_notice_stage == DeadlineStage.TODAY
+
+
+@pytest.mark.parametrize("how", ["save_if_version", "update"])
+def test_alteracao_que_rearma_zera_a_etapa(tasks_app: TasksTestApp, how: str) -> None:
+    task = _task(tasks_app)
+    stale = read(tasks_app, task.id)
+    _advance_stage(tasks_app, task, DeadlineStage.TODAY)
+    later = NOW + timedelta(hours=1)
+
+    # Outro responsavel arma os avisos de novo (D5): ancora nova e etapa zero.
+    _save(tasks_app, rearm(replace(stale, assignee_id="carla"), later), how, stale.version)
+
+    saved = read(tasks_app, task.id)
+    assert saved.deadline_notice_stage == DeadlineStage.NONE
+    assert saved.notice_anchor_at == later
 
 
 def test_o_horario_passado_ha_mais_de_2_horas_nao_sai_atrasado(

@@ -26,7 +26,7 @@ gravado (FR-002 e FR-003).
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from enum import IntEnum
 from zoneinfo import ZoneInfo
 
@@ -62,6 +62,7 @@ STAGE_TYPES: dict[DeadlineStage, str] = {
 
 
 DEADLINE_TYPES = frozenset(STAGE_TYPES.values())
+TYPE_STAGES: dict[str, DeadlineStage] = {kind: stage for stage, kind in STAGE_TYPES.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +95,9 @@ def stage_times(
         overdue = local(due_date + timedelta(days=1), NOTICE_HOUR)
     else:
         due = local(due_date, due_time)
-        today = due - DUE_TODAY_LEAD
+        # 1 hora de relogio, e nao de calendario: a conta em UTC vale tambem no dia em que
+        # o fuso entra ou sai do horario de verao.
+        today = (due.astimezone(UTC) - DUE_TODAY_LEAD).astimezone(zone)
         overdue = due
     return {DeadlineStage.EVE: eve, DeadlineStage.TODAY: today, DeadlineStage.OVERDUE: overdue}
 
@@ -158,7 +161,9 @@ def is_still_due(
     """O aviso de prazo ja gravado ainda pode sair (FR-002, FR-003 e D7)?
 
     Nao quando a tarefa foi concluida, devolvida, excluida ou passada a outra pessoa, quando
-    a ancora mudou (outro prazo ou reabertura) nem quando o horario passou da tolerancia.
+    a ancora mudou (outro prazo ou reabertura), quando a rotina ja gravou uma etapa mais
+    avancada (o "vence hoje" nao sai junto com o "venceu", D7) nem quando o horario passou
+    da tolerancia.
     """
 
     if task is None or task.deleted_at is not None or task.status is TaskStatus.DONE:
@@ -166,6 +171,8 @@ def is_still_due(
     if task.assignee_id != recipient_id:
         return False
     if deadline_event_key(task, notification_type) != event_key:
+        return False
+    if task.deadline_notice_stage > TYPE_STAGES[notification_type]:
         return False
     return now - scheduled_at <= LATE_TOLERANCE
 

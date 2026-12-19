@@ -49,7 +49,7 @@ export function useTasksNewsCount({ isVisible = false } = {}) {
  * @returns {{ count: number, isNew: (taskId: string) => boolean, reload: () => Promise<void> }}
  */
 export default function useTasksNews({ enabled = true } = {}) {
-  const { isEnabled, modules, serviceContext, refreshSummary, connectionVersion, readVersion } =
+  const { isEnabled, modules, serviceContext, refreshOnMainScreen, connectionVersion, readVersion } =
     useNotifications();
   const [itemIds, setItemIds] = useState(EMPTY_IDS);
   const isActive = Boolean(isEnabled && enabled);
@@ -78,7 +78,9 @@ export default function useTasksNews({ enabled = true } = {}) {
     useCallback(() => {
       if (!isActive) return undefined;
       isFocusedRef.current = true;
-      refreshSummary?.();
+      // Tela principal de Tarefas: o resumo, no máximo uma vez a cada 30 s (D13 da
+      // SPEC-040). O menu pede o resumo de novo quando abre.
+      refreshOnMainScreen?.();
       reload();
       // O aviso pode ter sido lido em outro aparelho (cenário 3.4). O resumo, quem pede
       // na volta é o provedor.
@@ -89,7 +91,7 @@ export default function useTasksNews({ enabled = true } = {}) {
         isFocusedRef.current = false;
         subscription?.remove?.();
       };
-    }, [isActive, refreshSummary, reload]),
+    }, [isActive, refreshOnMainScreen, reload]),
   );
 
   useEffect(() => {
@@ -104,12 +106,15 @@ export default function useTasksNews({ enabled = true } = {}) {
   }, [connectionVersion, isActive, reload]);
 
   // O detalhe envia o "lido" também ao sair, junto com a leitura do foco: se ela
-  // responder antes, a marca voltaria. Com outra tela na frente, o foco lê depois.
+  // responder antes, a marca voltaria. Com outra tela na frente, o foco lê depois. Só
+  // um "lido" novo conta: o que já tinha acontecido quando a tela abriu, o foco já leu.
+  const seenReadVersionRef = useRef(readVersion);
   useEffect(() => {
-    if (!isActive || !isFocusedRef.current || !readVersion) return;
-    refreshSummary?.();
+    if (seenReadVersionRef.current === readVersion) return;
+    seenReadVersionRef.current = readVersion;
+    if (!isActive || !isFocusedRef.current) return;
     reload();
-  }, [isActive, readVersion, refreshSummary, reload]);
+  }, [isActive, readVersion, reload]);
 
   const isNew = useCallback(
     (taskId) => isActive && taskId != null && itemIds.has(String(taskId)),

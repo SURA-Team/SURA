@@ -8,7 +8,7 @@ e o horario passado ha mais de 2 horas nao sai atrasado.
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -73,6 +73,15 @@ def test_horarios_com_hora_no_prazo() -> None:
         DeadlineStage.TODAY: local(10, 14),
         DeadlineStage.OVERDUE: local(10, 15),
     }
+
+
+def test_uma_hora_antes_e_de_relogio_no_dia_do_horario_de_verao() -> None:
+    # Nova York adianta o relogio as 2h de 08/03/2026: o prazo as 3h30 (EDT, 07:30 UTC)
+    # avisa as 06:30 UTC, 1 hora antes de verdade, e nao no mesmo instante do prazo.
+    times = stage_times(date(2026, 3, 8), time(3, 30), "America/New_York")
+
+    assert times[DeadlineStage.OVERDUE] == datetime(2026, 3, 8, 7, 30, tzinfo=UTC)
+    assert times[DeadlineStage.TODAY] == datetime(2026, 3, 8, 6, 30, tzinfo=UTC)
 
 
 def test_prazo_logo_depois_da_meia_noite_avisa_o_dia_na_noite_anterior() -> None:

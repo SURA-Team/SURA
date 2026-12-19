@@ -217,7 +217,11 @@ class ReconcileAssignees:
     ) -> None:
         with self._unit_of_work() as repositories:
             current = repositories.tasks.get_for_update(task.id)
-            if current != task:
+            # A etapa do aviso de prazo que a rotina avancou depois da leitura nao e mudanca
+            # da tarefa, e a gravacao mantem a do banco (SPEC-037, D7).
+            if current is None or replace(
+                current, deadline_notice_stage=task.deadline_notice_stage
+            ) != task:
                 # Mudou desde a leitura: fica para a passagem seguinte.
                 counters.skipped_changed += 1
                 return

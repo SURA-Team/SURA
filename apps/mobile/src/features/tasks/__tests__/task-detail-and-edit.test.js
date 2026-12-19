@@ -660,6 +660,25 @@ describe("detalhe", () => {
       expect(button("Concluir tarefa").props.disabled).toBe(false);
     });
 
+    // O pedido saiu e não voltou a tempo: ler não muda nada no servidor, e a tela trata
+    // como falta de conexão, como a central de avisos.
+    it("o tempo esgotado também mostra os últimos dados, com a faixa", async () => {
+      const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+      await render(BRUNO, ["/tasks", detailPath(task)]);
+      getTask = jest
+        .spyOn(tasksService, "getTask")
+        .mockImplementation(async () => Promise.reject(apiError(0, "REQUEST_TIMEOUT")));
+      await render(BRUNO, [detailPath(task)]);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Repor o frigobar",
+          "Sem internet. Concluir, mudar o status e devolver voltam quando a internet voltar.",
+        ]),
+      );
+      expect(texts()).not.toContain(ERROR_TITLE);
+    });
+
     it("com a rede no ar, a tarefa nunca aberta abre sozinha quando o servidor responde", async () => {
       const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
       failNetwork();

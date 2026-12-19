@@ -50,17 +50,26 @@ def _all_notices() -> list[TaskNotice]:
     returned = replace(
         later, assignee_id=None, return_reason=SECRET_REASON, returned_by="bruno"
     )
-    decision = decide_deadline_notice(
-        due_date=task.due_date,
-        due_time=task.due_time,
-        anchor=NOW,
-        stage=0,
-        now=datetime(2026, 12, 9, 12, 0, tzinfo=UTC),
-        time_zone="America/Sao_Paulo",
-    )
-    assert decision is not None
-    deadline = deadline_notice(task, decision)
-    assert deadline is not None
+    # As tres etapas: vespera as 9h, dia 1 hora antes do prazo e atraso na hora do prazo
+    # (15h em Sao Paulo, 18h UTC).
+    deadlines: list[TaskNotice] = []
+    for stage, now in (
+        (0, datetime(2026, 12, 9, 12, 0, tzinfo=UTC)),
+        (1, datetime(2026, 12, 10, 17, 0, tzinfo=UTC)),
+        (2, datetime(2026, 12, 10, 18, 0, tzinfo=UTC)),
+    ):
+        decision = decide_deadline_notice(
+            due_date=task.due_date,
+            due_time=task.due_time,
+            anchor=NOW,
+            stage=stage,
+            now=now,
+            time_zone="America/Sao_Paulo",
+        )
+        assert decision is not None
+        deadline = deadline_notice(task, decision)
+        assert deadline is not None
+        deadlines.append(deadline)
     return [
         *creation_notices(task),
         *update_notices(task, replace(later, assignee_id="carla"), "ana", NOW),
@@ -68,7 +77,7 @@ def _all_notices() -> list[TaskNotice]:
         *status_notices(task, replace(later, status=TaskStatus.DONE), "bruno", NOW),
         *return_notices(returned, "bruno", NOW),
         *system_assignment_notices(task, replace(later, assignee_id="gestora")),
-        deadline,
+        *deadlines,
     ]
 
 
@@ -102,11 +111,14 @@ def test_os_eventos_de_tarefa_seguem_o_contrato() -> None:
     [body] = _sent_bodies(notices)
 
     assert_matches_notifications(body, "PublishNotificationsInput")
+    # Os oito tipos da SPEC-037 (D2) passam pelo contrato.
     assert sorted({event["type"] for event in body["events"]}) == [
         "tasks.dueDateChanged",
         "tasks.dueEve",
+        "tasks.dueToday",
         "tasks.taskAssigned",
         "tasks.taskCompleted",
+        "tasks.taskOverdue",
         "tasks.taskReassigned",
         "tasks.taskReturned",
     ]

@@ -25,6 +25,7 @@ jest.mock("expo-network", () => ({ addNetworkStateListener: () => ({ remove: jes
 const {
   act,
   ANA,
+  apiError,
   BRUNO,
   contextOf,
   createTask,
@@ -52,6 +53,7 @@ const { tasksNewsCountOf } = require("@/features/tasks/useTasksNews");
 const NotificationsProvider = require("@/providers/NotificationsProvider").default;
 const notificationsService = require("@/services/notifications/notifications-service");
 const notificationsMock = require("@/services/notifications/notifications-service.mock");
+const tasksService = require("@/services/tasks/tasks-service");
 
 jest.setTimeout(20000);
 
@@ -298,6 +300,22 @@ describe("marca de novo em Minhas tarefas (TAR 37.09)", () => {
     expect(itemOf(fresh).props.isNew).toBe(true);
   });
 
+  // D13 da SPEC-040: na tela principal do módulo, o resumo no máximo a cada 30 s.
+  it("abrir o detalhe e voltar não pede o resumo de novo dentro de 30 s", async () => {
+    const fresh = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    const summary = jest.spyOn(notificationsService, "getNotificationUnreadSummary");
+    await renderList();
+    const calls = summary.mock.calls.length;
+
+    await press(pressable("Repor o frigobar"));
+    await flush();
+    await act(async () => router.back());
+    await flush();
+
+    expect(summary.mock.calls.length).toBe(calls);
+    expect(itemOf(fresh).props.isNew).toBe(false);
+  });
+
   it("o lido que termina depois da volta à lista também tira a marca", async () => {
     const fresh = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
     await renderList();
@@ -369,6 +387,29 @@ describe("detalhe aberto quando a tarefa muda", () => {
     expect(texts()).toContain("Repor o frigobar");
     await goTo("active");
     expect(texts()).toContain("Repor o cofre");
+  });
+
+  it.each([
+    ["na volta ao primeiro plano", "volta"],
+    ["no push da tarefa", "push"],
+  ])("a releitura %s com o servidor fora deixa a tarefa na tela", async (_, how) => {
+    const goTo = controlAppState();
+    const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    await renderDetail(task);
+    const getTask = jest
+      .spyOn(tasksService, "getTask")
+      .mockRejectedValue(apiError(503, "SERVICE_UNAVAILABLE"));
+
+    if (how === "volta") {
+      await goTo("background");
+      await goTo("active");
+    } else {
+      await receivePush({ module: "tasks", itemId: task.id });
+    }
+
+    expect(getTask).toHaveBeenCalled();
+    expect(texts()).toContain("Repor o frigobar");
+    expect(texts()).not.toContain("Não foi possível carregar a tarefa");
   });
 
   it("com a tela de erro no lugar da tarefa, o aviso continua não lido", async () => {

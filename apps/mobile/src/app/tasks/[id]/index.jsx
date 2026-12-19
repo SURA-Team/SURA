@@ -21,6 +21,7 @@ import {
   TASK_CHANGE_MESSAGES,
 } from "@/features/tasks/task-actions-model";
 import { taskButtonStyles } from "@/features/tasks/task-button-styles";
+import { forgetTask } from "@/features/tasks/task-cache";
 import { requestTaskChange } from "@/features/tasks/task-change-request";
 import {
   TASK_NEEDS_INTERNET_TEXTS,
@@ -268,7 +269,7 @@ export default function TaskDetailScreen() {
     },
     [leaveUnavailable, markOffline],
   );
-  const { task, failure, isLoading, load, setTask } = useTask({
+  const { task, failure, isLoading, load, refresh, setTask } = useTask({
     taskId: id,
     context,
     onFailure: handleLoadFailure,
@@ -292,18 +293,19 @@ export default function TaskDetailScreen() {
       setIsRefused(takeTaskRefusal(id));
       load();
       // O push desta tarefa não aparece e já fica lido: quem mostra a mudança é a tela.
+      // Lida sem a pessoa pedir, a falha do servidor deixa a tarefa como estava.
       const stopListening = subscribeNotificationsReceived((data) => {
-        if (data?.module === NOTIFICATION_MODULES.TASKS && String(data?.itemId) === id) load();
+        if (data?.module === NOTIFICATION_MODULES.TASKS && String(data?.itemId) === id) refresh();
       });
       const subscription = AppState.addEventListener("change", (state) => {
-        if (state === "active") load();
+        if (state === "active") refresh();
       });
 
       return () => {
         stopListening();
         subscription?.remove?.();
       };
-    }, [canLoad, id, load]),
+    }, [canLoad, id, load, refresh]),
   );
 
   // Sem as permissões lidas, as ações aparecem indisponíveis, como no TAR 36.16, até
@@ -363,6 +365,8 @@ export default function TaskDetailScreen() {
    * mesmo que uma consulta paralela já tenha recebido 404 e saído, e troca o dela.
    */
   function leaveToList(message) {
+    // Devolvida ou excluída, ela não abre mais com os últimos dados (TAR 37.06).
+    forgetTask(userId, id);
     showTaskNotice(message, LIST_NOTICE_OPTIONS);
     leave();
   }
