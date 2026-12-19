@@ -203,21 +203,25 @@ Fachada dos serviços (escolhe a implementação)
   história 3; TAR 37.04 a 37.09): o toque no aviso abre o destino `taskDetail` de
   `services/notifications/notification-targets.js`, que confere a tarefa com
   `getTask`. Em 403 ou 404, abre `src/app/tasks/unavailable.jsx` (TAR 37.05), com
-  "Ir para Minhas tarefas"; sem conexão, abre o detalhe, que mostra os últimos dados
-  lidos nesta sessão (`features/tasks/task-cache.js`, só em memória e por conta) ou,
-  sem eles, o aviso de que precisa de internet (TAR 37.06,
+  "Ir para Minhas tarefas", que marca como lidos todos os avisos da tarefa; sem
+  conexão, abre o detalhe, que mostra os últimos dados lidos nesta sessão
+  (`features/tasks/task-cache.js`, só em memória, por conta e até o logout) ou, sem
+  eles, o aviso de que precisa de internet (TAR 37.06,
   `features/tasks/components/TaskUnavailable`). As permissões são lidas a cada tela, e
-  sem conexão essa leitura também falha: o detalhe pede a tarefa mesmo assim, com as
-  ações indisponíveis, e lê tudo de novo quando a conexão volta. O push traz o `taskId`
-  solto nos dados, e o push agrupado de prazo abre a central com o `groupId`.
+  sem conexão essa leitura também falha: o detalhe pede a tarefa mesmo assim, com a
+  faixa e as ações indisponíveis, e lê tudo de novo sozinho até uma leitura dar certo.
+  Com o detalhe aberto, o push da tarefa não aparece: a tela lê a tarefa de novo quando
+  ele chega e quando o app volta ao primeiro plano. O push traz o `taskId` solto nos
+  dados, e o push agrupado de prazo abre a central com o `groupId`.
 - Novidades de Tarefas (SPEC-037, D13): `features/tasks/useTasksNews.js` lê do
   Serviço de Notificações o contador da entrada "Tarefas > Minhas tarefas" do menu
   (`unreadItemCount` do módulo `tasks` no resumo, pedido de novo quando o menu
   abre; TAR 37.07 e 37.08) e a marca de novo dos itens de Minhas tarefas
-  (`listUnreadNotificationItems("tasks")`, lida de novo no foco, na volta do app ao
-  primeiro plano, no push e na volta da conexão; TAR 37.09). O detalhe chama
-  `useOpenNotificationItem("tasks", [id])`, que marca os avisos da tarefa como lidos
-  em todos os aparelhos. O app não guarda outro estado de lido.
+  (`listUnreadNotificationItems("tasks")`, lida de novo no foco, quando um "lido"
+  termina (`readVersion` do provedor), na volta do app ao primeiro plano, no push e na
+  volta da conexão; TAR 37.09). O detalhe chama `useOpenNotificationItem("tasks", [id])`
+  quando a tarefa aparece, e não com a tela de erro: os avisos dela ficam lidos em todos
+  os aparelhos. O app não guarda outro estado de lido.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas

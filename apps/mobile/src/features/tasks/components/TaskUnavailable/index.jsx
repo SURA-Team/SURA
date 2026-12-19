@@ -33,10 +33,14 @@ export function TaskUnavailableCard({ onGoToMyTasks, style }) {
 }
 
 /** Tarefa aberta sem internet e sem dados carregados antes (TAR 37.06). */
-export function TaskNeedsInternetCard({ onRetry, style }) {
+export function TaskNeedsInternetCard({ isRetrying = false, onRetry, style }) {
   return (
     <StateCard
-      action={{ label: TASK_NEEDS_INTERNET_TEXTS.action, onPress: onRetry }}
+      action={{
+        disabled: isRetrying,
+        label: TASK_NEEDS_INTERNET_TEXTS.action,
+        onPress: onRetry,
+      }}
       description={TASK_NEEDS_INTERNET_TEXTS.description}
       icon="wifi-off"
       style={style}

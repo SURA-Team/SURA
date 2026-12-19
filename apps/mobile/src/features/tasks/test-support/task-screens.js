@@ -8,7 +8,7 @@ process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
 const mockSession = { user: null };
-const mockPermissions = { granted: [] };
+const mockPermissions = { granted: [], hasError: false };
 // Pilha de rotas: a última é a tela em foco.
 const mockNavigation = { stack: [], onChange: () => {}, Route: null };
 
@@ -54,7 +54,7 @@ jest.mock("@/hooks/useUserPermissions", () => ({
   usePermissionsState: () => ({
     can: (permission) => mockPermissions.granted.includes(permission),
     isLoading: false,
-    hasError: false,
+    hasError: mockPermissions.hasError,
     reload: () => {},
   }),
 }));
@@ -102,6 +102,7 @@ const tasksMock = require("@/services/tasks/tasks-service.mock");
 const TaskDetailScreen = require("../../../app/tasks/[id]/index").default;
 const EditTaskScreen = require("../../../app/tasks/[id]/edit").default;
 const MyTasksScreen = require("../../../app/tasks/index").default;
+const TaskUnavailableScreen = require("../../../app/tasks/unavailable").default;
 
 // Das fixtures do Chat: user-2, user-3 e user-6 são ativos da mesma propriedade.
 const ANA = Object.freeze({ id: "user-2", roles: ["employee"] });
@@ -119,7 +120,8 @@ let sequence = 0;
 /** Uma tela da pilha. As de baixo continuam montadas, como no app. */
 function StackScreen({ href, focused }) {
   const [, id, page, query] = /^\/tasks(?:\/([^/?]+))?(?:\/(edit))?(?:\?(.*))?$/.exec(href);
-  const Screen = page ? EditTaskScreen : id ? TaskDetailScreen : MyTasksScreen;
+  const DetailScreen = id === "unavailable" ? TaskUnavailableScreen : TaskDetailScreen;
+  const Screen = page ? EditTaskScreen : id ? DetailScreen : MyTasksScreen;
   const value = React.useMemo(
     () => ({
       params: {
@@ -184,7 +186,13 @@ function setUp() {
     PERMISSIONS.TASKS_CREATE,
     PERMISSIONS.TASKS_UPDATE,
   ];
+  mockPermissions.hasError = false;
   isOnline.mockImplementation(async () => true);
+}
+
+/** A leitura das permissões falha nas telas abertas a partir daqui. */
+function failPermissions() {
+  mockPermissions.hasError = true;
 }
 
 function tearDown() {
@@ -257,6 +265,7 @@ module.exports = {
   createTask,
   detailPath,
   editElsewhere,
+  failPermissions,
   goOffline,
   input,
   items,

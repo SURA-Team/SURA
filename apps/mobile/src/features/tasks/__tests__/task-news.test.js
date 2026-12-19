@@ -28,7 +28,10 @@ const {
   BRUNO,
   contextOf,
   createTask,
+  detailPath,
+  failPermissions,
   items,
+  path,
   press,
   pressable,
   render,
@@ -37,6 +40,7 @@ const {
   setUp,
   tasksMock,
   tearDown,
+  texts,
 } = require("@/features/tasks/test-support/task-screens");
 
 const React = require("react");
@@ -46,6 +50,7 @@ const AppHeader = require("@/components/layout/AppHeader").default;
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
 const { tasksNewsCountOf } = require("@/features/tasks/useTasksNews");
 const NotificationsProvider = require("@/providers/NotificationsProvider").default;
+const notificationsService = require("@/services/notifications/notifications-service");
 const notificationsMock = require("@/services/notifications/notifications-service.mock");
 
 jest.setTimeout(20000);
@@ -111,6 +116,30 @@ const markRead = (task) =>
   );
 const unreadItems = async () =>
   (await notificationsMock.listUnreadNotificationItems("tasks", { userId: BRUNO.id })).itemIds;
+
+/** Um push que chega com o aplicativo aberto. */
+async function receivePush(data) {
+  await act(async () => {
+    for (const listener of [...mockReceivedListeners]) listener({ request: { content: { data } } });
+  });
+  await flush();
+}
+
+/** Controla a ida do aplicativo ao segundo plano e a volta. */
+function controlAppState() {
+  const listeners = new Set();
+  jest.spyOn(AppState, "addEventListener").mockImplementation((event, listener) => {
+    if (event === "change") listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  });
+
+  return async (state) => {
+    await act(async () => {
+      for (const listener of [...listeners]) listener(state);
+    });
+    await flush();
+  };
+}
 
 async function openMenu() {
   const button = root().find(
@@ -243,49 +272,143 @@ describe("marca de novo em Minhas tarefas (TAR 37.09)", () => {
     expect(itemOf(fresh).props.isNew).toBe(false);
 
     notice(fresh);
-    await act(async () => {
-      for (const listener of [...mockReceivedListeners]) {
-        listener({ request: { content: { data: { module: "tasks", itemId: fresh.id } } } });
-      }
-    });
-    await flush();
+    await receivePush({ module: "tasks", itemId: fresh.id });
 
     expect(itemOf(fresh).props.isNew).toBe(true);
   });
 
   // Cenário 3.4: a marca some em todos os aparelhos, também com a lista já aberta.
   it("a volta ao primeiro plano atualiza a marca sem sair da tela", async () => {
-    const listeners = new Set();
-    const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((event, listener) => {
-      if (event === "change") listeners.add(listener);
-      return { remove: () => listeners.delete(listener) };
+    const goTo = controlAppState();
+    const read = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    const fresh = await createTask({ title: "Trocar a lâmpada", assigneeId: BRUNO.id });
+    await markRead(fresh);
+    await renderList();
+    expect(itemOf(read).props.isNew).toBe(true);
+    expect(itemOf(fresh).props.isNew).toBe(false);
+
+    // Lida em outro aparelho, e um aviso novo da outra, com o app em segundo plano.
+    await markRead(read);
+    notice(fresh, "aviso-2");
+    await goTo("background");
+    expect(itemOf(read).props.isNew).toBe(true);
+
+    await goTo("active");
+    expect(itemOf(read).props.isNew).toBe(false);
+    expect(itemOf(fresh).props.isNew).toBe(true);
+  });
+
+  it("o lido que termina depois da volta à lista também tira a marca", async () => {
+    const fresh = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    await renderList();
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
     });
-    const goTo = async (state) => {
-      await act(async () => {
-        for (const listener of [...listeners]) listener(state);
+    const send = notificationsService.markNotificationsAsRead;
+    jest
+      .spyOn(notificationsService, "markNotificationsAsRead")
+      .mockImplementation(async (...args) => {
+        await gate;
+        return send(...args);
       });
-      await flush();
-    };
-    try {
-      const read = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
-      const fresh = await createTask({ title: "Trocar a lâmpada", assigneeId: BRUNO.id });
-      await markRead(fresh);
-      await renderList();
-      expect(itemOf(read).props.isNew).toBe(true);
-      expect(itemOf(fresh).props.isNew).toBe(false);
 
-      // Lida em outro aparelho, e um aviso novo da outra, com o app em segundo plano.
-      await markRead(read);
-      notice(fresh, "aviso-2");
-      await goTo("background");
-      expect(itemOf(read).props.isNew).toBe(true);
+    await press(pressable("Repor o frigobar"));
+    await flush();
+    await act(async () => router.back());
+    await flush();
+    // A lista leu antes de o servidor receber o "lido".
+    expect(itemOf(fresh).props.isNew).toBe(true);
 
-      await goTo("active");
-      expect(itemOf(read).props.isNew).toBe(false);
-      expect(itemOf(fresh).props.isNew).toBe(true);
-    } finally {
-      spy.mockRestore();
-    }
+    await act(async () => release());
+    await flush();
+    expect(itemOf(fresh).props.isNew).toBe(false);
+  });
+});
+
+describe("detalhe aberto quando a tarefa muda", () => {
+  const changeTitle = (task, title) =>
+    tasksMock.updateTask(task.id, { title }, task.version, contextOf(ANA));
+
+  async function renderDetail(task, stack = ["/tasks", detailPath(task)]) {
+    await render(BRUNO, stack, { wrapper: WithNotifications });
+    await flush();
+  }
+
+  it("o push da tarefa aberta traz a mudança para a tela; o de outra, não", async () => {
+    const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    await renderDetail(task);
+    await changeTitle(task, "Repor o cofre");
+
+    await receivePush({ module: "tasks", itemId: "outra-tarefa" });
+    expect(texts()).toContain("Repor o frigobar");
+
+    await receivePush({ module: "tasks", itemId: task.id });
+    expect(texts()).toContain("Repor o cofre");
+    expect(texts()).not.toContain("Repor o frigobar");
+  });
+
+  it("o push da tarefa passada a outra pessoa tira a pessoa do detalhe", async () => {
+    const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    await renderDetail(task);
+    await tasksMock.updateTask(task.id, { assigneeId: OTHER_ID }, task.version, contextOf(ANA));
+
+    await receivePush({ module: "tasks", itemId: task.id });
+
+    expect(path()).toBe("/tasks");
+    expect(await unreadItems()).toEqual([]);
+  });
+
+  it("a volta ao primeiro plano lê a tarefa de novo", async () => {
+    const goTo = controlAppState();
+    const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    await renderDetail(task);
+    await changeTitle(task, "Repor o cofre");
+
+    await goTo("background");
+    expect(texts()).toContain("Repor o frigobar");
+    await goTo("active");
+    expect(texts()).toContain("Repor o cofre");
+  });
+
+  it("com a tela de erro no lugar da tarefa, o aviso continua não lido", async () => {
+    const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    failPermissions();
+    await renderDetail(task, [detailPath(task)]);
+
+    expect(texts()).toContain("Não foi possível carregar a tarefa");
+    expect(await unreadItems()).toEqual([task.id]);
+  });
+});
+
+describe("tarefa que saiu da vista da pessoa", () => {
+  // Dois avisos da mesma tarefa: a atribuição, que ela não abriu, e a troca.
+  async function reassignedTask() {
+    const task = await createTask({ title: "Repor o frigobar", assigneeId: BRUNO.id });
+    await tasksMock.updateTask(task.id, { assigneeId: OTHER_ID }, task.version, contextOf(ANA));
+    expect(await unreadItems()).toEqual([task.id]);
+
+    return task;
+  }
+
+  it("o indisponível marca como lidos todos os avisos dela (TAR 37.05)", async () => {
+    const task = await reassignedTask();
+
+    await render(BRUNO, [`/tasks/unavailable?taskId=${task.id}`], { wrapper: WithNotifications });
+    await flush();
+
+    expect(texts()).toContain("Esta tarefa não está mais disponível");
+    expect(await unreadItems()).toEqual([]);
+  });
+
+  it("o detalhe que recebe 404 também marca", async () => {
+    const task = await reassignedTask();
+
+    await render(BRUNO, ["/tasks", detailPath(task)], { wrapper: WithNotifications });
+    await flush();
+
+    expect(path()).toBe("/tasks");
+    expect(await unreadItems()).toEqual([]);
   });
 });
 

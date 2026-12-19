@@ -16,8 +16,12 @@ export { NOTIFICATION_ROUTES };
 
 const CENTER = Object.freeze({ pathname: NOTIFICATION_ROUTES.CENTER });
 const UNAVAILABLE = Object.freeze({ pathname: NOTIFICATION_ROUTES.UNAVAILABLE });
-// A tarefa tem o indisponível próprio, que leva a Minhas tarefas (TAR 37.05).
-const TASK_UNAVAILABLE = Object.freeze({ pathname: NOTIFICATION_ROUTES.TASK_UNAVAILABLE });
+// A tarefa tem o indisponível próprio, que leva a Minhas tarefas (TAR 37.05). Com o
+// `taskId`, ele marca como lidos os avisos dela, que não abre mais no detalhe.
+const taskUnavailable = (taskId) => ({
+  pathname: NOTIFICATION_ROUTES.TASK_UNAVAILABLE,
+  ...(taskId ? { params: { taskId } } : {}),
+});
 const UNAVAILABLE_STATUSES = new Set([403, 404]);
 
 /** Erro que significa "o item não existe mais ou a pessoa não o vê mais". */
@@ -66,11 +70,11 @@ const TARGETS = {
   // precisa de internet (TAR 37.06).
   [NOTIFICATION_SCREENS.TASK_DETAIL]: async ({ params, itemId }, context) => {
     const taskId = params?.taskId ?? itemId;
-    if (!taskId) return TASK_UNAVAILABLE;
+    if (!taskId) return taskUnavailable();
     return checked(
       { pathname: NOTIFICATION_ROUTES.TASK, params: { id: taskId } },
       () => getTask(taskId, context),
-      TASK_UNAVAILABLE,
+      taskUnavailable(taskId),
     );
   },
 

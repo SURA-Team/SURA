@@ -1,7 +1,7 @@
 // Últimos dados de cada tarefa aberta no detalhe (SPEC-037, TAR 37.06): sem
 // internet, o detalhe aberto pelo aviso mostra a tarefa como ela estava. Fica só na
-// memória, por pessoa: some quando o aplicativo fecha, e a tarefa lida por uma
-// pessoa não aparece para outra no mesmo aparelho.
+// memória, por pessoa: some no fim da sessão e quando o aplicativo fecha, e a tarefa
+// lida por uma pessoa não aparece para outra no mesmo aparelho.
 
 const CACHE_LIMIT = 50;
 const cache = new Map();
@@ -31,7 +31,7 @@ export function forgetTask(userId, taskId) {
   if (key) cache.delete(key);
 }
 
-/** Só para os testes automatizados. */
+/** Esquece todas, no fim da sessão (`AuthProvider`). */
 export function clearTaskCache() {
   cache.clear();
 }

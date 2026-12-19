@@ -11,7 +11,8 @@ import { getTask } from "@/services/tasks/tasks-service";
  *
  * Com `keepLastData` (o detalhe), a tarefa lida fica guardada na memória: sem
  * conexão, a tela que ainda não tem a tarefa mostra os últimos dados dela, com a
- * falha `offline` (SPEC-037, TAR 37.06).
+ * falha `offline` (SPEC-037, TAR 37.06). Essa falha continua durante a nova leitura e
+ * só sai com a resposta: os dados antigos não aparecem como atuais nesse intervalo.
  *
  * @param {(failure: string) => void} onFailure chamado a cada falha de carga, com um
  * de `TASK_CHANGE_FAILURE`.
@@ -30,7 +31,12 @@ export default function useTask({ taskId, context, onFailure, keepLastData = fal
   const load = useCallback(async () => {
     requestRef.current += 1;
     const request = requestRef.current;
-    setState((current) => ({ ...current, failure: null, isLoading: true }));
+    setState((current) => ({
+      ...current,
+      failure:
+        keepLastData && current.failure === TASK_CHANGE_FAILURE.OFFLINE ? current.failure : null,
+      isLoading: true,
+    }));
     try {
       const task = await getTask(taskId, contextRef.current);
       if (request !== requestRef.current) return;

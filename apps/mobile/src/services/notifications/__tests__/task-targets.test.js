@@ -35,7 +35,8 @@ const { resolveNotificationTarget } = require("@/services/notifications/notifica
 
 jest.setTimeout(20000);
 
-const UNAVAILABLE = { pathname: "/tasks/unavailable" };
+// Com o `taskId`, para o indisponível marcar os avisos dela como lidos.
+const unavailable = (taskId) => ({ pathname: "/tasks/unavailable", params: { taskId } });
 const detailRoute = (task) => ({ pathname: "/tasks/[id]", params: { id: task.id } });
 const taskNotice = (taskId, itemId = taskId) => ({
   itemId,
@@ -63,7 +64,7 @@ describe("destino taskDetail", () => {
     await tasksMock.updateTask(task.id, { assigneeId: OTHER_ID }, task.version, contextOf(ANA));
 
     await expect(resolveNotificationTarget(taskNotice(task.id), contextOf(BRUNO))).resolves.toEqual(
-      UNAVAILABLE,
+      unavailable(task.id),
     );
   });
 
@@ -74,7 +75,7 @@ describe("destino taskDetail", () => {
     jest.spyOn(tasksService, "getTask").mockRejectedValueOnce(apiError(status, code));
 
     await expect(resolveNotificationTarget(taskNotice("t-1"), contextOf(BRUNO))).resolves.toEqual(
-      UNAVAILABLE,
+      unavailable("t-1"),
     );
   });
 
@@ -99,7 +100,7 @@ describe("destino taskDetail", () => {
     ).resolves.toEqual(detailRoute(task));
     await expect(
       resolveNotificationTarget(taskNotice(null, undefined), contextOf(BRUNO)),
-    ).resolves.toEqual(UNAVAILABLE);
+    ).resolves.toEqual({ pathname: "/tasks/unavailable" });
   });
 });
 

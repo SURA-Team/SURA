@@ -41,20 +41,21 @@ export function useTasksNewsCount({ isVisible = false } = {}) {
 
 /**
  * A marca de novo de Minhas tarefas (TAR 37.09). Os itens são lidos de novo quando
- * a tela ganha o foco (também na volta do detalhe), quando o aplicativo volta ao
- * primeiro plano com ela aberta, quando chega um push e quando a conexão volta. Uma
- * falha mantém as marcas que a tela já tinha.
+ * a tela ganha o foco (também na volta do detalhe), quando o "lido" do detalhe termina
+ * depois dessa volta, quando o aplicativo volta ao primeiro plano com ela aberta, quando
+ * chega um push e quando a conexão volta. Uma falha mantém as marcas que a tela já tinha.
  *
  * @param {{ enabled?: boolean }} [options] `false` sem a permissão de ver tarefas.
  * @returns {{ count: number, isNew: (taskId: string) => boolean, reload: () => Promise<void> }}
  */
 export default function useTasksNews({ enabled = true } = {}) {
-  const { isEnabled, modules, serviceContext, refreshSummary, connectionVersion } =
+  const { isEnabled, modules, serviceContext, refreshSummary, connectionVersion, readVersion } =
     useNotifications();
   const [itemIds, setItemIds] = useState(EMPTY_IDS);
   const isActive = Boolean(isEnabled && enabled);
   // Só vale a resposta do último pedido.
   const requestRef = useRef(0);
+  const isFocusedRef = useRef(false);
   const contextRef = useRef(serviceContext);
   useEffect(() => {
     contextRef.current = serviceContext;
@@ -76,6 +77,7 @@ export default function useTasksNews({ enabled = true } = {}) {
   useFocusEffect(
     useCallback(() => {
       if (!isActive) return undefined;
+      isFocusedRef.current = true;
       refreshSummary?.();
       reload();
       // O aviso pode ter sido lido em outro aparelho (cenário 3.4). O resumo, quem pede
@@ -83,7 +85,10 @@ export default function useTasksNews({ enabled = true } = {}) {
       const subscription = AppState.addEventListener("change", (state) => {
         if (state === "active") reload();
       });
-      return () => subscription?.remove?.();
+      return () => {
+        isFocusedRef.current = false;
+        subscription?.remove?.();
+      };
     }, [isActive, refreshSummary, reload]),
   );
 
@@ -97,6 +102,14 @@ export default function useTasksNews({ enabled = true } = {}) {
   useEffect(() => {
     if (isActive && connectionVersion > 0) reload();
   }, [connectionVersion, isActive, reload]);
+
+  // O detalhe envia o "lido" também ao sair, junto com a leitura do foco: se ela
+  // responder antes, a marca voltaria. Com outra tela na frente, o foco lê depois.
+  useEffect(() => {
+    if (!isActive || !isFocusedRef.current || !readVersion) return;
+    refreshSummary?.();
+    reload();
+  }, [isActive, readVersion, refreshSummary, reload]);
 
   const isNew = useCallback(
     (taskId) => isActive && taskId != null && itemIds.has(String(taskId)),
