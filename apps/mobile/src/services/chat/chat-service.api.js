@@ -221,16 +221,17 @@ export async function authorizeConversationContinuation(conversationId) {
  */
 export async function sendMessage(
   conversationId,
-  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId } = {},
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, stickerId } = {},
 ) {
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
     // SPEC-032: `linkPreviewId` só vai quando há prévia pronta e não removida.
-    // SPEC-030: `mentions` só quando o texto tem menção.
+    // SPEC-030: `mentions` só quando o texto tem menção; a figurinha vai como
+    // `kind: sticker` com `stickerId`, sem `body`.
     body: {
       clientMessageId,
-      body,
+      ...(stickerId ? { kind: "sticker", stickerId } : { body }),
       ...(linkPreviewId ? { linkPreviewId } : {}),
       ...(mentions?.length ? { mentions } : {}),
       // SPEC-030 (R4 e R5): citação ou resposta em thread, uma só das duas.

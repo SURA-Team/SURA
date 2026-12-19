@@ -1,4 +1,5 @@
 import { plainText } from "@/features/chat/markdown";
+import { STICKER_PREVIEW_TEXT } from "./sticker-model";
 
 /**
  * Citação no campo de escrever e no balão (SPEC-030, história 3; pesquisa R4).
@@ -71,7 +72,9 @@ export function describeReplyQuote(replyTo) {
     seq: Number.isInteger(replyTo.seq) ? replyTo.seq : null,
     authorName: replyTo.author?.name ?? null,
     kind: replyTo.kind ?? "text",
-    excerpt: replyTo.excerpt ?? "",
+    // SPEC-030: a figurinha não tem trecho; a citação diz "Figurinha"
+    // (pendente da PO e da UX/UI, plano, pendência 6).
+    excerpt: replyTo.kind === "sticker" ? STICKER_PREVIEW_TEXT : (replyTo.excerpt ?? ""),
   };
 }
 

@@ -24,6 +24,8 @@ function previewFromMessage(message) {
     seq: message.seq,
     authorId: message.author?.id,
     authorName: message.author?.name,
+    // SPEC-030: o tipo vai junto, para a prévia da figurinha (`previewOf`).
+    ...(message.kind ? { kind: message.kind } : {}),
     body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
     createdAt: message.createdAt,
   };

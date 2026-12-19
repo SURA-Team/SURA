@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Keyboard, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -25,6 +25,7 @@ import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
 import EditingBanner from "./EditingBanner";
 import { ReplyingBanner } from "@/features/chat/components/ReplyQuote";
+import StickerPicker from "@/features/chat/components/StickerPicker";
 
 // Aviso do limite de tamanho (cenário 1.6; decisão da PO de 2026-11-26). O
 // frame não desenha o aviso: texto e posição a confirmar com a UX/UI.
@@ -148,8 +149,11 @@ export default function Composer({
   mention,
   reply,
   placeholder = DEFAULT_PLACEHOLDER,
+  onSendSticker,
 }) {
   const [text, setText] = useState("");
+  // SPEC-030 (T063): o seletor de emojis e figurinhas do `smile` (CHAT 30.02 e 30.03).
+  const [isPickerOpen, setPickerOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   // O texto atual para o toque no botão, que pode chegar antes da nova
   // renderização (toque duplo).
@@ -247,6 +251,26 @@ export default function Composer({
     textRef.current = value;
     setText(value);
     markUserInteraction();
+  }
+
+  /** O emoji da aba "Emojis" entra no lugar da seleção, e o cursor fica depois dele. */
+  function handleInsertEmoji(emoji) {
+    const current = textRef.current;
+    const start = Math.min(selection.start, current.length);
+    const end = Math.min(Math.max(selection.end, start), current.length);
+    const value = `${current.slice(0, start)}${emoji}${current.slice(end)}`;
+    const caret = start + emoji.length;
+    updateMentions(reconcileMentions(current, value, mentionsRef.current));
+    textRef.current = value;
+    setText(value);
+    setSelection({ start: caret, end: caret });
+    setForcedSelection({ start: caret, end: caret });
+    markUserInteraction();
+  }
+
+  function handleSticker(stickerId) {
+    markUserInteraction();
+    onSendSticker?.(stickerId);
   }
 
   function handleSelectMention(target) {
@@ -362,6 +386,8 @@ export default function Composer({
     : previewLoading;
   let shownPreview = previewReady ? linkPreview.preview : null;
   if (isEditing) shownPreview = keepsOriginal ? originalPreview : editPreviewReady || null;
+  // SPEC-030: o `smile` só fora da edição e onde a tela envia figurinha.
+  const showsSmile = !isEditing && typeof onSendSticker === "function";
   const showsHint =
     !isEditing &&
     isFocused &&
@@ -418,21 +444,39 @@ export default function Composer({
         </View>
       ) : null}
       <View style={styles.row}>
-        <TextInput
-          accessibilityLabel={placeholder}
-          multiline
-          onBlur={() => setIsFocused(false)}
-          onChangeText={isEditing ? handleEditChange : handleChange}
-          onFocus={() => setIsFocused(true)}
-          onSelectionChange={handleSelectionChange}
-          placeholder={placeholder}
-          placeholderTextColor={colors.text.placeholder}
-          ref={inputRef}
-          selection={forcedSelection ?? undefined}
-          style={[styles.input, (isFocused || shownText.length > 0) && styles.inputActive]}
-          textAlignVertical="center"
-          value={shownText}
-        />
+        <View style={styles.field}>
+          <TextInput
+            accessibilityLabel={placeholder}
+            multiline
+            onBlur={() => setIsFocused(false)}
+            onChangeText={isEditing ? handleEditChange : handleChange}
+            onFocus={() => setIsFocused(true)}
+            onSelectionChange={handleSelectionChange}
+            placeholder={placeholder}
+            placeholderTextColor={colors.text.placeholder}
+            ref={inputRef}
+            selection={forcedSelection ?? undefined}
+            style={[
+              styles.input,
+              (isFocused || shownText.length > 0) && styles.inputActive,
+              showsSmile && styles.inputWithSmile,
+            ]}
+            textAlignVertical="center"
+            value={shownText}
+          />
+          {showsSmile ? (
+            <Pressable
+              accessibilityLabel="Emojis e figurinhas"
+              accessibilityRole="button"
+              hitSlop={4}
+              onPress={() => setPickerOpen(true)}
+              style={({ pressed }) => [styles.smile, pressed && styles.smilePressed]}
+              testID="composer-smile"
+            >
+              <Icon color={colors.palette.grey[500]} name="smile" size={20} />
+            </Pressable>
+          ) : null}
+        </View>
         <Button
           accessibilityLabel={isEditing ? "Salvar edição" : "Enviar mensagem"}
           content={BUTTON_CONTENTS.ICON_ONLY}
@@ -445,6 +489,14 @@ export default function Composer({
         />
       </View>
       {showsHint ? <Text style={styles.hint}>{MARKDOWN_HINT}</Text> : null}
+      {showsSmile ? (
+        <StickerPicker
+          onClose={() => setPickerOpen(false)}
+          onEmoji={handleInsertEmoji}
+          onSticker={handleSticker}
+          visible={isPickerOpen}
+        />
+      ) : null}
     </View>
   );
 }
@@ -459,6 +511,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  field: { flex: 1 },
+  // O `smile` dentro do campo, à direita (CHAT 30.03, `Chat / Campo de escrever`).
+  inputWithSmile: { paddingRight: 44 },
+  smile: {
+    position: "absolute",
+    right: 2,
+    bottom: 0,
+    width: SEND_BUTTON_SIZE,
+    height: SEND_BUTTON_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  smilePressed: { opacity: 0.72 },
   // 8 pontos entre a barra e o campo (CHAT 32.02), com o `gap` de 6.
   toolbar: { marginBottom: 2 },
   // A lista de menções logo acima do campo (CHAT 30.06).

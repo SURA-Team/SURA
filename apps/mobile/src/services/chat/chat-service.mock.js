@@ -65,6 +65,7 @@ import {
   withMockViewerMarks,
 } from "./saved-messages-service.mock";
 import { withMockReactions } from "./reactions-service.mock";
+import { stickerOf } from "@/features/chat/sticker-model";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -217,6 +218,28 @@ function forbidden(permission) {
 
 function conversationNotFound() {
   return error(404, CHAT_ERROR_CODES.CONVERSATION_NOT_FOUND, "Conversa não encontrada.");
+}
+
+/** SPEC-030 (T062): figurinha não tem texto a editar. */
+function kindNotEditable() {
+  return error(409, "KIND_NOT_EDITABLE", "Esta mensagem não pode ser editada.");
+}
+
+/**
+ * SPEC-030 (T061): `kind` e `stickerId` do envio, como no servidor. Devolve o
+ * id da figurinha, ou `null` no texto. Figurinha fora da lista, figurinha com
+ * texto e `stickerId` fora de `kind: sticker` são HTTP 400.
+ */
+function readSticker(kind, stickerId, body) {
+  if (kind === undefined || kind === MESSAGE_KIND.TEXT) {
+    if (stickerId !== undefined) throw validationError("stickerId");
+    return null;
+  }
+  if (kind !== MESSAGE_KIND.STICKER) throw validationError("kind");
+  if (!stickerOf(stickerId)) throw validationError("stickerId");
+  if (body !== undefined) throw validationError("body");
+
+  return stickerId;
 }
 
 function actionNotAllowed() {
@@ -726,7 +749,7 @@ function presentPreview(message) {
     ...(message.deletion
       ? { deletion: message.deletion }
       : {
-          body: Array.from(plainText(message.body)).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+          body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
         }),
     createdAt: message.createdAt,
   };
@@ -759,6 +782,7 @@ function presentMessage(message, viewerId) {
   // resumo da thread na raiz.
   if (message.replyToMessageId) presented.replyTo = presentReplyTo(message.replyToMessageId, viewerId);
   if (message.threadRootId) presented.threadRootId = message.threadRootId;
+  if (message.stickerId) presented.sticker = { id: message.stickerId };
   const thread = threadSummaryOf(message, viewerId);
   if (thread) presented.thread = thread;
 
@@ -1610,7 +1634,7 @@ function writeMessage(
   authorFlags,
   linkPreviewId = null,
   mentions = null,
-  { replyToMessageId, threadRootId } = {},
+  { replyToMessageId, threadRootId, stickerId } = {},
 ) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
@@ -1626,10 +1650,13 @@ function writeMessage(
     ...(mentions ? { mentions } : {}),
     ...(replyToMessageId ? { replyToMessageId } : {}),
     ...(threadRootId ? { threadRootId } : {}),
+    // SPEC-030 (T061): a figurinha, sem texto.
+    ...(stickerId ? { kind: MESSAGE_KIND.STICKER, stickerId } : {}),
   };
   messages.push(message);
   // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
-  message.linkPreviewId = attachMockLinkPreview(linkPreviewId, { messageId: message.id, authorId, body });
+  message.linkPreviewId =
+    body === null ? null : attachMockLinkPreview(linkPreviewId, { messageId: message.id, authorId, body });
   conversation.lastActivityAt = createdAt;
   conversation.lastMessageAt = createdAt;
 
@@ -1664,13 +1691,15 @@ function writeMessage(
  */
 export async function sendMessage(
   conversationId,
-  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId } = {},
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, kind, stickerId } = {},
   context = {},
 ) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
   const id = readClientMessageId(clientMessageId);
-  const text = readBody(body);
+  const sticker = readSticker(kind, stickerId, body);
+  if (sticker && mentions?.length) throw validationError("mentions");
+  const text = sticker ? null : readBody(body);
   const previewId = readLinkPreviewId(linkPreviewId);
   const conversation = findVisibleConversation(conversationId, viewerId);
 
@@ -1678,7 +1707,8 @@ export async function sendMessage(
     (item) => item.authorId === viewerId && item.clientMessageId === id,
   );
   if (existing) {
-    if (existing.conversationId !== conversation.id || existing.body !== text) {
+    const sameSticker = (existing.stickerId ?? null) === sticker;
+    if (existing.conversationId !== conversation.id || existing.body !== text || !sameSticker) {
       throw messageClientIdConflict();
     }
 
@@ -1694,6 +1724,7 @@ export async function sendMessage(
     writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId, checkedMentions, {
       replyToMessageId,
       threadRootId,
+      stickerId: sticker,
     }),
     viewerId,
   );
@@ -2129,6 +2160,7 @@ export async function editMessage(conversationId, messageId, input = {}, context
 
   requireCanSend(conversation, period, viewerId, context);
   if (message.authorId !== viewerId) throw actionNotAllowed();
+  if ((message.kind ?? MESSAGE_KIND.TEXT) !== MESSAGE_KIND.TEXT) throw kindNotEditable();
   if (!isWithinEditWindow(message)) throw messageWindowExpired();
   if (message.body === text) return presentMessage(message, viewerId);
   // SPEC-030: as menções do texto novo; ausentes, a mensagem fica sem menção.

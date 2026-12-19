@@ -25,6 +25,11 @@ import { markMentions, mentionsViewer } from "@/features/chat/mention-model";
 import ReplyQuote, { replyQuoteLabelOf } from "@/features/chat/components/ReplyQuote";
 import { replyJumpSeqOf } from "@/features/chat/reply-model";
 import { ThreadBadge } from "@/features/chat/components/ThreadScreen";
+import { StickerImage } from "@/features/chat/components/StickerPicker";
+import { isStickerMessage, stickerOf, STICKER_PREVIEW_TEXT } from "@/features/chat/sticker-model";
+
+// A figurinha enviada: 120 pontos, sem balão (CHAT 30.22).
+const STICKER_SIZE = 120;
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
 const BUBBLE_MAX_WIDTH = 274;
@@ -196,7 +201,8 @@ export default function MessageBubble({
   const Bubble = onLongPress && !notice ? Pressable : View;
   const isEdited = isEditedMessage(message);
   const marks = viewerMarksOf(message);
-  const markColor = isOwn ? colors.palette.primary[100] : colors.palette.grey[500];
+  const onBubble = isOwn && !isStickerMessage(message);
+  const markColor = onBubble ? colors.palette.primary[100] : colors.palette.grey[500];
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   const delivery =
     showDelivery && isOwn && status === MESSAGE_STATUS.SENT ? DELIVERY_INDICATORS[message.deliveryStatus] ?? null : null;
@@ -214,6 +220,10 @@ export default function MessageBubble({
   const inset = linkPreview && isOwn ? styles.insetWithPreview : null;
   const viewerId = context?.userId;
   const mentionsMe = !isOwn && mentionsViewer(message, viewerId);
+  // SPEC-030 (T061): a figurinha fica sem balão, com a hora embaixo.
+  const isSticker = isStickerMessage(message);
+  const sticker = isSticker ? stickerOf(message.sticker?.id) : null;
+  const spokenBody = isSticker ? `${STICKER_PREVIEW_TEXT} ${sticker?.name ?? ""}`.trim() : plainText(message.body);
 
   const replySeq = onJumpToReply ? replyJumpSeqOf(message.replyTo) : null;
   const replyLabel = replyQuoteLabelOf(message.replyTo);
@@ -253,7 +263,7 @@ export default function MessageBubble({
           <Bubble
             accessibilityActions={bubbleActions.length > 0 ? bubbleActions : undefined}
             accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
-            accessibilityLabel={`${authorName}: ${replyLabel ? `${replyLabel}. ` : ""}${plainText(message.body)}.${previewLabel} ${situation}`}
+            accessibilityLabel={`${authorName}: ${replyLabel ? `${replyLabel}. ` : ""}${spokenBody}.${previewLabel} ${situation}`}
             accessible
             onAccessibilityAction={bubbleActions.length > 0 ? handleAccessibilityAction : undefined}
             onLongPress={onLongPress}
@@ -262,7 +272,9 @@ export default function MessageBubble({
               isOwn ? styles.bubbleOwn : styles.bubbleReceived,
               mentionsMe && styles.bubbleMentioned,
               previewWrap,
+              isSticker && styles.stickerBubble,
             ]}
+            testID={isSticker ? "sticker-message" : undefined}
           >
             {withAvatar ? (
               <Text numberOfLines={1} style={[styles.author, authorColor, inset]}>
@@ -282,16 +294,28 @@ export default function MessageBubble({
                 variant={LINK_PREVIEW_CARD_VARIANTS.BUBBLE}
               />
             ) : null}
-            <FormattedText
-              style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
-              text={markMentions(message.body, message.mentions, viewerId)}
-              tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
-            />
+            {isSticker ? (
+              sticker ? (
+                <StickerImage size={STICKER_SIZE} source={sticker.source} />
+              ) : (
+                <Text style={[styles.body, styles.bodyReceived]}>{STICKER_PREVIEW_TEXT}</Text>
+              )
+            ) : (
+              <FormattedText
+                style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
+                text={markMentions(message.body, message.mentions, viewerId)}
+                tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
+              />
+            )}
             <View style={[styles.meta, inset]}>
               {pendingLabel ? (
                 <>
-                  <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
-                  <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
+                  <Text style={[styles.time, isSticker ? styles.timeReceived : styles.timeOwn]}>{pendingLabel}</Text>
+                  <Icon
+                    color={isSticker ? colors.palette.grey[500] : colors.palette.primary[100]}
+                    name="clock-outline"
+                    size={12}
+                  />
                 </>
               ) : (
                 <>
@@ -303,11 +327,16 @@ export default function MessageBubble({
                     <Icon accessibilityLabel="Categorizada" color={markColor} name="bookmark-fill" size={14} />
                   ) : null}
                   {isEdited ? (
-                    <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
+                    <Text style={[styles.time, onBubble ? styles.timeOwn : styles.timeReceived]}>editada</Text>
                   ) : null}
-                  <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+                  <Text style={[styles.time, onBubble ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
                   {delivery ? (
-                    <Icon color={delivery.color} name={delivery.icon} size={16} testID="delivery-indicator" />
+                    <Icon
+                      color={onBubble || delivery.color === READ_ICON_COLOR ? delivery.color : colors.palette.grey[500]}
+                      name={delivery.icon}
+                      size={16}
+                      testID="delivery-indicator"
+                    />
                   ) : null}
                 </>
               )}
@@ -458,6 +487,8 @@ const styles = StyleSheet.create({
   },
   timeOwn: { color: colors.palette.primary[100] },
   timeReceived: { color: colors.palette.grey[500] },
+  // A figurinha sem fundo nem cantos de balão (CHAT 30.22).
+  stickerBubble: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 4, backgroundColor: "transparent" },
   failure: { flexDirection: "row", alignItems: "center", gap: 4 },
   // Nota "Sem prévia" (CHAT 32.08): linha própria abaixo do balão, à esquerda.
   withNote: { gap: 8 },

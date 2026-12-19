@@ -818,6 +818,16 @@ origem traz `thread.replyCount` e `thread.lastReplyAt`, atualizados por
 `message.updated` a cada resposta. A resposta chega por `message.created` com
 `threadRootId`, e a conversa a ignora.
 
+Figurinhas (SPEC-030, história 4): `sendMessage` manda a figurinha como
+`kind: sticker` com `stickerId` (um dos ids provisórios `sura-01` a `sura-08`
+do `StickerId`), sem `body` nem `mentions`; a citação (`replyToMessageId`) pode
+ir junto. O servidor responde 400 à figurinha fora da lista, com texto ou sem
+id, e ao `stickerId` fora de `kind: sticker`; a repetição do `clientMessageId`
+com outra figurinha é 409. A mensagem volta com `sticker.id`, e o PNG é do
+aplicativo (`assets/stickers/`). A edição da figurinha responde 409
+`KIND_NOT_EDITABLE`, e o app não oferece "Editar" nela. `MESSAGE_KIND` passou a
+conhecer `sticker`; a prévia da lista e a citação dizem "Figurinha".
+
 | Função | Operação |
 | --- | --- |
 | `setMessageReaction` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/reaction`, com `emoji`; devolve a mensagem com `reactions` |
@@ -963,6 +973,7 @@ código ainda precisa mudar.
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
+| 2026-12-19 | Figurinhas: `kind: sticker` e `stickerId` opcionais em `sendMessage`, `sticker` lido de `Message` e o 409 `KIND_NOT_EDITABLE` na edição (SPEC-030, história 4) | Compatível: campos opcionais; a versão anterior do app mostra a figurinha como "Mensagem não suportada nesta versão" |
 | 2026-12-19 | Citações e threads: `replyToMessageId` e `threadRootId` opcionais em `sendMessage`, `replyTo`, `threadRootId` e `thread` lidos de `Message` e a operação `listThreadMessages` (SPEC-030, história 3) | Compatível: operação nova e campos opcionais |
 | 2026-12-19 | Menções: `mentions` opcional em `sendMessage` e `editMessage` e lido de `Message.mentions` (SPEC-030, história 2) | Compatível: campo opcional |
 | 2026-12-18 | Reações: `setMessageReaction`, `removeMessageReaction`, `listMessageReactions`, `reactions` nas mensagens e o evento `message.reactionsUpdated` (SPEC-030, história 1) | Compatível: operações novas e campos opcionais; os `kind` novos aparecem como "Mensagem não suportada nesta versão" |

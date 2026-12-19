@@ -13,7 +13,8 @@ const COLUMNS = 7;
  * emoji fecha a folha e reage com ele; o da reação de quem está vendo fica
  * destacado, e tocar nele retira, como na fileira rápida.
  *
- * A aba "Figurinhas" do frame entra com a história 4 (T060 a T063).
+ * Aqui, sem as abas: elas aparecem no seletor do campo de escrever
+ * (`StickerPicker`, CHAT 30.02 e 30.03), que usa a mesma grade.
  *
  * @param {object} props
  * @param {object | null} props.message a mensagem em que se reage; `null` fecha.
@@ -23,10 +24,6 @@ const COLUMNS = 7;
  */
 export default function EmojiPicker({ message, mine, onChoose, onClose }) {
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
-  const rows = [];
-  for (let index = 0; index < PICKER_EMOJIS.length; index += COLUMNS) {
-    rows.push(PICKER_EMOJIS.slice(index, index + COLUMNS));
-  }
 
   function choose(emoji) {
     onClose?.();
@@ -44,27 +41,46 @@ export default function EmojiPicker({ message, mine, onChoose, onClose }) {
           testID="emoji-picker"
         >
           <View style={styles.handle} />
-          <View style={styles.grid}>
-            {rows.map((row) => (
-              <View key={row.join("")} style={styles.row}>
-                {row.map((emoji) => (
-                  <Pressable
-                    accessibilityLabel={emoji === mine ? `${emoji}, sua reação. Toque para retirar` : `Reagir com ${emoji}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: emoji === mine }}
-                    key={emoji}
-                    onPress={() => choose(emoji)}
-                    style={({ pressed }) => [styles.cell, emoji === mine && styles.mine, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.emoji}>{emoji}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ))}
-          </View>
+          <EmojiGrid
+            labelOf={(emoji) => (emoji === mine ? `${emoji}, sua reação. Toque para retirar` : `Reagir com ${emoji}`)}
+            onChoose={choose}
+            selected={mine}
+          />
         </View>
       </View>
     </Modal>
+  );
+}
+
+/**
+ * A grade fixa dos 28 emojis do CHAT 30.02, 7 por linha. `selected` fica em
+ * destaque; `labelOf` dá o nome acessível de cada um.
+ */
+export function EmojiGrid({ labelOf, onChoose, selected = null }) {
+  const rows = [];
+  for (let index = 0; index < PICKER_EMOJIS.length; index += COLUMNS) {
+    rows.push(PICKER_EMOJIS.slice(index, index + COLUMNS));
+  }
+
+  return (
+    <View style={styles.grid}>
+      {rows.map((row) => (
+        <View key={row.join("")} style={styles.row}>
+          {row.map((emoji) => (
+            <Pressable
+              accessibilityLabel={labelOf(emoji)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: emoji === selected }}
+              key={emoji}
+              onPress={() => onChoose(emoji)}
+              style={({ pressed }) => [styles.cell, emoji === selected && styles.mine, pressed && styles.pressed]}
+            >
+              <Text style={styles.emoji}>{emoji}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ))}
+    </View>
   );
 }
 

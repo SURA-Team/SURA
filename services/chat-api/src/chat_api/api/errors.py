@@ -27,6 +27,7 @@ from chat_api.application.errors import (
     DependencyUnavailableError,
     InvalidCursorError,
     InvalidFieldError,
+    KindNotEditableError,
     MessageCategoryLimitReachedError,
     MessageCategoryNameTakenError,
     MessageCategoryNotFoundError,
@@ -54,6 +55,7 @@ from chat_api.domain.mention import (
 from chat_api.domain.message import InvalidMessageBodyError, InvalidMessageKindError
 from chat_api.domain.reaction import InvalidEmojiError
 from chat_api.domain.saved_messages import InvalidCategoryNameError
+from chat_api.domain.sticker import InvalidStickerError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -61,6 +63,9 @@ VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
 MENTION_NOT_ALLOWED_CODE = "MENTION_NOT_ALLOWED"
 MENTION_NOT_ALLOWED_MESSAGE = "Você não pode mencionar todos nesta conversa."
 MENTION_NOT_PARTICIPANT_REASON = "mention_not_participant"
+# SPEC-030 (T062): figurinha e aviso de tarefa nao se editam.
+KIND_NOT_EDITABLE_CODE = "KIND_NOT_EDITABLE"
+KIND_NOT_EDITABLE_MESSAGE = "Esta mensagem não pode ser editada."
 EVERYONE_NOT_ALLOWED_REASON = "everyone_not_allowed"
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
@@ -247,6 +252,19 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "kind")}])
 
+    async def on_invalid_sticker(request: Request, exc: InvalidStickerError) -> JSONResponse:
+        # SPEC-030 (T061): figurinha fora da lista, sem ecoar o valor (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "stickerId")}])
+
+    async def on_kind_not_editable(
+        request: Request, exc: KindNotEditableError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT, KIND_NOT_EDITABLE_CODE, KIND_NOT_EDITABLE_MESSAGE
+        )
+
     async def on_invalid_emoji(request: Request, exc: InvalidEmojiError) -> JSONResponse:
         # SPEC-030 (T024): emoji recusado, sem ecoar o valor (ADR-011).
         del request, exc
@@ -336,6 +354,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidMessageBodyError, on_invalid_body)
     app.add_exception_handler(InvalidMessageKindError, on_invalid_kind)
     app.add_exception_handler(InvalidEmojiError, on_invalid_emoji)
+    app.add_exception_handler(InvalidStickerError, on_invalid_sticker)
+    app.add_exception_handler(KindNotEditableError, on_kind_not_editable)
     app.add_exception_handler(InvalidMentionError, on_invalid_mention)
     app.add_exception_handler(MentionNotParticipantError, on_mention_not_participant)
     app.add_exception_handler(EveryoneNotAllowedError, on_everyone_not_allowed)

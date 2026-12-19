@@ -293,6 +293,7 @@ class MessageRepository(Protocol):
         mentions: tuple[dict[str, object], ...] | None = None,
         reply_to_message_id: str | None = None,
         thread_root_id: str | None = None,
+        sticker_id: str | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
 

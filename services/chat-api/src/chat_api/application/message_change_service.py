@@ -66,6 +66,7 @@ from uuid import uuid4
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
     ConversationNotFoundError,
+    KindNotEditableError,
     MessageNotFoundError,
     MessageWindowExpiredError,
     PermissionDeniedError,
@@ -562,7 +563,10 @@ def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
         raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
     if refusal is EditRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
-    # Outra pessoa, sem poder escrever ou `kind` nao editavel.
+    if refusal is EditRefusal.KIND_NOT_EDITABLE:
+        # SPEC-030 (T062): figurinha e aviso de tarefa nao tem texto a editar.
+        raise KindNotEditableError
+    # Outra pessoa ou sem poder escrever.
     raise ConversationActionNotAllowedError
 
 

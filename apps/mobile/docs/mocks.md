@@ -792,6 +792,13 @@ em thread dá 404. A resposta em thread fica fora de
 `listThreadMessages` (cursor por deslocamento) e reenvia a origem por
 `message.updated`, com `thread.replyCount` novo.
 
+Figurinhas (SPEC-030): `sendMessage` do mock aceita `kind: sticker` com um
+`stickerId` do pacote fixo (`features/chat/sticker-model.js`) e responde 400,
+como o servidor, à figurinha fora da lista, com `body` ou `mentions`, sem id e
+ao `stickerId` em texto; o mesmo `clientMessageId` com outra figurinha é 409. A
+mensagem sai com `sticker.id`, e `editMessage` recusa a figurinha com 409
+`KIND_NOT_EDITABLE`.
+
 Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
 mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
 mensagens do próprio colaborador; no grupo, também `readCount` e

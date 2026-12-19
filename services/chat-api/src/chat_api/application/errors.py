@@ -34,6 +34,11 @@ class ConversationActionNotAllowedError(Exception):
     """
 
 
+class KindNotEditableError(Exception):
+    """Figurinha ou aviso de tarefa: o `kind` nao tem texto a editar (HTTP 409
+    `KIND_NOT_EDITABLE`, SPEC-030, T062)."""
+
+
 class ConversationUserUnavailableError(Exception):
     """Colega inexistente, inativo ou ainda nao ativo (HTTP 409).
 

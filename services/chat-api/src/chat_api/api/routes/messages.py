@@ -108,6 +108,7 @@ def send_message(
                 str(body.replyToMessageId) if body.replyToMessageId is not None else None
             ),
             thread_root_id=str(body.threadRootId) if body.threadRootId is not None else None,
+            sticker_id=body.stickerId,
         )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
     return build_success_response(present_message(result.view))

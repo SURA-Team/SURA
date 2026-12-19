@@ -248,6 +248,7 @@ class MessageService:
         mentions: Sequence[MentionInput] = (),
         reply_to_message_id: str | None = None,
         thread_root_id: str | None = None,
+        sticker_id: str | None = None,
     ) -> SendResult:
         user_id = _user_id(principal)
         # SPEC-030 (R4 e R5): citar e responder em thread sao excludentes.
@@ -255,14 +256,15 @@ class MessageService:
             raise InvalidFieldError("threadRootId")
         # Texto vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
         # SPEC-031: `kind` ausente vale `text`; fora da lista, HTTP 400 em `kind`.
-        message_kind, body = validate_send_input(kind, body)
+        # SPEC-030 (T061): figurinha so com `stickerId` da lista fechada, sem `body`.
+        message_kind, body = validate_send_input(kind, body, sticker_id)
         # SPEC-030 (R3): mencao so em `kind: text`.
         if mentions and message_kind is not MessageKind.TEXT:
             raise InvalidFieldError("mentions")
 
         facts = self._send_facts(user_id, conversation_id, client_message_id)
         if facts.existing is not None:
-            _ensure_same(facts.existing, conversation_id, body, message_kind)
+            _ensure_same(facts.existing, conversation_id, body, message_kind, sticker_id)
             author = self._author(user_id, access_token, correlation_id)
             return SendResult(
                 self._with_quote(
@@ -321,6 +323,7 @@ class MessageService:
                 mentions=mention_facts.stored,
                 reply_to_message_id=reply_to_message_id,
                 thread_root_id=thread_root_id,
+                sticker_id=sticker_id,
             )
             audience: tuple[str, ...] = ()
             effect = RequestEffect.NONE
@@ -387,7 +390,7 @@ class MessageService:
                 ).get(message.id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
-            _ensure_same(message, conversation_id, body, message_kind)
+            _ensure_same(message, conversation_id, body, message_kind, sticker_id)
         elif (
             delivery is None
             and self._receipts is not None
@@ -905,12 +908,15 @@ def _ensure_same(
     conversation_id: str,
     body: str | None,
     kind: MessageKind = MessageKind.TEXT,
+    sticker_id: str | None = None,
 ) -> None:
-    # SPEC-031: outro `kind` com o mesmo `clientMessageId` tambem e conflito.
+    # SPEC-031: outro `kind` com o mesmo `clientMessageId` tambem e conflito; SPEC-030,
+    # outra figurinha tambem.
     if (
         message.conversation_id != conversation_id
         or message.body != body
         or message.kind is not kind
+        or message.sticker_id != sticker_id
     ):
         raise MessageClientIdConflictError
 

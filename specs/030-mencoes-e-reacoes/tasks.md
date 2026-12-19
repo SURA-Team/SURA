@@ -161,17 +161,17 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 ### Testes da história 4
 
-- [ ] T057 [P] [US4] Teste unitário da lista fechada de ids e das regras de `kind: sticker` (sem `body`, não editável com `KIND_NOT_EDITABLE`) em `services/chat-api/tests/unit/test_sticker.py`
-- [ ] T058 [US4] Testes de integração dos cenários 4.2 (a figurinha chega como mensagem aos participantes) e do 400 para id fora da lista, em `services/chat-api/tests/integration/test_sticker_flow.py`
-- [ ] T059 [US4] Testes do aplicativo dos cenários 4.1 (o seletor mostra só o pacote fixo) e 4.3 (não há opção de figurinha própria) em `apps/mobile/src/features/chat/__tests__/sticker-picker.test.js`
+- [X] T057 [P] [US4] Teste unitário da lista fechada de ids e das regras de `kind: sticker` (sem `body`, não editável com `KIND_NOT_EDITABLE`) em `services/chat-api/tests/unit/test_sticker.py`
+- [X] T058 [US4] Testes de integração dos cenários 4.2 (a figurinha chega como mensagem aos participantes) e do 400 para id fora da lista, em `services/chat-api/tests/integration/test_sticker_flow.py`
+- [X] T059 [US4] Testes do aplicativo dos cenários 4.1 (o seletor mostra só o pacote fixo) e 4.3 (não há opção de figurinha própria) em `apps/mobile/src/features/chat/__tests__/sticker-picker.test.js`
 
 ### Implementação da história 4
 
-- [ ] T060 [P] [US4] Criar a lista fechada de figurinhas (`data-model.md` `messages.sticker_id`) em `services/chat-api/src/chat_api/domain/sticker.py`
-- [ ] T061 [US4] Aceitar `kind: sticker` e `stickerId` no envio e recusar `kind: taskCreated` em `sendMessage` em `services/chat-api/src/chat_api/application/message_service.py`
-- [ ] T062 [US4] Recusar a edição de figurinha e de aviso com `KIND_NOT_EDITABLE` em `services/chat-api/src/chat_api/application/message_change_service.py`
-- [ ] T063 [P] [US4] Aplicativo: os 8 PNG, o modelo e o seletor de figurinhas (CHAT 30.03) em `apps/mobile/src/features/chat/sticker-model.js`, `components/StickerPicker/` e `apps/mobile/assets/stickers/`; ids e arquivos definitivos dependem da UX/UI (DEC-089 q2)
-- [ ] T064 [US4] Conferir com o frame CHAT 30.03 e registrar o resultado na descrição do PR
+- [X] T060 [P] [US4] Criar a lista fechada de figurinhas (`data-model.md` `messages.sticker_id`) em `services/chat-api/src/chat_api/domain/sticker.py`
+- [X] T061 [US4] Aceitar `kind: sticker` e `stickerId` no envio e recusar `kind: taskCreated` em `sendMessage` em `services/chat-api/src/chat_api/application/message_service.py`
+- [X] T062 [US4] Recusar a edição de figurinha e de aviso com `KIND_NOT_EDITABLE` em `services/chat-api/src/chat_api/application/message_change_service.py`
+- [X] T063 [P] [US4] Aplicativo: os 8 PNG, o modelo e o seletor de figurinhas (CHAT 30.03) em `apps/mobile/src/features/chat/sticker-model.js`, `components/StickerPicker/` e `apps/mobile/assets/stickers/`; ids e arquivos definitivos dependem da UX/UI (DEC-089 q2)
+- [X] T064 [US4] Conferir com o frame CHAT 30.03 e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: as histórias 1 a 4 funcionam sozinhas
 

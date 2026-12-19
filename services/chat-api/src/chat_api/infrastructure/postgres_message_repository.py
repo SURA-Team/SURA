@@ -83,6 +83,7 @@ class PostgresMessageRepository:
         mentions: tuple[dict[str, object], ...] | None = None,
         reply_to_message_id: str | None = None,
         thread_root_id: str | None = None,
+        sticker_id: str | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -114,6 +115,8 @@ class PostgresMessageRepository:
                         # SPEC-030 (T050): citacao e thread, ja conferidas pelo caso de uso.
                         reply_to_message_id=_uuid_or_none(reply_to_message_id),
                         thread_root_id=_uuid_or_none(thread_root_id),
+                        # SPEC-030 (T061): o id ja conferido contra a lista fechada.
+                        sticker_id=sticker_id,
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -147,6 +150,7 @@ class PostgresMessageRepository:
                 mentions=mentions,
                 reply_to_message_id=reply_to_message_id,
                 thread_root_id=thread_root_id,
+                sticker_id=sticker_id,
             ),
             True,
         )

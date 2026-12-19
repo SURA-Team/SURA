@@ -19,6 +19,7 @@ from chat_api.domain.conversation import (
     ViewerContext,
     can_moderate_messages,
 )
+from chat_api.domain.sticker import InvalidStickerError, validate_sticker_id
 
 BODY_MAX_LENGTH = 4000
 PREVIEW_MAX_LENGTH = 200
@@ -31,6 +32,8 @@ class BodyProblem(StrEnum):
     BLANK = "blank"
     TOO_LONG = "tooLong"
     CONTROL_CHARACTER = "controlCharacter"
+    # SPEC-030 (T061): `body` num `kind` que nao tem texto (figurinha).
+    NOT_ALLOWED = "notAllowed"
 
 
 class InvalidMessageBodyError(ValueError):
@@ -81,8 +84,8 @@ class MessageKind(StrEnum):
 
 
 # Tipos que o aparelho manda em `sendMessage`. `taskCreated` so nasce de
-# `publishTaskNotice` (N9); `sticker` entra com o `stickerId` da historia 4 (T061).
-SENDABLE_KINDS: frozenset[MessageKind] = frozenset({MessageKind.TEXT})
+# `publishTaskNotice` (N9); `sticker` leva o `stickerId` da lista fechada (T061).
+SENDABLE_KINDS: frozenset[MessageKind] = frozenset({MessageKind.TEXT, MessageKind.STICKER})
 
 
 class DeletionReason(StrEnum):
@@ -163,21 +166,30 @@ def parse_kind(kind: str | None) -> MessageKind:
         raise InvalidMessageKindError("kind") from None
 
 
-def validate_send_input(kind: str | None, body: str | None) -> tuple[MessageKind, str | None]:
+def validate_send_input(
+    kind: str | None, body: str | None, sticker_id: str | None = None
+) -> tuple[MessageKind, str | None]:
     """Entrada do envio (SPEC-031, T1): tipo padrao `text` e texto obrigatorio em `text`.
 
     Devolve o tipo e o texto sem alteracao. Sem texto em `text`, o mesmo erro do texto
-    vazio (HTTP 400 no campo `body`).
+    vazio (HTTP 400 no campo `body`). SPEC-030 (T061): `kind: sticker` exige `stickerId`
+    da lista fechada e nenhum `body`; `stickerId` fora de `kind: sticker` e recusado.
     """
 
     parsed = parse_kind(kind)
     if parsed not in SENDABLE_KINDS:
         # SPEC-030: o aviso de tarefa nao e enviado pelo aparelho (N9).
         raise InvalidMessageKindError("kind")
-    if parsed is MessageKind.TEXT:
-        if body is None:
-            raise InvalidMessageBodyError(BodyProblem.EMPTY)
-        validate_body(body)
+    if parsed is MessageKind.STICKER:
+        validate_sticker_id(sticker_id)
+        if body is not None:
+            raise InvalidMessageBodyError(BodyProblem.NOT_ALLOWED)
+        return parsed, None
+    if sticker_id is not None:
+        raise InvalidStickerError("stickerId")
+    if body is None:
+        raise InvalidMessageBodyError(BodyProblem.EMPTY)
+    validate_body(body)
     return parsed, body
 
 
@@ -208,7 +220,8 @@ class EditRefusal(StrEnum):
     # Sem poder escrever na conversa (`viewer.canPublish` falso): HTTP 409
     # `CONVERSATION_ACTION_NOT_ALLOWED`.
     NOT_ALLOWED = "notAllowed"
-    # `kind` cuja legenda nao e editavel: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+    # `kind` sem texto a editar (figurinha, aviso de tarefa): HTTP 409 `KIND_NOT_EDITABLE`
+    # (SPEC-030, T062).
     KIND_NOT_EDITABLE = "kindNotEditable"
     # Pedido recebido depois de `created_at` mais a janela: HTTP 409
     # `MESSAGE_WINDOW_EXPIRED` (cenario 1.3).

@@ -4,12 +4,14 @@
 // divididos com a SPEC-032 e a SPEC-034").
 
 /**
- * `MessageKind`. Esta versão do aplicativo conhece só `text`; as outras specs
- * do Chat acrescentam valores, e o tipo desconhecido aparece como "mensagem
- * não suportada nesta versão" (plano, T1; DEC-100 q2).
+ * `MessageKind`. Esta versão do aplicativo conhece `text` e a figurinha
+ * (`sticker`, SPEC-030); as outras specs do Chat acrescentam valores, e o tipo
+ * desconhecido aparece como "mensagem não suportada nesta versão" (plano, T1;
+ * DEC-100 q2).
  */
 export const MESSAGE_KIND = Object.freeze({
   TEXT: "text",
+  STICKER: "sticker",
 });
 
 /** `MessageDeletion.by`: apagada pelo autor ou removida pela moderação (DEC-004 q2 e q4). */

@@ -127,7 +127,15 @@ describe("reaction-model", () => {
 });
 
 describe("tipos novos de mensagem (T012)", () => {
-  it.each(["sticker", "taskCreated"])("%s aparece como não suportada até a sua história", (kind) => {
+  // A figurinha (`sticker`) entrou com a história 4 (T059): agora é conhecida.
+  it("sticker é conhecida desde a história 4", () => {
+    const message = { id: "m1", kind: "sticker", sticker: { id: "sura-01" }, mentions: [], replyTo: null };
+
+    expect(isKnownMessageKind(message)).toBe(true);
+    expect(messageNoticeOf(message)).toBeNull();
+  });
+
+  it.each(["taskCreated"])("%s aparece como não suportada até a sua história", (kind) => {
     const message = { id: "m1", kind, body: "", mentions: [], replyTo: null };
 
     expect(isKnownMessageKind(message)).toBe(false);

@@ -99,9 +99,16 @@ class SendMessageInput(StrictModel):
     # SPEC-030 (R4 e R5): citacao ou resposta em thread, um so dos dois; sem `null`.
     replyToMessageId: uuid.UUID | None = None
     threadRootId: uuid.UUID | None = None
+    # SPEC-030 (T061): figurinha da lista fechada, conferida no dominio; sem `null`.
+    stickerId: Annotated[str, StringConstraints(max_length=16)] | None = None
 
     @field_validator(
-        "linkPreviewId", "mentions", "replyToMessageId", "threadRootId", mode="before"
+        "linkPreviewId",
+        "mentions",
+        "replyToMessageId",
+        "threadRootId",
+        "stickerId",
+        mode="before",
     )
     @classmethod
     def _not_null(cls, value: object) -> object:
@@ -345,6 +352,9 @@ def _message_body(
         body["replyTo"] = reply_to
     if message.thread_root_id is not None:
         body["threadRootId"] = message.thread_root_id
+    # SPEC-030 (T061): a figurinha sai como `sticker.id`; a excluida ja saiu acima, sem ela.
+    if message.kind is MessageKind.STICKER and message.sticker_id is not None:
+        body["sticker"] = {"id": message.sticker_id}
     if thread is not None and thread.reply_count > 0:
         body["thread"] = present_thread(thread)
     body.update(

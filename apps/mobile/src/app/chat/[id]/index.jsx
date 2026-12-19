@@ -296,7 +296,7 @@ export default function ConversationScreen() {
   // faixa do campo de escrever até o envio ou o "x"; a edição a descarta.
   const [replyTo, setReplyTo] = useState(null);
   const cancelReply = useCallback(() => setReplyTo(null), []);
-  const { send: sendMessage } = messages;
+  const { send: sendMessage, sendSticker } = messages;
   const sendWithReply = useCallback(
     (body, options = {}) => {
       const sent = sendMessage(body, replyTo ? { ...options, replyTo } : options);
@@ -304,6 +304,15 @@ export default function ConversationScreen() {
       return sent;
     },
     [replyTo, sendMessage],
+  );
+  // SPEC-030 (T063): a figurinha sai com a citação em andamento, como o texto.
+  const sendStickerWithReply = useCallback(
+    (stickerId) => {
+      const sent = sendSticker(stickerId, replyTo ? { replyTo } : {});
+      if (sent && replyTo) setReplyTo(null);
+      return sent;
+    },
+    [replyTo, sendSticker],
   );
   const changeActions = useMessageChangeActions({
     message: actionsMessage,
@@ -713,6 +722,7 @@ export default function ConversationScreen() {
           isOffline={isOffline}
           mention={mentionTarget}
           onSend={sendWithReply}
+          onSendSticker={sendStickerWithReply}
           reply={replyTo ? { replyTo, onCancel: cancelReply } : undefined}
         />
       ) : null}
