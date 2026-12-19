@@ -17,6 +17,7 @@ from org_api.api.dependencies import (
     get_history_service,
     get_principal,
     get_sector_job_title_service,
+    get_sector_property_management_service,
     get_sector_service,
 )
 from org_api.api.etag import format_etag, parse_if_match
@@ -29,6 +30,7 @@ from org_api.api.schemas.sector import (
     SectorInput,
     SectorListQuery,
     SectorPresenceRankingQuery,
+    SectorPropertyManagementQuery,
     SectorReportQuery,
     SectorUpdateInput,
 )
@@ -38,11 +40,15 @@ from org_api.api.sector_presenters import (
     present_sector,
     present_sector_form_options,
     present_sector_list,
+    present_sector_units,
 )
 from org_api.application.history_service import HistoryService
 from org_api.application.sector_job_title_service import (
     SectorJobTitleService,
     SectorJobTitlesView,
+)
+from org_api.application.sector_property_management_service import (
+    SectorPropertyManagementService,
 )
 from org_api.application.sector_service import SectorService, SectorView
 from org_api.domain.csv_report import CSV_MEDIA_TYPE
@@ -53,6 +59,9 @@ router = APIRouter(prefix="/api/v1/sectors", tags=["Setores"])
 ServiceDep = Annotated[SectorService, Depends(get_sector_service)]
 JobTitlesServiceDep = Annotated[SectorJobTitleService, Depends(get_sector_job_title_service)]
 HistoryServiceDep = Annotated[HistoryService, Depends(get_history_service)]
+ManagementServiceDep = Annotated[
+    SectorPropertyManagementService, Depends(get_sector_property_management_service)
+]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
@@ -238,6 +247,29 @@ def list_sector_history(
     )
 
     return build_success_response(present_history_page(result))
+
+
+@router.get("/{sector_id}/property-management", operation_id="listSectorPropertyManagement")
+def list_sector_property_management(
+    sector_id: str,
+    request: Request,
+    service: ManagementServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """"Gestao por unidade" do detalhe do setor (SPEC-011)."""
+
+    query = SectorPropertyManagementQuery.model_validate(dict(request.query_params))
+    result = service.list(
+        principal,
+        sector_id,
+        page=query.page,
+        page_size=query.pageSize,
+        status=query.status,
+        search=query.search,
+        region=query.region,
+    )
+
+    return build_success_response(present_sector_units(result))
 
 
 @router.get("/{sector_id}/job-titles", operation_id="getSectorJobTitles")

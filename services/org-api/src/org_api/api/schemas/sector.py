@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.sector_service import PresenceRankingMetric
+from org_api.domain.brazilian_states import PropertyRegion
 from org_api.domain.sector import SectorPresence, SectorType
 from org_api.domain.sector_name import normalize_sector_name
 from org_api.domain.status_filter import StatusFilter
@@ -64,6 +65,19 @@ class SectorUpdateInput(BaseModel):
     @classmethod
     def _normalizar_espacos(cls, value: str) -> str:
         return _normalize_name(value)
+
+
+class SectorPropertyManagementQuery(BaseModel):
+    """Parametros de `listSectorPropertyManagement` (SPEC-011); os desconhecidos sao
+    recusados (ADR-011). Sem `status`, todas as unidades (DEC-012)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+    search: str | None = Field(default=None, max_length=255)
+    status: StatusFilter = StatusFilter.ALL
+    region: PropertyRegion | None = None
 
 
 class SectorListQuery(BaseModel):

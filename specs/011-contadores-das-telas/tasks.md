@@ -67,15 +67,15 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 ### Testes
 
-- [ ] T016 [US2] Integração de 2.1, 2.2, 2.3, 2.4, 2.5 e 2.6 (inclusive escopo `property`, sem principal e propriedade sem colaborador com "Equipe" 0) em `services/org-api/tests/integration/test_sector_property_management.py`
-- [ ] T017 [P] [US2] Contrato de `listSectorPropertyManagement` e de `getSectorJobTitles` em `services/org-api/tests/contract/test_sector_counts_contract.py`
+- [X] T016 [US2] Integração de 2.1, 2.2, 2.3, 2.4, 2.5 e 2.6 (inclusive escopo `property`, sem principal e propriedade sem colaborador com "Equipe" 0) em `services/org-api/tests/integration/test_sector_property_management.py`
+- [X] T017 [P] [US2] Contrato de `listSectorPropertyManagement` e de `getSectorJobTitles` em `services/org-api/tests/contract/test_sector_counts_contract.py`
 - [ ] T018 [P] [US2] App: quantidade por cargo, card da unidade, busca, filtros, vazio, sem resultados e "Mostrar mais" em `apps/mobile/src/features/sectors/__tests__/sector-management.test.js`
 
 ### Implementação
 
-- [ ] T019 [US2] `collaboratorsCount` por cargo do setor (`sectorId`) em `services/org-api/src/org_api/application/sector_job_title_service.py`; a resposta do `PUT` não traz o número
-- [ ] T020 [US2] "Gestão por unidade" (os cinco passos de D7) em `application/sector_property_management_service.py`
-- [ ] T021 [US2] Rota `GET /sectors/{id}/property-management` em `services/org-api/src/org_api/api/routes/sectors.py`, com parâmetros estritos (ADR-011)
+- [X] T019 [US2] `collaboratorsCount` por cargo do setor (`sectorId`) em `services/org-api/src/org_api/application/sector_job_title_service.py`; a resposta do `PUT` não traz o número
+- [X] T020 [US2] "Gestão por unidade" (os cinco passos de D7) em `application/sector_property_management_service.py`
+- [X] T021 [US2] Rota `GET /sectors/{id}/property-management` em `services/org-api/src/org_api/api/routes/sectors.py`, com parâmetros estritos (ADR-011)
 - [ ] T022 [US2] "Cargos do setor" e o bloco "Gestão por unidade" em `apps/mobile/src/features/sectors/components/`
 - [ ] T023 [US2] **Conferência com o Figma**: SET 11.01 pelo MCP, com o resultado no PR; busca, filtros e estados sem frame seguem a lista de propriedades (DEC-067 q3)
 
@@ -85,8 +85,8 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 **Teste independente**: Usuários fora e escopo só de propriedade, em cada tela.
 
-- [ ] T024 [US4] Integração de 4.1, 4.3, 4.4, 4.5 e 4.6, com o `users-api` fora (e antigo, 404) e com escopo `property`, nas telas de cargos e setores, em `services/org-api/tests/integration/test_aggregates_unavailable.py`
-- [ ] T025 [US4] Integração de 4.2 (`collaboratorsCount` `null` na lista de propriedades) em `services/org-api/tests/integration/test_property_counts_unavailable.py`
+- [X] T024 [US4] Integração de 4.1, 4.3, 4.4, 4.5 e 4.6, com o `users-api` fora (e antigo, 404) e com escopo `property`, nas telas de cargos e setores, em `services/org-api/tests/integration/test_aggregates_unavailable.py`
+- [X] T025 [US4] Integração de 4.2 (`collaboratorsCount` `null` na lista de propriedades) em `services/org-api/tests/integration/test_property_counts_unavailable.py`
 - [ ] T026 [P] [US4] App: "indisponível" nunca como zero, avisos de CARG 11.02, 11.04 e SET 11.02, **Tentar novamente** e número omitido sem aviso, em `apps/mobile/src/features/job-titles/__tests__/unavailable.test.js` e `features/sectors/__tests__/unavailable.test.js`
 - [ ] T027 [US4] Esses estados nos componentes das histórias 1 e 2
 - [ ] T028 [US4] **Conferência com o Figma**: CARG 11.02, 11.04 e SET 11.02, com o resultado no PR
@@ -95,9 +95,9 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 ## Fase 6: História 5 — Avatares no card da propriedade (P2)
 
-- [ ] T029 [US5] Integração de 5.2 e 5.3 e contrato de 5.1 (`collaboratorPreviews` só em `listProperties`, uma chamada por página) em `services/org-api/tests/integration/test_property_previews.py` e `tests/contract/test_property_previews_contract.py`
+- [X] T029 [US5] Integração de 5.2 e 5.3 e contrato de 5.1 (`collaboratorPreviews` só em `listProperties`, uma chamada por página) em `services/org-api/tests/integration/test_property_previews.py` e `tests/contract/test_property_previews_contract.py`
 - [ ] T030 [P] [US5] App: iniciais e "N colaboradores" (5.1), "Nenhum colaborador" (5.2) e sem avatar sem permissão (5.3) em `apps/mobile/src/features/properties/__tests__/property-card-collaborators.test.js`
-- [ ] T031 [US5] `collaboratorPreviews` em `services/org-api/src/org_api/application/property_service.py` e `api/presenters.py`
+- [X] T031 [US5] `collaboratorPreviews` em `services/org-api/src/org_api/application/property_service.py` e `api/presenters.py`
 - [ ] T032 [US5] Avatares e estados do card em `apps/mobile/src/features/properties/components/`
 - [ ] T033 [US5] **Conferência com o Figma**: PROP 11.01 a 11.03, com o resultado no PR
 
@@ -107,9 +107,9 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 **⚠️ Espera o merge da SPEC-008**, menos T034 a T036.
 
-- [ ] T034 [US3] `propertiesCount` (ativas e inativas, omitido com escopo `property`, só no `GET`) em `services/org-api/src/org_api/application/property_type_sector_service.py` e `api/property_type_presenters.py`
-- [ ] T035 [US3] Integração e contrato de 3.1 (DEC-067 q1, com o `users-api` fora) em `services/org-api/tests/integration/test_property_type_counts.py`
-- [ ] T036 [P] [US3] Conferir que `replacePropertyTypeSectors` não devolve o campo, em `services/org-api/tests/contract/test_property_type_counts_contract.py`
+- [X] T034 [US3] `propertiesCount` (ativas e inativas, omitido com escopo `property`, só no `GET`) em `services/org-api/src/org_api/application/property_type_sector_service.py` e `api/property_type_presenters.py`
+- [X] T035 [US3] Integração e contrato de 3.1 (DEC-067 q1, com o `users-api` fora) em `services/org-api/tests/integration/test_property_type_counts.py`
+- [X] T036 [P] [US3] Conferir que `replacePropertyTypeSectors` não devolve o campo, em `services/org-api/tests/contract/test_property_type_counts_contract.py`
 - [ ] T037 [US3] **Depois da SPEC-008**: quantidade na escolha do tipo e no aviso de alcance, com e sem o número (3.1 e 3.2), em `apps/mobile/src/features/links/`, com teste em `features/links/__tests__/property-type-counts.test.js`
 - [ ] T038 [US3] **Depois da SPEC-008**: **Conferência com o Figma** de VINC 11.01, 11.02 e 11.04, com o resultado no PR
 
@@ -119,7 +119,7 @@ description: "Lista de tarefas da SPEC-011 — Contadores e dados agregados das 
 
 - [ ] T039 [P] Conferir FR-007: nenhuma tela mostra dado fora do MVP nem reserva espaço para ele (SC-005), na conferência com o Figma, com o resultado no PR
 - [ ] T040 [P] Atualizar os `README.md` de `org-api` e `users-api` e `apps/mobile/docs/architecture.md`
-- [ ] T041 Conferir SC-004 por amostra e SC-002 (sem consulta por item: número de chamadas a Usuários por página, teste em `services/org-api/tests/integration/test_aggregate_calls.py`)
+- [X] T041 Conferir SC-004 por amostra e SC-002 (sem consulta por item: número de chamadas a Usuários por página, teste em `services/org-api/tests/integration/test_aggregate_calls.py`)
 - [ ] T042 Rodar `ruff` e `pytest` dos dois serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR
 
 ---

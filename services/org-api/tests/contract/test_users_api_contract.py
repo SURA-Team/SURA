@@ -126,8 +126,8 @@ def test_ServicoDeUsuariosForaDoArDegradaALeituraEImpedeAInativacao(
     )
 
     assert listing.status_code == 200
-    assert "collaboratorsCount" not in listing.json()["data"]["items"][0]
+    assert listing.json()["data"]["items"][0]["collaboratorsCount"] is None
     assert detail.status_code == 200
-    assert "collaboratorsCount" not in detail.json()["data"]
+    assert detail.json()["data"]["collaboratorsCount"] is None
     assert inactivation.status_code == 503
     assert inactivation.json()["error"]["code"] == "SERVICE_UNAVAILABLE"

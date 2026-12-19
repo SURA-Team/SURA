@@ -97,7 +97,7 @@ def test_ListagemSemServicoDeUsuariosRespondeSemAContagem(api: ContractContext) 
 
     assert response.status_code == 200
     [item] = response.json()["data"]["items"]
-    assert "collaboratorsCount" not in item
+    assert item["collaboratorsCount"] is None
 
 
 def test_ListagemSemFiltroDeSituacaoNaoDevolveInativas(api: ContractContext) -> None:

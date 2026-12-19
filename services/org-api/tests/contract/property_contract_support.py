@@ -11,6 +11,7 @@ from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
+    get_collaborator_aggregates,
     get_collaborator_counter,
     get_history_reader,
     get_history_recorder,
@@ -34,6 +35,11 @@ from org_api.api.dependencies import (
     get_user_lookup,
 )
 from org_api.application.errors import DependencyForbiddenError
+from org_api.application.ports.collaborator_aggregates import (
+    JobTitleLinkCount,
+    JobTitlePreview,
+    UserPreview,
+)
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
@@ -187,6 +193,50 @@ class ContractCollaboratorCounter:
             raise CollaboratorCountUnavailableError
 
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+
+@dataclass
+class ContractAggregates:
+    """Contagens por cargo e previas do Servico de Usuarios simulado (SPEC-011).
+
+    `failure` e a excecao levantada: indisponivel ou fora do alcance.
+    """
+
+    job_titles: dict[str, tuple[int, int]] = field(default_factory=dict)
+    previews: dict[str, tuple[UserPreview, ...]] = field(default_factory=dict)
+    failure: type[Exception] | None = None
+    calls: list[tuple[str, tuple[str, ...], str | None]] = field(default_factory=list)
+
+    def count_by_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> dict[str, JobTitleLinkCount]:
+        self._record("counts", job_title_ids, sector_id)
+
+        return {
+            job_title_id: JobTitleLinkCount(*self.job_titles.get(job_title_id, (0, 0)))
+            for job_title_id in job_title_ids
+        }
+
+    def preview_job_title(self, job_title_id: str) -> JobTitlePreview:
+        self._record("jobTitle", [job_title_id], None)
+
+        return JobTitlePreview(items=(), total_count=0)
+
+    def preview_properties(
+        self, property_ids: Sequence[str]
+    ) -> dict[str, tuple[UserPreview, ...]]:
+        self._record("properties", property_ids, None)
+
+        return {
+            property_id: self.previews[property_id]
+            for property_id in property_ids
+            if property_id in self.previews
+        }
+
+    def _record(self, kind: str, ids: Sequence[str], sector_id: str | None) -> None:
+        self.calls.append((kind, tuple(ids), sector_id))
+        if self.failure is not None:
+            raise self.failure
 
 
 @dataclass
@@ -488,6 +538,7 @@ class ContractContext:
     property_job_titles: ContractPropertyJobTitles
     job_titles: InMemoryJobTitleRepository
     sector_collaborators: ContractSectorCollaboratorCounter
+    aggregates: ContractAggregates = field(default_factory=ContractAggregates)
     managers: ContractManagerCandidates = field(default_factory=ContractManagerCandidates)
     user_links: ContractPropertyUserLinks = field(default_factory=ContractPropertyUserLinks)
     sector_link_counts: ContractSectorLinkCounter = field(
@@ -568,6 +619,7 @@ def contract_context() -> Iterator[ContractContext]:
     job_titles = InMemoryJobTitleRepository(history=history)
     sector_collaborators = ContractSectorCollaboratorCounter()
     managers = ContractManagerCandidates()
+    aggregates = ContractAggregates()
     user_links = ContractPropertyUserLinks()
     sector_link_counts = ContractSectorLinkCounter()
     sector_job_titles = InMemorySectorJobTitleRepository(sector_repository, job_titles, history)
@@ -593,6 +645,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_user_lookup] = lambda: managers
+    app.dependency_overrides[get_collaborator_aggregates] = lambda: aggregates
     app.dependency_overrides[get_history_recorder] = lambda: recorder
     app.dependency_overrides[get_history_reader] = lambda: history
     app.dependency_overrides[get_property_user_links] = lambda: user_links
@@ -620,6 +673,7 @@ def contract_context() -> Iterator[ContractContext]:
             job_titles=job_titles,
             sector_collaborators=sector_collaborators,
             managers=managers,
+            aggregates=aggregates,
             user_links=user_links,
             sector_link_counts=sector_link_counts,
             sector_managers=sector_managers,

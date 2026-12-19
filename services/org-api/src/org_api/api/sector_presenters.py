@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from org_api.application.pagination import PagedResult
+from org_api.application.sector_property_management_service import SectorUnit
 from org_api.application.sector_service import (
     PresenceRankingResult,
     SectorListResult,
@@ -58,6 +60,40 @@ def present_presence_ranking(result: PresenceRankingResult) -> dict[str, Any]:
         ],
         "max": result.max,
     }
+
+
+def present_sector_units(result: PagedResult[SectorUnit]) -> dict[str, Any]:
+    """Monta `data` de `listSectorPropertyManagement`."""
+
+    return {
+        "items": [_present_sector_unit(unit) for unit in result.items],
+        "pagination": {
+            "page": result.page,
+            "pageSize": result.page_size,
+            "totalItems": result.total_items,
+            "totalPages": result.total_pages,
+        },
+    }
+
+
+def _present_sector_unit(unit: SectorUnit) -> dict[str, Any]:
+    prop = unit.property
+    body: dict[str, Any] = {
+        "property": {
+            "id": prop.property_id,
+            "name": prop.data.name,
+            "status": prop.data.status.value,
+            "region": prop.region,
+        },
+        "teamCount": unit.team_count,
+    }
+    if unit.manager_id is not None:
+        manager = {"id": unit.manager_id}
+        if unit.manager_name:
+            manager["name"] = unit.manager_name
+        body["primaryManager"] = manager
+
+    return body
 
 
 def present_sector_list(result: SectorListResult) -> dict[str, Any]:

@@ -384,6 +384,8 @@ def test_PresentPropertyMontaOSchemaPropertyEOmiteOpcionaisVazios() -> None:
         "addressLine": "Avenida Central, 120 — Centro",
         "managerId": "user-10",
         "managers": [{"id": "user-10", "primary": True}],
+        # Indisponivel e nulo, e nao omitido (SPEC-011, FR-010).
+        "collaboratorsCount": None,
     }
 
 

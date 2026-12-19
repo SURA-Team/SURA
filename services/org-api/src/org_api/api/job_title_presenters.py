@@ -109,10 +109,18 @@ def _present_linked_users(linked: LinkedUsers) -> dict[str, Any]:
 def present_sector_job_titles(view: SectorJobTitlesView) -> dict[str, Any]:
     """Monta o objeto `SectorJobTitles` do contrato, com os cargos completos."""
 
-    return {
-        "sectorId": view.sector_id,
-        "jobTitles": [present_job_title(job_title) for job_title in view.job_titles],
-    }
+    job_titles = []
+    for job_title in view.job_titles:
+        body = present_job_title(job_title)
+        counts = view.collaborators
+        put_aggregate(
+            body,
+            "collaboratorsCount",
+            counts.get(job_title.job_title_id) if isinstance(counts, dict) else counts,
+        )
+        job_titles.append(body)
+
+    return {"sectorId": view.sector_id, "jobTitles": job_titles}
 
 
 def _utc_iso(value: datetime) -> str:
