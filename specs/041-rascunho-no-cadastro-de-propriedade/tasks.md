@@ -19,4 +19,5 @@
 ## Verificação
 
 - [ ] T010 Teste manual do `quickstart.md` da SPEC-014 no cadastro de propriedade, em Android e iOS, com a medição da gravação (abaixo de 100 ms) e da leitura (abaixo de 300 ms) (SC-003)
+  - Parcial (2026-12-19): os 11 passos do roteiro do PR #221 passaram no Android, pelo Expo Go no modo mock. Faltam o iOS e a medição dos tempos.
 - [ ] T011 Conferência da tela com os PROP 14.01 a 14.10, salvo as divergências registradas na spec (SC-004)
