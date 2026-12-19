@@ -1342,7 +1342,7 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores e as propriedades de cada cargo
       operationId: countJobTitleUserLinks
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
@@ -1450,7 +1450,7 @@ paths:
       tags: [Interno]
       summary: Listar até três colaboradores de um cargo e o total
       operationId: listJobTitleUserPreviews
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82]
@@ -1527,7 +1527,7 @@ paths:
       tags: [Interno]
       summary: Listar até três colaboradores de cada propriedade
       operationId: listPropertyUserPreviews
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82]

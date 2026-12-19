@@ -20,6 +20,13 @@ import httpx
 from sura_common.tracing import CORRELATION_ID_HEADER
 
 from org_api.application.errors import DependencyForbiddenError
+from org_api.application.ports.collaborator_aggregates import (
+    AggregateOutOfReachError,
+    AggregateUnavailableError,
+    JobTitleLinkCount,
+    JobTitlePreview,
+    UserPreview,
+)
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
@@ -52,6 +59,10 @@ LINK_COUNTS_PATH = "users/link-counts"
 SECTOR_LINK_COUNTS_PATH = "users/sector-link-counts"
 PROPERTY_JOB_TITLES_PATH = "users/property-job-titles"
 PROPERTY_USER_LINKS_PATH = "users/links"
+JOB_TITLE_LINK_COUNTS_PATH = "users/job-title-link-counts"
+JOB_TITLE_PREVIEWS_PATH = "users/job-title-user-previews"
+PROPERTY_PREVIEWS_PATH = "users/property-user-previews"
+MAX_JOB_TITLE_IDS_PER_CALL = 100
 MAX_PROPERTY_IDS_PER_CALL = 100
 MAX_SECTOR_IDS_PER_CALL = 100
 
@@ -127,6 +138,103 @@ class UsersApiLinkCountClient:
         """Vinculos de colaboradores ligados ao token e a correlacao (TASK-ORG-056)."""
 
         return UsersApiPropertyUserLinks(self, access_token, correlation_id)
+
+    def aggregates_for_request(
+        self,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> UsersApiCollaboratorAggregates:
+        """Contagens e previas das telas, ligadas ao token e a correlacao (SPEC-011)."""
+
+        return UsersApiCollaboratorAggregates(self, access_token, correlation_id)
+
+    def count_job_title_links(
+        self,
+        job_title_ids: Sequence[str],
+        access_token: str,
+        correlation_id: str | None,
+        sector_id: str | None = None,
+    ) -> dict[str, JobTitleLinkCount]:
+        """Contagem de cada cargo, sem cache, em blocos de ate 100."""
+
+        unique_ids = list(dict.fromkeys(job_title_ids))
+        counts: dict[str, JobTitleLinkCount] = {}
+
+        for start in range(0, len(unique_ids), MAX_JOB_TITLE_IDS_PER_CALL):
+            chunk = unique_ids[start : start + MAX_JOB_TITLE_IDS_PER_CALL]
+            params = [("jobTitleId", job_title_id) for job_title_id in chunk]
+            if sector_id is not None:
+                params.append(("sectorId", sector_id))
+            counts.update(
+                self._fetch_aggregate(
+                    JOB_TITLE_LINK_COUNTS_PATH,
+                    params,
+                    lambda body, c=chunk: _parse_job_title_counts(body, c),
+                    access_token,
+                    correlation_id,
+                )
+            )
+
+        return counts
+
+    def preview_job_title_users(
+        self,
+        job_title_id: str,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> JobTitlePreview:
+        return self._fetch_aggregate(
+            JOB_TITLE_PREVIEWS_PATH,
+            [("jobTitleId", job_title_id)],
+            _parse_job_title_preview,
+            access_token,
+            correlation_id,
+        )
+
+    def preview_property_users(
+        self,
+        property_ids: Sequence[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> dict[str, tuple[UserPreview, ...]]:
+        """Previa das propriedades no alcance; as demais ficam fora do resultado."""
+
+        unique_ids = list(dict.fromkeys(property_ids))
+        previews: dict[str, tuple[UserPreview, ...]] = {}
+
+        for start in range(0, len(unique_ids), MAX_PROPERTY_IDS_PER_CALL):
+            chunk = unique_ids[start : start + MAX_PROPERTY_IDS_PER_CALL]
+            previews.update(
+                self._fetch_aggregate(
+                    PROPERTY_PREVIEWS_PATH,
+                    [("propertyId", property_id) for property_id in chunk],
+                    _parse_property_previews,
+                    access_token,
+                    correlation_id,
+                )
+            )
+
+        return previews
+
+    def _fetch_aggregate[ResultT](
+        self,
+        path: str,
+        params: list[tuple[str, str]],
+        parse: Callable[[Any], ResultT],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> ResultT:
+        """O 403 `FORBIDDEN` e "fora do alcance"; o resto, inclusive o 404 de um Servico de
+        Usuarios ainda sem a rota, e "indisponivel" (SPEC-011, D3 e D8)."""
+
+        try:
+            return self._fetch(
+                path, params, parse, access_token, correlation_id, AggregateUnavailableError
+            )
+        except AggregateUnavailableError as exc:
+            if isinstance(exc.__cause__, DependencyForbiddenError):
+                raise AggregateOutOfReachError from exc
+            raise
 
     def list_property_user_links(
         self,
@@ -410,6 +518,45 @@ class UsersApiCollaboratorCounter:
         )
 
 
+class UsersApiCollaboratorAggregates:
+    """Implementa o port CollaboratorAggregates para uma requisicao (SPEC-011)."""
+
+    def __init__(
+        self,
+        client: UsersApiLinkCountClient,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> None:
+        self._client = client
+        self._access_token = access_token
+        self._correlation_id = correlation_id
+
+    def count_by_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> Mapping[str, JobTitleLinkCount]:
+        if not job_title_ids:
+            return {}
+
+        return self._client.count_job_title_links(
+            job_title_ids, self._access_token, self._correlation_id, sector_id=sector_id
+        )
+
+    def preview_job_title(self, job_title_id: str) -> JobTitlePreview:
+        return self._client.preview_job_title_users(
+            job_title_id, self._access_token, self._correlation_id
+        )
+
+    def preview_properties(
+        self, property_ids: Sequence[str]
+    ) -> Mapping[str, tuple[UserPreview, ...]]:
+        if not property_ids:
+            return {}
+
+        return self._client.preview_property_users(
+            property_ids, self._access_token, self._correlation_id
+        )
+
+
 class UsersApiPropertyJobTitlesReader:
     """Implementa o port PropertyJobTitlesReader para uma requisicao (TASK-ORG-010)."""
 
@@ -555,6 +702,53 @@ def _parse_sector_counts(
         raise KeyError("A resposta nao trouxe todos os pares de setor e propriedade pedidos.")
 
     return {pair: counts[pair] for pair in wanted}
+
+
+def _parse_job_title_counts(body: Any, job_title_ids: list[str]) -> dict[str, JobTitleLinkCount]:
+    items = body["data"]["items"]
+    if not isinstance(items, list):
+        raise TypeError("items deve ser uma lista.")
+
+    counts = {
+        _text(item["jobTitleId"]): JobTitleLinkCount(
+            linked_users_count=_non_negative_int(item["linkedUsersCount"]),
+            properties_count=_non_negative_int(item["propertiesCount"]),
+        )
+        for item in items
+    }
+    if any(job_title_id not in counts for job_title_id in job_title_ids):
+        raise KeyError("A resposta nao trouxe todos os cargos pedidos.")
+
+    return {job_title_id: counts[job_title_id] for job_title_id in job_title_ids}
+
+
+def _parse_job_title_preview(body: Any) -> JobTitlePreview:
+    data = body["data"]
+    total = data.get("totalCount")
+
+    return JobTitlePreview(
+        items=tuple(
+            UserPreview(_text(item["id"]), _text(item["name"]), _text(item["propertyId"]))
+            for item in data["items"]
+        ),
+        total_count=None if total is None else _non_negative_int(total),
+    )
+
+
+def _parse_property_previews(body: Any) -> dict[str, tuple[UserPreview, ...]]:
+    return {
+        _text(item["propertyId"]): tuple(
+            UserPreview(_text(user["id"]), _text(user["name"])) for user in item["users"]
+        )
+        for item in body["data"]["items"]
+    }
+
+
+def _text(value: Any) -> str:
+    if not isinstance(value, str) or not value:
+        raise TypeError("Texto em formato invalido.")
+
+    return value
 
 
 def _non_negative_int(value: Any) -> int:

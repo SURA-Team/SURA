@@ -27,6 +27,9 @@ from org_api.application.organizational_manager_queries import (
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.collaborator_aggregates import (
+    CollaboratorAggregates,
+)
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
 from org_api.application.ports.history_repository import HistoryReader
 from org_api.application.ports.job_title_repository import JobTitleRepository
@@ -823,6 +826,16 @@ def get_user_manager_change_service(
     )
 
 
+def get_collaborator_aggregates(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> CollaboratorAggregates:
+    """Contagens e previas do Servico de Usuarios, da requisicao (SPEC-011)."""
+
+    return client.aggregates_for_request(access_token, correlation_id)
+
+
 def get_job_title_service(
     repository: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_job_title_code_sequence)],
@@ -831,6 +844,8 @@ def get_job_title_service(
     sector_job_titles: Annotated[
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
+    aggregates: Annotated[CollaboratorAggregates, Depends(get_collaborator_aggregates)],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
 ) -> JobTitleService:
     # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010). Ocupantes e
     # convites pendentes ficam com a TASK-ORG-005.
@@ -841,6 +856,8 @@ def get_job_title_service(
         history_recorder=history_recorder,
         usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
         sector_job_titles=sector_job_titles,
+        aggregates=aggregates,
+        properties=properties,
     )
 
 

@@ -33,11 +33,13 @@ from users_api.api.dependencies import (
     get_correlation_id,
     get_identity_queries,
     get_invitation_service,
+    get_job_title_link_count_queries,
     get_job_title_roles_service,
     get_official_link_queries,
     get_permission_catalog_service,
     get_principal,
     get_property_manager_candidate_queries,
+    get_property_user_preview_queries,
     get_role_service,
     get_user_inactivation_service,
     get_user_link_queries,
@@ -50,6 +52,7 @@ from users_api.api.internal_auth import (
     require_internal_consumer,
 )
 from users_api.api.schemas import (
+    DEFAULT_PREVIEW_LIMIT,
     ROLE_CODE_PATTERN,
     SERVICE_PREFIX_PATTERN,
     AddressLookupQuery,
@@ -57,12 +60,15 @@ from users_api.api.schemas import (
     InactivationInput,
     InvitationInput,
     InvitationListQuery,
+    JobTitleLinkCountsQuery,
+    JobTitleUserPreviewsQuery,
     NoQuery,
     PermissionCatalogInput,
     PermissionListQuery,
     PrimaryManagerReplacementInput,
     PropertyJobTitlesQuery,
     PropertyManagerCandidatesQuery,
+    PropertyUserPreviewsQuery,
     RoleCodesInput,
     RoleInput,
     RoleListQuery,
@@ -81,11 +87,17 @@ from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
+from users_api.application.job_title_link_count_queries import (
+    JobTitleLinkCountQueries,
+)
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
+)
+from users_api.application.property_user_preview_queries import (
+    PropertyUserPreviewQueries,
 )
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
@@ -140,6 +152,12 @@ QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
 AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorization_queries)]
 CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_catalog_service)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
+JobTitleLinkCountQueriesDep = Annotated[
+    JobTitleLinkCountQueries, Depends(get_job_title_link_count_queries)
+]
+PropertyUserPreviewQueriesDep = Annotated[
+    PropertyUserPreviewQueries, Depends(get_property_user_preview_queries)
+]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
 OfficialLinkQueriesDep = Annotated[OfficialLinkQueries, Depends(get_official_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
@@ -886,9 +904,94 @@ def list_users(
     )
 
 
+@router.get(
+    "/job-title-link-counts",
+    operation_id="countJobTitleUserLinks",
+    dependencies=[Depends(require_internal_consumer("countJobTitleUserLinks"))],
+)
+def count_job_title_user_links(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: JobTitleLinkCountQueriesDep,
+) -> SuccessResponse:
+    """Colaboradores e propriedades por cargo (SPEC-011, D1)."""
+
+    query = _validate_list_query(JobTitleLinkCountsQuery, request)
+    counts = queries.count(principal, query.jobTitleId, next(iter(query.sectorId), None))
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "jobTitleId": job_title_id,
+                    "linkedUsersCount": count.linked_users_count,
+                    "propertiesCount": count.properties_count,
+                }
+                for job_title_id, count in counts.items()
+            ]
+        }
+    )
+
+
+@router.get(
+    "/job-title-user-previews",
+    operation_id="listJobTitleUserPreviews",
+    dependencies=[Depends(require_internal_consumer("listJobTitleUserPreviews"))],
+)
+def list_job_title_user_previews(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: JobTitleLinkCountQueriesDep,
+) -> SuccessResponse:
+    """Previa dos colaboradores de um cargo e o total (SPEC-011, D6)."""
+
+    query = _validate_query(JobTitleUserPreviewsQuery, request)
+    result = queries.previews(principal, query.jobTitleId, query.limit)
+    data: dict[str, object] = {
+        "items": [
+            {"id": user.user_id, "name": user.name, "propertyId": user.property_id}
+            for user in result.items
+        ]
+    }
+    if result.total_count is not None:
+        data["totalCount"] = result.total_count
+
+    return build_success_response(data)
+
+
+@router.get(
+    "/property-user-previews",
+    operation_id="listPropertyUserPreviews",
+    dependencies=[Depends(require_internal_consumer("listPropertyUserPreviews"))],
+)
+def list_property_user_previews(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: PropertyUserPreviewQueriesDep,
+) -> SuccessResponse:
+    """Ate `limit` colaboradores de cada propriedade no alcance (SPEC-011, D5)."""
+
+    query = _validate_list_query(PropertyUserPreviewsQuery, request)
+    previews = queries.previews(
+        principal, query.propertyId, next(iter(query.limit), DEFAULT_PREVIEW_LIMIT)
+    )
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "propertyId": property_id,
+                    "users": [{"id": user.user_id, "name": user.name} for user in users],
+                }
+                for property_id, users in previews.items()
+            ]
+        }
+    )
+
+
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
 # `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles`,
-# `property-manager-candidates`, `lookup` e `directory`.
+# `property-manager-candidates`, `lookup`, `directory` e as da SPEC-011.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,

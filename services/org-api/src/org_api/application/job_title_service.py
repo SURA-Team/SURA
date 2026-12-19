@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from org_api.application.aggregates import OMITTED, Omitted, read_aggregate
 from org_api.application.errors import (
     InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
@@ -21,6 +22,7 @@ from org_api.application.errors import (
 from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.collaborator_aggregates import CollaboratorAggregates
 from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.job_title_repository import (
     JobTitleQuery,
@@ -31,6 +33,7 @@ from org_api.application.ports.job_title_usage_inspector import (
     JobTitleUsageInspector,
     NoJobTitleUsageInspector,
 )
+from org_api.application.ports.property_repository import PropertyRepository
 from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
 )
@@ -56,6 +59,40 @@ from org_api.domain.status_filter import StatusFilter, selected_statuses
 JOB_TITLE_RESOURCE_TYPE = "job_title"
 
 
+# `None` e indisponivel e `OMITTED`, fora do alcance (SPEC-011, D3).
+type Figure = int | None | Omitted
+
+
+@dataclass(frozen=True, slots=True)
+class JobTitleIndicators:
+    """Numeros do topo da lista, sobre a busca e os filtros, sem a paginacao (FR-011)."""
+
+    active_count: int
+    inactive_count: int
+    collaborators_count: Figure
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedUser:
+    user_id: str
+    name: str
+    property_name: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class LinkedUsers:
+    items: tuple[LinkedUser, ...]
+    total_count: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class JobTitleDetail:
+    job_title: JobTitle
+    collaborators_count: Figure
+    properties_count: Figure
+    linked_users: LinkedUsers | None | Omitted
+
+
 @dataclass(frozen=True, slots=True)
 class JobTitleListResult:
     """Pagina de cargos no formato de `Pagination` do contrato."""
@@ -65,6 +102,9 @@ class JobTitleListResult:
     page_size: int
     total_items: int
     total_pages: int
+    indicators: JobTitleIndicators
+    # Colaboradores por cargo da pagina, ou a situacao deles para todos.
+    collaborators: dict[str, int] | None | Omitted
 
 
 def _new_job_title_id() -> str:
@@ -93,6 +133,8 @@ class JobTitleService:
         job_title_id_factory: Callable[[], str] = _new_job_title_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
+        aggregates: CollaboratorAggregates | None = None,
+        properties: PropertyRepository | None = None,
     ) -> None:
         self._repository = repository
         self._code_sequence = code_sequence
@@ -103,6 +145,9 @@ class JobTitleService:
         self._job_title_id_factory = job_title_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
+        # Sem eles, os numeros que vem de Usuarios ficam fora da resposta.
+        self._aggregates = aggregates
+        self._properties = properties
 
     def create(
         self,
@@ -138,6 +183,53 @@ class JobTitleService:
         _require(principal, JOB_TITLES_READ)
 
         return self._get_existing(job_title_id)
+
+    def get_detail(self, principal: Principal, job_title_id: str) -> JobTitleDetail:
+        """O cargo com os numeros e a previa de colaboradores (SPEC-011, D1 e D6)."""
+
+        job_title = self.get(principal, job_title_id)
+        if self._aggregates is None:
+            return JobTitleDetail(job_title, OMITTED, OMITTED, OMITTED)
+
+        aggregates = self._aggregates
+        counts = read_aggregate(lambda: aggregates.count_by_job_titles([job_title_id]))
+        collaborators: Figure = counts
+        properties: Figure = counts
+        if counts is not None and counts is not OMITTED:
+            collaborators = counts[job_title_id].linked_users_count
+            properties = counts[job_title_id].properties_count
+
+        return JobTitleDetail(
+            job_title, collaborators, properties, self._linked_users(aggregates, job_title_id)
+        )
+
+    def _linked_users(
+        self, aggregates: CollaboratorAggregates, job_title_id: str
+    ) -> LinkedUsers | None | Omitted:
+        preview = read_aggregate(lambda: aggregates.preview_job_title(job_title_id))
+        if preview is None or preview is OMITTED:
+            return preview
+
+        property_ids = tuple({user.property_id for user in preview.items if user.property_id})
+        found = (
+            self._properties.get_by_ids(property_ids)
+            if self._properties is not None and property_ids
+            else {}
+        )
+
+        return LinkedUsers(
+            items=tuple(
+                LinkedUser(
+                    user_id=user.user_id,
+                    name=user.name,
+                    property_name=found[user.property_id].data.name
+                    if user.property_id in found
+                    else None,
+                )
+                for user in preview.items
+            ),
+            total_count=preview.total_count,
+        )
 
     def ancestors(self, principal: Principal, job_title_id: str) -> tuple[JobTitle, ...]:
         """`getJobTitleAncestors`: cargos superiores, do imediato ao topo, sem o proprio.
@@ -224,13 +316,48 @@ class JobTitleService:
                 )
             )
 
+        # Os indicadores contam o resultado inteiro da busca, e nao so a pagina.
+        matches = result.items
+        if len(matches) < result.total_items:
+            matches = self._repository.list_page(
+                replace(query, offset=0, limit=result.total_items)
+            ).items
+        indicators, collaborators = self._indicators(matches)
+
         return JobTitleListResult(
             items=result.items,
             page=effective_page,
             page_size=page_size,
             total_items=result.total_items,
             total_pages=total_pages,
+            indicators=indicators,
+            collaborators=collaborators,
         )
+
+    def _indicators(
+        self, matches: tuple[JobTitle, ...]
+    ) -> tuple[JobTitleIndicators, dict[str, int] | None | Omitted]:
+        """Uma consulta a Usuarios para o resultado todo, em blocos de 100 (SPEC-011, D2).
+
+        Cada pessoa tem um so vinculo oficial, e por isso a soma a conta uma vez.
+        """
+
+        active = sum(1 for job_title in matches if job_title.is_active)
+        collaborators: dict[str, int] | None | Omitted = OMITTED
+        total: Figure = OMITTED
+        if self._aggregates is not None:
+            aggregates = self._aggregates
+            ids = [job_title.job_title_id for job_title in matches]
+            counts = read_aggregate(
+                lambda: aggregates.count_by_job_titles(ids) if ids else {}
+            )
+            if counts is None or counts is OMITTED:
+                collaborators = total = counts
+            else:
+                collaborators = {key: count.linked_users_count for key, count in counts.items()}
+                total = sum(collaborators.values())
+
+        return JobTitleIndicators(active, len(matches) - active, total), collaborators
 
     def _job_titles_of(self, sector_type: SectorType | None) -> frozenset[str] | None:
         """Base do filtro `sectorType`; sem filtro, None (todos os cargos)."""

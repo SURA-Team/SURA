@@ -109,6 +109,23 @@ class UserLookupRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class JobTitleLinkCount:
+    """Colaboradores de um cargo e propriedades distintas em que ele e ocupado (SPEC-011)."""
+
+    linked_users_count: int
+    properties_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class UserPreview:
+    """Colaborador mostrado como avatar; sem dado pessoal alem do nome (SPEC-011)."""
+
+    user_id: str
+    name: str
+    property_id: str
+
+
+@dataclass(frozen=True, slots=True)
 class SectorLinkCount:
     """Contagem de um par setor e propriedade (`SectorUserLinkCount`, TASK-USER-012).
 

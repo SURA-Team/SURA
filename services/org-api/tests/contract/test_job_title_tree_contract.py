@@ -389,6 +389,7 @@ def test_DescendantOfInexistenteDevolvePaginaVazia(jt: JobTitleContractContext) 
     assert response.status_code == 200
     assert response.json()["data"] == {
         "items": [],
+        "indicators": {"activeCount": 0, "inactiveCount": 0, "totalCount": 0},
         "pagination": {"page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 0},
     }
 
