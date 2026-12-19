@@ -87,7 +87,7 @@ O log da falha do ViaCEP não grava o CEP consultado.
 
 ### Transferência
 
-`transferUser` (`POST /api/v1/users/{id}/transfer`, [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md)) troca o vínculo oficial pelo destino do corpo e devolve o usuário como no `getUser`. O vínculo vigente continua em `user_official_links`, um por usuário; o anterior vai para `user_official_link_history`, com `ended_at` e `ended_by`, na mesma transação.
+`transferUser` (`POST /api/v1/users/{id}/transfer`, [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md)) troca o vínculo oficial pelo destino do corpo e devolve o usuário com os campos do `getUser`, menos os dados pessoais: só o e-mail, sempre completo. A máscara do [ADR-055](../../docs/02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md) nesta resposta é da SPEC-018. O vínculo vigente continua em `user_official_links`, um por usuário; o anterior vai para `user_official_link_history`, com `ended_at` e `ended_by`, na mesma transação.
 
 - Exige `users.users.transfer`. Sem escopo, vale para qualquer destino; com `property` ou `sector`, a origem (vínculo atual) e o destino precisam estar na propriedade (ou na propriedade e no setor) de quem transfere, e o cargo de destino precisa estar abaixo do cargo dele na árvore de cargos. Quem não tem o `admin` só transfere quem está abaixo dele na árvore, e só quem tem o `admin` transfere um `admin` ou um usuário sem vínculo. Recusas respondem 403 `FORBIDDEN`.
 - A árvore vem de `getJobTitleAncestors` do org-api (`GET /job-titles/{id}/ancestors`), pelo mesmo cliente da validação do vínculo; resposta inutilizável responde 503. A transferência do `admin` com a permissão sem escopo não a consulta.
@@ -103,6 +103,18 @@ Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a pr
 - O corpo leva o estado atual, lido depois do commit, e não o evento: `active` com a propriedade do vínculo oficial vigente (nula sem vínculo), ou `inactive` sem propriedade. O `effectiveAt` é tomado antes dessa leitura. Usuário em outra situação, como o autocadastro pendente ou o bloqueado, não é enviado.
 - Timeout de 2 segundos, até 3 tentativas e circuit breaker. A falha não desfaz nem impede a operação: vai para o log JSON como `chat_member_sync_failed`, com a correlação e sem dado pessoal, e o Chat corrige a diferença no acesso e na reconciliação.
 - Com `SERVICE_CLIENT_SECRET`, o aviso leva o token de serviço do `usuarios` para o `chat` (ADR-031, T086 da SPEC-022), pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. Sem o segredo, o aviso sai sem o token, o que só `local` e `test` aceitam. A falha na Auth API vai para o log com o motivo `service_token_unavailable`. O `X-Correlation-ID` da requisição é repassado.
+
+### Avisos ao Serviço de Notificações
+
+O serviço publica avisos no Serviço de Notificações por `publishNotifications` ([Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml)), pelo pedido de envio da [SPEC-040](../../specs/040-notificacoes-do-sura/plan.md) (D3; [ADR-060](../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)):
+
+- O evento é gravado na tabela `notification_outbox` na mesma transação do fato (`infrastructure/postgres_notification_outbox.py`), e desfeito com ela.
+- `application/notification_outbox.py` publica os pedidos vencidos em lotes de até 100 e apaga o aceito. Os outros voltam com espera crescente, de 5 segundos a 5 minutos, ou de uma hora quando o Serviço de Notificações os recusa com 400 ou 403; o pedido com mais de 30 dias é apagado sem publicar. A reserva de 60 segundos impede duas passagens de publicarem o mesmo pedido. A tabela vem da migração `20261214_spec040a_notification_outbox`.
+- A rotina `python -m users_api.jobs.publish_notifications` faz uma passagem e termina, com as variáveis do serviço. No Compose, o laço `users-notifications` a repete a cada `USERS_NOTIFICATIONS_INTERVAL_SECONDS` (padrão `30`). A saída é uma linha JSON por pedido com falha e um resumo, sem dado pessoal.
+- O cliente (`infrastructure/clients/notifications_api_publisher.py`) usa o `NotificationPublisher` do `sura-common`, com o token de serviço do `usuarios` para `notificacoes` quando há `SERVICE_CLIENT_SECRET` (ADR-031). Variáveis `NOTIFICATIONS_API_BASE_URL` (no Compose, `http://notifications-api:8060/api/v1`) e `NOTIFICATIONS_API_TIMEOUT_SECONDS` (padrão `3`).
+- Ainda nenhum fato grava pedido: `stage_notification` não é chamado em nenhum caso de uso. O aviso de convite cancelado (história 3 da SPEC-040, T081 a T084) espera a SPEC-010; até lá, o `users-api` não publica nenhum aviso. A foto de perfil recusada é avisada pelo `files-api`.
+
+O Serviço de Notificações consulta `lookupUserDirectory`, que aceita o consumidor `notificacoes`.
 
 ## Como rodar
 

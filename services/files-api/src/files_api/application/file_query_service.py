@@ -10,6 +10,8 @@ from files_api.application.errors import (
     StoredFileNotFoundError,
 )
 from files_api.application.ports.file_repository import FileRepository
+from files_api.application.ports.user_directory import UserDirectory
+from files_api.application.uploader_names import FileView, with_uploader_names
 from files_api.domain.access import DenialReason
 from files_api.domain.file import FileRecord
 from files_api.domain.permissions import FILES_READ, Principal
@@ -27,28 +29,28 @@ class FileQueryService:
 
     Quem pode visualizar: enquanto as permissoes por pasta (FEAT-ARQ-005, recorte
     `posterior`) nao existem, `files.files.read` sem escopo da acesso a qualquer
-    arquivo, exceto a foto de perfil, que so quem enviou visualiza
-    (`FileRecord.is_visible_to`). Decisao provisoria registrada na TASK-ARQ-003, a
-    validar na revisao tecnica.
+    arquivo da biblioteca; a foto de perfil, a foto da propriedade e o anexo do Chat, so
+    quem enviou visualiza (`FileRecord.is_visible_to`, SPEC-001).
 
     SPEC-002 (ADR-054, item 9): o arquivo de pasta so e visualizado por quem o acessa,
     pela `FolderAccess`. Sem ela configurada, o arquivo de pasta e negado (ADR-007).
+
+    O nome de quem enviou vem do Servico de Usuarios a cada resposta (R6).
     """
 
     def __init__(
         self,
         repository: FileRepository,
+        users: UserDirectory,
         folder_access: FolderAccess | None = None,
     ) -> None:
         self._repository = repository
+        self._users = users
         self._folder_access = folder_access
 
     def get(
-        self,
-        principal: Principal,
-        file_id: str,
-        correlation_id: str | None = None,
-    ) -> FileRecord:
+        self, principal: Principal, file_id: str, correlation_id: str | None = None
+    ) -> FileView:
         # A permissao vem antes da busca: sem ela, a resposta nao revela se o arquivo
         # existe.
         if not principal.has_unrestricted(FILES_READ):
@@ -62,7 +64,8 @@ class FileQueryService:
             raise PermissionDeniedError(FILES_READ)
 
         check_folder_rule(self._folder_access, principal, record, correlation_id, "getFile")
-        return record
+        [view] = with_uploader_names([record], self._users, correlation_id)
+        return view
 
 
 def check_folder_rule(

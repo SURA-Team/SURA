@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
@@ -16,8 +16,10 @@ from org_api.application.errors import (
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
+    SectorNotFoundError,
     raise_forbidden_from,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.official_link_names import (
     OfficialLinkNameResolver,
     OfficialLinkNames,
@@ -48,6 +50,10 @@ from org_api.application.ports.property_repository import (
     PropertyQuery,
     PropertyRepository,
 )
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+    PropertySectorManagerRepository,
+)
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
@@ -57,14 +63,28 @@ from org_api.application.ports.property_user_links import (
     PropertyUserLinksUnavailableError,
 )
 from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
+from org_api.application.ports.sector_link_counter import (
+    SectorLinkCounter,
+    SectorLinkCountUnavailableError,
+)
 from org_api.application.ports.user_lookup import (
     UserLookup,
     UserLookupItem,
     UserLookupUnavailableError,
 )
 from org_api.application.scope_checks import resolve_property_reach
+from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
+from org_api.domain.history import (
+    HistoryContext,
+    HistoryEntry,
+    HistoryOrigin,
+    ManagerRole,
+    ended_sector_managers_entries,
+    property_entries,
+)
+from org_api.domain.job_title import JobTitle
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -89,6 +109,10 @@ from org_api.domain.property_managers import (
     new_manager_positions,
     resolve_managers,
     same_managers,
+)
+from org_api.domain.property_sector_managers import (
+    ENDED_PROPERTY_INACTIVATED,
+    link_status,
 )
 from org_api.domain.search_text import document_digits, normalize_search_text
 
@@ -117,6 +141,8 @@ class PropertyView:
     photo_url: str | None = None
     sectors: tuple[SectorRef, ...] | None = None
     manager_names: Mapping[str, str] = field(default_factory=dict)
+    # `linkStatus` de cada setor, so em `getProperty`; vazio sem a contagem (SPEC-009, D6).
+    sector_link_status: Mapping[str, str] = field(default_factory=dict)
     manager_links: Mapping[str, OfficialLinkNames] = field(default_factory=dict)
 
 
@@ -133,12 +159,14 @@ class PropertyListResult:
 
 @dataclass(frozen=True, slots=True)
 class LinkedUserView:
-    """Colaborador vinculado (`LinkedUser`); `email` e None sem `users.personalData.read`."""
+    """Colaborador vinculado (`LinkedUser`); `email` e None sem `users.personalData.read`,
+    e `job_title` e None quando o cargo do vinculo nao e encontrado (SPEC-009, D5)."""
 
     user_id: str
     sector: SectorRef
     name: str | None = None
     email: str | None = None
+    job_title: JobTitle | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +203,7 @@ class PropertyService:
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
         photo_file_links: PhotoFileLinks,
+        history_recorder: HistoryRecorder,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
         user_lookup: UserLookup | None = None,
@@ -182,6 +211,8 @@ class PropertyService:
         sector_catalog: SectorCatalog | None = None,
         user_links: PropertyUserLinks | None = None,
         official_links: OfficialLinkReader | None = None,
+        sector_link_counter: SectorLinkCounter | None = None,
+        sector_managers: PropertySectorManagerRepository | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -192,6 +223,7 @@ class PropertyService:
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
         self._photo_file_links = photo_file_links
+        self._history_recorder = history_recorder
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
         self._user_lookup = user_lookup
@@ -199,6 +231,8 @@ class PropertyService:
         self._sector_catalog = sector_catalog
         self._user_links = user_links
         self._official_links = official_links
+        self._sector_link_counter = sector_link_counter
+        self._sector_managers = sector_managers
         self._link_names = OfficialLinkNameResolver(repository, job_titles)
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
@@ -232,7 +266,10 @@ class PropertyService:
             created_at=now,
             updated_at=now,
         )
-        self._repository.save(prop)
+        history = self._history_recorder.prepare(
+            property_entries, actor_id=principal.user_id or "", occurred_at=now
+        )
+        self._repository.save(prop, history)
         self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
         self._sync_photo_links(None, prop, principal, correlation_id)
 
@@ -282,7 +319,14 @@ class PropertyService:
         )
 
         updated = current.with_data(replace(data, managers=managers), updated_at=now)
-        self._repository.save(updated)
+        history = self._history_recorder.prepare(
+            property_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=now,
+            user_ids=_user_ids(current.data.managers, managers),
+            known_names=_known_names(known_users),
+        )
+        self._repository.save(updated, history)
         self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
         self._audit_managers_change(
             current, updated, MANAGERS_ORIGIN_UPDATE, principal, correlation_id
@@ -303,6 +347,10 @@ class PropertyService:
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
         Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
         Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
+
+        Na mesma transacao, os responsaveis dos setores da propriedade sao encerrados, com
+        o evento `PropertySectorManagersEnded` e o motivo `propertyInactivated`; a
+        reativacao nao os devolve (`RN-ORG-21`; SPEC-009, research D7).
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -325,14 +373,37 @@ class PropertyService:
         if linked_users > 0:
             raise PropertyHasLinkedUsersError(linked_users)
 
-        inactive = current.inactivate(updated_at=self._clock())
-        self._repository.save(inactive)
+        now = self._clock()
+        inactive = current.inactivate(updated_at=now)
+        # As listas do setor sao lidas antes so para os nomes; valem as encerradas na
+        # transacao, e quem so aparece nela fica sem nome (SPEC-012, D3).
+        sector_lists = (
+            self._sector_managers.lists_of_property(property_id)
+            if self._sector_managers is not None
+            else ()
+        )
+        history = self._history_recorder.prepare(
+            _inactivation_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=now,
+            user_ids=_user_ids(current.data.managers, *(item.managers for item in sector_lists)),
+        )
+        ended_sector_managers = self._repository.inactivate(inactive, history)
         self._audit(
             AuditAction.PROPERTY_INACTIVATED,
             inactive,
             principal,
             correlation_id,
             metadata=_ended_manager_metadata(current, inactive),
+        )
+        record_ended_sector_managers(
+            self._audit_trail,
+            ended_sector_managers,
+            ENDED_PROPERTY_INACTIVATED,
+            principal.user_id,
+            correlation_id,
+            self._audit_event_id_factory,
+            self._clock,
         )
 
         return PropertyView(
@@ -375,7 +446,14 @@ class PropertyService:
         resolved = resolve_managers(managers, (), now)
         known_users = self._ensure_manager_candidates(managers, (), property_id)
         active = current.activate(resolved, updated_at=now)
-        self._repository.save(active)
+        history = self._history_recorder.prepare(
+            property_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=now,
+            user_ids=_user_ids(current.data.managers, resolved),
+            known_names=_known_names(known_users),
+        )
+        self._repository.save(active, history)
         self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
         self._audit_managers_change(
             current, active, MANAGERS_ORIGIN_ACTIVATE, principal, correlation_id
@@ -392,8 +470,9 @@ class PropertyService:
         """
 
         self._require_property(principal, property_id)
+        view = self._view(self._get_existing(property_id))
 
-        return self._view(self._get_existing(property_id))
+        return replace(view, sector_link_status=self._sector_link_status(view))
 
     def list(
         self,
@@ -472,6 +551,8 @@ class PropertyService:
         property_id: str,
         page: int,
         page_size: int,
+        sector_id: str | None = None,
+        search: str | None = None,
     ) -> LinkedUserListResult:
         """Colaboradores com vinculo oficial vigente na propriedade (`listPropertyLinkedUsers`).
 
@@ -483,27 +564,44 @@ class PropertyService:
 
         O item nao tem `cpf`: por decisao de Eduardo Kipper de 2026-11-05, o campo sai do
         `LinkedUser`, porque o `UserLink` de `listPropertyUserLinks` nao traz o CPF.
+
+        `sector_id` restringe aos colaboradores do setor, que precisa ser do tipo da
+        propriedade (404 `SECTOR_NOT_FOUND`), e `search` procura no nome; os dois sao
+        repassados ao Servico de Usuarios. `jobTitle` vem do cargo do vinculo, na tabela
+        de cargos deste servico, e e omitido quando o cargo nao e encontrado (SPEC-009, D5).
         """
 
         self._require_property(principal, property_id)
-        self._get_existing(property_id)
+        prop = self._get_existing(property_id)
 
         if self._user_links is None or self._sector_catalog is None:
             raise DependencyUnavailableError
+        if sector_id is not None:
+            self._ensure_type_sector(prop, sector_id)
 
         try:
-            links = self._user_links.list_links(property_id, page, page_size)
+            links = self._user_links.list_links(
+                property_id, page, page_size, sector_id=sector_id, search=search
+            )
         except PropertyUserLinksUnavailableError as exc:
             # A recusa do Servico de Usuarios volta como 403, e nao 503 (D6).
             raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
 
         sectors = self._sector_catalog.find_by_ids([link.sector_id for link in links.items])
+        job_titles = (
+            self._job_titles.get_by_ids(
+                tuple(dict.fromkeys(link.job_title_id for link in links.items))
+            )
+            if self._job_titles is not None and links.items
+            else {}
+        )
         with_personal_data = principal.has_unrestricted(USERS_PERSONAL_DATA_READ)
 
         return LinkedUserListResult(
             items=tuple(
-                _linked_user(link, sectors, with_personal_data) for link in links.items
+                _linked_user(link, sectors, job_titles, with_personal_data)
+                for link in links.items
             ),
             page=links.page,
             page_size=links.page_size,
@@ -524,6 +622,46 @@ class PropertyService:
             for prop in self._repository.list_selectable()
             if reach.covers(prop.property_id)
         )
+
+    def _ensure_type_sector(self, prop: Property, sector_id: str) -> None:
+        """O setor existe e e do tipo da propriedade (ADR-017); senao, 404 `SECTOR_NOT_FOUND`."""
+
+        if self._type_sectors is None:
+            raise DependencyUnavailableError
+        if sector_id not in self._type_sectors.get(prop.data.type).sector_ids:
+            raise SectorNotFoundError
+
+    def _sector_link_status(self, view: PropertyView) -> dict[str, str]:
+        """`linkStatus` dos setores do tipo, numa chamada a `countSectorUserLinks`.
+
+        Com colaborador ou convite pendente no par, `withCollaborators`; sem nenhum,
+        `withoutCollaborators`. Sem resposta do Servico de Usuarios, o campo e omitido em
+        todos os setores, e o aplicativo mostra todos (SPEC-009, research D6).
+        """
+
+        if not view.sectors or self._sector_link_counter is None:
+            return {}
+
+        property_id = view.property.property_id
+        try:
+            counts = self._sector_link_counter.count(
+                [sector.sector_id for sector in view.sectors], [property_id]
+            )
+        except SectorLinkCountUnavailableError:
+            return {}
+
+        statuses: dict[str, str] = {}
+        for sector in view.sectors:
+            count = counts.get((sector.sector_id, property_id))
+            status = (
+                link_status(count.linked_users_count, count.pending_invitations_count)
+                if count is not None
+                else None
+            )
+            if status is not None:
+                statuses[sector.sector_id] = status
+
+        return statuses
 
     def _require_property(self, principal: Principal, property_id: str) -> None:
         """`structures.properties.read` com o alcance da propriedade (ADR-007, SPEC-020)."""
@@ -861,6 +999,7 @@ class PropertyService:
 def _linked_user(
     link: PropertyUserLink,
     sectors: Mapping[str, SectorRef],
+    job_titles: Mapping[str, JobTitle],
     with_personal_data: bool,
 ) -> LinkedUserView:
     """Monta o `LinkedUser`; um setor que este servico nao conhece e inconsistencia entre
@@ -875,7 +1014,33 @@ def _linked_user(
         sector=sector,
         name=link.name,
         email=link.email if with_personal_data else None,
+        job_title=job_titles.get(link.job_title_id),
     )
+
+
+def _inactivation_entries(
+    context: HistoryContext,
+    previous: Property | None,
+    inactive: Property,
+    ended: Sequence[EndedSectorManagers],
+) -> tuple[HistoryEntry, ...]:
+    """Itens da inativacao: os da propriedade e o de cada setor encerrado nela (D5)."""
+
+    return (
+        *property_entries(context, previous, inactive),
+        *ended_sector_managers_entries(context, ended, HistoryOrigin.PROPERTY_INACTIVATED),
+    )
+
+
+def _user_ids(*managers: Iterable[ManagerRole]) -> list[str]:
+    return [manager.user_id for items in managers for manager in items]
+
+
+def _known_names(users: Mapping[str, UserLookupItem]) -> dict[str, str | None]:
+    """Nomes ja obtidos na conferencia dos responsaveis, para o historico nao consultar de
+    novo (SPEC-012, D3)."""
+
+    return {user_id: item.name for user_id, item in users.items()}
 
 
 def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]:

@@ -27,10 +27,6 @@ export async function getFilePreviewUrl(fileId, context) {
   return implementation().getFilePreviewUrl(fileId, context);
 }
 
-export async function getFileUploaderOptions(context) {
-  return implementation().getFileUploaderOptions(context);
-}
-
 // Folga antes do fim da validade da URL de escrita: o envio do binário precisa
 // começar e terminar antes dela.
 const UPLOAD_URL_SAFETY_MS = 60 * 1000;
@@ -106,8 +102,8 @@ export async function renewFileUploadUrl(fileId, context) {
   return implementation().renewFileUploadUrl(fileId, context);
 }
 
-export async function listFileUploaders(params, context) {
-  return implementation().listFileUploaders(params, context);
+export async function getFileUploaderOptions(params, context) {
+  return implementation().getFileUploaderOptions(params, context);
 }
 
 export async function getFileReadUrls(fileIds, context) {
@@ -140,7 +136,7 @@ export async function getFileReadUrls(fileIds, context) {
  * @throws a falha que permite nova tentativa no mesmo registro leva `pendingUpload`.
  */
 export async function sendFile(
-  { uri, name, contentType, sizeBytes, purpose, folderId },
+  { uri, name, contentType, sizeBytes, purpose, folderId, uploadBatchId },
   context,
   { pendingUpload, onProgress, signal } = {},
 ) {
@@ -166,7 +162,7 @@ export async function sendFile(
   const created =
     upload ??
     (await service.createFile(
-      { name, contentType, sizeBytes: resolvedSize, purpose, folderId },
+      { name, contentType, sizeBytes: resolvedSize, purpose, folderId, uploadBatchId },
       context,
     ));
   throwIfCanceled(signal, created);
@@ -235,6 +231,8 @@ async function confirmUpload(service, upload, context) {
     throw error;
   }
 }
+
+export { downloadFileBytes } from "./download-file";
 
 export { readLocalFileSize };
 

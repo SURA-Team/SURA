@@ -197,6 +197,53 @@ services:
       retries: 5
       start_period: 10s
 
+  mock-tarefas:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/gerenciamento-de-tarefas.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ../../docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/tasks/assignee-options', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Serviço de Notificações (SPEC-040), para quem consome antes do notifications-api.
+  mock-notificacoes:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/notificacoes.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ../../docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/notifications/unread-summary', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.12.0
     command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
@@ -209,6 +256,8 @@ services:
       - "127.0.0.1:8668:8668"
       - "127.0.0.1:8669:8669"
       - "127.0.0.1:8670:8670"
+      - "127.0.0.1:8671:8671"
+      - "127.0.0.1:8672:8672"
     volumes:
       - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
     depends_on:
@@ -221,6 +270,10 @@ services:
       mock-auth:
         condition: service_healthy
       mock-chat:
+        condition: service_healthy
+      mock-tarefas:
+        condition: service_healthy
+      mock-notificacoes:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/toxiproxy-cli", "list"]
@@ -264,6 +317,9 @@ services:
       # Chat: aviso syncChatMember depois do autocadastro, da transferencia e da
       # inativacao (SPEC-022). Para o mock pelo Toxiproxy, USERS_CHAT_API_BASE_URL no .env.
       CHAT_API_BASE_URL: ${USERS_CHAT_API_BASE_URL:-http://chat-api:8040/api/v1}
+      # Notificações: publicação dos avisos do pedido de envio pelo laço users-notifications
+      # (SPEC-040, D3). Para o mock pelo Toxiproxy, veja NOTIFICATIONS_API_BASE_URL no .env.
+      NOTIFICATIONS_API_BASE_URL: ${NOTIFICATIONS_API_BASE_URL:-http://notifications-api:8060/api/v1}
       # Sem e-mail no convite: o e-mail unico, com a senha e o link de download, e da
       # auth-api (ADR-026, TASK-USER-020).
     depends_on:
@@ -324,6 +380,9 @@ services:
         condition: service_completed_successfully
       files-api-catalogo:
         condition: service_completed_successfully
+      # A carga concede as permissões de Tarefas aos perfis locais (SPEC-035, D3).
+      tasks-api-catalogo:
+        condition: service_completed_successfully
     restart: "no"
 
   auth-api:
@@ -343,6 +402,14 @@ services:
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       AUTHORIZATION_CACHE_BACKEND: ${AUTHORIZATION_CACHE_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      # Bloqueio do login por tentativas inválidas (SPEC-003, ADR-041); padrões do código.
+      LOGIN_LOCKOUT_MAX_FAILURES: ${LOGIN_LOCKOUT_MAX_FAILURES:-5}
+      LOGIN_LOCKOUT_DURATION_SECONDS: ${LOGIN_LOCKOUT_DURATION_SECONDS:-300}
+      LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS: ${LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS:-900}
+      LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS: ${LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS:-3600}
+      # Só o gateway, pelo IP fixo abaixo, informa a origem no X-Forwarded-For (SPEC-003,
+      # R8). Uma chamada direta à porta 8000 chega por outro endereço, e o cabeçalho é ignorado.
+      TRUSTED_PROXY_CIDRS: 172.30.0.10/32
       # E-mail e situação vêm do Serviço de Usuários (ADR-025, TASK-AUTH-030). Padrão: o
       # users-api real (TASK-INFRA-019); para o mock pelo Toxiproxy (ADR-021),
       # AUTH_USERS_API_BASE_URL=http://toxiproxy:8667 no .env.
@@ -391,8 +458,15 @@ services:
     environment:
       SURA_ENV: ${SURA_ENV:-development}
       USERS_API_BASE_URL: http://users-api:8020/api/v1
+      # Com o segredo, o registro pede o token de serviço à auth-api (TASK-USER-034): o
+      # mesmo endereço do org-api; sem ele, o padrão do serviço é o localhost do contêiner.
+      AUTH_API_BASE_URL: ${ORG_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      # Fora de local e test, o org-api não inicia sem o segredo (ADR-031, TASK-USER-034).
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     depends_on:
       users-api:
+        condition: service_healthy
+      auth-api:
         condition: service_healthy
     restart: "no"
 
@@ -410,6 +484,9 @@ services:
       USERS_API_BASE_URL: ${ORG_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       # Serviço de Arquivos real (TASK-INFRA-016), já sob /api/v1.
       FILES_API_BASE_URL: http://files-api:8030/api/v1
+      # Segredo do org-api para pedir o token de serviço à auth-api (ADR-031,
+      # TASK-USER-034). Com SURA_ENV=development, o org-api não inicia sem ele.
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     # A auth-api e o users-api são consultados a cada requisição: um deles fora do ar não
     # impede o org-api de subir (as operações respondem 503 até ele voltar).
     depends_on:
@@ -458,15 +535,13 @@ services:
       # Padrão: a Auth API real (TASK-INFRA-019). Para o mock pelo Toxiproxy (ADR-021), que
       # serve as rotas sem /api/v1, FILES_AUTH_API_BASE_URL=http://toxiproxy:8669 no .env.
       AUTH_API_BASE_URL: ${FILES_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
-      # Usuários, para o nome de quem enviou (SPEC-001). Até a SPEC-009 criar a operação
-      # no users-api, o padrão é o mock pelo Toxiproxy, que serve as rotas sem /api/v1
-      # (plano da SPEC-001, M3; ADR-021).
-      USERS_API_BASE_URL: ${FILES_USERS_API_BASE_URL:-http://toxiproxy:8667}
+      # Usuários, para o nome de quem enviou (SPEC-001) e para os perfis e o vínculo oficial
+      # do acesso às pastas (SPEC-002). Para o mock pelo Toxiproxy, FILES_USERS_API_BASE_URL
+      # no .env.
+      USERS_API_BASE_URL: ${FILES_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       # Estrutura Organizacional, para o acesso às pastas (SPEC-002): responsabilidades e
-      # lista das propriedades com os setores. Até a SPEC-009 criar `getUserManagedUnits`
-      # e `listPropertyDirectory` no org-api, o padrão é o mock pelo Toxiproxy, que serve as
-      # rotas sem /api/v1 (ADR-021).
-      ORG_API_BASE_URL: ${FILES_ORG_API_BASE_URL:-http://toxiproxy:8666}
+      # lista das propriedades com os setores. Para o mock, FILES_ORG_API_BASE_URL no .env.
+      ORG_API_BASE_URL: ${FILES_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
       # Segredo de `arquivos` para o token de serviço (ADR-031). Opcional em local; com ele,
       # o hash vai no arquivo de SERVICE_CLIENT_SECRET_HASHES_FILE da auth-api.
       SERVICE_CLIENT_SECRET: ${FILES_SERVICE_CLIENT_SECRET:-}
@@ -479,6 +554,9 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
       FILES_SCAN_BACKEND: simulated
       FILES_SCAN_SIMULATED_RESULT: ${FILES_SCAN_SIMULATED_RESULT:-approve}
+      # Notificações: publicação dos avisos do pedido de envio pelo laço files-notifications
+      # (SPEC-040, D3). Para o mock pelo Toxiproxy, veja NOTIFICATIONS_API_BASE_URL no .env.
+      NOTIFICATIONS_API_BASE_URL: ${NOTIFICATIONS_API_BASE_URL:-http://notifications-api:8060/api/v1}
     depends_on:
       postgres:
         condition: service_healthy
@@ -486,9 +564,6 @@ services:
         condition: service_completed_successfully
       # Consultada a cada requisição, como no org-api.
       auth-api:
-        condition: service_started
-      # Mock de Usuários até a SPEC-009 (USERS_API_BASE_URL acima).
-      toxiproxy:
         condition: service_started
     healthcheck:
       test:
@@ -562,6 +637,16 @@ services:
       USERS_API_BASE_URL: ${CHAT_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       ORG_API_BASE_URL: ${CHAT_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
       FILES_API_BASE_URL: ${CHAT_FILES_API_BASE_URL:-http://files-api:8030/api/v1}
+      # Endereço da conexão em tempo real devolvido no ticket (SPEC-024, ADR-043): o do
+      # gateway local, que repassa o WebSocket ao chat-api. Para testar em aparelho físico,
+      # defina no .env com o IP da máquina (veja o .env.example).
+      CHAT_REALTIME_PUBLIC_URL: ${CHAT_REALTIME_PUBLIC_URL:-ws://localhost:${GATEWAY_PORT:-8080}/api/v1/chat/realtime}
+      # Prévia de links (SPEC-032, ADR-051): a busca nunca acessa o localhost nem o gateway
+      # local. Os servidores das URLs-base acima já ficam bloqueados pelo serviço.
+      CHAT_LINK_PREVIEW_ENABLED: ${CHAT_LINK_PREVIEW_ENABLED:-true}
+      CHAT_LINK_PREVIEW_BLOCKED_HOSTS: ${CHAT_LINK_PREVIEW_BLOCKED_HOSTS:-localhost,gateway}
+      # Prazo para editar e excluir a própria mensagem, em segundos (SPEC-031, pesquisa R3).
+      CHAT_MESSAGE_EDIT_WINDOW_SECONDS: ${CHAT_MESSAGE_EDIT_WINDOW_SECONDS:-900}
     depends_on:
       postgres:
         condition: service_healthy
@@ -627,6 +712,262 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Expurgo das mensagens que passaram do prazo de guarda (SPEC-026, pesquisa R7; ADR-059),
+  # como o chat-member-reconciliation: cada execução apaga, em lotes, as mensagens enviadas
+  # há mais de CHAT_MESSAGE_RETENTION_MONTHS meses e termina, e o laço a repete a cada
+  # CHAT_MESSAGE_PURGE_INTERVAL_SECONDS (1 dia). Depende só do banco, migrado pelo
+  # chat-api-init. init: true repassa o SIGTERM ao laço.
+  chat-message-purge:
+    init: true
+    build: *chat-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m chat_api.jobs.purge_expired_messages; sleep \"$${CHAT_MESSAGE_PURGE_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *chat-api-environment
+      CHAT_MESSAGE_PURGE_INTERVAL_SECONDS: ${CHAT_MESSAGE_PURGE_INTERVAL_SECONDS:-86400}
+      CHAT_MESSAGE_RETENTION_MONTHS: ${CHAT_MESSAGE_RETENTION_MONTHS:-60}
+      CHAT_MESSAGE_PURGE_BATCH_SIZE: ${CHAT_MESSAGE_PURGE_BATCH_SIZE:-500}
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Preenchimento do texto buscável das mensagens antigas (SPEC-033, pesquisa R2), como o
+  # chat-message-purge, mas uma vez só: grava messages.search_text em lotes de
+  # CHAT_SEARCH_BACKFILL_BATCH_SIZE e termina. É idempotente; rodar de novo não muda nada.
+  chat-search-backfill:
+    build: *chat-api-build
+    command: ["python", "-m", "chat_api.jobs.backfill_search_text"]
+    environment:
+      <<: *chat-api-environment
+      CHAT_SEARCH_BACKFILL_BATCH_SIZE: ${CHAT_SEARCH_BACKFILL_BATCH_SIZE:-500}
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
+  # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela
+  # migração (D12): por isso o tasks-api sobe só o uvicorn, sem o alembic do Dockerfile.
+  tasks-api-init:
+    build: &tasks-api-build
+      context: ../..
+      dockerfile: infra/docker/tasks-api.Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment: &tasks-api-environment
+      # As rotas internas dispensam o token de serviço só em local e test (ADR-031).
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_tarefas:${TAREFAS_DB_PASSWORD:?Defina TAREFAS_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      # Padrão: os serviços reais. Para os mocks pelo Toxiproxy (ADR-021), que servem as
+      # rotas sem /api/v1, defina no .env TASKS_AUTH_API_BASE_URL, TASKS_USERS_API_BASE_URL,
+      # TASKS_ORG_API_BASE_URL e TASKS_FILES_API_BASE_URL (veja o .env.example).
+      AUTH_API_BASE_URL: ${TASKS_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      USERS_API_BASE_URL: ${TASKS_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
+      ORG_API_BASE_URL: ${TASKS_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
+      FILES_API_BASE_URL: ${TASKS_FILES_API_BASE_URL:-http://files-api:8030/api/v1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  tasks-api:
+    build: *tasks-api-build
+    command: ["uvicorn", "tasks_api.main:app", "--host", "0.0.0.0", "--port", "8050"]
+    environment:
+      <<: *tasks-api-environment
+      DATABASE_URL: postgresql+psycopg://sura_tarefas_app:${TAREFAS_APP_DB_PASSWORD:?Defina TAREFAS_APP_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      TASKS_PURGE_DATABASE_URL: postgresql+psycopg://sura_tarefas_expurgo:${TAREFAS_EXPURGO_DB_PASSWORD:?Defina TAREFAS_EXPURGO_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+    # As dependências são consultadas a cada requisição: uma delas fora do ar não impede o
+    # tasks-api de subir (as operações que dependem dela respondem 503).
+    depends_on:
+      tasks-api-init:
+        condition: service_completed_successfully
+      auth-api:
+        condition: service_started
+      users-api:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Reconciliação do responsável inativado ou transferido (SPEC-035, D10), como o
+  # chat-member-reconciliation: uma passagem a cada TASKS_RECONCILIATION_INTERVAL_SECONDS.
+  tasks-assignee-reconciliation:
+    init: true
+    build: *tasks-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m tasks_api.jobs.reconcile_assignees; sleep \"$${TASKS_RECONCILIATION_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *tasks-api-environment
+      DATABASE_URL: postgresql+psycopg://sura_tarefas_app:${TAREFAS_APP_DB_PASSWORD:?Defina TAREFAS_APP_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      TASKS_RECONCILIATION_INTERVAL_SECONDS: ${TASKS_RECONCILIATION_INTERVAL_SECONDS:-900}
+    depends_on:
+      tasks-api:
+        condition: service_healthy
+      users-api:
+        condition: service_healthy
+      org-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Registro do catálogo de permissões de Tarefas no Serviço de Usuários real (ADR-007 e
+  # D3), como o chat-api-catalogo; roda uma vez a cada subida e encerra. A carga do
+  # users-api espera por ele para conceder as duas permissões aos perfis locais.
+  tasks-api-catalogo:
+    build: *tasks-api-build
+    command: ["python", "-m", "tasks_api.register_permission_catalog"]
+    environment:
+      SURA_ENV: local
+      USERS_API_BASE_URL: http://users-api:8020/api/v1
+    depends_on:
+      users-api:
+        condition: service_healthy
+    restart: "no"
+
+  # Serviço de Notificações (SPEC-040). Sem porta publicada: o acesso público é pelo
+  # gateway, na porta interna 8060, e a publicação (publishNotifications) só dentro da rede
+  # do Compose. O Dockerfile aplica as migrações antes de subir o uvicorn.
+  notifications-api:
+    build: &notifications-api-build
+      context: ../..
+      dockerfile: infra/docker/notifications-api.Dockerfile
+    environment: &notifications-api-environment
+      # A publicação dispensa o token de serviço só em local e test (ADR-031).
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_notificacoes:${NOTIFICACOES_DB_PASSWORD:?Defina NOTIFICACOES_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_notificacoes
+      # Padrão: os serviços reais. Para os mocks pelo Toxiproxy (ADR-021), que servem as
+      # rotas sem /api/v1, defina no .env NOTIFICATIONS_AUTH_API_BASE_URL e
+      # NOTIFICATIONS_USERS_API_BASE_URL (veja o .env.example).
+      AUTH_API_BASE_URL: ${NOTIFICATIONS_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      USERS_API_BASE_URL: ${NOTIFICATIONS_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
+      # Segredo de `notificacoes` para o token de serviço (ADR-031). Opcional em local.
+      SERVICE_CLIENT_SECRET: ${NOTIFICATIONS_SERVICE_CLIENT_SECRET:-}
+      # Sem credenciais do FCM e do APNs, o push é simulado (D9).
+      NOTIFICATIONS_FCM_PROJECT_ID: ${NOTIFICATIONS_FCM_PROJECT_ID:-}
+      NOTIFICATIONS_FCM_CLIENT_EMAIL: ${NOTIFICATIONS_FCM_CLIENT_EMAIL:-}
+      NOTIFICATIONS_FCM_PRIVATE_KEY: ${NOTIFICATIONS_FCM_PRIVATE_KEY:-}
+      NOTIFICATIONS_APNS_TEAM_ID: ${NOTIFICATIONS_APNS_TEAM_ID:-}
+      NOTIFICATIONS_APNS_KEY_ID: ${NOTIFICATIONS_APNS_KEY_ID:-}
+      NOTIFICATIONS_APNS_PRIVATE_KEY: ${NOTIFICATIONS_APNS_PRIVATE_KEY:-}
+      NOTIFICATIONS_APNS_BUNDLE_ID: ${NOTIFICATIONS_APNS_BUNDLE_ID:-}
+    # As dependências são consultadas a cada requisição: uma delas fora do ar não impede o
+    # notifications-api de subir (as operações que dependem dela respondem 503).
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-api:
+        condition: service_started
+      users-api:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8060/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Despacho dos avisos que sobraram (SPEC-040, D4), como o tasks-assignee-reconciliation:
+  # uma passagem a cada NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS. O despacho imediato
+  # depois do 202 entrega o resto; este laço pega o evento com Usuários fora do ar.
+  notifications-dispatch:
+    init: true
+    build: *notifications-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m notifications_api.jobs.dispatch_pending; sleep \"$${NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *notifications-api-environment
+      NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS: ${NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS:-30}
+    depends_on:
+      notifications-api:
+        condition: service_healthy
+      users-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Guarda dos avisos (SPEC-040, D15), como o chat-message-purge: cada execução apaga os
+  # avisos e os eventos com mais de NOTIFICATIONS_RETENTION_DAYS dias e os aparelhos
+  # vencidos e termina, e o laço a repete a cada NOTIFICATIONS_PURGE_INTERVAL_SECONDS
+  # (1 dia). Depende só do banco, migrado pelo notifications-api ao subir.
+  notifications-purge:
+    init: true
+    build: *notifications-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m notifications_api.jobs.purge_expired; sleep \"$${NOTIFICATIONS_PURGE_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *notifications-api-environment
+      NOTIFICATIONS_PURGE_INTERVAL_SECONDS: ${NOTIFICATIONS_PURGE_INTERVAL_SECONDS:-86400}
+    depends_on:
+      notifications-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Pedido de envio dos avisos de Usuários (SPEC-040, D3), como o notifications-dispatch:
+  # cada execução publica os pedidos vencidos no notifications-api e termina, e o laço a
+  # repete a cada USERS_NOTIFICATIONS_INTERVAL_SECONDS. Com o notifications-api fora do
+  # ar, o pedido volta na passagem seguinte.
+  users-notifications:
+    init: true
+    build: *users-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m users_api.jobs.publish_notifications; sleep \"$${USERS_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *users-api-env
+      USERS_NOTIFICATIONS_INTERVAL_SECONDS: ${USERS_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      users-api-init:
+        condition: service_completed_successfully
+      notifications-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Pedido de envio dos avisos de Arquivos (SPEC-040, D3), como o users-notifications.
+  files-notifications:
+    init: true
+    build:
+      context: ../..
+      dockerfile: infra/docker/files-api.Dockerfile
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m files_api.jobs.publish_notifications; sleep \"$${FILES_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *files-api-environment
+      FILES_NOTIFICATIONS_INTERVAL_SECONDS: ${FILES_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      # O files-api aplica as migrations ao subir.
+      files-api:
+        condition: service_healthy
+      notifications-api:
+        condition: service_started
+    restart: unless-stopped
+
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
@@ -638,12 +979,16 @@ services:
     image: nginx:1.27-alpine
     command: ["/bin/sh", "-c", "/bin/sh /etc/nginx/gateway/cors-origins.sh && exec nginx -g 'daemon off;'"]
     environment:
-      GATEWAY_CORS_ALLOWED_ORIGINS: ${GATEWAY_CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://localhost:5173}
+      GATEWAY_CORS_ALLOWED_ORIGINS: ${GATEWAY_CORS_ALLOWED_ORIGINS:-http://localhost:8081}
     ports:
       - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-8080}:8080"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./gateway:/etc/nginx/gateway:ro
+    # IP fixo: é a única origem confiável da auth-api (TRUSTED_PROXY_CIDRS, SPEC-003, R8).
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
     depends_on:
       org-api:
         condition: service_healthy
@@ -660,32 +1005,22 @@ services:
       # E o chat-api também (SPEC-022).
       chat-api:
         condition: service_started
+      # E o tasks-api (SPEC-035).
+      tasks-api:
+        condition: service_started
+      # E o notifications-api (SPEC-040).
+      notifications-api:
+        condition: service_started
 
-  web:
-    build:
-      context: ../..
-      dockerfile: infra/docker/web.Dockerfile
-    env_file:
-      - .env
-    environment:
-      VITE_APP_TITLE: ${VITE_APP_TITLE:-SURA Frontend}
-      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
-      VITE_APP_ENV: ${VITE_APP_ENV:-development}
-    ports:
-      - "5173:5173"
-    depends_on:
-      auth-api:
-        condition: service_healthy
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "node -e \"fetch('http://127.0.0.1:5173').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))\""
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
+# Sub-rede fixa, para o gateway ter IP fixo (SPEC-003, R8). Os IPs automáticos ficam
+# só na metade de cima (ip_range): sem isso, outro serviço pode pegar o 172.30.0.10
+# antes do gateway, e o gateway não sobe.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
 
 volumes:
   postgres-data:

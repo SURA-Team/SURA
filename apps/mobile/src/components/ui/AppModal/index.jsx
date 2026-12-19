@@ -1,52 +1,79 @@
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Modal, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Button, {
+  BUTTON_DISABLED_APPEARANCES,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import { colors, fontVariants, typography } from "@/theme";
+
+export const APP_MODAL_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  // Pop-ups dos frames de cargo (CARG 07.25 e 07.35 a 07.41; SPEC-007, D18):
+  // 16 entre todos os itens, texto em #4D5461, contorno de 2, vermelho
+  // #A9302D na ação destrutiva e, durante a ação, os botões em cinza.
+  FRAME: "frame",
+});
 
 /**
  * Pop-up dos wireframes. `children` entra entre o texto e as ações, para um
  * campo que a confirmação precise (a reativação de propriedade pede o
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
- * Com `iconBackground`, o ícone fica num círculo dessa cor, e `titleStyle`
- * ajusta o título quando o frame o desenha diferente (ARQ 01.17). Uma ação com
+ * Com `iconBackgroundColor`, o ícone fica num círculo dessa cor (ver abaixo), e
+ * `titleStyle` ajusta o título quando o frame o desenha diferente (ARQ 01.17); com
+ * `titleSingleLine`, o título fica numa linha e encolhe até 80% para caber em
+ * telas mais estreitas que o frame. Uma ação com
  * `disabled` aparece desabilitada. `tertiaryAction` é um link
  * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8). Uma ação
  * com `loadingLabel` mostra o carregamento no próprio botão, com o cartão à
  * vista, como o "Inativando…" do PROP 05.22 e o "Reativando…" do PROP 13.21;
  * sem ele, o cartão dá lugar ao indicador de carregamento.
  *
+ * Com `iconBackground`, o ícone fica num disco dessa cor, como nos frames de
+ * cargo (CARG 07.25, 07.36 e 07.41); `titleStyle` troca a fonte do título.
+ * `iconBackgroundColor` é o mesmo que `iconBackground` (nome usado pelos pop-ups
+ * do Chat e dos Arquivos); com `titleSingleLine`, o título fica numa linha e
+ * encolhe até 80% para caber em telas mais estreitas que o frame.
+ * `loadingLook` (`{ iconName, iconColor, iconBackground }`) troca o ícone
+ * enquanto uma ação com `loadingLabel` está em andamento (CARG 07.37).
+ * `appearance`: `APP_MODAL_APPEARANCES` (frames de cargo).
+ *
  * @param {"default" | "frame"} [variant] `frame` segue os pop-ups das páginas
  *   SPEC 009 e SPEC 013 do Figma (PROP 09.21, 13.14, 13.17, 13.18 e 13.27):
  *   largura de 342, título em Inter 22, frase em cinza 600, 16 entre os
  *   blocos e botões contornados com borda de 1,5. O ícone num círculo de fundo
  *   é um Retoque à parte (DEC-078, q7).
+ * @param {string} [iconBackgroundColor] opcional: desenha o ícone num círculo
+ *   de 64 com esta cor de fundo ("Pop-Up / Ícone do estado", DEC-078 q7; CHAT
+ *   31.08 e 31.09; TAR 36.25). Sem ela, o ícone fica sem círculo, como antes.
  */
 export default function AppModal({
   visible,
   iconName,
   iconSize = 64,
   iconColor,
-  iconBackground,
+  iconBackgroundColor,
   title,
   titleStyle,
+  titleSingleLine = false,
   description,
   primaryAction,
   secondaryAction,
   tertiaryAction,
   onRequestClose,
+  iconBackground,
+  loadingLook,
+  appearance = APP_MODAL_APPEARANCES.DEFAULT,
   variant = "default",
   children,
 }) {
-  const isFrame = variant === "frame";
+  // Os frames de cargo usam `appearance`; os das SPEC 009 e 013, `variant`.
+  const isFrame = appearance === APP_MODAL_APPEARANCES.FRAME;
+  const isVariantFrame = variant === "frame";
   const [loadingAction, setLoadingAction] = useState(null);
-  const loadingInButton = [primaryAction, secondaryAction, tertiaryAction].some(
-    (action, index) =>
-      action?.loadingLabel && loadingAction === ["primary", "secondary", "tertiary"][index],
-  );
-  const showsLoadingOverlay = Boolean(loadingAction) && !loadingInButton;
   // Uma ação por vez. O loading só aparece na próxima renderização, e o cartão
   // continua tocável durante a animação de saída: sem a trava, um toque duplo
   // repetiria a ação — inativaria de novo, ou voltaria duas telas.
@@ -85,27 +112,67 @@ export default function AppModal({
     if (visible) isHandlingRef.current = false;
   }, [visible]);
 
+  // A ação em andamento com `loadingLabel` mantém o pop-up na tela, com o botão
+  // em andamento e os outros indisponíveis (SPEC-007, CARG 07.37). Sem ele, o
+  // pop-up dá lugar ao indicador de carregamento, como antes.
+  const loadingAsButton = Boolean(
+    loadingAction &&
+      { primary: primaryAction, secondary: secondaryAction, tertiary: tertiaryAction }[
+        loadingAction
+      ]?.loadingLabel,
+  );
+
+  const look = loadingAsButton && loadingLook ? loadingLook : null;
+  const shownIconName = look?.iconName ?? iconName;
+  const shownIconColor = look?.iconColor ?? iconColor;
+  const shownIconBackground = look?.iconBackground ?? iconBackground ?? iconBackgroundColor;
+
   const card = (
     <View
       accessibilityRole="alert"
       accessibilityLabel={title}
-      style={[styles.card, isFrame && frameStyles.card]}
+      style={[styles.card, isVariantFrame && variantFrameStyles.card]}
     >
-      {iconName ? (
+      {shownIconName ? (
         <View style={styles.iconContainer}>
-          {iconBackground ? (
-            <View style={[styles.iconCircle, { backgroundColor: iconBackground }]}>
-              <Icon name={iconName} size={iconSize} color={iconColor} />
+          {shownIconBackground ? (
+            <View
+              testID="app-modal-icon-circle"
+              style={[styles.iconDisc, { backgroundColor: shownIconBackground }]}
+            >
+              <Icon name={shownIconName} size={iconSize} color={shownIconColor} />
             </View>
           ) : (
-            <Icon name={iconName} size={iconSize} color={iconColor} />
+            <Icon name={shownIconName} size={iconSize} color={shownIconColor} />
           )}
         </View>
       ) : null}
 
-      {title ? <Text style={[styles.title, isFrame && frameStyles.title, titleStyle]}>{title}</Text> : null}
+      {title ? (
+        <Text
+          adjustsFontSizeToFit={titleSingleLine}
+          minimumFontScale={titleSingleLine ? 0.8 : undefined}
+          numberOfLines={titleSingleLine ? 1 : undefined}
+          style={[
+            styles.title,
+            titleStyle,
+            isVariantFrame && variantFrameStyles.title,
+            isFrame && frameStyles.title,
+          ]}
+        >
+          {title}
+        </Text>
+      ) : null}
       {description ? (
-        <Text style={[styles.description, isFrame && frameStyles.description]}>{description}</Text>
+        <Text
+          style={[
+            styles.description,
+            isVariantFrame && variantFrameStyles.description,
+            isFrame && frameStyles.description,
+          ]}
+        >
+          {description}
+        </Text>
       ) : null}
 
       {children ? <View style={styles.body}>{children}</View> : null}
@@ -119,23 +186,49 @@ export default function AppModal({
           if (!action) return null;
 
           const buttonStyle = action.buttonStyle ?? defaultStyle;
+          const isDisabled =
+            action.disabled || (loadingAsButton && loadingAction !== actionKey);
+          const isBusy = loadingAsButton && loadingAction === actionKey;
+          // CARG 07.37: nos frames, o botão indisponível ou em andamento fica
+          // cinza, sem esmaecer; o contorno fica só com a borda e o texto cinza.
+          const isFrameOutlineDisabled =
+            isFrame && isDisabled && buttonStyle === BUTTON_STYLES.OUTLINE;
+          const isFrameGrey =
+            isFrame && (isDisabled || isBusy) && buttonStyle !== BUTTON_STYLES.OUTLINE;
+
           return (
             <Button
               key={actionKey}
               label={action.label}
               size={action.size ?? BUTTON_SIZES.LARGE}
               buttonStyle={buttonStyle}
-              disabled={action.disabled || Boolean(loadingAction && loadingAction !== actionKey)}
-              loading={Boolean(action.loadingLabel) && loadingAction === actionKey}
+              disabled={isDisabled}
+              disabledAppearance={
+                isFrame && buttonStyle !== BUTTON_STYLES.OUTLINE
+                  ? BUTTON_DISABLED_APPEARANCES.NEUTRAL
+                  : BUTTON_DISABLED_APPEARANCES.FADED
+              }
+              loading={isBusy}
               loadingLabel={action.loadingLabel}
               onPress={() => handleAction(action, actionKey)}
               style={[
                 styles.actionButton,
-                buttonStyle === BUTTON_STYLES.DANGER && styles.dangerButton,
+                buttonStyle === BUTTON_STYLES.DANGER && !isFrameGrey && styles.dangerButton,
+                isVariantFrame && buttonStyle === BUTTON_STYLES.OUTLINE && variantFrameStyles.outlineButton,
+                isVariantFrame &&
+                  buttonStyle === BUTTON_STYLES.DANGER &&
+                  variantFrameStyles.dangerButton,
                 isFrame && buttonStyle === BUTTON_STYLES.OUTLINE && frameStyles.outlineButton,
-                isFrame && buttonStyle === BUTTON_STYLES.DANGER && frameStyles.dangerButton,
+                isFrame &&
+                  buttonStyle === BUTTON_STYLES.DANGER &&
+                  !isFrameGrey &&
+                  frameStyles.dangerButton,
+                isFrameOutlineDisabled && frameStyles.outlineDisabled,
               ]}
-              textStyle={styles.actionText}
+              textStyle={[
+                styles.actionText,
+                isFrameOutlineDisabled && frameStyles.outlineDisabledText,
+              ]}
             />
           );
         })}
@@ -152,8 +245,14 @@ export default function AppModal({
       onShow={() => Keyboard.dismiss()}
       onRequestClose={loadingAction ? () => {} : onRequestClose}
     >
-      <View style={[styles.overlay, showsLoadingOverlay && styles.loadingOverlay]}>
-        {showsLoadingOverlay ? (
+      <View
+        style={[
+          styles.overlay,
+          isFrame && frameStyles.overlay,
+          loadingAction && !loadingAsButton && styles.loadingOverlay,
+        ]}
+      >
+        {loadingAction && !loadingAsButton ? (
           <Loading accessibilityLabel="Processando ação" />
         ) : children ? (
           <KeyboardAwareScrollView
@@ -171,7 +270,8 @@ export default function AppModal({
 }
 
 // Valores do PROP 13.19 e do PROP 09.21.
-const frameStyles = StyleSheet.create({
+// `variant="frame"` (SPEC 009 e SPEC 013).
+const variantFrameStyles = StyleSheet.create({
   card: { maxWidth: 342, backgroundColor: colors.background.default },
   title: {
     ...fontVariants.inter.bold,
@@ -223,8 +323,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
-  // Ícone pequeno num círculo de 64, como o cadeado do ARQ 01.17.
-  iconCircle: {
+  // "Pop-Up / Ícone do estado": círculo de 64 atrás do ícone (DEC-078 q7).
+  iconDisc: {
     width: 64,
     height: 64,
     borderRadius: 32,
@@ -256,4 +356,18 @@ const styles = StyleSheet.create({
     borderColor: colors.wireframe.errorText,
   },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
+});
+
+// `APP_MODAL_APPEARANCES.FRAME` (CARG 07.25 e 07.35 a 07.41).
+const frameStyles = StyleSheet.create({
+  overlay: { backgroundColor: colors.frames.scrim },
+  title: { marginBottom: 16 },
+  description: { color: colors.palette.grey[600] },
+  outlineButton: { borderWidth: 2 },
+  dangerButton: {
+    backgroundColor: colors.palette.red[700],
+    borderColor: colors.palette.red[700],
+  },
+  outlineDisabled: { opacity: 1, borderColor: colors.palette.grey[200] },
+  outlineDisabledText: { color: colors.palette.grey[400] },
 });

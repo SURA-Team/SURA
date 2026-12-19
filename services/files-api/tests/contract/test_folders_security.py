@@ -49,10 +49,10 @@ EMERGENCY_REASON = "Investigacao de vazamento"
 def org(api: ContractContext) -> ContractContext:
     api.organization.properties = {HQ: PropertyInfo(HQ, "Sede", PropertyType.HEADQUARTERS)}
     api.organization.managed = {MANAGER_ID: ManagedUnits(property_sectors=frozenset({(HQ, FIN)}))}
-    api.users.links = {MANAGER_ID: OfficialLink(HQ, FIN)}
-    api.users.roles = {ADMIN_ID: frozenset({"admin"})}
-    api.users.names = dict(zip((MEMBER_ID, ADMIN_ID, MANAGER_ID), PERSON_NAMES, strict=True))
-    api.users.role_directory = (RoleEntry("auditoria", "Auditoria"),)
+    api.user_access.links = {MANAGER_ID: OfficialLink(HQ, FIN)}
+    api.user_access.roles = {ADMIN_ID: frozenset({"admin"})}
+    api.user_access.names = dict(zip((MEMBER_ID, ADMIN_ID, MANAGER_ID), PERSON_NAMES, strict=True))
+    api.user_access.role_directory = (RoleEntry("auditoria", "Auditoria"),)
     return api
 
 
@@ -167,7 +167,7 @@ def test_ComAsFontesForaNenhumaOperacaoAbreNemAltera(org: ContractContext, opera
         org.repository.get_by_id(file_id),
         len(org.audit.events),
     )
-    org.users.down = org.organization.down = True
+    org.user_access.down = org.organization.down = True
 
     method, path, token, body = OPERATIONS[operation]
     path = path.format(folder=folder_id, file=file_id, grant=grant["id"], emergency=opened["id"])
@@ -188,7 +188,7 @@ def test_ComAsFontesForaNenhumaOperacaoAbreNemAltera(org: ContractContext, opera
 
 def test_ComAsFontesForaAListaSaiVazia(org: ContractContext) -> None:
     _prepare(org)
-    org.users.down = org.organization.down = True
+    org.user_access.down = org.organization.down = True
 
     data = _call(org, "GET", "", MANAGER_TOKEN).json()["data"]
 

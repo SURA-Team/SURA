@@ -4,8 +4,9 @@
 Ate 100 propriedades (e 100 setores) por chamada, com timeout, retentativa, circuit breaker
 (HLD 5.4) e, na contagem por propriedade e nos cargos por propriedade (TASK-ORG-010), um
 cache de vida curta em memoria. A contagem por setor (TASK-USER-012) decide uma escrita e
-nao usa cache, e os vinculos (TASK-ORG-056) trazem dado pessoal e tambem nao usam. Repassa o
-token do usuario enquanto a autenticacao entre servicos esta PENDENTE.
+nao usa cache, e os vinculos (TASK-ORG-056) trazem dado pessoal e tambem nao usam. Fora de
+`local` e `test`, leva o token de servico do ADR-031 em `Authorization` e o do usuario em
+`X-Forwarded-Authorization` (TASK-USER-034).
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 LINK_COUNTS_PATH = "users/link-counts"
 SECTOR_LINK_COUNTS_PATH = "users/sector-link-counts"
@@ -77,9 +79,11 @@ class UsersApiLinkCountClient:
         failure_log: DependencyFailureLog | None = None,
         cache_ttl_seconds: float = 0.0,
         clock: Callable[[], float] = time.monotonic,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("users-api")
         self._cache_ttl_seconds = cache_ttl_seconds
@@ -131,12 +135,23 @@ class UsersApiLinkCountClient:
         page_size: int,
         access_token: str,
         correlation_id: str | None,
+        sector_id: str | None = None,
+        search: str | None = None,
     ) -> PropertyUserLinkPage:
-        """Uma pagina de `listPropertyUserLinks`, sem cache: os itens trazem o e-mail."""
+        """Uma pagina de `listPropertyUserLinks`, sem cache: os itens trazem o e-mail.
+
+        `sectorId` e `search` so vao quando informados (SPEC-009, research D5).
+        """
+
+        params = [("propertyId", property_id), ("page", str(page)), ("pageSize", str(page_size))]
+        if sector_id is not None:
+            params.append(("sectorId", sector_id))
+        if search is not None:
+            params.append(("search", search))
 
         return self._fetch(
             PROPERTY_USER_LINKS_PATH,
-            [("propertyId", property_id), ("page", str(page)), ("pageSize", str(page_size))],
+            params,
             _parse_user_links,
             access_token,
             correlation_id,
@@ -347,7 +362,7 @@ class UsersApiLinkCountClient:
         correlation_id: str | None,
         unavailable: type[Exception],
     ) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {access_token}"}
+        headers = internal_call_headers(access_token, self._service_token)
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
 
@@ -432,9 +447,22 @@ class UsersApiPropertyUserLinks:
         self._access_token = access_token
         self._correlation_id = correlation_id
 
-    def list_links(self, property_id: str, page: int, page_size: int) -> PropertyUserLinkPage:
+    def list_links(
+        self,
+        property_id: str,
+        page: int,
+        page_size: int,
+        sector_id: str | None = None,
+        search: str | None = None,
+    ) -> PropertyUserLinkPage:
         return self._client.list_property_user_links(
-            property_id, page, page_size, self._access_token, self._correlation_id
+            property_id,
+            page,
+            page_size,
+            self._access_token,
+            self._correlation_id,
+            sector_id=sector_id,
+            search=search,
         )
 
 

@@ -8,6 +8,8 @@ import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import RecentHistory from "@/features/history/components/RecentHistory";
+import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
 import InactivationImpacts from "@/features/properties/components/InactivationImpacts";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
@@ -35,6 +37,7 @@ import {
   describeInactivationBlock,
   describePropertyChanges,
 } from "@/features/properties/property-presentation";
+import { propertySectorRoute } from "@/features/properties/use-property-sector";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
@@ -45,7 +48,6 @@ import {
   inactivateProperty,
   listPropertyManagers,
 } from "@/services/properties/properties-service";
-import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 /** Estado da tela para uma falha ao carregar a propriedade. */
@@ -57,7 +59,9 @@ function loadStateForError(error) {
 
 /**
  * Detalhe da propriedade e inativação (PROP 05.12 a 05.28; SPEC-005, história
- * 3). "Editar propriedade" fica na barra fixa do rodapé (PROP 05.12).
+ * 3). "Editar propriedade" fica na barra fixa do rodapé (PROP 05.12). O bloco
+ * "Histórico recente" usa o campo `history` do próprio detalhe (HIST 12.01;
+ * SPEC-012, história 3).
  */
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -66,8 +70,10 @@ export default function PropertyDetailsScreen() {
   // A ação é conferida com a propriedade do detalhe como alvo (SPEC-020, D11).
   const { can } = useUserPermissionsState();
   const canUpdate = can(PERMISSIONS.PROPERTIES_UPDATE, { propertyId });
+  const canReadHistory = can(PERMISSIONS.HISTORY_READ, { propertyId });
   const [record, setRecord] = useState(null);
   const [loadState, setLoadState] = useState("loading");
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
   // Aviso flutuante da reativação concluída (PROP 13.22).
@@ -127,6 +133,18 @@ export default function PropertyDetailsScreen() {
 
   useFocusEffect(loadDetails);
 
+  // Só `getProperty` traz `history` (SPEC-012, pesquisa D10): a nova tentativa do
+  // bloco e o fim de uma alteração recarregam o detalhe. Sem a permissão, nada é
+  // consultado.
+  async function reloadHistory() {
+    if (!canReadHistory) return;
+
+    setIsHistoryLoading(true);
+    // Na falha, o bloco mostra o erro do HIST 12.06.
+    await loadProperty().catch(() => {});
+    setIsHistoryLoading(false);
+  }
+
   async function confirmInactivation() {
     try {
       const result = await inactivateProperty(propertyId, {
@@ -135,6 +153,7 @@ export default function PropertyDetailsScreen() {
       });
 
       setRecord(result);
+      reloadHistory();
       // Conclusão do PROP 05.24 no lugar do aviso curto.
       setDialog(
         inactivatedDialog(result.property?.name ?? record.property.name, {
@@ -208,6 +227,7 @@ export default function PropertyDetailsScreen() {
       );
 
       setRecord(result);
+      reloadHistory();
       setActivation(null);
       setFloatingNotice("Propriedade reativada.");
     } catch (error) {
@@ -314,10 +334,13 @@ export default function PropertyDetailsScreen() {
             }),
           )
         }
-        onOpenSector={
-          isPropertySectorDetailAvailable()
-            ? (sector) => router.push(`/properties/${propertyId}/sectors/${sector.id}`)
-            : undefined
+        onOpenSector={(sector) =>
+          router.push(
+            propertySectorRoute(propertyId, sector.id, {
+              name: record.property.name,
+              city: record.property.city,
+            }),
+          )
         }
         property={record.property}
       />
@@ -342,12 +365,28 @@ export default function PropertyDetailsScreen() {
           }
           title="Detalhes da propriedade"
         />
+        {/* A edição do setor volta aqui quando o setor deixou a propriedade
+            durante a edição (SPEC-009, casos de borda). */}
         {notice?.tone === ALERT_TONES.INFO ? (
           <InlineAlert title={notice.message} tone={ALERT_TONES.INFO} />
         ) : notice ? (
           <InlineNotice message={notice.message} tone={notice.tone} />
         ) : null}
         {renderContent()}
+        {loadState === "ready" && canReadHistory ? (
+          <RecentHistory
+            entries={record.property.history}
+            isLoading={isHistoryLoading}
+            onRetry={reloadHistory}
+            onShowAll={() =>
+              router.push({
+                pathname: "/properties/[id]/history",
+                params: { id: propertyId, name: record.property.name },
+              })
+            }
+            subject={HISTORY_SUBJECTS.PROPERTY}
+          />
+        ) : null}
       </ScrollView>
 
       {/* PROP 05.12: "Editar propriedade" na barra fixa do rodapé. */}

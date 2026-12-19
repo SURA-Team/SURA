@@ -1,18 +1,18 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import AppModal from "@/components/ui/AppModal";
 import InlineAlert from "@/components/ui/InlineAlert";
-import FileCard from "@/features/files/components/FileCard";
-import FileFilterPanel from "@/features/files/components/FileFilterPanel";
+import FileCard, { FileCardDivider } from "@/features/files/components/FileCard";
+import FileFilterSheet from "@/features/files/components/FileFilterSheet";
 import FolderFormModal, { FOLDER_FORM_MODES } from "@/features/files/components/FolderFormModal";
 import FolderSection from "@/features/files/components/FolderSection";
 import FolderToast, { TOAST_ABOVE_ACTION_BAR } from "@/features/files/components/FolderToast";
@@ -49,7 +49,7 @@ import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Lista e busca de arquivos (FEAT-ARQ-007; TASK-ARQ-005 e TASK-ARQ-008; frames
- * ARQ 01 a 01.10 da REVIEW TELAS).
+ * ARQ 01 a 01.10 da REVIEW TELAS; linhas com "Enviado por", ARQ 01.32 da SPEC-001).
  *
  * Com a SPEC-002, o início mostra as pastas que a pessoa acessa e a lista
  * "Arquivos fora de pastas" (ARQ 02.01, FR-020): a busca de arquivos daqui pede
@@ -354,12 +354,14 @@ export default function FilesScreen() {
     return (
       <>
         <View style={styles.list}>
-          {items.map((file) => (
-            <FileCard
-              file={file}
-              key={file.id}
-              onPress={() => router.push(`/files/${encodeURIComponent(file.id)}`)}
-            />
+          {items.map((file, index) => (
+            <Fragment key={file.id}>
+              {index > 0 ? <FileCardDivider /> : null}
+              <FileCard
+                file={file}
+                onPress={() => router.push(`/files/${encodeURIComponent(file.id)}`)}
+              />
+            </Fragment>
           ))}
         </View>
         <View style={styles.loadMore}>
@@ -404,6 +406,7 @@ export default function FilesScreen() {
               : "Organize os documentos da rede em pastas. Você só vê as pastas que pode acessar."
           }
           title="Arquivos"
+          variant="frame"
         />
         {isDirectorView && !isForbidden ? (
           <InlineAlert title="Acesso da Diretoria: vale para todas as unidades." />
@@ -414,30 +417,31 @@ export default function FilesScreen() {
           <StateCard
             action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
             description="Fale com um administrador para liberar a consulta de arquivos da rede."
-            icon="lock"
+            icon="lock-key"
             title="Você não tem acesso a esta área"
           />
         ) : (
           <>
             <SearchFilterBar
               filtersVisible={filtersVisible}
+              variant={SEARCH_FILTER_VARIANTS.PILL}
               onChangeText={setSearch}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar arquivo ou pasta"
               value={search}
             />
-            {filtersVisible ? (
-              <FileFilterPanel
-                applyDisabled={hasRangeError}
-                errors={{ ...submitErrors, ...rangeErrors }}
-                onApply={handleApplyFilters}
-                onChange={handleFilterChange}
-                onClear={handleClearFilters}
-                previewTotal={previewTotal}
-                uploaderOptions={uploaderOptions}
-                values={draftFilters}
-              />
-            ) : null}
+            <FileFilterSheet
+              applyDisabled={hasRangeError}
+              errors={{ ...submitErrors, ...rangeErrors }}
+              onApply={handleApplyFilters}
+              onChange={handleFilterChange}
+              onClear={handleClearFilters}
+              onClose={() => setFiltersVisible(false)}
+              previewTotal={previewTotal}
+              uploaderOptions={uploaderOptions}
+              values={draftFilters}
+              visible={filtersVisible}
+            />
             <FilterChips
               chips={describeAppliedFilters(appliedFilters, uploaderOptions)}
               onClear={handleClearFilters}
@@ -480,7 +484,7 @@ export default function FilesScreen() {
                   >
                     <Icon
                       color={colors.brand.primary}
-                      name={sort.sortOrder === FILE_SORT_ORDERS.DESC ? "sort-down" : "sort-up"}
+                      name={sort.sortOrder === FILE_SORT_ORDERS.DESC ? "chevron-down" : "chevron-up"}
                       size={16}
                     />
                   </Pressable>
@@ -519,6 +523,7 @@ export default function FilesScreen() {
                 iconLeft={folderList.canCreateFolder ? undefined : "upload"}
                 iconSize={20}
                 label="Enviar arquivo"
+                testID="enviar-arquivo-fixo"
                 onPress={openUpload}
                 size={BUTTON_SIZES.LARGE}
                 style={styles.actionButton}
@@ -600,7 +605,15 @@ const styles = StyleSheet.create({
   sortButton: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingVertical: 12 },
   sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
   pressed: { opacity: 0.7 },
-  list: { gap: 16 },
+  // Linhas num cartão só, com divisores (ARQ 01.32).
+  list: {
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
   loadMore: { gap: 12 },
   // "Mostrando X de Y arquivos" e "Mostrar mais N", como no ARQ 01.
   loadedSummary: {

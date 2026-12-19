@@ -25,6 +25,8 @@ INVALID_RESPONSE = "invalid_response"
 MISSING_SUBJECT = "missing_subject"
 SERVICE_TOKEN_UNAVAILABLE = "service_token_unavailable"
 
+DEPENDENCY_FAILURE = "dependency_failure"
+
 
 def build_dependency_failure_record(
     *,
@@ -34,6 +36,7 @@ def build_dependency_failure_record(
     correlation_id: str | None,
     status_code: int | None = None,
     error_type: str | None = None,
+    event_type: str = DEPENDENCY_FAILURE,
 ) -> dict[str, Any]:
     """Monta o registro JSON da falha, com as chaves em camelCase (ADR-010)."""
 
@@ -42,7 +45,7 @@ def build_dependency_failure_record(
         service=SERVICE_NAME,
         env=env,
         message=FAILURE_MESSAGE,
-        eventType="dependency_failure",
+        eventType=event_type,
         dependency=dependency,
         reason=reason,
         statusCode=status_code,
@@ -59,9 +62,11 @@ class DependencyFailureLog:
         dependency: str,
         env: str = "local",
         logger: logging.Logger | None = None,
+        event_type: str = DEPENDENCY_FAILURE,
     ) -> None:
         self._dependency = dependency
         self._env = env
+        self._event_type = event_type
         self._logger = logger or json_stdout_logger(DEPENDENCY_LOGGER_NAME)
 
     def record(
@@ -78,5 +83,6 @@ class DependencyFailureLog:
             correlation_id=correlation_id,
             status_code=status_code,
             error_type=error_type,
+            event_type=self._event_type,
         )
         self._logger.warning(json.dumps(record, ensure_ascii=False))

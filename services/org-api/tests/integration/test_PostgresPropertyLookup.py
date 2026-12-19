@@ -18,6 +18,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.database import (
@@ -78,8 +79,8 @@ def _property(number: int) -> Property:
 def test_DevolveAsEncontradasEmQualquerSituacao(
     repositorio: PostgresPropertyRepository,
 ) -> None:
-    repositorio.save(_property(1))
-    repositorio.save(_property(2).inactivate(NOW))
+    repositorio.save(_property(1), NO_HISTORY)
+    repositorio.save(_property(2).inactivate(NOW), NO_HISTORY)
 
     found = repositorio.get_by_ids(("p-2", "nao-existe", "p-1"))
 

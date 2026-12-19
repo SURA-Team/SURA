@@ -1,9 +1,9 @@
-"""Token de servico do files-api para as rotas internas dos outros servicos (ADR-031).
+"""Token de servico de Arquivos para as rotas internas dos outros servicos (ADR-031).
 
-O servico pede o token a `issueServiceToken` da Auth API, com o identificador `arquivos`
-e o segredo de `SERVICE_CLIENT_SECRET`, um por destino, e o `ServiceTokenProvider` do
-sura-common o guarda ate pouco antes de vencer. Sem o segredo, o servico nao envia o
-token: so `local` e `test` o dispensam (`settings.py`). Mesmo padrao do chat-api.
+Mesmo padrao do chat-api: o servico pede o token a `issueServiceToken` da Auth API, com o
+identificador `arquivos` e o segredo de `SERVICE_CLIENT_SECRET`, e o
+`ServiceTokenProvider` do sura-common o guarda ate pouco antes de vencer. Sem o segredo, o
+token nao e enviado: so `local` e `test` o dispensam.
 """
 
 from __future__ import annotations
@@ -22,8 +22,10 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from files_api.settings import FilesSettings
 
+# O mesmo identificador de `SERVICE_IDENTIFIER` em `api/internal_auth.py`.
 SERVICE_ID = "arquivos"
-# Destinos (`aud`) das chamadas internas do files-api.
+# Destinos (`aud`) das chamadas internas do files-api: nomes, vinculo e perfis em Usuarios,
+# o registro do catalogo de permissoes (TASK-USER-034) e a Estrutura (SPEC-002).
 USERS_AUDIENCE = "usuarios"
 ORG_AUDIENCE = "estrutura-organizacional"
 
@@ -35,8 +37,8 @@ def build_service_token_requester(
 ) -> RequestServiceToken:
     """Chamada a `issueServiceToken` em `AUTH_API_BASE_URL` + `SERVICE_TOKEN_PATH`.
 
-    Sem retentativa: o provedor guarda o token, e a falha vira indisponibilidade da
-    dependencia que precisava dele.
+    Sem retentativa: o `ServiceTokenProvider` guarda o token, e a falha vira
+    indisponibilidade da dependencia que precisava dele.
     """
 
     client = httpx.Client(base_url=base_url, timeout=timeout, transport=transport)
@@ -63,7 +65,7 @@ def build_service_token_provider(
     settings: FilesSettings,
     transport: httpx.BaseTransport | None = None,
 ) -> ServiceTokenProvider | None:
-    """Provedor do token de servico, ou `None` sem `SERVICE_CLIENT_SECRET`."""
+    """Provedor do token de servico de Arquivos, ou `None` sem `SERVICE_CLIENT_SECRET`."""
 
     if not settings.service_client_secret:
         return None

@@ -2,20 +2,33 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from files_api.application.ports.file_repository import (
+    BatchFile,
     FilePage,
     FileSearch,
     FileSortBy,
     FolderFilter,
+    UploaderPage,
 )
-from files_api.domain.file import FileLink, FilePurpose, FileRecord, FileStatus
+from files_api.application.ports.notification_outbox import TransitionNotifications
+from files_api.application.ports.visibility import VisibilityScope
+from files_api.domain.file import (
+    PROFILE_LINK_TYPE,
+    FileLink,
+    FilePurpose,
+    FileRecord,
+    FileStatus,
+)
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
+from files_api.infrastructure.repositories.postgres_notification_outbox import (
+    stage_notification,
+)
 from files_api.infrastructure.repositories.visibility_sql import file_visible
 
 
@@ -26,10 +39,18 @@ class PostgresFileRepository:
     linha do arquivo (`SELECT ... FOR UPDATE`) antes de qualquer outra coisa. Assim
     as operacoes se enfileiram por arquivo, sempre na mesma ordem de bloqueio, e a
     rotina de orfaos nao cruza com um vinculo ou um resultado de varredura.
+
+    Com `notifications`, a transicao grava na mesma transacao o pedido de envio dos
+    avisos da mudanca (`notification_outbox`, SPEC-040, D3 e D17).
     """
 
-    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        notifications: TransitionNotifications | None = None,
+    ) -> None:
         self._session_factory = session_factory
+        self._notifications = notifications
 
     def save(self, record: FileRecord) -> None:
         with self._session_factory.begin() as session:
@@ -64,6 +85,58 @@ class PostgresFileRepository:
                 items=tuple(model.to_domain() for model in models),
                 total_items=total_items,
             )
+
+    def get_batch(self, file_ids: Sequence[str], link_type: str) -> dict[str, BatchFile]:
+        # O vinculo vem na mesma consulta: o lote inteiro e uma ida ao banco (R9).
+        linked = (
+            exists()
+            .where(
+                FileLinkModel.file_id == FileModel.id,
+                FileLinkModel.resource_type == link_type,
+            )
+            .label("linked")
+        )
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(FileModel, linked).where(FileModel.id.in_(list(file_ids)))
+            )
+            return {
+                model.id: BatchFile(record=model.to_domain(), linked=bool(is_linked))
+                for model, is_linked in rows
+            }
+
+    def list_uploaders(
+        self,
+        status: FileStatus,
+        purpose: FilePurpose,
+        offset: int,
+        limit: int,
+        visibility: VisibilityScope | None = None,
+    ) -> UploaderPage:
+        # Igualdade em `status` e `purpose`: o agrupamento usa `ix_files_uploaders` (R7).
+        conditions = (
+            FileModel.status == status.value,
+            FileModel.purpose == purpose.value,
+            file_visible(visibility),
+        )
+
+        with self._session_factory() as session:
+            total_items = (
+                session.scalar(
+                    select(func.count(FileModel.uploaded_by_id.distinct())).where(*conditions)
+                )
+                or 0
+            )
+            user_ids = session.scalars(
+                select(FileModel.uploaded_by_id)
+                .where(*conditions)
+                .group_by(FileModel.uploaded_by_id)
+                .order_by(func.max(FileModel.uploaded_at).desc(), FileModel.uploaded_by_id)
+                .offset(offset)
+                .limit(limit)
+            ).all()
+
+            return UploaderPage(user_ids=tuple(user_ids), total_items=total_items)
 
     def add_link(self, link: FileLink) -> bool:
         with self._session_factory.begin() as session:
@@ -159,10 +232,21 @@ class PostgresFileRepository:
             model = _lock_file(session, file_id)
             if model is None:
                 return None
-            updated = decide(model.to_domain())
+            previous = model.to_domain()
+            updated = decide(previous)
             if updated is None:
                 return None
             model.update_from_domain(updated)
+            if self._notifications is not None:
+                # Na mesma transacao: o aviso existe se, e so se, a mudanca existe. O
+                # vinculo da foto de perfil e lido com a linha do arquivo bloqueada (D18).
+                events = self._notifications(
+                    previous,
+                    updated,
+                    lambda: _has_link(session, file_id, PROFILE_LINK_TYPE),
+                )
+                for event in events:
+                    stage_notification(session, event, updated.updated_at)
             return updated
 
     def remove_orphan(
@@ -192,6 +276,19 @@ class PostgresFileRepository:
             model.status = FileStatus.REMOVED.value
             model.updated_at = removed_at
             return True
+
+
+def _has_link(session: Session, file_id: str, resource_type: str) -> bool:
+    return bool(
+        session.scalar(
+            select(
+                exists().where(
+                    FileLinkModel.file_id == file_id,
+                    FileLinkModel.resource_type == resource_type,
+                )
+            )
+        )
+    )
 
 
 def _lock_file(session: Session, file_id: str) -> FileModel | None:

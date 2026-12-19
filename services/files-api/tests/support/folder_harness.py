@@ -90,6 +90,13 @@ def individual(user_id: str, reason: str | None, expires_at: datetime | None) ->
     return GrantInput(GrantType.USER, user_id=user_id, reason=reason, expires_at=expires_at)
 
 
+class NoUploaderNames:
+    """Nomes de quem enviou fora do que estes testes conferem (SPEC-001, R6)."""
+
+    def names_by_id(self, user_ids, correlation_id=None) -> dict[str, str]:
+        return {}
+
+
 @dataclass
 class FolderHarness:
     now: datetime = START
@@ -143,8 +150,8 @@ class FolderHarness:
         )
         self.options = FolderGrantOptionsService(self.access, self.users, self.organization)
         self.emergency = EmergencyAccessService(self.access, self.users)
-        self.query = FileQueryService(self.files, self.access)
-        self.search = FileSearchService(self.files, self.access)
+        self.query = FileQueryService(self.files, NoUploaderNames(), self.access)
+        self.search = FileSearchService(self.files, NoUploaderNames(), self.access)
 
     def advance(self, delta: timedelta) -> None:
         self.now += delta

@@ -23,6 +23,8 @@ class HistoryAction(StrEnum):
     OWNER_CHANGED = "ownerChanged"
     PUBLISHER_GRANTED = "publisherGranted"
     PUBLISHER_REVOKED = "publisherRevoked"
+    # A propriedade do canal foi inativada (SPEC-026, pesquisa R4; DEC-038 q1).
+    PROPERTY_INACTIVATED = "propertyInactivated"
 
 
 class HistoryReason(StrEnum):
@@ -62,6 +64,8 @@ class HistoryEntry:
     subject_user_id: str | None = None
     reason: HistoryReason | None = None
     correlation_id: str | None = None
+    # Propriedade de destino, so em `participantDeparted` com `transfer` (SPEC-026, R5).
+    target_property_id: str | None = None
 
     def __post_init__(self) -> None:
         validate_entry(self)
@@ -75,11 +79,25 @@ def validate_entry(entry: HistoryEntry) -> None:
       motivo de lotacao;
     - `ownerChanged`: afetado e o novo dono, com o motivo `ownerLeft` ou
       `ownerInactivated`;
+    - `propertyInactivated`: sem autor, afetado nem motivo (SPEC-026, pesquisa R4);
     - as demais: autor e afetado, sem motivo.
+
+    A propriedade de destino so vale em `participantDeparted` com `transfer` (SPEC-026,
+    pesquisa R5), como o CHECK `ck_history_target_property`.
     """
 
     action = entry.action
-    if action is HistoryAction.CONVERSATION_CREATED:
+    if entry.target_property_id is not None and not (
+        action is HistoryAction.PARTICIPANT_DEPARTED and entry.reason is HistoryReason.TRANSFER
+    ):
+        raise InvalidHistoryEntryError(action.value)
+    if action is HistoryAction.PROPERTY_INACTIVATED:
+        ok = (
+            entry.actor_user_id is None
+            and entry.subject_user_id is None
+            and entry.reason is None
+        )
+    elif action is HistoryAction.CONVERSATION_CREATED:
         ok = entry.subject_user_id is None and entry.reason is None
     elif action in AUTOMATIC_ACTIONS:
         ok = (

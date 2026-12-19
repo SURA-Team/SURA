@@ -1,7 +1,7 @@
 """pastas, concessoes, acessos de emergencia e historico funcional
 
 Revision ID: 20261210_spec002a
-Revises: 20261209_spec001b
+Revises: 20261214_spec040b
 Create Date: 2026-12-10 00:00:00.000000
 """
 
@@ -14,7 +14,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "20261210_spec002a"
-down_revision: str | None = "20261209_spec001b"
+down_revision: str | None = "20261214_spec040b"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

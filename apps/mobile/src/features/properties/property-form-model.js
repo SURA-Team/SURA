@@ -114,6 +114,59 @@ function managersKey(managers) {
   return (managers ?? []).map((manager) => `${manager.id}:${manager.primary ? 1 : 0}`).join("|");
 }
 
+/** O que cada campo mostra ao revisar sobre a versão atual (HIST 12.25). */
+export const REVISION_MARKS = Object.freeze({
+  // A outra pessoa mudou o valor, e quem edita, não.
+  CURRENT: "current",
+  // O valor de quem edita ficou no lugar do atual.
+  KEPT: "kept",
+});
+
+/** O valor do campo para comparar versões: a URL da foto muda a cada leitura. */
+function revisionKey(field, value) {
+  if (field === "managers") return managersKey(value);
+  if (field === "photo") return value?.fileId ?? null;
+  return value ?? null;
+}
+
+/**
+ * "Revisar com a versão mais nova" (SPEC-012, história 4, cenário 4.3), a partir
+ * das três versões: `values`, do `reviseOverCurrent`, e `marks`, os campos a
+ * destacar (`{ [campo]: REVISION_MARKS }`). O campo que ninguém mudou fica de
+ * fora de `marks`.
+ *
+ * Se a propriedade foi inativada enquanto isso, os responsáveis do rascunho não
+ * entram: ela fica sem nenhum (RN-ORG-21), o campo sai da tela, e o servidor
+ * recusaria a lista.
+ */
+export function buildRevision(openedValues, currentValues, editedValues) {
+  const marks = {};
+  const draftValues =
+    currentValues.status === PROPERTY_STATUS.INACTIVE
+      ? { ...editedValues, managers: openedValues.managers }
+      : editedValues;
+
+  for (const field of Object.keys(currentValues)) {
+    const opened = revisionKey(field, openedValues[field]);
+    const current = revisionKey(field, currentValues[field]);
+    const draft = revisionKey(field, draftValues[field]);
+
+    if (draft !== opened && draft !== current) marks[field] = REVISION_MARKS.KEPT;
+    else if (current !== opened) marks[field] = REVISION_MARKS.CURRENT;
+  }
+
+  return { values: reviseOverCurrent(openedValues, currentValues, draftValues), marks };
+}
+
+/** Os destaques que ainda valem: o campo mexido durante a revisão perde o dele. */
+export function getRevisionMarks(revision, values) {
+  return Object.fromEntries(
+    Object.entries(revision?.marks ?? {}).filter(
+      ([field]) => revisionKey(field, values[field]) === revisionKey(field, revision.values[field]),
+    ),
+  );
+}
+
 /** Se algum campo da etapa difere do que está gravado. */
 export function hasStepChanges(stepIndex, values, savedValues) {
   const fields = PROPERTY_FORM_STEPS[stepIndex]?.fields ?? [];

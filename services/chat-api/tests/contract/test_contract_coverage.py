@@ -57,8 +57,131 @@ EXPECTED = {
         "/chat/conversations/{conversationId}/history",
         {"200", "400", "401", "403", "404", "503"},
     ),
-    "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-024: mensagens e conexao em tempo real (T042). O WebSocket `/chat/realtime` fica
+    # no Contrato WebSocket do Chat, fora do OpenAPI.
+    "sendMessage": (
+        "post",
+        "/chat/conversations/{conversationId}/messages",
+        {"200", "201", "400", "401", "403", "404", "409", "503"},
+    ),
+    "listConversationMessages": (
+        "get",
+        "/chat/conversations/{conversationId}/messages",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "markConversationRead": (
+        "post",
+        "/chat/conversations/{conversationId}/read",
+        {"204", "400", "401", "403", "404", "503"},
+    ),
+    "createRealtimeTicket": (
+        "post", "/chat/realtime/tickets", {"201", "401", "403", "409", "503"}
+    ),
+    # SPEC-031: edicao (T039). A rota entra pela T038, depois do caso de uso da T037.
+    "editMessage": (
+        "patch",
+        "/chat/conversations/{conversationId}/messages/{messageId}",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    # SPEC-031: exclusao (T058), sem corpo e sem 400 no contrato.
+    "deleteMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    # SPEC-025: informacoes da mensagem (T035), sem corpo e sem 400 no contrato.
+    "getMessageInfo": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/info",
+        {"200", "401", "403", "404", "409", "503"},
+    ),
+        "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-023: Solicitacoes (historia 1, T032) e autorizacao de continuacao (historia 4,
+    # T059).
+    "authorizeConversationContinuation": (
+        "post",
+        "/chat/conversations/{conversationId}/continuation",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "listConversationRequests": (
+        "get", "/chat/conversation-requests", {"200", "400", "401", "403", "503"}
+    ),
+    "getConversationRequestsSummary": (
+        "get", "/chat/conversation-requests/summary", {"200", "401", "403", "503"}
+    ),
+    "acceptConversationRequest": (
+        "post",
+        "/chat/conversation-requests/{conversationId}/accept",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "archiveConversationRequest": (
+        "post",
+        "/chat/conversation-requests/{conversationId}/archive",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "deleteConversationRequest": (
+        "delete",
+        "/chat/conversation-requests/{conversationId}",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    # SPEC-032: previa de links (ADR-051). A rota no servico chega em T060.
+    "createLinkPreview": (
+        "post", "/chat/link-previews", {"200", "400", "401", "403", "409", "503"}
+    ),
+    "getLinkPreviewImage": (
+        "get",
+        "/chat/link-previews/{linkPreviewId}/image",
+        {"200", "401", "403", "404", "503"},
+    ),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
+    # SPEC-034: mensagens fixadas, favoritas e categorias (T012).
+    "pinMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "unpinMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "favoriteMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "404", "503"},
+    ),
+    "unfavoriteMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "503"},
+    ),
+    "setMessageCategories": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/categories",
+        {"204", "400", "401", "403", "404", "503"},
+    ),
+    "listFavoriteMessages": ("get", "/chat/favorites", {"200", "400", "401", "403", "503"}),
+    "listMessageCategories": ("get", "/chat/categories", {"200", "401", "403", "503"}),
+    "createMessageCategory": (
+        "post", "/chat/categories", {"201", "400", "401", "403", "409", "503"}
+    ),
+    "renameMessageCategory": (
+        "patch",
+        "/chat/categories/{categoryId}",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "deleteMessageCategory": (
+        "delete", "/chat/categories/{categoryId}", {"204", "401", "403", "404", "503"}
+    ),
+    "listCategoryMessages": (
+        "get",
+        "/chat/categories/{categoryId}/messages",
+        {"200", "400", "401", "403", "404", "503"},
+    ),    # SPEC-033: busca no historico.
+    "searchMessages": (
+        "get", "/chat/search/messages", {"200", "400", "401", "403", "404", "503"}
+    ),
+    "listSearchPeople": ("get", "/chat/search/people", {"200", "400", "401", "403", "503"}),
 }
 
 

@@ -56,10 +56,10 @@ def org(api: ContractContext) -> ContractContext:
         DirectoryProperty(HOTEL, "Hotel Centro", PropertyType.HOTEL),
     )
     api.organization.managed = {MANAGER_ID: ManagedUnits(property_sectors=frozenset({(HQ, FIN)}))}
-    api.users.links = {MANAGER_ID: OfficialLink(HQ, FIN), MEMBER_ID: OfficialLink(HQ, HR)}
-    api.users.roles = {ADMIN_ID: frozenset({"admin"}), MEMBER_ID: frozenset({"auditoria"})}
-    api.users.names = {MEMBER_ID: "Carla Mendes", ADMIN_ID: "Paulo Lima"}
-    api.users.role_directory = (RoleEntry("auditoria", "Auditoria"),)
+    api.user_access.links = {MANAGER_ID: OfficialLink(HQ, FIN), MEMBER_ID: OfficialLink(HQ, HR)}
+    api.user_access.roles = {ADMIN_ID: frozenset({"admin"}), MEMBER_ID: frozenset({"auditoria"})}
+    api.user_access.names = {MEMBER_ID: "Carla Mendes", ADMIN_ID: "Paulo Lima"}
+    api.user_access.role_directory = (RoleEntry("auditoria", "Auditoria"),)
     return api
 
 
@@ -151,7 +151,7 @@ def test_ColaboradorSemSerResponsavelNaoCria(org: ContractContext) -> None:
 
 
 def test_SemVinculoOficialNaoCriaNaRaiz(org: ContractContext) -> None:
-    org.users.links.pop(MANAGER_ID)
+    org.user_access.links.pop(MANAGER_ID)
 
     response = _create(org)
 
@@ -410,7 +410,7 @@ def test_OpcoesDaConcessaoComPerfisEUnidades(org: ContractContext) -> None:
             },
         ],
     }
-    org.users.down = True
+    org.user_access.down = True
     assert _call(org, "GET", f"/{folder_id}/grant-options", MANAGER_TOKEN).status_code == 503
 
 

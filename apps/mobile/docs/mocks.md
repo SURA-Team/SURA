@@ -147,11 +147,11 @@ deriva as permissões do access token.
 | Operação | Resultado |
 | --- | --- |
 | `listProperties({ page, pageSize, search, filters, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`). Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
-| `getProperty(id)` | `{ property, etag }`. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
+| `getProperty(id)` | `{ property, etag }`, com `history`: os 5 itens mais recentes do `history-store`, qualquer que seja o papel. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
 | `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
 | `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
-| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
+| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
 | `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`, sem responsáveis (RN-ORG-21). |
 | `activateProperty(id, { managers }, { etag, roles })` | `{ property, etag }` com `status: "active"` e os responsáveis escolhidos. |
 
@@ -228,22 +228,46 @@ foto é removida.
 
 ### Setor na propriedade (PROP 05, 05.1 e 05.2)
 
-O contrato não tem essas operações (pendência da seção 5.7 da especificação de
-UX/UI de Estrutura Organizacional), então `property-sectors-service.js` usa o
-mock nos dois modos. A equipe, os responsáveis e o histórico são gerados em
-`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade.
+`property-sectors-service.mock.js` responde no formato do contrato de
+Estrutura Organizacional (SPEC-009). A equipe é gerada em
+`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade, e o
+estado vale para a execução, por propriedade e setor.
 
-- `getPropertySector(propertyId, sectorId)`: resumo, responsáveis, até 5
-  colaboradores e as 3 entradas mais recentes do histórico. Setor fora da
-  propriedade: 404 `SECTOR_NOT_FOUND`.
-- `listPropertySectorManagerCandidates` e `replacePropertySectorManagers`: a
-  equipe do setor e a troca da lista completa de responsáveis. Exige
-  `structures.sectors.update`.
-- `inactivatePropertySector`: inativa o setor na propriedade; a segunda vez
-  responde 409 `SECTOR_ALREADY_INACTIVE`.
-- `listPropertySectorHistory`, `exportPropertySectorHistory` e
-  `exportPropertySectorData`: histórico com os filtros de período, tipo de
-  alteração e responsável, e os CSVs (`;` e BOM) que a tela só confirma.
+- `getPropertySector(propertyId, sectorId)`: o `PropertySectorDetail`, com o
+  `etag` da lista de responsáveis (`"v<versão>"`). Setor fora do tipo da
+  propriedade: 404 `SECTOR_NOT_FOUND`; propriedade inexistente: 404
+  `PROPERTY_NOT_FOUND`.
+- `getPropertySectorManagers(propertyId, sectorId)`: a lista, a referência e o
+  mesmo `etag`.
+- `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag, roles })`:
+  confere, nesta ordem, a permissão `structures.propertySectorManagers.update`
+  (403), o `etag` ausente (428), a propriedade inativa (409
+  `PROPERTY_ALREADY_INACTIVE`), a lista (400 com `details.field` igual a
+  `managers` ou `managers[<posição>].userId`, inclusive para quem não é da
+  equipe do setor) e o `etag` antigo (412). Um único item vira o principal, e a
+  troca que não muda nada não gera nova versão.
+- `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })`:
+  a equipe paginada, com busca no nome sem diferenciar maiúsculas e acentos.
+
+Não há "Inativar" nem "Exportar dados" do setor na propriedade (DOC-068, q11 e
+q15).
+
+### Histórico da estrutura (SPEC-012)
+
+`src/services/history/history-service.mock.js` responde no formato
+`HistoryEntry` do contrato. Os itens são gerados por
+`fixtures/history-fixtures.js` na primeira leitura de cada registro e ficam em
+`src/services/mocks/history-store.js` enquanto o aplicativo estiver aberto.
+
+- `listPropertyHistory`, `listSectorHistory`, `listJobTitleHistory` e
+  `listPropertySectorHistory`: página do item mais recente para o mais antigo,
+  com `occurredFrom`, `occurredTo` (inclusivos) e `actions`. Sem
+  `structures.history.read`, que só o papel `admin` tem no mock: 403. Registro
+  inexistente: 404. Período invertido ou tipo de evento desconhecido: 400.
+- `exportPropertySectorHistory`: o CSV (`;` e BOM) com os mesmos filtros.
+
+Registro cadastrado na execução tem só o item de cadastro. Das operações do
+mock, só a troca de responsáveis do setor na propriedade acrescenta item.
 
 ### `getUserPermissions({ roles })`
 
@@ -341,7 +365,9 @@ nada:
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
-| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+| Retirar setor com colaboradores em alguma propriedade do tipo (só o setor que já estava no tipo nas fixtures; o incluído durante a execução não tem usuários nas propriedades do tipo e é retirado) | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total da operação em `details.effects.pendingInvitationsCount` |
+| Retirar setor só com convites pendentes (`MOCK_TYPE_SECTOR_PENDING_INVITATIONS`) | Grava a retirada: convites não impedem (TASK-DOC-066) |
+| Retirar Jurídico da Sede (`MOCK_TYPE_SECTORS_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar |
 
 Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
 um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
@@ -402,12 +428,13 @@ a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-
 | Sem `etag` / `etag` desatualizado | 428 / 412 |
 | Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
-| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+| Retirar, de setor com colaboradores, cargo com ocupantes (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total em `details.effects.pendingInvitationsCount`; cargo só com convites, como o Concierge na Recepção, é retirado |
+| Retirar Auxiliar de Copa da Copa (`MOCK_SECTOR_JOB_TITLES_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE` |
 
 A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
 
-Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
-Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista na
+Recepção. Para ver o conflito (412), grave a lista de outro
 aparelho, ou pelo serviço, com a tela aberta.
 
 ### Cargos (TASK-ORG-006 e TASK-ORG-013)
@@ -529,9 +556,10 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| Inativos só com filtro | Lista sem filtro de situação | Só os inativos não aparecem; convites cancelados e bloqueados aparecem |
+| Busca por e-mail | Buscar `carlos.menezes@` com `gestor@sura.test` e com `admin@sura.test` | Sem `users.personalData.read`, só o nome é considerado e nada aparece (ADR-055); com ela, Carlos Menezes |
 | Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
-| CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
+| Dados pessoais restritos | Lista e detalhe com `gestor@sura.test` | CPF, e-mail e telefone vêm mascarados (`maskedCpf`, `maskedEmail` e `maskedPhone`), e o endereço não vem; no próprio cadastro, vem tudo |
 | Último responsável | Inativar **Ana Prado**, ou transferi-la para outra propriedade | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; nada muda |
 | Principal com outros responsáveis | Inativar **Carla Meneses**, ou transferi-la para outra propriedade, sem `primaryManagers` | 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `details.properties` (`propertyId`, `propertyName` e `remainingManagers`); nada muda. Com `primaryManagers` de um dos que ficam, conclui e troca o principal |
 | `primaryManagers` inválido | Propriedade em que a pessoa não é a principal, propriedade repetida ou alguém que não fica | 400 `VALIDATION_ERROR`, `details.field: "primaryManagers"` |
@@ -581,14 +609,23 @@ No autocadastro:
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
-| CEP de cidade com CEP único | `85960-000` | Só cidade/UF preenchida e travada; rua e bairro livres |
+| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Estado, cidade, logradouro e bairro preenchidos e travados |
+| CEP de cidade com CEP único | `85960-000` | Só estado e cidade preenchidos e travados; logradouro e bairro livres |
+| Consulta de CEP indisponível | `99999-503` | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar: texto do USR 17.10 e preenchimento manual liberado |
 | CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
 | CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
-| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |
+| Muitas tentativas com CPF já usado | 5 recusas por CPF já usado do mesmo usuário em 24 horas | A partir da 6ª chamada, 429 `USER_CPF_ATTEMPTS_EXCEEDED`, com `retryAfterSeconds` até 24 horas depois da primeira recusa, mesmo com CPF livre (ADR-057) |
+| Vários campos inválidos | Corpo com mais de um campo fora da regra | 400 `VALIDATION_ERROR` com `details.fields`, todos os recusados na ordem do corpo, como o servidor (SPEC-017) |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 só em `photoFileId`, depois das demais verificações, e a etapa Perfil mostra a foto recusada (USR 17.16) |
+| Foto recusada depois do cadastro | Arquivo cujo nome contém "recusa-depois" | O cadastro é concluído; depois, o perfil traz `photoStatus: rejected` e o app abre o aviso "Sua foto foi recusada" (USR 17.21) |
+| Tipo de foto não aceito | Imagem que não seja JPEG, PNG, WebP ou HEIC | O app recusa na escolha, no estado do USR 17.14; o envio também responde 400 em `contentType`, como a API |
+| Foto ainda em verificação | Arquivo cujo nome contém "em-verificacao" | O cadastro é concluído, e o perfil traz `photoStatus: verifying` |
+| Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
 
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
-convidado a `registration_pending`, como no ADR-026.
+convidado a `registration_pending`, como no ADR-026. Com foto, o perfil traz
+`photoStatus`: `rejected` para as fotos recusadas do mock, `verifying` para as
+que não saem da verificação e `approved` para as demais. `updateMyProfile` só troca ou remove a foto e exige `active`.
 
 ### Arquivos
 
@@ -596,8 +633,10 @@ O mock segue o [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blo
 e serve às telas da
 [TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
 `src/services/mocks/fixtures/files-fixtures.js` traz 18 imagens liberadas, dois
-arquivos de cenário que aparecem na busca e dois que só abrem pelo endereço
-direto. As imagens servidas são as fotos locais das propriedades.
+documentos liberados ("Manual do colaborador", em PDF, e "Escala de dezembro",
+em XLSX), dois arquivos de cenário que aparecem na busca e dois que só abrem
+pelo endereço direto. As imagens servidas são as fotos locais das propriedades,
+e o PDF é `assets/mocks/manual-do-colaborador.pdf`, de 3 páginas.
 
 Permissões por papel, só no mock (o contrato ainda não tem matriz):
 
@@ -620,6 +659,10 @@ Permissões por papel, só no mock (o contrato ainda não tem matriz):
 | Falha ao carregar a pré-visualização | Abrir "Teste – falha ao carregar" | HTTP 503 em `getFilePreviewUrl` |
 | Em verificação | Abrir `/files/file-em-verificacao` | `getFilePreviewUrl` responde 409 `FILE_IN_QUARANTINE` |
 | Arquivo indisponível | Abrir `/files/file-removido` ou um identificador inexistente | HTTP 404 `FILE_NOT_FOUND` |
+| Pré-visualização de PDF (SPEC-001) | Abrir "Manual do colaborador" | O PDF de exemplo é baixado para a memória e aberto no visualizador local |
+| Prévia indisponível (SPEC-001) | Abrir "Escala de dezembro" | Tipo sem pré-visualização: a tela mostra só as informações, sem pedir URL de leitura |
+| Responsável pelo envio (SPEC-001) | Abrir o filtro da lista | `getFileUploaderOptions` devolve quem enviou arquivos liberados da biblioteca, do envio mais recente para o mais antigo; o app as mostra em ordem alfabética |
+| URLs em lote (SPEC-001) | `getFileReadUrls` com até 100 identificadores | Só os liberados que a pessoa pode ler. A foto de perfil vai a qualquer pessoa autenticada; o mock não guarda o vínculo de perfil e trata toda foto liberada como vigente |
 
 A política do mock (`MOCK_UPLOAD_POLICY`) aceita imagens em todas as
 finalidades, documentos na biblioteca (`general`) e no Chat, e áudio só no
@@ -628,8 +671,17 @@ mock tem por enquanto; as demais finalidades, `files.files.create`.
 
 A busca devolve só arquivos `released` da biblioteca (`purpose: general`):
 removidos, fotos de perfil e de propriedade e anexos do Chat nunca aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
-pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
-de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
+pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio
+(`uploadedByName`, em `getFile` e `searchFiles`) sai de `MOCK_FILE_UPLOADERS`; no
+contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a tela
+mostra só a data.
+Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
+tamanho informado no `createFile`.
+O `createFile` aceita o `uploadBatchId` opcional (SPEC-040): valor que não é
+texto, ou texto vazio, recebe 400 `VALIDATION_ERROR` com `details.field =
+uploadBatchId`. O mock o guarda à parte, sem devolvê-lo nas respostas;
+`getMockUploadBatchId(fileId)` o mostra aos testes. O mock de Arquivos não cria
+avisos na central.
 
 #### Pastas (SPEC-002)
 
@@ -669,9 +721,9 @@ Usuários (`mockUserName`); a busca de pessoa da concessão individual usa o
 O estado das pastas e das concessões vive na memória do processo e volta ao
 inicial quando o app recarrega.
 
-### Chat (SPEC-022)
+### Chat (SPEC-022, SPEC-024 e SPEC-032)
 
-`src/services/chat/chat-service.js` segue as 12 operações públicas do
+`src/services/chat/chat-service.js` segue as 18 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml),
 com o contexto de quem pergunta (`{ roles, userId }`) no último argumento. A
 operação interna `syncChatMember` não existe no app. O mock
@@ -689,6 +741,26 @@ operação interna `syncChatMember` não existe no app. O mock
   pra 1 só leitura com João Pereira (inativo), o grupo "Turno da noite" (dono),
   o grupo "Equipe de Manaus" (de `gestor@sura.test`) e o canal manual
   "Gerentes regionais" (dono; `rh@sura.test` liberado para publicar).
+- **Mensagens de exemplo** (SPEC-024), numeradas por `seq` em cada conversa,
+  com as marcas de leitura de `admin@sura.test`: a conversa 1 pra 1 com Carlos
+  Menezes e o grupo "Equipe de Manaus" chegam com mensagem não lida, e o canal
+  geral fica sem mensagens. Cada participante vê só as mensagens a partir da
+  entrada dele na conversa.
+- **Formatação** (SPEC-032): no grupo "Equipe de Manaus", duas mensagens de
+  exemplo trazem os seis formatos como o colaborador os digita (negrito,
+  itálico, tachado, código, listas e links). A prévia da última mensagem na
+  lista (`lastMessage.body`) vem sem a marcação, pelo `plainText`, como no
+  servidor.
+- **Prévias de link** (SPEC-032), em `link-preview.mock.js`, sem buscar página
+  nenhuma: `createLinkPreview` devolve `ready` para `exemplo.com.br` e
+  `www.exemplo.com.br`, com título, descrição, nome do site e uma imagem de
+  exemplo local, e a prévia vale 60 minutos; os demais, `unavailable`. O
+  `sendMessage` com `linkPreviewId` liga a prévia à mensagem só quando ela é de
+  quem envia, pronta, não vencida, ainda não usada e do primeiro link do texto;
+  senão, a mensagem sai sem prévia, sem erro. A mensagem ligada traz
+  `linkPreview`. `loadLinkPreviewImage` devolve a imagem de exemplo, a da
+  prévia pendente só a quem a pediu e a da mensagem só a quem a vê no período
+  vigente.
 
 Permissões por papel, só no mock:
 
@@ -707,11 +779,165 @@ Permissões por papel, só no mock:
 | Dono sai sem sucessor | Sair de "Turno da noite" como `admin@sura.test` sem `newOwnerId` | HTTP 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` |
 | Canal manual sem permissão | Criar canal sem `chat.channels.create`, ou gerenciar canal de outro dono sem `chat.channels.manage` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
 | Conta inativa | Entrar com `inativo@sura.test` | Lista vazia; abrir ou criar conversa responde `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Mensagem inválida | Enviar texto vazio, só de espaços, acima de 4.000 caracteres (por ponto de código) ou com caractere de controle, ou `clientMessageId` que não seja UUID | HTTP 400 `VALIDATION_ERROR` |
+| Envio repetido | Repetir `sendMessage` com o mesmo `clientMessageId` | O mesmo texto devolve a mesma mensagem (HTTP 200); outro texto, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT` |
+| Sem permissão de escrever | Enviar no canal geral sem `chat.generalChannel.publish` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Conversa que não aceita mensagem | Enviar na conversa só leitura, no canal manual sem liberação ou com a conta inativa | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Prévia indisponível | `createLinkPreview` com um endereço fora de `exemplo.com.br` | HTTP 200 com `status: unavailable`, sem `preview` |
+| Endereço ou prévia inválidos | `createLinkPreview` com `url` que não seja `http` ou `https` ou acima de 2.048 caracteres; `sendMessage` com `linkPreviewId` que não seja UUID (inclusive `null`) | HTTP 400 `VALIDATION_ERROR`, em `url` ou `linkPreviewId` |
+| Prévia com conta inativa | `createLinkPreview` com `inativo@sura.test` | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Imagem que a pessoa não vê | `loadLinkPreviewImage` de prévia inexistente, `unavailable`, pendente de outra conta ou de mensagem fora do período vigente | HTTP 404 `LINK_PREVIEW_NOT_FOUND` |
 
 A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
-1 pra 1 nova aparece só para quem a abriu, porque o mock não envia mensagens
-(SPEC-024).
+1 pra 1 nova aparece só para quem a abriu até a primeira mensagem.
+
+Histórico por períodos (SPEC-026): o mock guarda o `seq` da entrada e da
+saída de cada período e mostra a cada pessoa só as mensagens dos próprios
+períodos. `listConversationMessages` aceita `afterSeq`, `beforeSeq` ou
+`aroundSeq` (um por chamada; dois respondem `VALIDATION_ERROR` com o segundo
+em `details.field`) e devolve `hasMoreBefore` e `hasMoreAfter`, em
+`chat-message-window.mock.js`. Quem saiu, foi removido ou foi transferido lê a
+conversa, as mensagens e o histórico só para leitura, e a conversa continua na
+lista, com `viewer.leftAt` e `viewer.leftReason`. Entre com
+`gestor-setor@sura.test` para ver as quatro conversas de exemplo de que a
+conta não participa mais: "Comissão de eventos" (dois períodos, saiu), "Escala
+de feriados" (removida), o canal da Sede São Paulo (transferida) e o canal do
+Rede Andrade Goiânia (propriedade inativada).
+
+A conexão em tempo real (SPEC-024) também é simulada, em
+`src/services/chat/realtime/realtime-client.mock.js`: o
+`createRealtimeTicket` do mock devolve um ticket de 60 segundos e uma conexão
+de 15 minutos, e o `MockRealtimeSocket` faz o papel do `WebSocket`, com o
+mesmo contrato. A mensagem gravada pelo mock chega como `message.created` a
+todas as conexões abertas dos participantes, inclusive às do autor, com o
+`clientMessageId` só para ele. Nos testes, `simulateIncomingMessage` (do mock
+de cliente) faz um colega escrever, e `simulateMockRealtimeDrop` derruba as
+conexões abertas. As mensagens ficam só na memória, como o resto do Chat.
+
+Edição e exclusão (SPEC-031): `editMessage` e `deleteMessage` aplicam o prazo
+de 15 minutos do envio (`editableUntil`, só ao autor; depois, 409
+`MESSAGE_WINDOW_EXPIRED`) e a moderação por `viewer.canModerateMessages` (dono
+do grupo ou do canal manual, ou `chat.messages.moderate`, que o perfil `admin`
+tem). A mensagem excluída sai só com os campos do aviso (`deletion`), também
+na prévia; editar a excluída responde 404 `MESSAGE_NOT_FOUND`, e excluir de
+novo devolve o aviso. Cada mudança chega como `message.updated` a quem entrou
+na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
+
+Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
+mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
+mensagens do próprio colaborador; no grupo, também `readCount` e
+`recipientsCount` (DEC-085 q1), na mensagem e nos itens de `receipt.updated`.
+A entrega vem do `confirmDelivery` mandado
+pela conexão e das buscas (`listConversations`, `getConversation` e
+`listConversationMessages`); a leitura, do avanço da marca
+(`markConversationRead` e o envio). Cada mudança chega como `receipt.updated`
+só às conexões do autor, com até 100 mensagens por evento; o `message.updated`
+não traz o status. As mensagens de exemplo do colaborador já lidas pelos
+colegas começam lidas. `getMessageInfo` responde 404 `MESSAGE_NOT_FOUND`
+(também na excluída), 409 para mensagem de outro autor ou de canal e, com
+`setChatMessageInfoMockScenario`, demora (`"slow"`) ou responde 503
+(`"error"`). Nos testes, `simulateRecipientDelivery` e `simulateRecipientRead`
+fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
+conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
+`viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
+
+### Tarefas (SPEC-035 e SPEC-036)
+
+`src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,
+`listAssigneeOptions`, `listMyTasks`, `updateTask`, `changeTaskStatus`,
+`returnTask` e `deleteTask` do
+[Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
+com a chave do pedido (`Idempotency-Key`), a versão da tarefa (`If-Match`) nas
+alterações e o contexto de quem pergunta
+(`{ roles, userId }`). O mock (`tasks-service.mock.js`) começa sem tarefas e
+guarda as criadas em memória:
+
+- **Permissões:** todas as contas têm `tasks.tasks.create`, `tasks.tasks.read` e
+  `tasks.tasks.update`, como no backend (ADR-047).
+- **Lembrete:** sem `assigneeId`, ou com o `id` de quem cria, a tarefa é um
+  lembrete (`reminder: true`).
+- **Colegas:** os colaboradores das fixtures do Chat, com a propriedade da
+  lotação. `listAssigneeOptions` devolve os ativos da mesma propriedade de quem
+  pede, sem ele, pelo nome, com o cargo e sem foto (`photoUrl` ausente). Só
+  esses colegas podem ser o responsável.
+- **Variações da escolha do responsável:** `setTasksMockScenario("empty")`
+  devolve a lista vazia, e `setTasksMockScenario("error")`, HTTP 503, até
+  `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma conta de teste
+  tem a lista vazia por padrão.
+- **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
+  corpo repetido é ignorado.
+- **Origem no Chat:** `source` (`chatMessage`, `conversationId` e `messageId`)
+  é guardado e devolvido sem consultar o Chat. Para abrir o formulário como a
+  partir do Chat, use a rota `/tasks/new` com `text`, `conversationId` e
+  `messageId` (frame 35.15).
+- **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
+  servidor, vale o fuso `TASKS_TIME_ZONE`.
+- **Minhas tarefas:** `listMyTasks` monta os blocos (`reminders`, `received` e
+  `sent`), os grupos, a ordem, as contagens e as páginas. As concluídas são as
+  dos últimos 30 dias. Como o mock começa sem tarefas, as três abas abrem vazias
+  até a primeira criação; para ver uma tarefa em **Recebidas**, crie-a com uma
+  conta para um colega da mesma propriedade e entre com a conta dele sem
+  recarregar o aplicativo, porque as tarefas ficam em memória.
+- **Pessoas:** `getTask` devolve quem criou, o responsável e quem devolveu, com
+  o cargo; o item da lista, só a pessoa que o bloco mostra, sem o cargo. As
+  alterações respondem sem as pessoas.
+- **Versão:** cada alteração soma 1 à `version`. O pedido que não muda nada
+  devolve a tarefa sem somar.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Título vazio ou só com espaços | Salvar sem título | HTTP 400 `VALIDATION_ERROR`, `details.field = title`, `details.reason = required` |
+| Hora sem data | Enviar `dueTime` sem `dueDate` | HTTP 400 `VALIDATION_ERROR`, `details.reason = due_time_without_date` |
+| Data ou hora inexistente | `dueDate` 2026-02-31 ou `dueTime` 24:00 | HTTP 400 `VALIDATION_ERROR`, `details.reason = invalid_format` |
+| Colega da mesma propriedade | `gestor@sura.test` escolhe um colega da propriedade 4 | HTTP 201, `reminder: false`; o colega também vê a tarefa |
+| Responsável inelegível | Enviar `assigneeId` de outra propriedade, inativo ou inexistente | HTTP 400 `VALIDATION_ERROR`, `details.reason = assignee_not_eligible` |
+| Nenhum colega | `setTasksMockScenario("empty")` | Lista vazia em `listAssigneeOptions` |
+| Falha ao carregar colegas | `setTasksMockScenario("error")` | HTTP 503 em `listAssigneeOptions` |
+| Tarefa de outra pessoa | Consultar o lembrete de outra conta, ou um `id` inexistente | HTTP 404 `TASK_NOT_FOUND` |
+| Versão antiga | Alterar a tarefa com a `version` de antes de outra alteração | HTTP 412 `PRECONDITION_FAILED` |
+| Alteração sem versão | Alterar a tarefa sem a `version` | HTTP 428 `PRECONDITION_REQUIRED` |
+| Ação que não cabe | O responsável edita a tarefa que outra pessoa criou; excluir tarefa que não é lembrete; devolver lembrete | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
+| Edição sem campo | Enviar `updateTask` com o corpo vazio | HTTP 400 `VALIDATION_ERROR`, `details.reason = empty_update` |
+| Tarefa devolvida | `returnTask` com o motivo | Sem corpo; quem devolveu deixa de ver a tarefa (404), e quem criou a vê em Enviadas com `returned` |
+
+### Notificações (SPEC-040)
+
+`src/services/notifications/notifications-service.js` segue as sete operações
+públicas do
+[Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
+O mock (`notifications-service.mock.js`) guarda em memória uma central por
+colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
+
+- **Avisos iniciais:** cada conta recebe, na primeira leitura, uma cópia dos
+  avisos de `src/services/mocks/fixtures/notifications-fixtures.js`: dois de
+  hoje, não lidos (arquivo liberado e convite cancelado), e três de ontem e de dias antes,
+  já lidos (arquivo recusado, foto de perfil recusada e um arquivo que não existe
+  mais, cujo toque abre o NOTIF 40.10). As datas contam do momento da leitura, e
+  os textos são os do catálogo do
+  [modelo de dados da SPEC-040](../../../specs/040-notificacoes-do-sura/data-model.md).
+  O convite cancelado existe só no mock: o `users-api` ainda não o publica
+  (história 3 da SPEC-040, que espera a SPEC-010). O toque nele só o marca como
+  lido, e a central continua aberta. Os avisos do mock não trazem `groupId`.
+- **Lido:** idempotente; o aviso de outra conta é ignorado sem erro. A resposta
+  traz o `unreadCount` atualizado.
+- **Aparelho:** um registro por `deviceIdentifier`; o mesmo token em outro
+  aparelho substitui o anterior. `getMockPushDevices()` mostra os registros.
+- **Push:** não há push no modo mock. `addMockNotification(userId, aviso)` põe
+  um aviso na central, como se o servidor o tivesse processado; serve aos testes.
+- **Variações:** `setNotificationsMockScenario("empty")` (central vazia),
+  `"error"` (HTTP 503) e `"offline"` (sem conexão, `status: 0`), até
+  `resetNotificationsMock()` ou `setNotificationsMockScenario(null)`.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Lista de IDs vazia ou com mais de 100 | `markNotificationsAsRead({ notificationIds: [] })` | HTTP 400 `VALIDATION_ERROR`, `details.field = notificationIds` |
+| As duas formas juntas | Enviar `notificationIds` e `items` | HTTP 400 `VALIDATION_ERROR` |
+| Módulo desconhecido | `items.module` fora da lista | HTTP 400 `VALIDATION_ERROR`, `details.field = items.module` |
+| Plataforma inválida | `registerPushDevice` com `platform` diferente de `android` e `ios` | HTTP 400 `VALIDATION_ERROR`, `details.field = platform` |
+| Sem conexão | `setNotificationsMockScenario("offline")` | Falha de rede (`status: 0`); com a central já carregada, NOTIF 40.06; sem nada carregado, 40.07 |
+| Central vazia | `setNotificationsMockScenario("empty")` | Lista vazia e contador zero |
+| Serviço fora do ar | `setNotificationsMockScenario("error")` | HTTP 503 `SERVICE_UNAVAILABLE` |
 
 ## Organização do código
 
@@ -724,7 +950,8 @@ src/services/mocks/
   fixtures/properties-fixtures.js     dataset de propriedades
   fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
   fixtures/permissions-fixtures.js    permissões por papel
-  fixtures/property-sector-fixtures.js equipe e histórico do setor na propriedade
+  fixtures/property-sector-fixtures.js equipe do setor na propriedade
+  fixtures/history-fixtures.js        itens do histórico da estrutura
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
   fixtures/job-titles-fixtures.js     catálogo de cargos
   fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
@@ -748,7 +975,8 @@ src/services/files/
   files-service.api.js                envio em duas etapas (`POST /files` e URL assinada)
   files-service.mock.js               implementação mockada
 src/services/property-sectors/
-  property-sectors-service.js         fachada pública (só mock, sem contrato)
+  property-sectors-service.js         fachada pública (API ou mock)
+  property-sectors-service.api.js     implementação real (SPEC-009)
   property-sectors-service.mock.js    implementação local
 src/services/permissions/
   permissions-service.js              fachada pública: escolhe entre API e mock
@@ -778,7 +1006,24 @@ src/services/chat/
   chat-service.js                     fachada pública: escolhe entre API e mock
   chat-service.api.js                 implementação real (contrato de Chat)
   chat-service.mock.js                implementação mockada
-  chat-types.js                       vocabulário do contrato (tipos, papéis, ações e códigos de erro)
+  chat-types.js                       vocabulário do contrato (tipos, papéis, ações, códigos de erro e eventos)
+  link-preview.mock.js                prévias de link do mock (SPEC-032)
+  link-preview-image.js               imagem da prévia no Android e no iOS (`expo-image` com `Authorization`)
+  link-preview-image.web.js           imagem da prévia no web (busca autenticada e `URL.createObjectURL`)
+  link-preview-image-route.js         rota e `cachePolicy` da imagem, comuns às duas
+  realtime/realtime-client.js         conexão em tempo real (WebSocket), reconexão e interação
+  realtime/realtime-client.mock.js    conexão em tempo real mockada (MockRealtimeSocket)
+  realtime/user-activity.js           última interação do colaborador, só na memória
+src/services/tasks/
+  tasks-service.js                    fachada pública: escolhe entre API e mock
+  tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
+  tasks-service.mock.js               implementação mockada
+  tasks-types.js                      vocabulário do contrato (status, limites e códigos de erro)
+src/services/notifications/
+  notifications-service.js            fachada pública: escolhe entre API e mock
+  notifications-service.api.js        implementação real (contrato de Notificações)
+  notifications-service.mock.js       implementação mockada
+  notification-types.js               vocabulário do contrato (módulos, tipos, telas e limites)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -810,9 +1055,9 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `getFileUploadPolicy()`
 - `completeFileUpload(fileId, { roles, userId })`
 - `renewFileUploadUrl(fileId, { roles, userId })`
-- `listFileUploaders({ page, pageSize }, { roles })`
-- `getFileReadUrls(fileIds, { roles })`
-- `getFileUploaderOptions({ roles })`
+- `getFileUploaderOptions({ page, pageSize }, { roles })`
+- `getFileReadUrls(fileIds, { roles, userId })`
+- `downloadFileBytes(url, { signal })`, que baixa o conteúdo para a memória e, no mock, lê do aparelho o arquivo enviado na execução
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
 - `getSectorFormOptions()`
@@ -844,11 +1089,10 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- As operações do setor na propriedade ainda usam a implementação local nos
-  dois modos. O perfil próprio e o autocadastro passaram à API real com os
-  mocks desligados (TASK-USER-022). Quando os endpoints
-  existirem, basta criar `*-service.api.js` e trocar o re-export por
-  `selectServiceImplementation`, como em `properties-service.js`.
+- Editar, inativar, reativar ou mudar vínculos no mock não acrescenta item ao
+  histórico; só a troca de responsáveis do setor na propriedade acrescenta.
+- O perfil próprio e o autocadastro passaram à API real com os mocks desligados
+  (TASK-USER-022).
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta
   ao estado inicial das fixtures. Uma propriedade, um setor ou um cargo criado
   vive só na memória da execução atual.

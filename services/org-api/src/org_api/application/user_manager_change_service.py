@@ -5,11 +5,16 @@ Chamadas so pelo Servico de Usuarios, na transferencia e na inativacao de usuari
 verificou a permissao da propria operacao (ADR-040, decisao 5). O `check` calcula sem
 gravar; o `apply` recalcula, aplica numa transacao e e idempotente pela chave da
 operacao.
+
+A SPEC-009 acrescenta a saida do usuario das listas de responsaveis do setor na
+propriedade (`sectorEffects`, research D3), gravada na mesma transacao e auditada com o
+evento `PropertySectorManagersEnded` (research D10).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -17,21 +22,43 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     PreconditionFailedError,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.property_manager_change_repository import (
     AppliedManagerChange,
     OperationAlreadyRecordedError,
     PropertyManagerChangeRepository,
 )
 from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+    PropertySectorManagerRepository,
+)
 from org_api.application.property_service import (
     PROPERTY_RESOURCE_TYPE,
     managers_change_metadata,
 )
+from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.history import (
+    HistoryContext,
+    HistoryEntry,
+    HistoryOrigin,
+    ended_sector_managers_entries,
+    property_managers_entries,
+)
+from org_api.domain.property import Property
+from org_api.domain.property_sector_managers import (
+    ENDED_USER_INACTIVATED,
+    ENDED_USER_TRANSFERRED,
+    ComputedSectorExit,
+    compute_sector_exit,
+)
 from org_api.domain.user_manager_change import (
     ComputedManagerChange,
     UserManagerChange,
+    UserManagerChangeKind,
     UserManagerChangeResult,
     compute_user_manager_change,
 )
@@ -49,6 +76,16 @@ def _new_audit_event_id() -> str:
     return f"audit-{uuid4()}"
 
 
+@dataclass(frozen=True, slots=True)
+class _ComputedChange:
+    """O efeito nos responsaveis da propriedade, o efeito nas listas do setor e o
+    resultado com os dois."""
+
+    managers: ComputedManagerChange
+    sectors: ComputedSectorExit
+    result: UserManagerChangeResult
+
+
 class UserManagerChangeService:
     """Calcula e aplica o efeito da transferencia e da inativacao sobre os responsaveis."""
 
@@ -57,19 +94,23 @@ class UserManagerChangeService:
         properties: PropertyRepository,
         changes: PropertyManagerChangeRepository,
         audit_trail: AuditTrail,
+        history_recorder: HistoryRecorder,
         clock: Callable[[], datetime] = _utc_now,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
+        sector_managers: PropertySectorManagerRepository | None = None,
     ) -> None:
         self._properties = properties
         self._changes = changes
+        self._sector_managers = sector_managers
         self._audit_trail = audit_trail
+        self._history_recorder = history_recorder
         self._clock = clock
         self._audit_event_id_factory = audit_event_id_factory
 
     def check(self, change: UserManagerChange) -> UserManagerChangeResult:
         """Efeito calculado, sem gravar nada; os bloqueios saem como erro."""
 
-        return self._compute(change).result
+        return self._compute(change, self._clock()).result
 
     def apply(
         self,
@@ -86,8 +127,15 @@ class UserManagerChangeService:
         nada e aplicado, e a resposta e 503: a chamada pode ser repetida com a mesma chave.
 
         Cada propriedade alterada tem a versao incrementada e o evento
-        `PropertyManagersChanged` com a origem e a chave (research D8). A entrada
-        `managersChanged` do historico espera o mecanismo da SPEC-012 (T033).
+        `PropertyManagersChanged` com a origem e a chave (research D8).
+
+        Cada lista do setor de que o usuario sai tem a versao incrementada, na mesma
+        transacao, e o evento `PropertySectorManagersEnded` com a chave (SPEC-009, D3 e
+        D10). Se uma lista mudou entre a leitura e a gravacao, tambem e 503.
+
+        O historico de cada propriedade e de cada setor alterado ganha um `managersChanged`,
+        tambem na mesma transacao, com a origem e quem pediu a operacao (SPEC-012, D5). A
+        repeticao com a mesma chave nao gera item novo.
         """
 
         request_hash = change.request_hash()
@@ -95,18 +143,24 @@ class UserManagerChangeService:
         if existing is not None:
             return _replay(existing, request_hash)
 
-        computed = self._compute(change)
+        now = self._clock()
+        computed = self._compute(change, now)
         record = AppliedManagerChange(
             operation_id=operation_id,
             user_id=change.user_id,
             kind=change.kind.value,
             request_hash=request_hash,
             result=computed.result.to_dict(),
-            created_at=self._clock(),
+            created_at=now,
         )
 
         try:
-            self._changes.apply(record, computed.updated)
+            self._changes.apply(
+                record,
+                computed.managers.updated,
+                self._history_of(change, computed, now),
+                computed.sectors.updated,
+            )
         except OperationAlreadyRecordedError:
             recorded = self._changes.get(operation_id)
             if recorded is None:  # pragma: no cover - a chave acabou de ser gravada
@@ -115,19 +169,108 @@ class UserManagerChangeService:
         except PreconditionFailedError as exc:
             raise DependencyUnavailableError from exc
 
-        self._audit(operation_id, change, computed, correlation_id)
+        self._audit(operation_id, change, computed.managers, correlation_id)
+        self._audit_sector_exit(operation_id, change, computed.sectors, correlation_id)
 
         return computed.result
 
-    def _compute(self, change: UserManagerChange) -> ComputedManagerChange:
+    def _history_of(
+        self, change: UserManagerChange, computed: _ComputedChange, occurred_at: datetime
+    ) -> HistoryWriter:
+        origin = (
+            HistoryOrigin.USER_TRANSFERRED
+            if change.kind is UserManagerChangeKind.TRANSFER
+            else HistoryOrigin.USER_INACTIVATED
+        )
+
+        def build(
+            context: HistoryContext,
+            properties: Sequence[tuple[Property, Property]],
+            sector_lists: Sequence[EndedSectorManagers],
+        ) -> tuple[HistoryEntry, ...]:
+            return (
+                *(
+                    entry
+                    for before, after in properties
+                    for entry in property_managers_entries(
+                        context,
+                        after.property_id,
+                        before.data.managers,
+                        after.data.managers,
+                        origin,
+                    )
+                ),
+                *ended_sector_managers_entries(context, sector_lists, origin),
+            )
+
+        return self._history_recorder.prepare(
+            build,
+            actor_id=change.requested_by,
+            occurred_at=occurred_at,
+            user_ids=[
+                manager.user_id
+                for managers in (
+                    *(
+                        prop.data.managers
+                        for prop in (*computed.managers.previous, *computed.managers.updated)
+                    ),
+                    *(item.managers for item in computed.sectors.previous),
+                    *(item.managers for item in computed.sectors.updated),
+                )
+                for manager in managers
+            ],
+        )
+
+    def _compute(self, change: UserManagerChange, now: datetime) -> _ComputedChange:
         managed = self._properties.list_by_manager(change.user_id)
         destination = (
             self._properties.get_by_id(change.destination_property_id)
             if change.destination_property_id
             else None
         )
+        # Os bloqueios saem daqui, antes do efeito no setor, que nunca bloqueia.
+        managers = compute_user_manager_change(change, managed, destination, now)
+        lists = (
+            self._sector_managers.lists_of_user(change.user_id)
+            if self._sector_managers is not None
+            else ()
+        )
+        sectors = compute_sector_exit(change, lists)
 
-        return compute_user_manager_change(change, managed, destination, self._clock())
+        return _ComputedChange(
+            managers, sectors, replace(managers.result, sector_effects=sectors.effects)
+        )
+
+    def _audit_sector_exit(
+        self,
+        operation_id: str,
+        change: UserManagerChange,
+        sectors: ComputedSectorExit,
+        correlation_id: str | None,
+    ) -> None:
+        record_ended_sector_managers(
+            self._audit_trail,
+            (
+                EndedSectorManagers(
+                    after.property_id,
+                    after.sector_id,
+                    before.managers,
+                    after.managers,
+                    after.version,
+                )
+                for before, after in zip(sectors.previous, sectors.updated, strict=True)
+            ),
+            reason=(
+                ENDED_USER_TRANSFERRED
+                if change.kind is UserManagerChangeKind.TRANSFER
+                else ENDED_USER_INACTIVATED
+            ),
+            user_id=change.requested_by,
+            correlation_id=correlation_id,
+            event_id_factory=self._audit_event_id_factory,
+            clock=self._clock,
+            operation_id=operation_id,
+        )
 
     def _audit(
         self,

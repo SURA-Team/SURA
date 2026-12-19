@@ -12,7 +12,11 @@ function implementation() {
   return selectServiceImplementation(apiImplementation, mockImplementation);
 }
 
-/** `{ items, pagination }`, com itens no formato `User`. */
+/**
+ * `{ items, pagination }`, com itens no formato `User`. `params`: `page`,
+ * `pageSize`, `search`, `filters` e a ordem, `sortBy` (`name` ou `createdAt`) e
+ * `sortOrder` (`asc` ou `desc`).
+ */
 export async function listUsers(params = {}, context = {}) {
   return implementation().listUsers(params, context);
 }
@@ -76,7 +80,10 @@ export async function getInvitationOptions(context = {}) {
   return implementation().getInvitationOptions(context);
 }
 
-/** Propriedades, setores e cargos dos filtros da lista. Fora do contrato. */
+/**
+ * Propriedades, setores e cargos dos filtros da lista. Fora do contrato. A chave
+ * que faltar é a da listagem que quem pergunta não pode consultar.
+ */
 export async function getUserFilterOptions() {
   return implementation().getUserFilterOptions();
 }
@@ -91,6 +98,14 @@ export async function getUserFilterOptions() {
  */
 export async function getMyProfile(context = {}) {
   return implementation().getMyProfile(context);
+}
+
+/**
+ * `updateMyProfile`: só os campos enviados mudam. Um `photoFileId` novo é
+ * vinculado ao perfil antes de gravar (SPEC-017, D5).
+ */
+export async function updateMyProfile(input, context = {}) {
+  return implementation().updateMyProfile(input, context);
 }
 
 /** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */

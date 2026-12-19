@@ -24,7 +24,7 @@ from files_contract_support import (
 from files_api.api.presenters import format_utc
 from files_api.domain.file import FileStatus, RejectionReason
 
-FILE_FIELDS = {"id", "name", "contentType", "purpose", "status", "uploadedById", "uploadedAt"}
+FILE_FIELDS = {"id", "name", "contentType", "purpose", "status", "uploadedById", "uploadedAt", "sizeBytes"}
 
 
 def _error(response: Any) -> dict[str, Any]:
@@ -57,6 +57,7 @@ def test_DetalheDevolveOsDadosInformadosOResponsavelEADataDeEnvio(api: ContractC
         "status": "quarantined",
         "uploadedById": UPLOADER_ID,
         "uploadedAt": format_utc(record.uploaded_at),
+        "sizeBytes": record.size_bytes,
     }
     assert body["data"]["uploadedAt"].endswith("Z")
 
@@ -226,3 +227,61 @@ def test_FotoDaPropriedadeEAnexoDeOutraPessoaRetornam403(
     file_id = api.create(token=token, purpose=purpose).json()["data"]["fileId"]
 
     assert api.get_file(file_id, token=OTHER_UPLOADER_TOKEN).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("purpose", "token"),
+    [
+        ("profilePhoto", UPLOADER_TOKEN),
+        ("propertyPhoto", UPLOADER_TOKEN),
+    ],
+)
+def test_FotoTemDetalheParaQuemEnviou(api: ContractContext, purpose: str, token: str) -> None:
+    file_id = api.create(token=token, purpose=purpose).json()["data"]["fileId"]
+
+    response = api.get_file(file_id, token=token)
+
+    assert response.status_code == 200
+    assert response.json()["data"]["purpose"] == purpose
+
+
+def test_AnexoDoChatSemFilesReadRetorna403AteParaQuemEnviou(api: ContractContext) -> None:
+    # `getFile` exige `files.files.read`: o anexo e lido pelo Chat (ADR-054, item 6).
+    file_id = api.create(token=CHAT_TOKEN, purpose="chatAttachment").json()["data"]["fileId"]
+
+    response = api.get_file(file_id, token=CHAT_TOKEN)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "files.files.read"}
+
+
+# SPEC-001 (T078, US5-c1): nome de quem enviou, resolvido em Usuarios.
+
+
+def test_DetalheTrazONomeDeQuemEnviouComUmaConsulta(api: ContractContext) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+    api.users.names = {UPLOADER_ID: "Ana Prado"}
+
+    response = api.get_file(file_id, headers={"X-Correlation-ID": "corr-nome-1"})
+
+    assert response.status_code == 200
+    assert response.json()["data"].keys() == FILE_FIELDS | {"uploadedByName"}
+    assert response.json()["data"]["uploadedByName"] == "Ana Prado"
+    assert api.users.calls == [((UPLOADER_ID,), "corr-nome-1")]
+
+
+def test_SemRespostaDeUsuariosODetalheVemSemONome(api: ContractContext) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+
+    response = api.get_file(file_id)
+
+    assert response.status_code == 200
+    assert response.json()["data"].keys() == FILE_FIELDS
+
+
+def test_QuemNaoPodeVerNaoGeraConsultaAUsuarios(api: ContractContext) -> None:
+    file_id = api.create(purpose="profilePhoto").json()["data"]["fileId"]
+
+    api.get_file(file_id, token=OTHER_UPLOADER_TOKEN)
+
+    assert api.users.calls == []

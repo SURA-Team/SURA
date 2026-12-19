@@ -27,7 +27,6 @@ Escreva em português do Brasil.
 
 - **Serviço Python**: `services/<nome-do-servico>/src/<pacote_do_servico>/` e `services/<nome-do-servico>/tests/`
 - **Aplicativo**: `apps/mobile/src/`
-- **Frontend web**: `apps/web/src/`
 - **Contratos**: `docs/04-contratos/`
 - Os caminhos abaixo são exemplos; ajuste à estrutura do plan.md
 

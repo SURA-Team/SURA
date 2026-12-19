@@ -20,6 +20,11 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
   };
 });
 jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
+// O visualizador de PDF tem teste próprio (pdf-preview.test.js).
+jest.mock("@/features/files/components/PdfPreview", () => ({
+  __esModule: true,
+  default: "PdfPreview",
+}));
 // Arquivos locais do aparelho, lidos pelo `expo-file-system` (TASK-ARQ-007).
 const mockLocalFiles = new Map();
 jest.mock("expo-file-system", () => ({
@@ -46,7 +51,7 @@ const { act, create } = require("react-test-renderer");
 const FilesScreen = require("@/app/files/index").default;
 const FilePreviewScreen = require("@/app/files/[id]/index").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
-const { MOCK_FILE_IDS, MOCK_SHORT_ACCESS_MS } = require("@/services/mocks/fixtures/files-fixtures");
+const { MOCK_FILE_UPLOADERS } = require("@/services/mocks/fixtures/files-fixtures");
 const { ROLES } = require("@/services/permissions/roles");
 
 // A primeira renderização das telas de arquivos pode passar dos 5 s padrão
@@ -107,6 +112,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -187,7 +193,7 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     return renderer.root.findAll(
       (node) =>
         node.props.label === "Enviar arquivo" &&
-        node.props.iconLeft === "upload" &&
+        node.props.testID === "enviar-arquivo-fixo" &&
         typeof node.props.onPress === "function",
     )[0];
   }
@@ -197,9 +203,10 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
 
     expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
     expect(cardNames()).toHaveLength(10);
-    expect(texts().some((text) => /^Enviado em \d{2}\/\d{2}\/\d{4}$/.test(text))).toBe(true);
-    // Como nos frames, o cartão não mostra quem enviou.
-    expect(hasText("Enviado por")).toBe(false);
+    // Quem enviou e a data, na linha do cartão (ARQ 01.32).
+    expect(
+      texts().some((text) => /^Enviado por .+ · \d{2}\/\d{2}\/\d{4}$/.test(text)),
+    ).toBe(true);
     expect(hasText(`Mostrando 10 de ${RELEASED_TOTAL} arquivos`)).toBe(true);
     expect(button(NEXT_PAGE_LABEL)).toBeDefined();
     expect(hasText("Data")).toBe(true);
@@ -377,7 +384,7 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     }
   });
 
-  it("conta no painel, aplica o tipo em chip e remove o filtro aplicado (ARQ 01.1, 01.7 e 01.8)", async () => {
+  it("conta na folha de filtros, aplica o tipo e remove o filtro aplicado (ARQ 01.33, 01.7 e 01.8)", async () => {
     await render(FilesScreen);
     await openFilters();
 
@@ -387,11 +394,13 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     // Com o painel aberto, o total e "Ordenar" continuam acima da lista (ARQ 01.1).
     expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
 
-    const pngChip = renderer.root
-      .findAll((node) => node.props.accessibilityRole === "radio" && typeof node.props.onPress === "function")
-      .find((node) => node.findAllByType(Text).some((text) => text.props.children === "PNG"));
+    // "Tipo de arquivo" é um campo de escolha na folha (ARQ 01.33).
+    const typeField = renderer.root.findAll(
+      (node) => node.props.label === "Tipo de arquivo" && typeof node.props.onChange === "function",
+    )[0];
+    expect(typeField.props.options[0]).toEqual({ value: "", label: "Todos os tipos" });
     await act(async () => {
-      pngChip.props.onPress();
+      typeField.props.onChange("image/png");
     });
     await flush();
 
@@ -494,60 +503,86 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
   });
 });
 
-describe("pré-visualização (FEAT-ARQ-002)", () => {
-  async function open(fileId) {
-    mockParams.id = fileId;
+describe("responsável pelo envio (SPEC-001, História 5)", () => {
+  const filesMock = require("@/services/files/files-service.mock");
+
+  function page(items) {
+    return {
+      items,
+      pagination: { page: 1, pageSize: 10, totalItems: items.length, totalPages: 1 },
+    };
+  }
+
+  const FILE = {
+    id: "file-001",
+    name: "Fachada Hotel Batel",
+    contentType: "image/jpeg",
+    status: "released",
+    uploadedById: "user-1",
+    uploadedAt: "2024-09-12T12:00:00Z",
+  };
+
+  it("mostra \"Enviado por\" com o nome no cartão da lista (US5-c1, ARQ 01.32)", async () => {
+    jest
+      .spyOn(filesMock, "searchFiles")
+      .mockResolvedValue(page([{ ...FILE, uploadedByName: "Marina Souza" }]));
+    await render(FilesScreen);
+
+    expect(hasText("Enviado por Marina Souza · 12/09/2024")).toBe(true);
+  });
+
+  it("sem o nome do responsável, o cartão mostra só a data (US5-c1, FR-020)", async () => {
+    jest.spyOn(filesMock, "searchFiles").mockResolvedValue(page([FILE]));
+    await render(FilesScreen);
+
+    expect(texts()).toContain("Enviado em 12/09/2024");
+    expect(hasText("Enviado por")).toBe(false);
+  });
+
+  it("mostra \"Enviado por\" no detalhe e some sem o nome (US5-c1)", async () => {
+    mockParams.id = "file-001";
     await render(FilePreviewScreen);
-  }
+    expect(texts()).toContain("Enviado por");
+    expect(hasText(MOCK_FILE_UPLOADERS[0].name)).toBe(true);
+    act(() => renderer.unmount());
 
-  function previewImage() {
-    return renderer.root.findAllByType("ExpoImage")[0];
-  }
-
-  it("abre o arquivo liberado com o bloco Informações (ARQ 03)", async () => {
-    await open("file-001");
-
-    expect(previewImage().props.source.uri).toEqual(expect.any(String));
+    jest.spyOn(filesMock, "getFile").mockResolvedValue(FILE);
+    await render(FilePreviewScreen);
     expect(hasText("Informações")).toBe(true);
-    expect(hasText("Fachada Hotel Batel")).toBe(true);
-    expect(hasText("Enviado por")).toBe(true);
-    expect(hasText("Marina Souza")).toBe(true);
+    expect(texts()).not.toContain("Enviado por");
   });
 
-  it("não abre o arquivo em verificação (ARQ 03.3)", async () => {
-    await open(MOCK_FILE_IDS.QUARANTINED);
-
-    expect(previewImage()).toBeUndefined();
-    expect(hasText("Arquivo em verificação")).toBe(true);
-    expect(hasText("Informações")).toBe(true);
-  });
-
-  it("informa o arquivo removido como indisponível (ARQ 03.6)", async () => {
-    await open(MOCK_FILE_IDS.REMOVED);
-
-    expect(previewImage()).toBeUndefined();
-    expect(hasText("Arquivo indisponível")).toBe(true);
-  });
-
-  it("deixa de exibir o conteúdo quando o acesso expira (ARQ 03.5)", async () => {
-    jest.useFakeTimers();
-    await open(MOCK_FILE_IDS.SHORT_ACCESS);
-    expect(previewImage()).toBeDefined();
-
+  it("o filtro \"Responsável pelo envio\" traz quem enviou, em ordem alfabética (US5-c2, ARQ 01.33)", async () => {
+    await render(FilesScreen);
     await act(async () => {
-      jest.advanceTimersByTime(MOCK_SHORT_ACCESS_MS);
+      renderer.root.findAll((node) => node.props.onFilterPress)[0].props.onFilterPress();
     });
-    expect(previewImage()).toBeUndefined();
-    expect(hasText("O acesso a este arquivo expirou")).toBe(true);
+    await flush();
 
-    await press("Solicitar novo acesso");
-    expect(previewImage()).toBeDefined();
+    const field = renderer.root.findAll(
+      (node) => node.props.label === "Responsável pelo envio" && Array.isArray(node.props.options),
+    )[0];
+    const names = field.props.options.filter((option) => option.value).map((option) => option.label);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).toEqual([...names].sort((first, second) => first.localeCompare(second, "pt-BR")));
+    expect(names).toEqual(expect.arrayContaining(MOCK_FILE_UPLOADERS.map((uploader) => uploader.name)));
+    expect(hasText("Aparecem só as pessoas que enviaram arquivos que você pode ver.")).toBe(true);
   });
 
-  it("mostra o erro de carregamento com nova tentativa (ARQ 03.7)", async () => {
-    await open(MOCK_FILE_IDS.LOAD_ERROR);
+  it("deixa de fora das opções quem vem sem nome (FR-020)", async () => {
+    jest.spyOn(filesMock, "getFileUploaderOptions").mockResolvedValue({
+      items: [{ id: "user-2", name: "Carlos Lima" }, { id: "user-3" }],
+      pagination: { page: 1, pageSize: 100, totalItems: 2, totalPages: 1 },
+    });
+    await render(FilesScreen);
+    await act(async () => {
+      renderer.root.findAll((node) => node.props.onFilterPress)[0].props.onFilterPress();
+    });
+    await flush();
 
-    expect(hasText("Não foi possível carregar o arquivo")).toBe(true);
-    expect(button("Tentar novamente")).toBeDefined();
+    const field = renderer.root.findAll(
+      (node) => node.props.label === "Responsável pelo envio" && Array.isArray(node.props.options),
+    )[0];
+    expect(field.props.options.map((option) => option.value)).toEqual(["", "user-2"]);
   });
 });

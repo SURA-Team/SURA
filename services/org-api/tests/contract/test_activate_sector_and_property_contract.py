@@ -20,6 +20,7 @@ from property_contract_support import (
     property_update_body,
 )
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.property import PropertyType
 
@@ -81,8 +82,8 @@ def test_SetorReativadoNaoVoltaANenhumTipoDePropriedade(api: ContractContext) ->
         "/api/v1/sectors", json={"name": "Recepção", "type": "operational"}, headers=api.headers()
     ).json()["data"]
     # O setor esteve no tipo hotel e saiu dele antes da inativacao (RN-ORG-61).
-    api.type_sectors.replace(PropertyType.HOTEL, (created["id"],), expected_version=1)
-    api.type_sectors.replace(PropertyType.HOTEL, (), expected_version=2)
+    api.type_sectors.replace(PropertyType.HOTEL, (created["id"],), expected_version=1, history=NO_HISTORY)
+    api.type_sectors.replace(PropertyType.HOTEL, (), expected_version=2, history=NO_HISTORY)
     url = "/api/v1/property-types/hotel/sectors"
     api.raw_client.post(
         f"/api/v1/sectors/{created['id']}/inactivate", headers=_headers(api, '"v1"')

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
@@ -50,6 +51,18 @@ class RecordingReadSigner:
             url=f"https://s3/{storage_key}?leitura",
             expires_at=self.signed_at + READ_URL_TTL,
         )
+
+
+@dataclass
+class RecordingUsers:
+    """Servico de Usuarios em memoria: guarda o que foi consultado."""
+
+    names: dict[str, str] = field(default_factory=dict)
+    calls: list[tuple[list[str], str | None]] = field(default_factory=list)
+
+    def names_by_id(self, user_ids: Sequence[str], correlation_id: str | None) -> dict[str, str]:
+        self.calls.append((list(user_ids), correlation_id))
+        return {user_id: self.names[user_id] for user_id in user_ids if user_id in self.names}
 
 
 def file_record(

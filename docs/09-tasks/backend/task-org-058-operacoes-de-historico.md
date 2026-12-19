@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-058
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-11-17
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-058 — Implementar o histórico de propriedades, setores e cargos
+
+Substituída pela spec specs/012-historico-da-estrutura/ (ADR-039).
 
 ## Objetivo
 

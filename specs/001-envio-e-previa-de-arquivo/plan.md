@@ -159,6 +159,7 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
 - **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** a linha que inclui `arquivos` entre os consumidores de `lookupUsersByIds` em `services/users-api/src/users_api/api/internal_auth.py` só entra nesta spec se a SPEC-009 tiver merge antes de a implementação terminar. Se não tiver, a tarefa sai desta spec e vai como pedido no PR da SPEC-009, que já recebe o contrato de Usuários com `arquivos` no `x-sura-consumidor`; até lá o `files-api` usa o mock de Usuários (ADR-021).
 - **Motivo:** a operação não existe no `users-api`; esperar por ela travaria a homologação da 001 por outra spec, e o nome de quem enviou já tolera a falta de resposta (R6).
 - **Como desfazer:** a linha volta para esta spec, num PR de continuação.
+- **Cumprida (2026-12-14):** a operação `lookupUsersByIds` já está implementada no `users-api` da `dev`, sem depender da SPEC-009. A linha entrou nesta spec (T089), e o Compose passou a usar o `users-api` real; o mock continua disponível por `FILES_USERS_API_BASE_URL`.
 
 ### M4 — Pré-visualização de PDF: teste automatizado e verificação manual
 
@@ -196,6 +197,12 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
   - **Reversão das migrações:** recusa quando há documento, áudio ou anexo do Chat, que o código anterior não lê.
 - **Motivo:** liberação de conteúdo que não passou pelo antivírus, PDF pequeno capaz de esgotar a memória do processo da API, conteúdo ativo aceito contra o ADR-053 e arquivo preso em quarentena sem prazo.
 - **Como desfazer:** cada item é local: `application/quarantine.py` e `application/upload_completion.py`; os limites e as listas em `infrastructure/documents/pdf_validator.py`; `infrastructure/documents/ooxml_validator.py`; e os `downgrade` das migrações `20261209_spec001a` e `20261209_spec001b`.
+
+### M9 — Uma página local do PDF.js para a WebView e para a web
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14):** o visualizador de PDF é uma página HTML local única, `apps/mobile/assets/pdf-viewer/viewer.html`, com o PDF.js, os decodificadores JBIG2 e JPEG 2000 e as fontes de símbolos embutidos, gerada por `npm run build:pdf-viewer` (`scripts/build-pdf-viewer.mjs`, a partir do `pdfjs-dist` e de `scripts/pdf-viewer-page.js`). No Android e no iOS ela roda na `react-native-webview` e recebe os bytes em partes de 768 KB, uma a cada pedido da página; na web, roda num `iframe` com `sandbox="allow-scripts"` e recebe os bytes transferidos por `postMessage`. A página não acessa a rede (`default-src 'none'`) e não tem barra nem "baixar". Na web, isso substitui o "PDF.js direto num componente" da [pesquisa, R10](research.md#r10-pré-visualização-de-pdf-no-aplicativo-fr-015-e-fr-018). Um teste confere que a página versionada está em dia com o script.
+- **Motivo:** um só código de desenho nas três plataformas, conferido uma vez. Na web, o `iframe` isolado deixa o PDF.js e o conteúdo do documento fora da página do aplicativo, sem acesso à sessão, e dispensa configurar o worker do PDF.js no Metro. As partes evitam passar até 25 MB de uma vez pela ponte da WebView.
+- **Como desfazer:** trocar `PdfPreview/index.web.jsx` por um componente com o `pdfjs-dist` direto; o Android e o iOS não mudam. Se a prova no aparelho (T005 e T072) falhar, a reserva continua a da R10 (`react-native-pdf`), e a página e o script saem.
 
 ### Nota — frame do aviso de limite (D3)
 

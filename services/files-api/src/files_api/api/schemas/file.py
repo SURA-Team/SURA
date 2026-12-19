@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import unicodedata
 from enum import Enum
+from typing import Annotated
+from uuid import UUID
 
 from pydantic import (
     AwareDatetime,
@@ -24,6 +26,7 @@ from files_api.domain.file import (
 )
 
 PAGE_SIZE_MAX = 100
+READ_URLS_MAX_IDS = 100
 INT32_MAX = 2_147_483_647
 
 
@@ -47,6 +50,9 @@ class CreateFileInput(BaseModel):
     sizeBytes: int = Field(strict=True, ge=1, le=MAX_DOCUMENT_SIZE_BYTES)
     # Pasta de destino, so com `general` (SPEC-002; `DEC-066` q3), conferida no servico.
     folderId: str | None = Field(default=None, min_length=1, max_length=64)
+    # Envio de varios arquivos, gerado pelo aplicativo ao confirmar (SPEC-040, D17).
+    # Opcional; agrupa os avisos de verificacao do mesmo envio.
+    uploadBatchId: UUID | None = None
 
     @field_validator("name")
     @classmethod
@@ -68,6 +74,7 @@ class CreateFileInput(BaseModel):
             purpose=self.purpose,
             name=self.name,
             folder_id=self.folderId,
+            upload_batch_id=str(self.uploadBatchId) if self.uploadBatchId else None,
         )
 
 
@@ -75,6 +82,25 @@ class NoQueryParams(BaseModel):
     """Operacao sem parametros de consulta: qualquer um e recusado (ADR-011)."""
 
     model_config = ConfigDict(extra="forbid")
+
+
+class FileReadUrlsInput(BaseModel):
+    """Corpo do `getFileReadUrls`: de 1 a 100 identificadores, contados com os repetidos."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    fileIds: list[Annotated[str, Field(min_length=1, max_length=64)]] = Field(
+        min_length=1, max_length=READ_URLS_MAX_IDS
+    )
+
+
+class FileUploadersQuery(BaseModel):
+    """Parametros do `getFileUploaderOptions`; os desconhecidos sao recusados (ADR-011)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(default=1, ge=1, le=INT32_MAX)
+    pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
 
 
 class SortOrder(str, Enum):

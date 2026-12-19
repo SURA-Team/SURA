@@ -32,6 +32,7 @@ export default function FilesLayout() {
         >
           <Stack.Screen name="index" options={{ animation: "none" }} />
           <Stack.Screen name="upload" />
+          <Stack.Screen name="rejected" />
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="folders/[id]/index" />
           <Stack.Screen name="folders/[id]/access" />

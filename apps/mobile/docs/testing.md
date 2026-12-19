@@ -62,8 +62,16 @@ Cobertos hoje em `src/services/__tests__`:
   recusas do servidor;
 - filtros e chips da lista, texto do bloqueio da inativação, tamanho do arquivo
   e iniciais do avatar;
-- mock do setor na propriedade (responsáveis, histórico, exportação e
-  inativação);
+- setor na propriedade (SPEC-009): a API real (`property-sectors-service.api.test.js`),
+  o mock no formato do contrato (`property-sectors-service.test.js`), o
+  rascunho da troca (`property-sector-managers-model.test.js`) e as telas no
+  modo API: o detalhe (`property-sector-screen.test.js`), "Ver todos" e os
+  setores do detalhe da propriedade (`property-sector-collaborators.test.js`) e
+  a troca dos responsáveis (`property-sector-managers-screen.test.js`);
+- histórico da estrutura (SPEC-012): a API real
+  (`history-service.api.test.js`), o mock no formato do contrato
+  (`history-service.test.js`) e os textos, o principal dos responsáveis, os
+  filtros e o período (`history-models.test.js`);
 - mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
   presença em lista, com setor nos dois tipos e setor sem vínculo com lista
   vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
@@ -184,9 +192,30 @@ código fora do catálogo, repetido, `admin`, 503 e 403) e as chamadas reais.
 `updateJobTitleParent`: só o cargo superior muda, e o próprio cargo, o cargo
 inativo e o ciclo são recusados.
 
-`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre os
-textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
-400 e 403 e os pop-ups de alcance e de bloqueio.
+`src/features/links/__tests__/link-blocked-removal.test.js` cobre os textos das
+retiradas bloqueadas de Vínculos (VINC 08.20 e 08.41): o bloqueio com até 3
+propriedades, os cargos com as pessoas ativas, a nota dos convites e as
+mensagens de 400, 403 e 503. `item-handoff.test.js` e `selection-actions.test.js`
+cobrem a volta do item cadastrado e a barra de ação das seleções;
+`link-toast.test.js`, o aviso "Alterações salvas." e a ação do `InlineAlert`; e
+`job-title-tree.test.js`, a montagem da árvore de cargos.
+
+`src/features/history/__tests__/history-screens.test.js` (SPEC-012, T037) abre o
+histórico da propriedade, do setor e do cargo: itens, filtros, período inválido
+sem consulta, "Mostrar mais" sem repetir item, descarte da resposta antiga, sem
+permissão sem consulta e os demais estados.
+`property-sector-history-screen.test.js` (T038) cobre o setor na propriedade: os
+30 dias iniciais, a exportação (toque duplo, falha, limite e sem conexão) e o
+acesso no detalhe só com a permissão naquela propriedade.
+`recent-history.test.js` (T054) cobre o bloco "Histórico recente": até 5 itens,
+datas, vazio, carregando e erro; o bloco no detalhe da propriedade, com e sem a
+permissão, está em `property-details-screen.test.js`.
+
+`src/features/properties/__tests__/property-edit-conflict.test.js` (SPEC-012,
+T063) provoca o 412 com outra pessoa salvando pelo mesmo mock: a comparação
+depois de várias edições, sem autor nem data, a falha ao ler a versão atual, o
+descarte com confirmação, a revisão com os campos destacados e o `ETag` atual e
+um segundo 412 durante a revisão, sem perder o que foi digitado.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
@@ -197,7 +226,7 @@ conversas" pelo cursor, o convite do primeiro acesso (CHAT 22.03), o botão
 `conversation-screen.test.js` (T038) abre a conversa: no canal geral, sem a
 permissão de publicar, a área das mensagens aparece e o campo de escrever não
 (cenário 2.6); com a permissão (cenário 2.7) e no canal da propriedade (cenário
-2.8), o campo aparece, desabilitado até a SPEC-024; sem o campo, aparece o
+2.8), o campo aparece, com o enviar desabilitado enquanto está vazio; sem o campo, aparece o
 aviso com o cadeado, também na conversa só leitura, e, na conversa 1 pra 1 com o colega inativo (T057,
 cenário 1.4), o nome com "(inativo)" e sem o campo, mesmo com `canPublish`; e os
 estados de sem conexão e de conversa não encontrada.
@@ -233,18 +262,62 @@ publicar (cenário 4.6); e sem "Sair" nem ações de dono no canal geral e no da
 propriedade (cenário 4.5), em que o detalhe mostra só a quantidade de participantes e o
 aviso de que o canal acompanha a lotação (CHAT 22.14).
 
+As mensagens da SPEC-024 rodam sobre o mock de cliente e o mock da conexão em
+tempo real, com o `expo-crypto` e o `expo-network` simulados.
+`src/features/chat/__tests__/conversation-messages.test.js` (T033) abre a
+conversa: as mensagens em ordem, com autor, data e hora (cenário 1.1); a nova
+pelo evento, sem recarregar; o evento repetido sem duplicar; a enviada na
+posição do `seq` (cenário 1.3); a de outro aparelho do mesmo colaborador
+(cenário 1.4); o "Enviando…"; emoji e quebras de linha; a marca de leitura ao
+abrir e, para o que chega, só com interação recente; e a conversa 1 pra 1 vazia
+(CHAT 24.03). `conversation-list-realtime.test.js` (T034) cobre a lista: a
+prévia ("Você: …", "<autor>: …" ou só o texto) e o ponto de não lida; a
+conversa que recebe mensagem no topo, sem recarregar a lista; a conversa que
+ainda não estava na lista; e a conversa aberta, que não fica como não lida.
+`composer.test.js` (T035) cobre o campo de escrever: o enviar desabilitado sem
+texto ou só com espaços (cenário 1.5), o aviso acima de 4.000 caracteres
+(cenário 1.6) e o toque duplo com um envio só. `send-permission.test.js` (T051)
+cobre quem escreve: o campo ausente sem `canPublish` ou com `readOnly` (CHAT
+24.08), as recusas 404, 409 e 403 do envio e a sessão expirada, com o mesmo
+`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060 e
+T077) cobre a falta de conexão: o aviso com o `expo-network` sem rede ou com a
+conexão fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a
+mensagem "Esperando a internet" (cenário 3.2), o envio sozinho na ordem, uma
+vez só, com "Internet de volta. N mensagens enviadas." (cenário 3.3), a espera
+pela interação (cenário 3.6), a recusa 4xx e a falha que marca as seguintes, a
+mensagem não enviada com "Tentar novamente" (cenário 3.5), a recuperação do
+intervalo ao reconectar (cenário 3.4), a lista recarregada e a busca da lacuna
+com `afterSeq`, adiada sem interação.
+`src/services/chat/realtime/__tests__/realtime-client.test.js` (T059) cobre a
+conexão em tempo real com um `WebSocket` simulado: o ticket a cada abertura, o
+`ping` de 5 minutos, a espera de 1 a 30 segundos entre as tentativas, a
+reconexão na volta da rede e do primeiro plano, a renovação pelo 401 do ticket
+ao fim da conexão, sem renovar o token por tempo, a espera pela interação e o
+fim depois de `userInactivated`. `src/services/__tests__/chat.test.js` (T025)
+cobre também as quatro operações de mensagens na API e no mock.
+
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de
 Vínculos sobre o mock pelos critérios de aceite da TASK-ORG-018: o item do menu
 por permissão, os tipos com "Pode editar" ou "Só consulta", o aviso de
-administrador único, o aviso de alcance antes de gravar, a seleção vazia, as
-retiradas bloqueadas de setor e de cargo, o conflito (412) com "Recarregar", as
-seleções só para consulta, o `admin` fora dos cargos, o cargo sem perfil, o
-seletor de cargo superior sem o próprio cargo e sem os descendentes diretos e
-indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
-próprio cargo como superior, as duas gravações independentes de
-Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
+administrador único, as seleções só para consulta, o `admin` fora dos cargos, o
+cargo sem perfil, o seletor de cargo superior sem o próprio cargo e sem os
+descendentes diretos e indiretos (TASK-ORG-067), o `admin` sem edição em Perfis
+e os escopos aceitos. Os cenários de aceite da SPEC-008 ficam em
+`link-property-type-sectors.test.js` (setores do tipo),
+`link-sector-job-titles.test.js` (lista de setores e cargos do setor),
+`link-job-title-parent.test.js` (lista de cargos e cargo superior) e
+`link-created-item.test.js` (o "Adicionar" e a volta com o item marcado).
+
+`src/features/users/__tests__/user-list-screen.test.js` abre a lista de usuários
+(SPEC-015, história 1): abertura, "Mostrar mais" e a falha dele, filtros, ordem,
+cada estado e o descarte das respostas antigas. A folha de filtros tem os testes
+dela em `user-filter-panel.test.js`.
+
+`src/features/users/__tests__/user-detail-screen.test.js` abre o detalhe do
+usuário (SPEC-015, história 3): grupos, dados mascarados, usuário inativo, estados
+de carregamento e de falha e as ações conforme a permissão.
 
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com
@@ -404,17 +477,25 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
       depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
       (PROP 04.5).
-- [ ] Salvar com o nome `conflito` mostra "Edição em conflito", e "Recarregar
-      versão atual" traz os valores gravados (PROP 04.6).
+- [ ] Salvar com o nome `conflito` mostra "Outra pessoa salvou antes de você", e
+      "Carregar a versão mais nova" traz os valores gravados (PROP 05.39).
 - [ ] Remover a foto pede confirmação (PROP 04.7); sem foto, a seção mostra
       "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
 - [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
 - [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
       possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
       uma propriedade recém-cadastrada é inativada.
-- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05); "Editar
-      setor" troca o responsável (PROP 05.1) e "Ver histórico" filtra e exporta
-      (PROP 05.2).
+- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 09.03), sem
+      "Inativar" nem "Exportar dados", com a contagem dos cargos ativos, sem a
+      lista deles (DEC-057, q6); com mais de 5 colaboradores, "Ver todos (N)"
+      lista de 10 em 10. Na propriedade inativa, o cartão dos responsáveis mostra
+      "Sem responsável", sem "Editar" (DEC-057, q8); sem `users.links.read`, a
+      lista de colaboradores mostra a mensagem de sem permissão, sem "Tentar
+      novamente" (DEC-057, q9). "Editar", no cartão dos
+      responsáveis, abre "Editar responsáveis" (PROP 09.14), com o principal,
+      "Tornar principal", o limite de 5 e a folha de busca dos colaboradores do
+      setor; salvo, volta ao detalhe com o aviso flutuante. O acesso ao
+      histórico filtra e exporta (só no modo mock).
 
 ### Setores
 
@@ -437,25 +518,40 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 
 ### Vínculos
 
-Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames da seção VÍNCULOS do
-Figma (Especificação de UX/UI — Vínculos, seção 7):
+Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames VINC 08.01 a 08.61 do
+Figma, apontados no `spec.md` da SPEC-008; o menu, os tipos de vínculo e Perfis
+seguem os da Especificação de UX/UI — Vínculos, seção 7. O roteiro completo está
+no [quickstart da SPEC-008](../../../specs/008-vinculos/quickstart.md):
 
 - [ ] "Vínculos" aparece no menu abaixo de "Estruturas" para todas as contas de
       teste com leitura de setores, cargos ou perfis.
 - [ ] Com `admin`, a tela mostra os quatro tipos com "Pode editar" e, no topo, o
       aviso fixo "Só existe um administrador" (VINC 08); com `manager`, só
       Propriedades e Setores, com "Só consulta" (VINC 02.1).
-- [ ] Em Propriedades → Hotéis, marcar Qualidade e salvar pede "Alterar o tipo
-      Hotéis?" e, com "Aplicar a todas", mostra "Alterações salvas" (VINC 14 e
-      09.1).
-- [ ] Desmarcar Recepção e aplicar mostra "Não é possível remover", com até 3
-      propriedades nomeadas e "e mais N propriedades" (VINC 12.1).
-- [ ] Desmarcar todos e salvar mostra "Selecione ao menos um setor para o
-      tipo.", sem pop-up.
-- [ ] Numa sede, marcar Qualidade e aplicar mostra "Esta lista foi alterada" e
-      "Recarregar", que traz Qualidade marcada e diz o que mudou (VINC 11.1).
+- [ ] Em Propriedades → Hotéis, marcar Qualidade mostra o selo "Adicionado" e
+      "Salvar alterações (1)" na barra fixa; salvar pede "A mudança vale para
+      todas as propriedades deste tipo" e, com "Salvar alterações", mostra
+      "Alterações salvas." no aviso da tela, e o selo some (VINC 08.07 a 08.10).
+- [ ] Desmarcar Recepção e salvar mostra "Não é possível retirar o setor", com
+      até 3 propriedades e as pessoas ativas de cada uma, "E mais N
+      propriedades.", a nota dos convites e só "Entendi" (VINC 08.20).
+- [ ] "Limpar seleção" desmarca todos, e "+ Adicionar setor", no fim da lista,
+      abre o cadastro e volta com o setor novo marcado, com "Adicionado" e
+      "Novo", sem gravar (VINC 08.13).
+- [ ] Desmarcar todos e salvar mostra "Marque pelo menos um setor para
+      salvar.", sem pop-up (VINC 08.11).
+- [ ] Numa sede, marcar Qualidade e salvar mostra "Esta lista foi alterada" e
+      "Atualizar e revisar", que traz Qualidade marcada e diz o que mudou
+      (VINC 08.19).
 - [ ] Em Setores → Recepção, desmarcar Recepcionista e salvar mostra "Não é
-      possível retirar o cargo" com as contagens (VINC 12.2).
+      possível retirar o cargo" com as pessoas ativas e só "Entendi"
+      (VINC 08.41).
+- [ ] Num setor, desmarcar todos os cargos e salvar mostra "O setor vai ficar
+      sem cargos"; "Voltar" mantém a seleção, sem gravar (VINC 08.31).
+- [ ] Em Cargos → Concierge, a tela "Cargo superior — Concierge" mostra a
+      "Árvore de cargos", o campo "Cargo superior", que abre a folha "Escolha
+      quem fica acima", a barra fixa e, abaixo, o bloco de perfis com "Cancelar"
+      e "Salvar perfil" (VINC 08.50 e 08.51; DEC-033 q3).
 - [ ] Em Cargos, o Agente de Reservas aparece "Sem perfil" e abre com o aviso
       de cargo sem perfil e "Salvar perfil" bloqueado; o "Perfil do cargo"
       aceita um único perfil.
@@ -514,6 +610,30 @@ não alcançam.
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
       o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido
       (TASK-ARQ-007).
+
+### Mensagens do Chat (SPEC-024)
+
+Cenários do mock em [mocks.md](mocks.md#chat-spec-022-e-spec-024). Os testes
+automatizados cobrem os cenários de aceite; o checklist confere o que eles não
+alcançam.
+
+- [ ] No Android e no iOS, o campo de escrever sobe com o teclado e fica logo
+      acima dele, sem espaço vazio nem sobreposição com a barra de navegação.
+- [ ] A conversa abre no fim, e a mensagem nova rola a área quando o
+      colaborador está perto do fim, mas não quando ele está lendo mensagens
+      antigas.
+- [ ] Em dois aparelhos, sem mocks, com o `chat-api` no Compose, a mensagem
+      enviada num aparece no outro sem recarregar a conversa, e a lista do
+      outro leva a conversa ao topo com o ponto de não lida.
+- [ ] Com o modo avião ligado, a faixa "Sem internet. As mensagens serão
+      enviadas quando a internet voltar." aparece, e a mensagem escrita fica
+      "Esperando a internet"; ao desligá-lo, ela é enviada sozinha, aparece
+      "Internet de volta. 1 mensagem enviada." (ou "Conectado de novo.", sem
+      mensagens esperando), e as mensagens enviadas pelo colega nesse
+      intervalo aparecem em ordem.
+- [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
+      situação ("Enviando…", "Esperando a internet", "Não enviada") de cada
+      balão.
 
 ### Teclado
 

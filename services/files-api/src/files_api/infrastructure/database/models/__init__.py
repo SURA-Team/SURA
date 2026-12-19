@@ -7,6 +7,9 @@ from files_api.infrastructure.database.models.folder import (
     FolderHistoryModel,
     FolderModel,
 )
+from files_api.infrastructure.database.models.notification_outbox import (
+    NotificationOutboxModel,
+)
 
 __all__ = [
     "AccessGrantModel",
@@ -15,4 +18,5 @@ __all__ = [
     "FileModel",
     "FolderHistoryModel",
     "FolderModel",
+    "NotificationOutboxModel",
 ]

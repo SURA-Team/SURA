@@ -244,7 +244,8 @@ describe("detalhe do grupo", () => {
     expect(router.dismissTo).toHaveBeenCalledWith("/chat");
 
     const { items } = await chatService.listConversations({}, contextOf(ADMIN));
-    expect(items.map((item) => item.id)).not.toContain(IDS.otherOwnerGroup);
+    // DEC-086 q1 (SPEC-026): a conversa continua na lista, só para leitura.
+    expect(items.find((item) => item.id === IDS.otherOwnerGroup).viewer.leftReason).toBe("left");
   });
 
   it("(cenário 3.6) o dono com outros participantes escolhe o novo dono antes de sair", async () => {

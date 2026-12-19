@@ -24,6 +24,7 @@ from org_api.api.internal_auth import (
     SERVICE_IDENTIFIER,
     get_service_token_verifier,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
@@ -45,6 +46,7 @@ PROPERTY_TYPES = {"hotel", "headquarters"}
 STATUSES = {"active", "inactive"}
 CHAT = "chat"
 FILES = "arquivos"
+TASKS = "gerenciamento-de-tarefas"
 USERS = "usuarios"
 # O `org-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
 PROTECTED_ENVS = ["development", "production"]
@@ -56,12 +58,12 @@ NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 def seeded(api: ContractContext) -> ContractContext:
     """Uma propriedade e um cargo em cada situacao."""
 
-    api.repository.save(_property("property-1", "Hotel Centro", PropertyType.HOTEL))
+    api.repository.save(_property("property-1", "Hotel Centro", PropertyType.HOTEL), NO_HISTORY)
     api.repository.save(
-        _property("property-2", "Sede", PropertyType.HEADQUARTERS).inactivate(NOW)
+        _property("property-2", "Sede", PropertyType.HEADQUARTERS).inactivate(NOW), NO_HISTORY
     )
-    api.job_titles.save(_job_title("job-title-1", "Recepcionista"))
-    api.job_titles.save(_job_title("job-title-2", "Camareira").inactivate(NOW))
+    api.job_titles.save(_job_title("job-title-1", "Recepcionista"), NO_HISTORY)
+    api.job_titles.save(_job_title("job-title-2", "Camareira").inactivate(NOW), NO_HISTORY)
 
     return api
 
@@ -120,10 +122,11 @@ def _error(response: Any) -> dict[str, Any]:
 
 
 def test_ConsumidoresSaoOsDoContrato() -> None:
-    # `x-sura-consumidor: [chat, usuarios, arquivos]` em `lookupPropertiesByIds` (SPEC-002) e
-    # `[chat, usuarios]` em `lookupJobTitlesByIds` (SPEC-013, research D10).
+    # `x-sura-consumidor` das operacoes (SPEC-013, research D10; SPEC-002; SPEC-035, ADR-047).
     assert INTERNAL_OPERATION_CONSUMERS["lookupPropertiesByIds"] == {CHAT, USERS, FILES}
-    assert INTERNAL_OPERATION_CONSUMERS["lookupJobTitlesByIds"] == {CHAT, USERS}
+    assert INTERNAL_OPERATION_CONSUMERS["lookupJobTitlesByIds"] == {CHAT, USERS, TASKS}
+    # SPEC-035, T072: conferida em `test_organizational_manager_contract.py`.
+    assert INTERNAL_OPERATION_CONSUMERS["resolveOrganizationalManager"] == {TASKS}
     assert SERVICE_IDENTIFIER == "estrutura-organizacional"
 
 
@@ -267,7 +270,7 @@ def test_IdentificadorCom64CaracteresEAceito(
 
 
 def _use_environment(env: str) -> None:
-    settings = load_org_settings({"SURA_ENV": env})
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )
@@ -317,6 +320,20 @@ def test_ConsumidorArquivosComTokenDeServicoEAtendidoNaConsultaDePropriedades(
 
     assert item["id"] == "property-1"
     assert item["type"] == "hotel"
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+def test_ConsumidorTarefasComTokenDeServicoEAtendidoNosCargos(
+    seeded: ContractContext, env: str
+) -> None:
+    # SPEC-035, T049: so `lookupJobTitlesByIds`; `lookupPropertiesByIds` continua so do Chat.
+    _use_environment(env)
+    token = ISSUER.issue(caller=TASKS, audience=SERVICE_IDENTIFIER)
+
+    assert len(_items(_call(seeded.raw_client, "lookupJobTitlesByIds", token))) == 1
+    response = _call(seeded.raw_client, "lookupPropertiesByIds", token)
+    assert response.status_code == 403
+    assert _error(response)["code"] == "FORBIDDEN"
 
 
 @pytest.mark.parametrize("env", PROTECTED_ENVS)

@@ -14,16 +14,24 @@ import re
 # o `aud` do access token (pesquisa, R2).
 ACCESS_TOKEN_AUDIENCE = "sura"
 
+# Identificador da propria Auth API quando ela chama as rotas internas de outro servico,
+# com o token que ela mesma assina (DEC-118 q1; TASK-USER-034).
+AUTH_SERVICE_ID = "autenticacao-e-acessos"
+
 # Enum `ServiceIdentifier` do contrato. Um servico novo entra aqui no mesmo PR que o
 # acrescenta ao contrato.
 REGISTERED_SERVICES = frozenset(
     {
-        "autenticacao-e-acessos",
+        AUTH_SERVICE_ID,
         "usuarios",
         "estrutura-organizacional",
         "arquivos",
         # Servico de Chat (SPEC-022, T086, DEC-032 q1).
         "chat",
+        # Servico de Gerenciamento de Tarefas (SPEC-035, revisao do PR #177, bloqueio 2).
+        "gerenciamento-de-tarefas",
+        # Servico de Notificacoes (SPEC-040, D1).
+        "notificacoes",
     }
 )
 

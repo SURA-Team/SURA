@@ -15,6 +15,11 @@ Tudo numa transacao por colaborador, com o historico na mesma transacao (ADR-029
 trava por colaborador, para que avisos simultaneos nao se misturem. As entradas e saidas
 automaticas vao so para o historico, sem evento de auditoria (pesquisa R11).
 
+Na inativacao, depois do commit, as conexoes em tempo real do colaborador sao fechadas
+em todas as instancias com `connection.closing` `userInactivated` (SPEC-024, FR-008). Uma
+falha nesse aviso fica no log e nao desfaz a sincronizacao: a sessao ja foi revogada
+(ADR-005), e a conexao vence no prazo do token.
+
 Ordem das travas: primeiro a do colaborador, depois a de cada grupo ou canal manual, na
 ordem dos identificadores. A criacao e a adicao de participantes seguem a mesma ordem
 (`group_and_channel_service.py`), para que uma nao espere pela outra em ciclo.
@@ -27,6 +32,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from chat_api.application.errors import OwnerPromotionFailedError
+from chat_api.application.ports.realtime import RealtimeLogPort, UserConnectionCloser
 from chat_api.application.ports.repositories import (
     ConversationRepository,
     CurrentParticipation,
@@ -53,6 +59,7 @@ from chat_api.domain.participation import (
     open_period,
     successor_on_inactivation,
 )
+from chat_api.domain.realtime import CloseReason
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,9 +83,14 @@ class MemberSyncService:
         self,
         unit_of_work: UnitOfWork,
         clock: Callable[[], datetime] = utc_now,
+        *,
+        connections: UserConnectionCloser | None = None,
+        log: RealtimeLogPort | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._clock = clock
+        self._connections = connections
+        self._log = log
 
     def apply(
         self, user_id: str, incoming: MemberState, correlation_id: str | None
@@ -86,7 +98,9 @@ class MemberSyncService:
         """Aplica o estado recebido de `syncChatMember`. Repetir nao muda nada."""
 
         with self._unit_of_work() as repos:
-            return _apply(repos, user_id, incoming, correlation_id, self._clock())
+            result = _apply(repos, user_id, incoming, correlation_id, self._clock())
+        self._after_commit(user_id, incoming.status, result, correlation_id)
+        return result
 
     def apply_if_changed(
         self,
@@ -113,7 +127,30 @@ class MemberSyncService:
             incoming = MemberState(
                 status, property_id if status is MemberStatus.ACTIVE else None, read_at
             )
-            return _apply(repos, user_id, incoming, correlation_id, self._clock())
+            result = _apply(repos, user_id, incoming, correlation_id, self._clock())
+        self._after_commit(user_id, status, result, correlation_id)
+        return result
+
+    def _after_commit(
+        self,
+        user_id: str,
+        status: MemberStatus,
+        result: MemberSyncResult,
+        correlation_id: str | None,
+    ) -> None:
+        """Na inativacao aplicada, fecha as conexoes em tempo real do colaborador."""
+
+        if status is not MemberStatus.INACTIVE or result.ignored or self._connections is None:
+            return
+        try:
+            self._connections.close_user_connections(
+                user_id, CloseReason.USER_INACTIVATED.value, correlation_id
+            )
+        except Exception as exc:  # noqa: BLE001 - a sincronizacao ja foi gravada
+            if self._log is not None:
+                self._log.close_user_failure(
+                    correlation_id=correlation_id, error_type=type(exc).__name__
+                )
 
 
 def _is_up_to_date(
@@ -205,6 +242,19 @@ def _sync_automatic(
         if item.conversation.shape.channel_kind is ChannelKind.PROPERTY
         and item.conversation.shape.property_id in decision.leave_property_ids
     ]
+    targets = []
+    if decision.join_general:
+        targets.append(conversations.get_general_channel())
+    if decision.join_property_id is not None:
+        targets.append(conversations.get_or_create_property_channel(decision.join_property_id, at))
+
+    # Os limites do periodo por `seq` sao lidos sob a trava da conversa (SPEC-026,
+    # pesquisa R1). A ordem fixa das travas evita impasse entre duas sincronizacoes.
+    for conversation_id in sorted(
+        {item.conversation.id for item in leaving} | {c.id for c in targets}
+    ):
+        conversations.lock_conversation(conversation_id)
+
     for item in leaving:
         if conversations.close_participation(
             item.conversation.id, user_id, at, LeftReason.TRANSFERRED
@@ -218,14 +268,11 @@ def _sync_automatic(
                     subject_user_id=user_id,
                     reason=HistoryReason.TRANSFER,
                     correlation_id=correlation_id,
+                    # Destino, para o aviso do proprio transferido (CHAT 26.10; SPEC-026,
+                    # pesquisa R5). Sem propriedade nova, fica sem destino.
+                    target_property_id=decision.join_property_id,
                 ),
             )
-
-    targets = []
-    if decision.join_general:
-        targets.append(conversations.get_general_channel())
-    if decision.join_property_id is not None:
-        targets.append(conversations.get_or_create_property_channel(decision.join_property_id, at))
 
     for conversation in targets:
         if conversations.open_participation(conversation.id, open_period(user_id, at)):
@@ -261,8 +308,11 @@ def _inactivate(
     depois da leitura de `current`.
     """
 
+    # Os canais automaticos tambem: o `left_seq` e lido sob a trava (SPEC-026, R1).
     for conversation_id in sorted(
-        item.conversation.id for item in current if item.conversation.shape.is_managed
+        item.conversation.id
+        for item in current
+        if item.conversation.shape.type is not ConversationType.DIRECT
     ):
         conversations.lock_conversation(conversation_id)
 

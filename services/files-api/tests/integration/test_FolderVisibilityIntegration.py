@@ -120,7 +120,7 @@ def test_BuscaPaginaSoOsArquivosAcessiveis(harness: FolderHarness) -> None:
         # O total conta depois do predicado: nao revela que ha arquivos escondidos.
         assert (result.total_items, result.total_pages) == (6, 3)
         assert len(result.items) == 2
-        found += [record.file_id for record in result.items]
+        found += [view.record.file_id for view in result.items]
 
     assert sorted(found) == [*(f"aberto-{index}" for index in range(5)), "sem-pasta"]
 
@@ -135,7 +135,7 @@ def test_BuscaSemPastaNaoConsultaAsFontes(harness: FolderHarness) -> None:
         principal(AUDITOR), FileSearchCriteria(without_folder=True), CID
     )
 
-    assert [record.file_id for record in result.items] == ["sem-pasta"]
+    assert [view.record.file_id for view in result.items] == ["sem-pasta"]
 
 
 # --- Fonte fora do ar (fail closed, ADR-007) ---

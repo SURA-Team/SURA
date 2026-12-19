@@ -10,6 +10,11 @@ Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etap
 | `createFile` | `POST /api/v1/files` | Aprovada |
 | `getFile` | `GET /api/v1/files/{fileId}` | Aprovada |
 | `getFilePreviewUrl` | `GET /api/v1/files/{fileId}/preview-url` | Aprovada |
+| `getFileUploadPolicy` | `GET /api/v1/files/upload-policy` | Aprovada (SPEC-001) |
+| `completeFileUpload` | `POST /api/v1/files/{fileId}/upload-completion` | Aprovada (SPEC-001) |
+| `renewFileUploadUrl` | `POST /api/v1/files/{fileId}/upload-url` | Aprovada (SPEC-001) |
+| `getFileUploaderOptions` | `GET /api/v1/files/uploaders` | Aprovada (SPEC-001) |
+| `getFileReadUrls` | `POST /api/v1/files/read-urls` | Aprovada (SPEC-001) |
 | `issueFileReadUrl` (interna) | `GET /api/v1/files/{fileId}/read-url` | Aprovada |
 | `linkFile` (interna) | `PUT /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
 | `unlinkFile` (interna) | `DELETE /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
@@ -30,7 +35,7 @@ Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etap
 | `deleteFileGrant` | `DELETE /api/v1/folders/{folderId}/files/{fileId}/access/grants/{grantId}` | Implementada (SPEC-002) |
 | Health check | `GET /health` | — |
 
-`createFile` exige a permissão `files.files.create`, valida `contentType` (JPEG, PNG, WebP ou HEIC) e `sizeBytes` (até 10.485.760 bytes) e responde HTTP 400 com `VALIDATION_ERROR` para tipo, tamanho, campo ausente, inválido ou desconhecido (ADR-011). O registro nasce `quarantined`, com o usuário autenticado como responsável, e a resposta traz o `fileId` e a URL assinada de escrita.
+`createFile` exige a permissão da finalidade (`files.files.create`; no anexo do Chat, `files.chatAttachments.create`), valida `contentType` e `sizeBytes` pela política de envio da finalidade e responde HTTP 400 com `VALIDATION_ERROR` para tipo, tamanho, campo ausente, inválido ou desconhecido (ADR-011). O registro nasce `quarantined`, com o usuário autenticado como responsável, e a resposta traz o `fileId` e a URL assinada de escrita. O `uploadBatchId` opcional (UUID, SPEC-040) é gravado em `files.upload_batch_id`, não volta nas respostas e só agrupa os [avisos do resultado da verificação](#avisos-do-resultado-da-verificação).
 
 `getFile` devolve o detalhe do arquivo (`File`): nome, quando informado, tipo, finalidade, situação (`quarantined`, `released` ou `removed`), responsável pelo envio e data de envio. Ele responde em qualquer situação, inclusive em quarentena e removido, para o cliente mostrar que o arquivo está em verificação ou foi removido, e nunca entrega conteúdo nem URL. Arquivo inexistente recebe HTTP 404 com `FILE_NOT_FOUND`.
 
@@ -60,7 +65,19 @@ Content-Type: <contentType informado na criação>
 Content-Length: <sizeBytes informado na criação>
 ```
 
-A URL assina `Content-Type` e `Content-Length`. Um envio com outro tipo ou com tamanho diferente do declarado é recusado pelo próprio armazenamento, o que mantém o limite de 10 MB também no envio. A validade padrão é de 10 minutos (`FILES_UPLOAD_URL_TTL_SECONDS`).
+A URL assina `Content-Type` e `Content-Length`. Um envio com outro tipo ou com tamanho diferente do declarado é recusado pelo próprio armazenamento, o que mantém o limite do tipo também no envio. A validade padrão é de 10 minutos (`FILES_UPLOAD_URL_TTL_SECONDS`).
+
+### Política de envio
+
+A política (`domain/upload_policy.py`) é a mesma no `createFile` e em `getFileUploadPolicy`, que o aplicativo usa para mostrar os formatos aceitos e conferir antes de enviar (SPEC-001, FR-002 e FR-005). Ela segue a seção "Finalidades, tipos e tamanhos" do contrato de Arquivos: imagem até 10 MB em todas as finalidades; documento até 25 MB na biblioteca (`general`) e no anexo do Chat; áudio até 25 MB e 5 minutos, só no anexo do Chat. Documento e áudio só são aceitos com varredura antimalware configurada (ADR-053, item 2), então fora de `local` e `test` dependem do antivírus real.
+
+### Nova tentativa
+
+Quando o envio do binário falha, o cliente reaproveita o registro (SPEC-001, FR-009): confirma com `completeFileUpload`, porque o conteúdo pode ter chegado sem a resposta, e, se ele não chegou, reenvia pela mesma URL ou pede outra com `renewFileUploadUrl`. A renovação só vale para quem criou o registro e enquanto a verificação não foi pedida; depois disso, ou com o arquivo `removed`, a resposta é HTTP 409 com `FILE_UPLOAD_CLOSED`.
+
+## Confirmação do envio e verificação imediata
+
+`completeFileUpload` confirma que o binário terminou de chegar. Só quem criou o registro pode confirmar. O serviço confere que o conteúdo está no bucket de quarentena (sem ele, HTTP 409 com `FILE_CONTENT_NOT_RECEIVED`), responde na hora com o arquivo ainda `quarantined` e roda a verificação do ADR-023 e do ADR-053 depois da resposta, no mesmo processo (SPEC-001, pesquisa R1). Confirmar de novo devolve a situação atual, sem pedir outra verificação. Uma falha na verificação imediata não muda o arquivo: ele continua em quarentena, e a rotina da quarentena o verifica na execução seguinte. O log técnico (`upload_event_log.py`) registra a confirmação e o resultado com o identificador, a finalidade e o tipo, nunca o nome do arquivo; o motivo da recusa fica só nele, e o cliente vê `removed` (FR-012).
 
 ## Leitura do conteúdo
 
@@ -118,13 +135,29 @@ A varredura simulada não analisa nada. O serviço real é escolhido na TASK-INF
 
 ### Rotina da quarentena
 
-O gatilho que avisa o serviço de que o envio terminou ainda é PENDENTE no `docs-sura`. Até ele existir, a rotina abaixo procura os envios concluídos a cada execução e também remove os arquivos sem resultado da varredura em 15 minutos. De dentro de `services/files-api`, com as mesmas variáveis do serviço:
+A rotina abaixo é a contingência da verificação imediata: a cada execução, ela verifica o envio cujo conteúdo chegou sem a confirmação e o que a verificação imediata não terminou, e remove os arquivos sem resultado da varredura em 15 minutos (*fail closed*). De dentro de `services/files-api`, com as mesmas variáveis do serviço:
 
 ```bash
 python -m files_api.jobs.verify_quarantine
 ```
 
 Cada execução faz uma passagem e termina. O agendamento fica com o ambiente que executa o serviço, com intervalo bem menor que 15 minutos. No Docker Compose local, o contêiner `files-quarantine` repete a rotina a cada `FILES_QUARANTINE_INTERVAL_SECONDS` segundos (padrão `30`, TASK-INFRA-016), e um envio pela URL assinada chega a `released` sem execução manual; veja [Serviço de Arquivos e rotina da quarentena](../../README.md#serviço-de-arquivos-e-rotina-da-quarentena). Fora do Docker, rode o comando acima à mão ou em laço. A rotina precisa de `FILES_REPOSITORY_BACKEND=postgres`: com `memory`, cada processo tem os próprios registros, e a rotina não vê os arquivos criados pela API. A saída é uma linha JSON por arquivo tratado ou com falha e um resumo (`quarantine_pass_finished`); o código de saída é 1 quando algum arquivo falhou.
+
+## Avisos do resultado da verificação
+
+Quando um arquivo sai da quarentena, o serviço avisa quem o enviou pelo Serviço de Notificações (`publishNotifications`, [Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml); [SPEC-040](../../specs/040-notificacoes-do-sura/plan.md), D3, D17 e D18; [ADR-060](../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)). Quais arquivos geram aviso está em `application/file_notifications.py`: o da biblioteca liberado ou recusado, agrupado pelo `uploadBatchId` de `createFile`, e a foto de perfil recusada já vinculada. O motivo da recusa nunca vai no evento.
+
+- O evento é gravado na tabela `notification_outbox` dentro de `transition`, na transação da mudança do arquivo, por qualquer um dos caminhos (verificação imediata, rotina da quarentena, prazo vencido).
+- Depois do commit, o serviço tenta publicar na hora (`publish_now`); o que não foi aceito fica para a rotina `python -m files_api.jobs.publish_notifications`, que faz uma passagem e termina. No Compose, o laço `files-notifications` a repete a cada `FILES_NOTIFICATIONS_INTERVAL_SECONDS` (padrão `30`). O aceito é apagado; os outros voltam com espera crescente, de 5 segundos a 5 minutos, ou de uma hora quando o Serviço de Notificações os recusa com 400 ou 403; e o pedido com mais de 30 dias é apagado sem publicar.
+- A tabela vem da migração `20261214_spec040a_notification_outbox`, e a coluna `files.upload_batch_id`, da `20261214_spec040b_upload_batch_id`.
+- Variáveis `NOTIFICATIONS_API_BASE_URL` (no Compose, `http://notifications-api:8060/api/v1`) e `NOTIFICATIONS_API_TIMEOUT_SECONDS` (padrão `3`). O token de serviço é o de `arquivos`, com `SERVICE_CLIENT_SECRET`. Os avisos só saem com `FILES_REPOSITORY_BACKEND=postgres`.
+
+`tests/integration/test_FileNotifications.py` confere o pedido contra um PostgreSQL de verdade e é pulado sem `FILES_TEST_POSTGRES_URL`, apontando para um banco descartável (cada teste recria o esquema `public`):
+
+```bash
+FILES_TEST_POSTGRES_URL=postgresql+psycopg://postgres:SENHA@127.0.0.1:5432/files_test \
+    python -m pytest services/files-api/tests/integration/test_FileNotifications.py
+```
 
 ## Como rodar
 
@@ -143,7 +176,14 @@ Com PostgreSQL, defina `FILES_REPOSITORY_BACKEND=postgres` e `DATABASE_URL`, e a
 alembic upgrade head
 ```
 
-As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3_*`) têm os mesmos nomes do `infra/compose/.env.example`. As URLs de escrita e de leitura são assinadas com `S3_PUBLIC_ENDPOINT_URL`, o endereço que o navegador ou o aplicativo abre; as rotinas do serviço usam `S3_ENDPOINT_URL`.
+As variáveis estão em [`.env.example`](.env.example). A SPEC-001 acrescentou:
+
+| Variável | Uso | Padrão |
+| --- | --- | --- |
+| `USERS_API_BASE_URL` | Também a consulta do nome de quem enviou (`lookupUsersByIds`). Até a SPEC-009, aponta para o mock de Usuários do Compose (ADR-021) | — |
+| `USERS_API_CIRCUIT_FAILURE_THRESHOLD` | Falhas seguidas do Serviço de Usuários que abrem o circuit breaker da consulta de nomes | `5` |
+| `USERS_API_CIRCUIT_RESET_SECONDS` | Tempo com o circuito aberto antes de tentar de novo | `30` |
+| `SERVICE_CLIENT_SECRET` | Segredo de `arquivos` para pedir o token de serviço à Auth API (ADR-031). Vazio, o token não é enviado, o que só `local` e `test` aceitam; nos demais ambientes, o serviço não sobe | vazio | As do armazenamento (`S3_*`) têm os mesmos nomes do `infra/compose/.env.example`. As URLs de escrita e de leitura são assinadas com `S3_PUBLIC_ENDPOINT_URL`, o endereço que o navegador ou o aplicativo abre; as rotinas do serviço usam `S3_ENDPOINT_URL`.
 
 ### Registro do catálogo de permissões
 
@@ -219,14 +259,16 @@ Cada execução faz uma passagem e termina, com um resumo JSON sem nome de pesso
 | Dependência | Uso | Situação |
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | Mesmo cliente do `org-api`: timeout, uma retentativa, circuit breaker e `X-Correlation-ID` (HLD geral, seção 5.4). Indisponível, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` (fail closed) |
-| Serviço de Usuários | `PUT /permission-catalogs/files` (`registerPermissionCatalog`), no comando de registro do catálogo, sem access token. No acesso às pastas, `getUserAuthorization` (perfis), `getUserOfficialLink` (vínculo oficial), `listRoleDirectory` (perfis da concessão) e `lookupUsersByIds` (nomes), com o token de serviço do ADR-031 (`SERVICE_CLIENT_SECRET`). Variáveis `USERS_API_*` | Implementadas no `users-api`. Timeout, uma retentativa, circuit breaker e `X-Correlation-ID`; indisponível, a operação de pasta responde HTTP 503 (fail closed) |
+| Serviço de Usuários | `PUT /permission-catalogs/files` (`registerPermissionCatalog`), no comando de registro do catálogo, sem access token; e `lookupUsersByIds`, com o token de serviço, para o nome de quem enviou (`uploadedByName`) em `getFile`, `searchFiles` e `getFileUploaderOptions` (SPEC-001, FR-020). Variáveis `USERS_API_*` | Implementadas no `users-api`: o registro do catálogo pela TASK-USER-004 e a consulta de nomes pela SPEC-009, com `arquivos` entre os consumidores. Com o Serviço de Usuários fora do ar, o circuito abre e as respostas saem sem `uploadedByName`, sem falhar |
+| Serviço de Usuários, no acesso às pastas | `getUserAuthorization` (perfis), `getUserOfficialLink` (unidade), `listRoleDirectory` e `lookupUsersByIds`, com o token de serviço (SPEC-002) | Fora do ar, o que dependia deles não é concedido (ADR-054) |
 | Estrutura Organizacional | `getUserManagedUnits` (unidades de que a pessoa é responsável), `lookupPropertiesByIds` (tipo e nome da propriedade) e `listPropertyDirectory` (propriedades e setores ativos da concessão), com o token de serviço. Variáveis `ORG_API_*` | `lookupPropertiesByIds` está no `org-api`. `getUserManagedUnits` e `listPropertyDirectory` esperam a SPEC-013 e a SPEC-009; até lá, o Docker Compose aponta `ORG_API_BASE_URL` para o mock do contrato (ADR-021). Mesmas garantias do cliente de Usuários |
+| Serviço de Notificações | `publishNotifications`, com o token de serviço, para os avisos do resultado da verificação (SPEC-040). Variáveis `NOTIFICATIONS_API_*` | Fora do ar, o pedido fica no banco e é repetido pela rotina `files_api.jobs.publish_notifications`, sem afetar a verificação |
+| Auth API, token de serviço | `issueServiceToken`, com o identificador `arquivos` e `SERVICE_CLIENT_SECRET` (ADR-031) | O token fica guardado até pouco antes de vencer; sem ele, a consulta de nomes fica indisponível e as respostas saem sem o nome |
 | Armazenamento compatível com S3 | Assinatura das URLs de escrita e de leitura, calculada localmente, sem chamada de rede; leitura, gravação e remoção de objetos pelas rotinas da quarentena e de órfãos | No ambiente local, o S3 da TASK-INFRA-003, com os buckets de quarentena e de liberados |
 | Varredura antimalware | Pedido de varredura do JPEG reprocessado e recebimento do resultado (ADR-023), pela interface `MalwareScanner` | Serviço externo ainda não escolhido (TASK-INFRA-006). No ambiente local, a varredura simulada do ADR-021 (`FILES_SCAN_BACKEND=simulated`); fora dele, nenhuma, e nenhum arquivo é liberado |
 
 ## Limites desta versão
 
-- O gatilho que avisa que o envio terminou é PENDENTE; a rotina `verify_quarantine` procura os envios concluídos a cada execução.
 - Fora de `local` e `test`, nenhum arquivo é liberado até a integração com o serviço de varredura real.
 - O motivo da remoção na quarentena não chega ao consumidor: o contrato de Arquivos ainda não define como, porque a reprovação acontece depois do envio. Ele fica no log técnico.
 - PNG e WebP também são reprocessados para JPEG, e a transparência se perde: o "formato padronizado" do ADR-023 não está definido para esses tipos.

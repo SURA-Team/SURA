@@ -5,7 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.domain.property import Property, PropertyStatus, PropertyType
 
 
@@ -44,12 +48,26 @@ class PropertyPage:
 class PropertyRepository(Protocol):
     """Persistencia das propriedades; a listagem omite as inativas e ordena por nome (`RN-ORG-169`)."""
 
-    def save(self, prop: Property) -> None:
-        """Grava a propriedade.
+    def save(self, prop: Property, history: HistoryWriter) -> None:
+        """Grava a propriedade e, na mesma transacao, os itens de `history(anterior, nova)`
+        (SPEC-012, D3); no cadastro, a anterior e None.
 
         Lanca PreconditionFailedError quando a propriedade gravada nao esta na versao
         anterior a da recebida, isto e, quando outra escrita aconteceu desde a leitura
         (ADR-017). A propriedade nova nao tem versao anterior.
+        """
+        ...
+
+    def inactivate(
+        self, prop: Property, history: HistoryWriter
+    ) -> tuple[EndedSectorManagers, ...]:
+        """Grava a propriedade inativa e, na mesma transacao, encerra os responsaveis de
+        todos os setores dela, com as versoes das listas incrementadas (`RN-ORG-21`;
+        SPEC-009, research D7).
+
+        Devolve as listas que tinham responsaveis, para o evento
+        `PropertySectorManagersEnded`, e as entrega a `history(anterior, nova, listas)`.
+        Lanca PreconditionFailedError como `save`, e entao nada e gravado.
         """
         ...
 

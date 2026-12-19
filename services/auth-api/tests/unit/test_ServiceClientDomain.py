@@ -29,6 +29,8 @@ CONTRACT_SERVICE_IDENTIFIERS = {
     "estrutura-organizacional",
     "arquivos",
     "chat",
+    "gerenciamento-de-tarefas",
+    "notificacoes",
 }
 
 

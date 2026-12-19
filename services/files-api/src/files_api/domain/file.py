@@ -118,6 +118,9 @@ class FileAccessMode(str, Enum):
 
     FOLDER = "folder"
     OWN = "own"
+# Vinculo da foto de perfil com a pessoa (`linkFile`, gravado pelo Servico de Usuarios):
+# enquanto existe, a foto e a atual (D2 da SPEC-001; ADR-049, item 3).
+PROFILE_LINK_TYPE = "userProfile"
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +134,8 @@ class NewFile:
     # Pasta de destino, so com `general` (SPEC-002; `DEC-066` q3). Sem ela, o arquivo
     # fica em "Arquivos fora de pastas".
     folder_id: str | None = None
+    # Envio de varios arquivos (`uploadBatchId`, SPEC-040, D17), em minusculas.
+    upload_batch_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +170,8 @@ class FileRecord:
     # fixada na criacao: nao ha operacao de mover (pesquisa, R11).
     folder_id: str | None = None
     access_mode: FileAccessMode = FileAccessMode.FOLDER
+    # Agrupa os avisos de verificacao do mesmo envio (SPEC-040, D17).
+    upload_batch_id: str | None = None
 
     @classmethod
     def create(
@@ -189,6 +196,7 @@ class FileRecord:
             unlinked_at=now,
             name=data.name,
             folder_id=data.folder_id,
+            upload_batch_id=data.upload_batch_id,
         )
 
     def is_visible_to(self, user_id: str | None) -> bool:

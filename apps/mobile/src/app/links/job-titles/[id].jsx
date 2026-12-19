@@ -1,15 +1,22 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
+import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
-import SelectField from "@/components/ui/SelectField";
 import StateCard from "@/components/ui/StateCard";
 import LinkChecklist from "@/features/links/components/LinkChecklist";
+import LinkSection from "@/features/links/components/LinkSection";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
+import LinkToast from "@/features/links/components/LinkToast";
+import {
+  JobTitleTree,
+  ParentJobTitleField,
+  ParentJobTitleSheet,
+} from "@/features/links/components/ParentJobTitlePicker";
 import SelectionActions from "@/features/links/components/SelectionActions";
+import { buildJobTitleTree } from "@/features/links/job-title-tree";
 import {
   discardChangesDialog,
   forbiddenDialog,
@@ -27,12 +34,18 @@ import {
   JOB_TITLE_ROLES_NOTE,
   JOB_TITLE_WITHOUT_ROLES_MESSAGE,
   NO_PARENT_LABEL,
+  OFFLINE_CHOICE_MESSAGE,
   PARENT_IS_SELF_MESSAGE,
+  SAVED_TOAST,
   SAVE_ERROR_MESSAGES,
+  SERVICE_UNAVAILABLE_MESSAGE,
+  SERVICE_UNAVAILABLE_TITLE,
   isSameSelection,
   jobTitleRolesErrorMessage,
   parentFieldError,
+  saveFailureKind,
 } from "@/features/links/link-messages";
+import { canCreateJobTitle } from "@/features/links/link-permissions";
 import useLeaveGuard from "@/features/links/use-leave-guard";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import {
@@ -41,10 +54,11 @@ import {
 } from "@/services/job-title-roles/job-title-roles-service";
 import { getJobTitle, updateJobTitleParent } from "@/services/job-titles/job-titles-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // Valor da opção "Sem cargo superior" no seletor; vai como `null` no contrato.
 const NO_PARENT = "";
+const RETRY_LABEL = "Tentar novamente";
 
 function byName(a, b) {
   return a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
@@ -72,13 +86,20 @@ function buildParentOptions(activeJobTitles, currentParent, excludedIds) {
 }
 
 /**
- * Vínculos → Cargos → perfis e cargo superior (VINC 05.2 e estados, 09.3, 10.3,
- * 13.1, 13.2 e 17; seção 6.4 da Especificação de UX/UI — Vínculos; ADR-030).
+ * Vínculos → Cargos → cargo superior e perfis (VINC 08.50 a 08.61; seção 6.4
+ * da Especificação de UX/UI — Vínculos; ADR-030; D7 e D16 da pesquisa da
+ * SPEC-008).
  *
- * Dois blocos independentes, cada um com o próprio "Salvar" e "Cancelar": os
- * perfis vão para `replaceJobTitleRoles`, no Serviço de Usuários, e o cargo
- * superior para `updateJobTitleParent`, em Estrutura Organizacional. Uma
- * gravação não envia nada da outra, e a falha de uma não desfaz a outra.
+ * A "Árvore de cargos" mostra quem fica acima e abaixo, já com a escolha em
+ * andamento. Duas gravações independentes: o campo "Cargo superior" grava em `updateJobTitleParent`, em Estrutura Organizacional, pela barra fixa com
+ * "Salvar alterações (N)"; abaixo, o bloco de perfis grava em
+ * `replaceJobTitleRoles`, no Serviço de Usuários, com os próprios "Cancelar" e
+ * "Salvar perfil" (DEC-033 q3). Uma gravação não envia nada da outra, e a
+ * falha de uma não desfaz a outra.
+ *
+ * A recusa do cargo superior (ciclo, o próprio cargo ou cargo inativo) mantém a
+ * escolha no campo, com a mensagem, e desabilita o salvar até outra escolha
+ * (VINC 08.55 e 08.56; FR-011).
  *
  * O bloco de perfis só aparece ao `admin` (`linkPermissionsOf`) e escolhe um
  * único perfil, enviado como lista de um item, por decisão de Eduardo Kipper de
@@ -95,6 +116,7 @@ export default function LinkJobTitleScreen() {
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    sessionPermissions,
     serviceContext,
   } = useLinkPermissionsState();
   const { roles } = serviceContext;
@@ -118,14 +140,26 @@ export default function LinkJobTitleScreen() {
 
   // Cargo superior.
   const [parentOptions, setParentOptions] = useState([]);
+  const [knownJobTitles, setKnownJobTitles] = useState([]);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [savedParent, setSavedParent] = useState(NO_PARENT);
   const [selectedParent, setSelectedParent] = useState(NO_PARENT);
   const [isSavingParent, setIsSavingParent] = useState(false);
-  const [parentFieldMessage, setParentFieldMessage] = useState(null);
+  // Cargos recusados pelo servidor nesta tela, com a mensagem do campo (D7).
+  const [rejectedParents, setRejectedParents] = useState({});
   const [parentSaveError, setParentSaveError] = useState(null);
+  const [parentSaveFailure, setParentSaveFailure] = useState(null);
+  const [toast, setToast] = useState(null);
+  const hideToast = useCallback(() => setToast(null), []);
 
   const isRolesDirty = canEditRoles && !isSameSelection(selectedRoles, savedRoles);
-  const isParentDirty = canEditParent && selectedParent !== savedParent;
+  const parentChangesCount = selectedParent !== savedParent ? 1 : 0;
+  const isParentDirty = canEditParent && parentChangesCount > 0;
+  const parentFieldMessage = rejectedParents[selectedParent] ?? null;
+  const treeRows = useMemo(
+    () => buildJobTitleTree(knownJobTitles, jobTitle, selectedParent || null),
+    [jobTitle, knownJobTitles, selectedParent],
+  );
 
   // A confirmação de descartar considera os dois blocos (seção 6.4).
   const { requestLeave } = useLeaveGuard({
@@ -156,6 +190,12 @@ export default function LinkJobTitleScreen() {
         if (!isMounted) return;
 
         setJobTitle(current);
+        // O cargo superior inativo não vem na lista de ativos, mas entra na árvore.
+        setKnownJobTitles(
+          currentParent && !activeJobTitles.some((item) => item.id === currentParent.id)
+            ? [...activeJobTitles, currentParent]
+            : activeJobTitles,
+        );
         setParentOptions(
           buildParentOptions(activeJobTitles, currentParent, new Set([id, ...descendantIds])),
         );
@@ -199,9 +239,14 @@ export default function LinkJobTitleScreen() {
   }
 
   function changeParent(value) {
-    setParentFieldMessage(null);
     setParentSaveError(null);
+    setParentSaveFailure(null);
     setSelectedParent(value);
+    setIsSheetOpen(false);
+  }
+
+  function rejectParent(parentId, message) {
+    setRejectedParents((current) => ({ ...current, [parentId]: message }));
   }
 
   function cancelRoles() {
@@ -211,16 +256,6 @@ export default function LinkJobTitleScreen() {
       setRolesSaveError(null);
     };
     if (isRolesDirty) setDialog(discardChangesDialog(reset));
-    else reset();
-  }
-
-  function cancelParent() {
-    const reset = () => {
-      setSelectedParent(savedParent);
-      setParentFieldMessage(null);
-      setParentSaveError(null);
-    };
-    if (isParentDirty) setDialog(discardChangesDialog(reset));
     else reset();
   }
 
@@ -265,13 +300,14 @@ export default function LinkJobTitleScreen() {
     }
   }
 
-  /** "Salvar cargo superior": só `parentJobTitleId`, sem perfis, nome nem descrição. */
+  /** "Salvar alterações (1)": só `parentJobTitleId`, sem perfis, nome nem descrição. */
   async function saveParent() {
     setParentSaveError(null);
+    setParentSaveFailure(null);
 
     if (selectedParent === id) {
       // A recusa não depende do servidor: nada é enviado.
-      setParentFieldMessage(PARENT_IS_SELF_MESSAGE);
+      rejectParent(id, PARENT_IS_SELF_MESSAGE);
       return;
     }
 
@@ -283,19 +319,17 @@ export default function LinkJobTitleScreen() {
       setJobTitle(result);
       setSavedParent(result.parentJobTitleId ?? NO_PARENT);
       setSelectedParent(result.parentJobTitleId ?? NO_PARENT);
-      setDialog(savedDialog("O cargo superior foi salvo e registrado."));
+      setToast(SAVED_TOAST);
     } catch (error) {
       if (error?.code === "SESSION_ENDED") return;
 
+      // A árvore ou a situação do cargo escolhido mudou depois que a tela
+      // carregou: a escolha fica no campo, com a mensagem, e o salvar fica
+      // desabilitado até outra escolha (VINC 08.55 e 08.56).
       const fieldMessage = parentFieldError(error, { jobTitleId: id, parentJobTitleId });
-      if (error?.code === "JOB_TITLE_HIERARCHY_CYCLE") {
-        // A árvore mudou depois que a tela carregou: o cargo escolhido agora está
-        // abaixo deste. Ele sai das opções, e o seletor volta ao cargo superior
-        // gravado, que não mudou (TASK-ORG-067).
-        setParentOptions((options) => options.filter((option) => option.value !== parentJobTitleId));
-        setSelectedParent(savedParent);
-      }
-      if (fieldMessage) setParentFieldMessage(fieldMessage);
+      const failure = saveFailureKind(error);
+      if (fieldMessage) rejectParent(selectedParent, fieldMessage);
+      else if (failure) setParentSaveFailure(failure);
       else if (error?.code === "FORBIDDEN") setDialog(forbiddenDialog("o cargo superior"));
       else setParentSaveError(SAVE_ERROR_MESSAGES.jobTitleParent);
     } finally {
@@ -344,58 +378,77 @@ export default function LinkJobTitleScreen() {
     );
   }
 
+  // VINC 08.57: nenhum cargo pode ficar acima deste, só "Sem cargo superior".
+  // O próprio cargo e os que estão abaixo dele já saíram das opções.
+  const hasOtherJobTitles = parentOptions.some((option) => option.value !== NO_PARENT);
+
+  function renderParentFailure() {
+    if (parentSaveFailure === "offline") {
+      return (
+        <InlineAlert
+          action={{ label: RETRY_LABEL, onPress: saveParent }}
+          title={OFFLINE_CHOICE_MESSAGE}
+          tone={ALERT_TONES.WARNING}
+        />
+      );
+    }
+
+    if (parentSaveFailure === "unavailable") {
+      return (
+        <InlineAlert
+          action={{ label: RETRY_LABEL, onPress: saveParent }}
+          description={SERVICE_UNAVAILABLE_MESSAGE}
+          title={SERVICE_UNAVAILABLE_TITLE}
+          tone={ALERT_TONES.DANGER}
+        />
+      );
+    }
+
+    return null;
+  }
+
   function renderParentBlock() {
-    // VINC 05.2.2: nenhum cargo pode ficar acima deste, só "Sem cargo superior".
-    // O próprio cargo e os que estão abaixo dele já saíram das opções.
-    const hasOtherJobTitles = parentOptions.some((option) => option.value !== NO_PARENT);
+    if (!hasOtherJobTitles) {
+      return (
+        <StateCard
+          action={
+            // As permissões do cadastro de cargo (D13 da SPEC-008); abre o
+            // mesmo cadastro da tela de cargos, sem `origin` (FR-012).
+            canCreateJobTitle(sessionPermissions)
+              ? { label: "Adicionar cargo", onPress: () => router.push("/job-titles/new") }
+              : undefined
+          }
+          description="Não há outro cargo ativo para ficar acima deste. Cadastre um cargo ou deixe este no topo."
+          icon="briefcase"
+          title="Nenhum cargo disponível"
+        />
+      );
+    }
+
+    const parentLabel =
+      parentOptions.find((option) => option.value === selectedParent)?.label ?? NO_PARENT_LABEL;
 
     return (
       <>
+        {renderParentFailure()}
         {parentSaveError ? (
           <InlineNotice message={parentSaveError} tone={NOTICE_TONES.ERROR} />
         ) : null}
-        <Card
-          description="Quem fica acima deste cargo na árvore de cargos."
-          title="Cargo superior"
-          variant={CARD_VARIANTS.WARM}
-        >
-          {hasOtherJobTitles ? (
-            canEditParent ? (
-              <SelectField
-                error={parentFieldMessage}
-                label="Cargo superior"
-                onChange={changeParent}
-                options={parentOptions}
-                placeholder={NO_PARENT_LABEL}
-                value={selectedParent}
-              />
-            ) : (
-              <Text style={styles.value}>
-                {parentOptions.find((option) => option.value === savedParent)?.label ??
-                  NO_PARENT_LABEL}
-              </Text>
-            )
-          ) : (
-            <StateCard
-              action={
-                permissions.includes(PERMISSIONS.JOB_TITLES_CREATE)
-                  ? { label: "Adicionar cargo", onPress: () => router.push("/job-titles/new") }
-                  : undefined
-              }
-              description="Cadastre um cargo para escolher o cargo superior."
-              icon="sector"
-              title="Nenhum cargo disponível"
-            />
-          )}
-        </Card>
-        {canEditParent && hasOtherJobTitles ? (
-          <SelectionActions
-            isSaving={isSavingParent}
-            onCancel={cancelParent}
-            onSave={saveParent}
-            saveDisabled={!isParentDirty}
-            saveLabel="Salvar cargo superior"
+        <LinkSection title="Árvore de cargos">
+          <JobTitleTree rows={treeRows} />
+        </LinkSection>
+        <LinkSection>
+          <ParentJobTitleField
+            disabled={isSavingParent}
+            error={parentFieldMessage}
+            onPress={canEditParent ? () => setIsSheetOpen(true) : undefined}
+            valueLabel={parentLabel}
           />
+        </LinkSection>
+        {canEditParent ? (
+          <Text style={styles.note}>
+            Ao salvar, muda só o cargo superior. O nome e os perfis continuam iguais.
+          </Text>
         ) : null}
       </>
     );
@@ -404,12 +457,15 @@ export default function LinkJobTitleScreen() {
   function renderContent() {
     if (permissionsFailed || loadState === "error") {
       return (
-        <LinkLoadError entity="o cargo" onRetry={permissionsFailed ? reloadPermissions : retryLoad} />
+        <LinkLoadError
+          entity="a árvore de cargos"
+          onRetry={permissionsFailed ? reloadPermissions : retryLoad}
+        />
       );
     }
 
     if ((permissionsLoaded && !canRead) || loadState === "forbidden") {
-      return <LinkNoAccess access="a visualização de cargos" />;
+      return <LinkNoAccess />;
     }
 
     if (loadState === "not-found") {
@@ -423,30 +479,62 @@ export default function LinkJobTitleScreen() {
       );
     }
 
-    if (!permissionsLoaded || loadState === "loading") return <LinkLoading entity="o cargo" />;
+    if (!permissionsLoaded || loadState === "loading") return <LinkLoading count={5} entity="o cargo" />;
 
+    // O bloco de perfis fica abaixo da "Árvore de cargos" (DEC-033 q3).
     return (
       <>
-        {renderRolesBlock()}
         {renderParentBlock()}
+        {renderRolesBlock()}
       </>
     );
   }
 
+  // A barra fixa é só do cargo superior (DEC-033 q3), a quem pode editá-lo.
+  const showActionBar =
+    canEditParent &&
+    hasOtherJobTitles &&
+    permissionsLoaded &&
+    !permissionsFailed &&
+    loadState === "ready";
+
   return (
     <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <PageHeading
-          backAccessibilityLabel="Voltar"
-          onBack={requestLeave}
-          title={jobTitle?.name ?? "Cargo"}
-        />
-        {renderContent()}
-      </ScrollView>
+      <View style={styles.body}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <PageHeading
+            backAccessibilityLabel="Voltar"
+            onBack={requestLeave}
+            subtitle="Defina quem fica acima deste cargo."
+            title={jobTitle?.name ? `Cargo superior — ${jobTitle.name}` : "Cargo superior"}
+          />
+          {renderContent()}
+        </ScrollView>
+        <LinkToast message={toast} onHide={hideToast} />
+      </View>
 
+      {showActionBar ? (
+        <SelectionActions
+          changesCount={parentChangesCount}
+          fixed
+          isSaving={isSavingParent}
+          onCancel={requestLeave}
+          onSave={saveParent}
+          saveDisabled={selectedParent in rejectedParents}
+        />
+      ) : null}
+
+      {isSheetOpen ? (
+        <ParentJobTitleSheet
+          onClose={() => setIsSheetOpen(false)}
+          onConfirm={changeParent}
+          options={parentOptions}
+          value={selectedParent}
+        />
+      ) : null}
       <AppModal
         {...(dialog ?? {})}
         onRequestClose={() => setDialog(null)}
@@ -458,6 +546,7 @@ export default function LinkJobTitleScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
+  body: { flex: 1 },
   content: {
     paddingBottom: 24,
     width: "100%",
@@ -468,13 +557,9 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   note: {
-    ...typography.small,
+    fontSize: 14,
+    lineHeight: 20,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  value: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.primary,
+    color: colors.palette.grey[500],
   },
 });

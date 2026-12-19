@@ -266,7 +266,7 @@ def test_US2c7_TrocaParaProprioCopiaAsVigentes(h: FolderHarness, folder_id: str)
         ]
     )
     # Ninguem perde o acesso so pela troca.
-    assert h.query.get(principal(AUDITOR), record.file_id, CID).file_id == record.file_id
+    assert h.query.get(principal(AUDITOR), record.file_id, CID).record.file_id == record.file_id
     assert h.history_actions(folder_id)[-1] == "fileAccessModeChanged"
     assert "file_access_mode_changed" in h.audit_actions()
 

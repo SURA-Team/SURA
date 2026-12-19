@@ -174,7 +174,7 @@ def test_Spec002aSoAcrescentaEArquivosAntigosFicamForaDePastas(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # SPEC-002 (ADR-054, item 7): a migracao encadeia na 001b e so acrescenta; os
+    # SPEC-002 (ADR-054, item 7): a migracao encadeia depois das da SPEC-040 e so acrescenta; os
     # arquivos existentes ficam com `folder_id` nulo e `access_mode = folder`.
     config, database_url = _config(tmp_path, monkeypatch)
     command.upgrade(config, "20261209_spec001b")

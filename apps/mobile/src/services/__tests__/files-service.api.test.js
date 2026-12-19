@@ -35,7 +35,7 @@ const {
   completeFileUpload,
   getFileReadUrls,
   getFileUploadPolicy,
-  listFileUploaders,
+  getFileUploaderOptions,
   renewFileUploadUrl,
   searchFiles,
   uploadImage,
@@ -240,7 +240,7 @@ describe("files-service.api operações novas (SPEC-001)", () => {
 
     await completeFileUpload("file 1");
     await renewFileUploadUrl("file-1");
-    await listFileUploaders({ page: 2, pageSize: 50 });
+    await getFileUploaderOptions({ page: 2, pageSize: 50 });
     await getFileReadUrls(["file-1", "file-2"]);
 
     expect(apiRequest.mock.calls).toEqual([

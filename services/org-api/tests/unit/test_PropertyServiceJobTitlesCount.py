@@ -10,15 +10,16 @@ import pytest
 from job_title_fixtures import make_job_title
 from property_fixtures import ADMIN, ServiceContext, build_context, property_data
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitleStatus
 
 
 @pytest.fixture
 def ctx() -> ServiceContext:
     context = build_context()
-    context.job_titles.save(make_job_title(1, "Recepcionista"))
-    context.job_titles.save(make_job_title(2, "Camareira"))
-    context.job_titles.save(make_job_title(3, "Mensageiro", status=JobTitleStatus.INACTIVE))
+    context.job_titles.save(make_job_title(1, "Recepcionista"), NO_HISTORY)
+    context.job_titles.save(make_job_title(2, "Camareira"), NO_HISTORY)
+    context.job_titles.save(make_job_title(3, "Mensageiro", status=JobTitleStatus.INACTIVE), NO_HISTORY)
     return context
 
 

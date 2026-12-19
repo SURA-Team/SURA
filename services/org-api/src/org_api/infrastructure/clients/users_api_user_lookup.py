@@ -12,7 +12,7 @@ distintos sao divididos em lotes.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import httpx
@@ -33,6 +33,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     NETWORK_ERROR,
     DependencyFailureLog,
 )
+from org_api.infrastructure.clients.service_token import internal_call_headers
 
 USER_LOOKUP_PATH = "users/lookup"
 # Maximo de parametros `id` por chamada no contrato de Usuarios.
@@ -48,9 +49,11 @@ class UsersApiUserLookupClient:
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
         failure_log: DependencyFailureLog | None = None,
+        service_token: Callable[[], str | None] | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
+        self._service_token = service_token
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("users-api")
 
@@ -64,6 +67,7 @@ class UsersApiUserLookupClient:
         user_ids: Sequence[str],
         correlation_id: str | None,
         property_id: str | None = None,
+        sector_id: str | None = None,
     ) -> dict[str, UserLookupItem]:
         """Consulta os identificadores distintos, em lotes de 100; qualquer falha vira
         indisponibilidade, sem resultado parcial."""
@@ -73,7 +77,7 @@ class UsersApiUserLookupClient:
 
         for start in range(0, len(distinct), USER_LOOKUP_BATCH_SIZE):
             batch = distinct[start : start + USER_LOOKUP_BATCH_SIZE]
-            for item in self._lookup_batch(batch, correlation_id, property_id):
+            for item in self._lookup_batch(batch, correlation_id, property_id, sector_id):
                 found[item.id] = item
 
         return found
@@ -83,6 +87,7 @@ class UsersApiUserLookupClient:
         user_ids: list[str],
         correlation_id: str | None,
         property_id: str | None,
+        sector_id: str | None = None,
     ) -> tuple[UserLookupItem, ...]:
         try:
             self._circuit_breaker.before_call()
@@ -93,6 +98,8 @@ class UsersApiUserLookupClient:
         params: list[tuple[str, str]] = [("id", user_id) for user_id in user_ids]
         if property_id is not None:
             params.append(("propertyId", property_id))
+        if sector_id is not None:
+            params.append(("sectorId", sector_id))
 
         response = self._get_with_retry(params, correlation_id)
 
@@ -126,8 +133,11 @@ class UsersApiUserLookupClient:
         params: list[tuple[str, str]],
         correlation_id: str | None,
     ) -> httpx.Response:
-        # Sem `Authorization`: consumo interno, sem credencial de usuario (TASK-DOC-084).
-        headers = {CORRELATION_ID_HEADER: correlation_id} if correlation_id else {}
+        # Sem o token do usuario: consumo interno (TASK-DOC-084). Fora de `local` e `test`,
+        # leva o token de servico do ADR-031 (TASK-USER-034).
+        headers = internal_call_headers(None, self._service_token)
+        if correlation_id:
+            headers[CORRELATION_ID_HEADER] = correlation_id
 
         for attempt in range(self._max_retries + 1):
             try:
@@ -157,16 +167,20 @@ class UsersApiUserLookup:
         self._correlation_id = correlation_id
 
     def lookup(
-        self, user_ids: Sequence[str], property_id: str | None = None
+        self,
+        user_ids: Sequence[str],
+        property_id: str | None = None,
+        sector_id: str | None = None,
     ) -> Mapping[str, UserLookupItem]:
         if not user_ids:
             return {}
 
-        return self._client.lookup(user_ids, self._correlation_id, property_id)
+        return self._client.lookup(user_ids, self._correlation_id, property_id, sector_id)
 
 
 def _parse_items(body: Any) -> tuple[UserLookupItem, ...]:
-    """Le os itens de `UserLookupItem`: `id` e `managerCandidate` sao obrigatorios."""
+    """Le os itens de `UserLookupItem`: `id` e `managerCandidate` sao obrigatorios; `status`
+    e `sectorCollaborator`, da SPEC-009, sao lidos quando vem."""
 
     items = body["data"]["items"]
     if not isinstance(items, list):
@@ -185,11 +199,19 @@ def _parse_item(item: Any) -> UserLookupItem:
         raise TypeError("Usuario em formato invalido.")
     if not isinstance(candidate, bool):
         raise TypeError("Usuario em formato invalido.")
+    status = item.get("status")
+    sector_collaborator = item.get("sectorCollaborator")
+    if status is not None and not isinstance(status, str):
+        raise TypeError("Usuario em formato invalido.")
+    if sector_collaborator is not None and not isinstance(sector_collaborator, bool):
+        raise TypeError("Usuario em formato invalido.")
 
     return UserLookupItem(
         id=user_id,
         name=name or None,
         manager_candidate=candidate,
+        status=status,
+        sector_collaborator=sector_collaborator,
         property_id=_optional_id(item.get("propertyId")),
         job_title_id=_optional_id(item.get("jobTitleId")),
     )

@@ -71,13 +71,14 @@ export async function getFilePreviewUrl(fileId) {
 }
 
 // `createFile`: primeira etapa do envio em duas etapas (ADR-015).
-export async function createFile({ name, contentType, sizeBytes, purpose, folderId }) {
+// `uploadBatchId` junta os arquivos de um mesmo envio num aviso só (SPEC-040, D5).
+export async function createFile({ name, contentType, sizeBytes, purpose, folderId, uploadBatchId }) {
   return apiRequest("/files", {
     method: "POST",
     authenticated: true,
     // `undefined` sai no `JSON.stringify`: campos ausentes não vão no corpo. Sem
     // `folderId`, o arquivo fica em "Arquivos fora de pastas" (SPEC-002, FR-021).
-    body: { name, contentType, sizeBytes, purpose, folderId },
+    body: { name, contentType, sizeBytes, purpose, folderId, uploadBatchId },
   });
 }
 
@@ -103,10 +104,9 @@ export async function renewFileUploadUrl(fileId) {
   });
 }
 
-// `getFileUploaderOptions` do contrato: quem enviou arquivos da biblioteca, com o
-// nome quando o Serviço de Usuários o informa. As opções do filtro "Responsável
-// pelo envio" ainda saem de `getFileUploaderOptions`, abaixo, até a História 5.
-export async function listFileUploaders({ page, pageSize } = {}) {
+// `getFileUploaderOptions`: quem enviou arquivos da biblioteca, com o nome quando
+// o Serviço de Usuários o informa (SPEC-001, FR-020).
+export async function getFileUploaderOptions({ page, pageSize } = {}) {
   return apiRequest(`/files/uploaders${toQueryString({ page, pageSize })}`, {
     authenticated: true,
   });
@@ -218,14 +218,4 @@ async function sendBinary(uploadUrl, { content, contentType }) {
   } finally {
     clearTimeout(timeoutId);
   }
-}
-
-/**
- * Opções do filtro "Responsável pelo envio". O contrato devolve só
- * `uploadedById`, e o nome pertence ao Serviço de Usuários (ADR-001); a forma de
- * obtê-lo ainda não foi definida (pendência da especificação de UX/UI de
- * Arquivos). Até lá, o filtro oferece apenas "Todos os responsáveis".
- */
-export async function getFileUploaderOptions() {
-  return [];
 }

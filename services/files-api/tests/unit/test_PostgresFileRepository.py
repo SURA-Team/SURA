@@ -452,3 +452,48 @@ def test_FatiaEOTotalDosQueAtendemAosFiltros(any_repository) -> None:
 
     assert [record.file_id for record in page.items] == ["f-3", "f-2"]
     assert page.total_items == 5
+
+
+# SPEC-001: lote das URLs de leitura (R9) e quem enviou (R7).
+
+
+def test_LoteDevolveOsEncontradosEOVinculoDoTipoPedido(any_repository) -> None:
+    for file_id in ("perfil", "propriedade", "solto"):
+        any_repository.save(_record(file_id))
+    any_repository.add_link(FileLink("perfil", "userProfile", "user-1", NOW))
+    any_repository.add_link(_link("propriedade"))
+
+    batch = any_repository.get_batch(["solto", "perfil", "propriedade", "x"], "userProfile")
+
+    assert {file_id: item.linked for file_id, item in batch.items()} == {
+        "perfil": True,
+        "propriedade": False,
+        "solto": False,
+    }
+    assert batch["perfil"].record == any_repository.get_by_id("perfil")
+
+
+def test_QuemEnviouUmaVezCadaDoMaisRecenteParaOMaisAntigo(any_repository) -> None:
+    for file_id, user_id, minutes in (
+        ("f-1", "ana", 0),
+        ("f-2", "bia", 10),
+        ("f-3", "ana", 20),
+        ("f-4", "caio", 10),
+    ):
+        any_repository.save(_searchable(file_id, uploaded_by_id=user_id, minutes=minutes))
+    any_repository.save(
+        _searchable("f-5", uploaded_by_id="davi", status=FileStatus.QUARANTINED, minutes=30)
+    )
+    any_repository.save(
+        _searchable("f-6", uploaded_by_id="eva", purpose=FilePurpose.PROFILE_PHOTO, minutes=30)
+    )
+
+    def page(offset: int, limit: int):
+        return any_repository.list_uploaders(
+            FileStatus.RELEASED, FilePurpose.GENERAL, offset, limit
+        )
+
+    # `bia` e `caio` empatam: decide o identificador.
+    assert page(0, 10).user_ids == ("ana", "bia", "caio")
+    assert page(1, 1).user_ids == ("bia",)
+    assert page(1, 1).total_items == 3

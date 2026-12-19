@@ -1,7 +1,7 @@
 """add included_in_admin column to permissions
 
 Revision ID: 20261210_spec002a
-Revises: 20261029_user032b
+Revises: 20261214_spec040a
 Create Date: 2026-12-10 00:00:00.000000
 """
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261210_spec002a"
-down_revision: str | None = "20261029_user032b"
+down_revision: str | None = "20261214_spec040a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

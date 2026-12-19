@@ -14,7 +14,9 @@ from files_api.application.ports.file_repository import (
     FileSortBy,
     FolderFilter,
 )
+from files_api.application.ports.user_directory import UserDirectory
 from files_api.application.ports.visibility import VisibilityScope
+from files_api.application.uploader_names import FileView, with_uploader_names
 from files_api.domain.access import AccessContext, AccessEvaluator, DenialReason
 from files_api.domain.file import FileContentType, FilePurpose, FileRecord, FileStatus
 from files_api.domain.permissions import FILES_READ, Principal
@@ -29,7 +31,8 @@ if TYPE_CHECKING:
 # anexo do Chat ficam de fora como a foto de perfil (modelo de dados, "Quem ve cada
 # arquivo"; ADR-054, item 6).
 SEARCHABLE_STATUS = FileStatus.RELEASED
-EXCLUDED_PURPOSES = frozenset(set(FilePurpose) - {FilePurpose.GENERAL})
+SEARCHABLE_PURPOSE = FilePurpose.GENERAL
+EXCLUDED_PURPOSES = frozenset(set(FilePurpose) - {SEARCHABLE_PURPOSE})
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,14 +61,18 @@ class FileSearchService:
     Kipper em 2026-10-21): `files.files.read` sem escopo visualiza qualquer arquivo,
     exceto a foto de perfil de outra pessoa. Como a busca nunca devolve fotos de perfil,
     todo arquivo devolvido e visivel para quem pode buscar.
+
+    O nome de quem enviou vem do Servico de Usuarios, numa consulta por pagina (R6).
     """
 
     def __init__(
         self,
         repository: FileRepository,
+        users: UserDirectory,
         folder_access: FolderAccess | None = None,
     ) -> None:
         self._repository = repository
+        self._users = users
         self._folder_access = folder_access
 
     def search(
@@ -73,12 +80,12 @@ class FileSearchService:
         principal: Principal,
         criteria: FileSearchCriteria,
         correlation_id: str | None = None,
-    ) -> PagedResult[FileRecord]:
+    ) -> PagedResult[FileView]:
         """SPEC-002 (ADR-054, item 9): o arquivo de pasta so aparece para quem o acessa.
 
         Com uma fonte fora, so somem os arquivos que dependiam dela. `withoutFolder`
-        nao consulta Usuarios nem Estrutura. Durante uma emergencia, cada arquivo
-        devolvido por ela vai para a auditoria.
+        nao consulta Usuarios nem Estrutura para o acesso. Durante uma emergencia, cada
+        arquivo devolvido por ela vai para a auditoria.
         """
 
         if not principal.has_unrestricted(FILES_READ):
@@ -134,7 +141,14 @@ class FileSearchService:
             self._audit_emergency(
                 access, principal, context, evaluator, result.items, correlation_id
             )
-        return result
+
+        return PagedResult(
+            items=with_uploader_names(result.items, self._users, correlation_id),
+            page=result.page,
+            page_size=result.page_size,
+            total_items=result.total_items,
+            total_pages=result.total_pages,
+        )
 
     @staticmethod
     def _audit_emergency(

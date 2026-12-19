@@ -36,7 +36,7 @@ def _sees(harness: FolderHarness, folder_id: str, file_id: str = "file-1") -> bo
     found = harness.search.search(person, FileSearchCriteria(), CID)
     answers = {
         folder_id in {view.folder.folder_id for view in listed.page.items},
-        file_id in {record.file_id for record in found.items},
+        file_id in {view.record.file_id for view in found.items},
     }
     for read in (
         lambda: harness.folder_service.get(person, folder_id, CID),

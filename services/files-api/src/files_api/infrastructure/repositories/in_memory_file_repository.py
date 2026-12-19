@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import datetime
 from typing import TYPE_CHECKING
 
 from files_api.application.ports.file_repository import (
+    BatchFile,
     FilePage,
     FileSearch,
     FileSortBy,
     FolderFilter,
+    UploaderPage,
 )
-from files_api.domain.file import FileLink, FileRecord, FileStatus
+from files_api.application.ports.visibility import VisibilityScope
+from files_api.domain.file import FileLink, FilePurpose, FileRecord, FileStatus
 
 if TYPE_CHECKING:
     from files_api.infrastructure.repositories.in_memory_folder_repository import (
@@ -64,6 +67,40 @@ class InMemoryFileRepository:
         return FilePage(
             items=tuple(matches[query.offset : query.offset + query.limit]),
             total_items=len(matches),
+        )
+
+    def get_batch(self, file_ids: Sequence[str], link_type: str) -> dict[str, BatchFile]:
+        linked = {
+            file_id for file_id, resource_type, _ in self._links if resource_type == link_type
+        }
+        return {
+            file_id: BatchFile(record=self._records[file_id], linked=file_id in linked)
+            for file_id in file_ids
+            if file_id in self._records
+        }
+
+    def list_uploaders(
+        self,
+        status: FileStatus,
+        purpose: FilePurpose,
+        offset: int,
+        limit: int,
+        visibility: VisibilityScope | None = None,
+    ) -> UploaderPage:
+        latest: dict[str, datetime] = {}
+        for record in self._records.values():
+            if (
+                record.status is status
+                and record.purpose is purpose
+                and self._in_scope(record, visibility)
+            ):
+                user_id = record.uploaded_by_id
+                latest[user_id] = max(latest.get(user_id, record.uploaded_at), record.uploaded_at)
+        # A ordenacao e estavel: o identificador so decide o empate.
+        ordered = sorted(sorted(latest), key=lambda user_id: latest[user_id], reverse=True)
+
+        return UploaderPage(
+            user_ids=tuple(ordered[offset : offset + limit]), total_items=len(ordered)
         )
 
     def add_link(self, link: FileLink) -> bool:
@@ -144,11 +181,14 @@ class InMemoryFileRepository:
             return False
         if query.folder_filter is FolderFilter.IN_FOLDER and record.folder_id != query.folder_id:
             return False
+        return self._in_scope(record, query.visibility)
+
+    def _in_scope(self, record: FileRecord, visibility: VisibilityScope | None) -> bool:
         if record.folder_id is None:
             return True
         if self._folders is None:
             return False
-        return self._folders.file_visible(record, query.visibility)
+        return self._folders.file_visible(record, visibility)
 
     def _is_orphan(self, record: FileRecord, unlinked_before: datetime) -> bool:
         return record.is_orphan(unlinked_before, self.has_links(record.file_id))

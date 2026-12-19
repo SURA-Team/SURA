@@ -17,7 +17,11 @@ O app pode processar:
 - e-mail, assunto e mensagem em um futuro chamado de suporte;
 - uma futura imagem anexada ao chamado;
 - nome, telefone e e-mail do responsável e o contato de cada propriedade;
-- a foto da propriedade, enviada ao Serviço de Arquivos (ADR-015).
+- a foto da propriedade, enviada ao Serviço de Arquivos (ADR-015);
+- as conversas e as mensagens do Chat (SPEC-022 e SPEC-024), só em memória,
+  inclusive as mensagens ainda não enviadas (DEC-017 q4);
+- os avisos da central de notificações e o token de push do aparelho
+  (SPEC-040), só em memória.
 
 A `photoUrl` de uma propriedade é temporária (ADR-015): o app a usa direto na
 imagem e não a guarda. O envio do binário vai para a URL assinada devolvida
@@ -123,7 +127,11 @@ Na restauração, o app não decide se a sessão vale: sem refresh token, não h
 que retomar; com ele, a abertura entra no fluxo de desbloqueio e a validade fica
 com o servidor. Ainda não são aplicadas diretamente as durações `expiresIn`,
 `refreshExpiresIn`, `sessionInactivityTimeout` ou `sessionAbsoluteTimeout`
-(estes dois só estimam a sessão local, em `session-activity.js`).
+(estes dois só estimam a sessão local, em `session-activity.js`). O
+`sessionInactivityTimeout` também é a janela de interação da conexão em tempo
+real do Chat: sem toque do colaborador dentro dela, o app não reabre a conexão
+nem chama a API por causa de um evento, para que a conexão não estenda a
+sessão (ADR-043, item 4).
 
 Pendências de implementação no app (as regras de refresh, revogação e validade
 estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)):
@@ -138,6 +146,10 @@ estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/S
 - Certificados inválidos não devem ser contornados no app.
 - Corpos de login, cabeçalhos de autorização e tokens nunca devem aparecer em
   logs, analytics, relatórios de erro ou capturas de depuração.
+- A conexão em tempo real do Chat abre o `url` devolvido por
+  `createRealtimeTicket`, com o ticket de uso único e validade de 60 segundos
+  na query (ADR-043). O app não registra esse `url` nem guarda o ticket, e o
+  access token não vai no WebSocket.
 
 ## Recuperação de senha
 
@@ -173,6 +185,28 @@ e no [ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitet
   mais de 15 minutos no app. A imagem é carregada sem cache (`cachePolicy="none"`).
 - Um arquivo em verificação não tem pré-visualização, e a interface não diz o
   motivo de uma recusa na verificação.
+
+## Notificações
+
+Comportamento do app com o Serviço de Notificações
+([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md)); as regras estão no
+[ADR-060](../../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)
+e no [Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
+
+- A permissão do sistema é pedida uma vez, depois do primeiro login com o acesso
+  liberado. Com ela negada, o app não registra o aparelho e apaga o registro
+  anterior. O `google-services.json` do Firebase fica fora do repositório, e as
+  credenciais do FCM e do APNs são do `notifications-api`, nunca do app.
+- O token de push vai só ao `registerPushDevice`, junto com o identificador de
+  dispositivo; nunca vai a log nem é gravado pelo app. No logout, o registro é
+  removido antes de os tokens da sessão saírem.
+- O conteúdo do push e o texto dos avisos vêm prontos do servidor. O app não
+  guarda avisos no aparelho: o resumo do sino e a última lista da central ficam
+  em memória e saem no logout.
+- O aviso tocado só abre o item depois de o serviço do módulo confirmar o acesso.
+  O toque sem sessão fica pendente, em memória, até o login, e é descartado se
+  quem entra for outra pessoa.
+- Na web não há push.
 
 ## Suporte e anexos
 

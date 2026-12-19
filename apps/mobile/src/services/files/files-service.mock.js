@@ -91,6 +91,9 @@ const PREVIEW_IMAGES = Object.freeze({
  */
 function previewImageUrl(previewKey) {
   try {
+    if (previewKey === "manual") {
+      return Asset.fromModule(require("../../../assets/mocks/manual-do-colaborador.pdf")).uri;
+    }
     return Asset.fromModule(PREVIEW_IMAGES[previewKey]).uri;
   } catch {
     return `mock-asset://${previewKey}`;
@@ -121,6 +124,16 @@ const CONTINGENCY_DELAY_FACTOR = 40;
 export function resetFilesMock() {
   files = [...buildInitialFiles(), ...buildFolderFiles()];
   uploadedContent = new Map();
+  uploadBatchIds = new Map();
+}
+
+// Envio de cada arquivo criado, como o servidor grava em `files.upload_batch_id`
+// (SPEC-040, D5). Não volta nas respostas.
+let uploadBatchIds = new Map();
+
+/** Envio informado na criação do arquivo; só para os testes. */
+export function getMockUploadBatchId(fileId) {
+  return uploadBatchIds.get(fileId) ?? null;
 }
 
 function error(status, code, message, details) {
@@ -202,10 +215,21 @@ function findFile(fileId) {
   return file ? settleVerification(file) : null;
 }
 
+/** Nome de quem enviou, ou `undefined` quando o Serviço de Usuários não o informa. */
+function uploaderName(userId) {
+  return MOCK_FILE_UPLOADERS.find((uploader) => uploader.id === userId)?.name;
+}
+
 /** Registro como o contrato o devolve, sem os campos internos do mock. */
 function present(file) {
   const { previewKey, ...publicFields } = file;
   return publicFields;
+}
+
+/** Registro de `getFile` e `searchFiles`, com `uploadedByName` quando houver. */
+function presentWithUploader(file) {
+  const name = uploaderName(file.uploadedById);
+  return { ...present(file), ...(name ? { uploadedByName: name } : {}) };
 }
 
 function normalizeSearchValue(value = "") {
@@ -297,7 +321,7 @@ export async function searchFiles(
   const start = (safePage - 1) * pageSize;
 
   return {
-    items: matches.slice(start, start + pageSize).map(present),
+    items: matches.slice(start, start + pageSize).map(presentWithUploader),
     pagination: { page: safePage, pageSize, totalItems, totalPages },
   };
 }
@@ -311,7 +335,7 @@ export async function getFile(fileId, context) {
   if (!file) throw fileNotFound();
   requireFolderFileAccess(file, context);
 
-  return present(file);
+  return presentWithUploader(file);
 }
 
 // `getFilePreviewUrl`
@@ -360,11 +384,15 @@ function uploadUrlFor(fileId, now = Date.now()) {
 
 // `createFile`: permissão da finalidade antes da política, como no servidor.
 export async function createFile(
-  { name, contentType, sizeBytes, purpose = FILE_PURPOSES.GENERAL, folderId } = {},
+  { name, contentType, sizeBytes, purpose = FILE_PURPOSES.GENERAL, folderId, uploadBatchId } = {},
   context,
 ) {
   await mockLatency();
   if (!Object.values(FILE_PURPOSES).includes(purpose)) throw validationError("purpose");
+  // Identificador opcional do envio, gerado pelo aplicativo (SPEC-040, D5).
+  if (uploadBatchId !== undefined && (typeof uploadBatchId !== "string" || !uploadBatchId)) {
+    throw validationError("uploadBatchId");
+  }
   requireCreatePermission(context, purpose);
   // Pasta de destino só na biblioteca, com acesso à pasta (SPEC-002, FR-021).
   if (folderId !== undefined) {
@@ -391,11 +419,13 @@ export async function createFile(
     contentType,
     purpose,
     status: FILE_STATUS.QUARANTINED,
+    sizeBytes,
     uploadedById: context?.userId ?? MOCK_FILE_UPLOADERS[0].id,
     uploadedAt: new Date(now).toISOString(),
     ...(folderId !== undefined ? { folderId, accessMode: "folder" } : {}),
   });
   files = [file, ...files];
+  if (uploadBatchId) uploadBatchIds.set(file.id, uploadBatchId);
 
   return { fileId: file.id, status: file.status, ...uploadUrlFor(file.id, now) };
 }
@@ -475,8 +505,9 @@ export async function renewFileUploadUrl(fileId, context) {
   return { fileId: current.id, status: current.status, ...uploadUrlFor(current.id) };
 }
 
-// `getFileUploaderOptions` do contrato: quem enviou arquivos liberados da biblioteca.
-export async function listFileUploaders({ page = 1, pageSize = 100 } = {}, context) {
+// `getFileUploaderOptions`: quem enviou arquivos liberados da biblioteca, do envio
+// mais recente para o mais antigo.
+export async function getFileUploaderOptions({ page = 1, pageSize = 100 } = {}, context) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.FILES_READ);
 
@@ -485,12 +516,13 @@ export async function listFileUploaders({ page = 1, pageSize = 100 } = {}, conte
       files
         .map(settleVerification)
         .filter((file) => file.status === FILE_STATUS.RELEASED && file.purpose === "general")
+        .sort((first, second) => Date.parse(second.uploadedAt) - Date.parse(first.uploadedAt))
         .map((file) => file.uploadedById),
     ),
   ];
   const items = ids.map((id) => {
-    const uploader = MOCK_FILE_UPLOADERS.find((current) => current.id === id);
-    return uploader ? { id, name: uploader.name } : { id };
+    const name = uploaderName(id);
+    return name ? { id, name } : { id };
   });
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const start = (Math.min(page, totalPages) - 1) * pageSize;
@@ -502,6 +534,14 @@ export async function listFileUploaders({ page = 1, pageSize = 100 } = {}, conte
 }
 
 // `getFileReadUrls`: só os liberados que a pessoa pode ler; os demais ficam de fora.
+// A foto de perfil vai a qualquer pessoa autenticada (SPEC-001, FR-022); o mock não
+// guarda o vínculo de perfil, e toda foto liberada conta como vigente.
+function isReadableInBatch(file, context, canReadLibrary) {
+  if (file.purpose === "general") return canReadLibrary;
+  if (!context?.userId) return false;
+  return file.purpose === "profilePhoto" || file.uploadedById === context.userId;
+}
+
 export async function getFileReadUrls(fileIds, context) {
   await mockLatency();
   if (!Array.isArray(fileIds) || fileIds.length < 1 || fileIds.length > 100) {
@@ -517,21 +557,13 @@ export async function getFileReadUrls(fileIds, context) {
       (file) =>
         file &&
         file.status === FILE_STATUS.RELEASED &&
-        (file.purpose === "general"
-          ? canReadLibrary
-          : Boolean(context?.userId) && file.uploadedById === context.userId),
+        isReadableInBatch(file, context, canReadLibrary),
     )
     .map((file) => ({
       fileId: file.id,
       url: uploadedContent.get(file.id)?.uri ?? previewImageUrl(file.previewKey),
       expiresAt,
     }));
-}
-
-// Opções do filtro "Responsável pelo envio", que no mock vêm das fixtures.
-export async function getFileUploaderOptions() {
-  await mockLatency();
-  return MOCK_FILE_UPLOADERS.map(({ id, name }) => ({ value: id, label: name }));
 }
 
 // Arquivos "enviados" na execução atual: `fileId` -> URI local. Não há

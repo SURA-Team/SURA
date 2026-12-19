@@ -31,6 +31,7 @@ from files_api.application.errors import (
     StoredFileNotFoundError,
 )
 from files_api.application.file_contents import FileContents, reprocessed_key
+from files_api.application.file_notifications import event_keys_for
 from files_api.application.file_service import utc_now
 from files_api.application.ports.content_validator import (
     ContentRejectedError,
@@ -43,6 +44,9 @@ from files_api.application.ports.malware_scanner import (
     ScanRequest,
     ScanResult,
     ScanVerdict,
+)
+from files_api.application.ports.notification_outbox import (
+    ImmediateNotificationPublishing,
 )
 from files_api.application.ports.security_event_log import SecurityEventLog
 from files_api.domain.file import (
@@ -92,8 +96,12 @@ class QuarantineVerification:
         scanner: MalwareScanner,
         security_events: SecurityEventLog,
         clock: Callable[[], datetime] = utc_now,
+        notifications: ImmediateNotificationPublishing | None = None,
     ) -> None:
         self._repository = repository
+        # Publica o aviso logo depois de cada mudanca confirmada, sem esperar o fim da
+        # passagem da rotina (SPEC-040, SC-002). O pedido ja foi gravado em `transition`.
+        self._notifications = notifications
         self._contents = contents
         self._validators = validators
         self._scanner = scanner
@@ -200,6 +208,7 @@ class QuarantineVerification:
         updated = self._repository.transition(result.file_id, decide)
         if updated is None:
             return None
+        self._publish_notifications(updated)
 
         if updated.status is FileStatus.RELEASED:
             # Depois de confirmada a liberacao, a quarentena nao precisa mais do
@@ -226,6 +235,7 @@ class QuarantineVerification:
 
             updated = self._repository.transition(record.file_id, decide)
             if updated is not None:
+                self._publish_notifications(updated)
                 self._record_security_event(updated, RejectionReason.SCAN_TIMEOUT, now)
                 expired.append(updated.file_id)
 
@@ -246,9 +256,15 @@ class QuarantineVerification:
             self._contents.discard_quarantine(current.storage_key)
             return current.removed(now)
 
-        if self._repository.transition(file_id, decide) is None:
+        updated = self._repository.transition(file_id, decide)
+        if updated is None:
             return VerificationReport(file_id, VerificationOutcome.ALREADY_HANDLED)
+        self._publish_notifications(updated)
         return VerificationReport(file_id, VerificationOutcome.REJECTED, reason=reason)
+
+    def _publish_notifications(self, record: FileRecord) -> None:
+        if self._notifications is not None:
+            self._notifications.publish_now(event_keys_for(record))
 
     def _record_security_event(
         self,

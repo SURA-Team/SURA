@@ -22,8 +22,12 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import AppOpening from "@/components/ui/AppOpening";
 import Loading from "@/components/ui/Loading";
 import SessionResumeOverlay from "@/features/auth/components/SessionResumeOverlay";
+import RejectedPhotoNoticeHost from "@/features/first-access/components/RejectedPhotoNoticeHost";
+import useNotificationResponseRouting from "@/features/notifications/useNotificationResponseRouting";
+import TaskNoticeHost from "@/features/tasks/components/TaskNoticeHost";
 import useAuth from "@/hooks/useAuth";
 import AuthProvider from "@/providers/AuthProvider";
+import NotificationsProvider from "@/providers/NotificationsProvider";
 import { ACCESS_STAGE } from "@/services/auth/access-stage";
 import { colors } from "@/theme";
 
@@ -38,6 +42,8 @@ function AppNavigator() {
     onResumeAction,
     resumeStatus,
   } = useAuth();
+  // Toque no push: abre o destino, ou guarda até o login (SPEC-040).
+  useNotificationResponseRouting();
 
   if (isRestoringSession) {
     return (
@@ -54,11 +60,15 @@ function AppNavigator() {
         hasPendingFirstAccess={accessStage !== ACCESS_STAGE.READY}
         isAuthenticated={isAuthenticated}
       />
+      {/* O aviso da tarefa criada continua visível na tela de onde a criação
+          foi aberta (SPEC-035, cenário 1.5). */}
+      <TaskNoticeHost />
       <SessionResumeOverlay
         status={resumeStatus}
         onRetry={onResumeAction}
         onGoToLogin={onResumeAction}
       />
+      <RejectedPhotoNoticeHost />
     </View>
   );
 }
@@ -109,6 +119,14 @@ function AppStack({ isAuthenticated, hasPendingFirstAccess }) {
         <Stack.Screen
           name="chat"
           options={{ animation: "none", headerShown: false }}
+        />
+        <Stack.Screen
+          name="tasks"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="notifications"
+          options={{ headerShown: false }}
         />
       </Stack.Protected>
     </Stack>
@@ -170,7 +188,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       {areFontsReady ? (
         <AuthProvider isReadyToResume={!isOpeningVisible}>
-          <AppNavigator />
+          <NotificationsProvider>
+            <AppNavigator />
+          </NotificationsProvider>
         </AuthProvider>
       ) : null}
 

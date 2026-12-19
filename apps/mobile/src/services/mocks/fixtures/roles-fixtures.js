@@ -53,6 +53,8 @@ export const MOCK_JOB_TITLE_ROLES_FAILURE_NAME = "falha nos perfis";
 // Perfis iniciais dos cargos das fixtures (ADR-030), um por cargo, como em
 // Vínculos → Cargos. O "Agente de Reservas" fica sem perfil, como um cargo cuja
 // segunda etapa do cadastro falhou.
+// Cargos ativos fora desta lista ficam sem perfil, como o "Agente de Reservas"
+// (`job-title-reservations-agent`): é o cargo sem perfil do detalhe (SPEC-007, D15).
 export const MOCK_JOB_TITLE_ROLE_SEEDS = Object.freeze({
   "job-title-hotel-manager": ["gerente-de-hotel"],
   "job-title-reception-manager": ["gerente-de-hotel"],
@@ -103,7 +105,7 @@ const PERMISSION_CATALOG_SEEDS = [
   ["structures.sectors.update", "Editar e inativar setores.", []],
   ["users.invitations.create", "Convidar funcionários.", ["property", "sector", "team"]],
   ["users.jobTitleRoles.update", "Alterar os perfis de cada cargo.", []],
-  ["users.personalData.read", "Ver CPF e endereço de outros usuários.", ["property", "sector"]],
+  ["users.personalData.read", "Ver CPF, e-mail, telefone, endereço e documentos de outros usuários, e buscar usuários pelo e-mail.", []],
   ["users.roles.create", "Cadastrar perfis.", []],
   ["users.roles.read", "Consultar perfis e permissões.", []],
   ["users.roles.update", "Alterar as permissões dos perfis.", []],

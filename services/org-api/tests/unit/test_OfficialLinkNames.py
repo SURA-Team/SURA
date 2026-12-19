@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 from property_fixtures import ADMIN, FakeUserLookup, build_context, property_data
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.official_link_names import (
     OfficialLinkNameResolver,
     OfficialLinkNames,
@@ -140,7 +141,7 @@ def test_SemRepositorioDeCargosSaiSoComAPropriedade() -> None:
 def _service_with_link(available: bool = True):  # type: ignore[no-untyped-def]
     lookup = FakeUserLookup()
     ctx = build_context(user_lookup=lookup)
-    ctx.job_titles.save(_job_title("jt-gerente", "Gerente de Hospedagem"))
+    ctx.job_titles.save(_job_title("jt-gerente", "Gerente de Hospedagem"), NO_HISTORY)
     batel = ctx.service.create(
         ADMIN, property_data(name="Hotel Batel", document="11222333000181")
     )

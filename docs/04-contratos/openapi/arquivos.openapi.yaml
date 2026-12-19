@@ -2,9 +2,12 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
-# atualizado_em: 2026-12-13
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-001 e SPEC-002
-# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Com a implementação na mesma branch, as 15 operações de pasta passam a `IMPLEMENTADO` (conferido em 2026-12-11); as operações da SPEC-001 mantêm o status da SPEC-001. Revisão de 2026-12-13 do ADR-054 (item 5): o acesso de emergência vale também para as subpastas; muda só a regra descrita, sem rota nem campo novo. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# atualizado_em: 2026-12-19
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-035, SPEC-001, TASK-USER-034 e SPEC-040, SPEC-002
+# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Com a implementação na mesma branch, as 15 operações de pasta passam a `IMPLEMENTADO` (conferido em 2026-12-11); as operações da SPEC-001 mantêm o status da SPEC-001. Revisão de 2026-12-13 do ADR-054 (item 5): o acesso de emergência vale também para as subpastas; muda só a regra descrita, sem rota nem campo novo.
+# Origem da alteração: SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`): `CreateFileInput` ganha o campo opcional `uploadBatchId`, gerado pelo aplicativo ao confirmar o envio, que agrupa os avisos de verificação do mesmo envio (D17 da pesquisa da spec). Só acréscimo de campo opcional. Implementação (T113): o `files-api` aceita e guarda `uploadBatchId` em `createFile`, que segue `IMPLEMENTADO`. Alteração anterior — SPEC-001 — conferência com os frames: `File` ganha o campo opcional `sizeBytes`, mostrado como "Tamanho" na pré-visualização (ARQ 01.23 a 01.27), proposta de ajuste do `plan.md` registrada no PR da spec. Só acréscimo de campo opcional. Alteração anterior — SPEC-001 — implementação: `searchFiles`, `createFile`, `getFile`, `getFilePreviewUrl`, `getFileUploadPolicy`, `getFileUploaderOptions`, `getFileReadUrls`, `renewFileUploadUrl` e `completeFileUpload` passam a `IMPLEMENTADO`, e saem as notas `AJUSTE_APROVADO` já atendidas pelo `files-api`. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas na escolha do responsável (ADR-047 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# Origem da alteração: TASK-USER-034 (ADR-031): `issueFileReadUrl`, `linkFile` e `unlinkFile` declaram o token de serviço (`security: serviceToken`), com a resposta 403 `ServiceNotAllowed` e o access token opcional do usuário no novo parâmetro `ForwardedUserToken` (`X-Forwarded-Authorization`), porque Estrutura Organizacional e o Serviço de Usuários passam a enviá-lo; o esquema `serviceToken` e a resposta entram no contrato, como nos contratos de Autenticação e Acessos e de Chat. O `files-api` já exigia o token fora de `local` e `test` (SURA#126).
+# Origem da alteração: SPEC-001 — conferência com os frames: `File` ganha o campo opcional `sizeBytes`, mostrado como "Tamanho" na pré-visualização (ARQ 01.23 a 01.27), proposta de ajuste do `plan.md` registrada no PR da spec. Só acréscimo de campo opcional. Alteração anterior — SPEC-001 — implementação: `searchFiles`, `createFile`, `getFile`, `getFilePreviewUrl`, `getFileUploadPolicy`, `getFileUploaderOptions`, `getFileReadUrls`, `renewFileUploadUrl` e `completeFileUpload` passam a `IMPLEMENTADO`, e saem as notas `AJUSTE_APROVADO` já atendidas pelo `files-api`. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas na escolha do responsável (ADR-047 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -176,7 +179,7 @@ paths:
       tags: [Arquivos]
       summary: Buscar arquivos
       operationId: searchFiles
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
       description: |
         Busca paginada de arquivos por texto e filtros (FEAT-ARQ-007). A busca usa
@@ -199,9 +202,6 @@ paths:
         - cada item traz `uploadedByName`, resolvido numa única consulta em lote ao
           Serviço de Usuários por página (SPEC-001). Sem resposta dele, os itens vêm sem
           o nome, e a busca não falha.
-
-        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda devolve fotos da propriedade
-        enviadas como `general` e não devolve `uploadedByName`.
 
         **Acesso por pasta (SPEC-002; ADR-054, item 9).** A partir da SPEC-002, o
         arquivo numa pasta só é devolvido a quem acessa o arquivo: a pasta, pela regra
@@ -369,7 +369,7 @@ paths:
       tags: [Arquivos]
       summary: Criar o registro do arquivo e obter a URL assinada de escrita
       operationId: createFile
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         `files.chatAttachments.create` com `purpose: chatAttachment`;
         `files.files.create` com as demais finalidades (ADR-054, item 4).
@@ -428,11 +428,6 @@ paths:
         removido pela rotina de órfãos do ADR-015. O serviço consumidor informa o vínculo
         por `linkFile`. O arquivo da biblioteca (`purpose: general`) segue a regra da
         descrição do contrato (seção "Vínculo do arquivo").
-
-        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda aceita só imagem, não exige `name`
-        na finalidade `general` nem conhece `chatAttachment`, `propertyPhoto` e
-        `files.chatAttachments.create`.
-
         **Pasta de destino (SPEC-002; `DEC-066` q3).** `folderId`, opcional, põe o arquivo
         da biblioteca numa pasta: o envio iniciado dentro de uma pasta grava nela, e o
         iniciado na raiz vai para "Arquivos fora de pastas" (sem `folderId`). Só com
@@ -503,7 +498,7 @@ paths:
       tags: [Arquivos]
       summary: Consultar os tipos e tamanhos aceitos no envio, por finalidade
       operationId: getFileUploadPolicy
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Não exige permissão do catálogo, só o access token: a política não é dado
         sensível, e a criação do registro continua exigindo a permissão da finalidade.
@@ -562,7 +557,7 @@ paths:
       tags: [Arquivos]
       summary: Listar as opções do filtro "Responsável pelo envio"
       operationId: getFileUploaderOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
       description: |
         Devolve as pessoas que enviaram ao menos um arquivo que `searchFiles` devolveria
@@ -647,7 +642,7 @@ paths:
       tags: [Arquivos]
       summary: Obter URLs assinadas de leitura em lote
       operationId: getFileReadUrls
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Sem permissão única: cada arquivo segue a regra de quem pode visualizá-lo,
         descrita abaixo, e o que a pessoa não pode receber só não volta na lista.
@@ -738,7 +733,7 @@ paths:
       tags: [Arquivos]
       summary: Consultar o detalhe do arquivo
       operationId: getFile
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
       description: |
         Devolve os detalhes do arquivo, o responsável pelo envio, com o nome resolvido em
@@ -765,10 +760,6 @@ paths:
           também precisa de `files.files.read`;
         - quem só tem `files.files.read` condicional a escopo recebe HTTP 403, porque a
           avaliação de escopo do ADR-007 ainda não existe no serviço (*fail closed*).
-
-        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda não devolve `uploadedByName` e
-        trata a foto da propriedade e o anexo do Chat como arquivo `general`.
-
         **Acesso por pasta (SPEC-002; ADR-054, item 9).** A partir da SPEC-002, a regra
         "quem tem `files.files.read` visualiza qualquer arquivo da biblioteca" vale só
         para o arquivo fora de pastas. O arquivo numa pasta (`folderId`) só é
@@ -838,7 +829,7 @@ paths:
       tags: [Arquivos]
       summary: Emitir nova URL assinada de escrita para o mesmo arquivo
       operationId: renewFileUploadUrl
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         A mesma de `createFile` para a finalidade do arquivo, e só para quem criou o
         registro (`uploadedById`).
@@ -895,7 +886,7 @@ paths:
       tags: [Arquivos]
       summary: Confirmar o fim do envio do conteúdo e iniciar a verificação
       operationId: completeFileUpload
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         A mesma de `createFile` para a finalidade do arquivo, e só para quem criou o
         registro (`uploadedById`).
@@ -953,20 +944,29 @@ paths:
       tags: [Interno]
       summary: Emitir URL assinada de leitura para outro serviço
       operationId: issueFileReadUrl
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [estrutura-organizacional, chat]
+      x-sura-consumidor: [estrutura-organizacional, chat, gerenciamento-de-tarefas, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar, como `structures.properties.read` para a foto da
-        propriedade, ou a autenticação do colaborador no Chat para a foto de perfil dos
-        colegas (DEC-003 q3). A autenticação do serviço chamador segue o ADR-031: token de serviço em
-        `Authorization`, aceito só para os serviços de `x-sura-consumidor`. Até a
-        implementação pela TASK-USER-034, a operação não declara essa credencial.
+        propriedade, a autenticação do colaborador no Chat para a foto de perfil dos
+        colegas (DEC-003 q3), `tasks.tasks.create` para a foto dos colegas na escolha do
+        responsável da tarefa (ADR-047), ou o próprio usuário autenticado, no Serviço de
+        Usuários, para a situação da própria foto de perfil (SPEC-017). A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`. O access
+        token do usuário, quando enviado, vai em `X-Forwarded-Authorization`
+        (TASK-USER-034).
       description: |
         Operação de consumo interno. Emite uma URL assinada de leitura do conteúdo do
         arquivo, com validade de **15 minutos** (ADR-015). Estrutura Organizacional a usa
         para resolver `photoUrl` a partir de `photoFileId`, e o Serviço de Chat, para a
-        foto de perfil dos colegas a partir do `photoFileId` de Usuários (SPEC-022).
+        foto de perfil dos colegas a partir do `photoFileId` de Usuários (SPEC-022). O
+        Serviço de Gerenciamento de Tarefas a usa do mesmo modo, na escolha do responsável
+        (SPEC-035). O Serviço de Usuários a usa só para saber a situação da foto de perfil
+        do próprio usuário (`photoStatus`, SPEC-017): 200, 409 e 404 indicam aprovada, em
+        verificação e recusada, e a URL é descartada.
 
         A URL só é emitida para arquivo `released`. Arquivo em quarentena recebe HTTP 409
         com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele (ADR-023).
@@ -982,6 +982,8 @@ paths:
         dele, é `getFilePreviewUrl`. As duas operações devolvem o mesmo `ReadUrl`, com a
         mesma validade e as mesmas recusas; diferem apenas em quem é autorizado. A
         separação em duas operações é decisão de Eduardo Kipper em 2026-10-06.
+      parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
       responses:
         '200':
           description: URL de leitura emitida, válida por 15 minutos.
@@ -998,6 +1000,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/FileNotFound'
         '409':
@@ -1012,14 +1016,16 @@ paths:
       tags: [Interno]
       summary: Vincular o arquivo a um recurso de outro serviço
       operationId: linkFile
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [estrutura-organizacional, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não declara
-        essa credencial.
+        `x-sura-consumidor`. O access token do usuário, quando
+        enviado, vai em `X-Forwarded-Authorization` (TASK-USER-034).
       description: |
         Operação de consumo interno. Registra que o recurso informado passou a usar o
         arquivo, como a propriedade que guarda `photoFileId` ou o usuário que guarda a
@@ -1034,6 +1040,8 @@ paths:
         A operação é idempotente: repetir o mesmo vínculo não cria outro, e a
         retentativa é segura (HLD geral, seção 5.4). O mesmo arquivo pode ter vínculos
         com recursos diferentes.
+      parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
       responses:
         '204':
           description: Vínculo registrado. Sem corpo.
@@ -1041,20 +1049,24 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/FileNotFound'
     delete:
       tags: [Interno]
       summary: Desfazer o vínculo do arquivo com um recurso de outro serviço
       operationId: unlinkFile
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [estrutura-organizacional, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`. Até a implementação pela TASK-USER-034, a operação não declara
-        essa credencial.
+        `x-sura-consumidor`. O access token do usuário, quando
+        enviado, vai em `X-Forwarded-Authorization` (TASK-USER-034).
       description: |
         Operação de consumo interno. Registra que o recurso deixou de usar o arquivo,
         como quando a foto da propriedade é trocada ou retirada. Sem nenhum vínculo
@@ -1063,6 +1075,8 @@ paths:
 
         A operação é idempotente: desfazer um vínculo inexistente também responde HTTP
         204. Arquivo inexistente recebe HTTP 404 com `FILE_NOT_FOUND`.
+      parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
       responses:
         '204':
           description: Vínculo desfeito, ou já inexistente. Sem corpo.
@@ -1070,6 +1084,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/FileNotFound'
 
@@ -1080,7 +1096,7 @@ paths:
       tags: [Arquivos]
       summary: Obter o acesso temporário de leitura para pré-visualização
       operationId: getFilePreviewUrl
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
       description: |
         Emite, para o usuário autenticado, uma URL assinada de leitura do conteúdo do
@@ -1098,9 +1114,6 @@ paths:
         finalidades recebe 403 em qualquer situação, inclusive em verificação, para que
         a resposta não revele a situação dele. A foto nas listas de pessoas é entregue
         por `getFileReadUrls` (ADR-049).
-
-        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda trata a foto da propriedade e o
-        anexo do Chat como arquivo `general`.
 
         **Acesso por pasta (SPEC-002; ADR-054, item 9).** O arquivo numa pasta segue a
         regra de acesso do `getFile`: sem acesso, HTTP 403 `FOLDER_ACCESS_DENIED`
@@ -2086,8 +2099,35 @@ components:
       description: |
         Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém os
         papéis a partir do token; o cliente não envia papéis no corpo ou na query.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de serviço do ADR-031, emitido por `issueServiceToken` do contrato de
+        Autenticação e Acessos e enviado pelo serviço chamador no header
+        `Authorization: Bearer <serviceToken>` das operações internas que o declaram.
+        Fora de `local` e `test`, é obrigatório; nesses dois ambientes não é exigido, por
+        configuração. O `aud` do token é o identificador deste serviço, `arquivos`.
+
+        O serviço recusa com HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` o token ausente,
+        inválido, expirado, com `aud` de outro serviço ou sem `tokenUse: service`, como
+        um access token de usuário, e com HTTP 403 `FORBIDDEN` o token válido de um
+        serviço que não está em `x-sura-consumidor` da operação.
 
   parameters:
+
+    ForwardedUserToken:
+      name: X-Forwarded-Authorization
+      in: header
+      required: false
+      description: |
+        Access token do usuário em nome de quem o serviço chamador faz a requisição,
+        como `Bearer <accessToken>`, quando `Authorization` leva o token de serviço do
+        ADR-031. Em `local` e `test`, sem o token de serviço, o access token do usuário
+        pode seguir em `Authorization`.
+      schema:
+        type: string
 
     FileId:
       name: fileId
@@ -2306,6 +2346,16 @@ components:
             Pasta de destino, só com `purpose: general` (SPEC-002; `DEC-066` q3). Ausente,
             o arquivo da biblioteca fica em "Arquivos fora de pastas". Exige o acesso à
             pasta, além de `files.files.create` (ADR-054, item 1).
+        uploadBatchId:
+          type: string
+          format: uuid
+          description: |
+            Identificador do envio, gerado pelo cliente quando a pessoa confirma o envio
+            de um ou mais arquivos, igual em todos os arquivos desse envio. Agrupa no
+            mesmo push os avisos de arquivo liberado e recusado do envio (SPEC-040, D17).
+            Opcional: sem ele, cada arquivo é um grupo. Não volta nas respostas. Fora do
+            formato UUID, é recusado com `VALIDATION_ERROR` e `details.field:
+            uploadBatchId` (ADR-011).
 
     FileUpload:
       type: object
@@ -2382,6 +2432,15 @@ components:
           example: folder-001
         accessMode:
           $ref: '#/components/schemas/FileAccessMode'
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          description: |
+            Tamanho do arquivo em bytes, o mesmo informado no envio: a URL assinada só
+            aceita esse tamanho (ADR-015). Mostrado como "Tamanho" na pré-visualização
+            (ARQ 01.23 a 01.27; SPEC-001). Campo opcional, acrescentado em 2026-12-15.
+          example: 2516582
 
     FileEnvelope:
       type: object
@@ -3014,6 +3073,22 @@ components:
             error:
               code: AUTH_ACCESS_TOKEN_FAILED
               message: Sessão inválida ou expirada.
+
+    ServiceNotAllowed:
+      description: |
+        `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
+        `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`,
+        porque não há permissão de usuário a informar, conforme a exceção da seção
+        "Detalhe do 403" do ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
 
     Forbidden:
       description: |

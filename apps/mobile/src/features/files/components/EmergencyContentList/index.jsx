@@ -1,8 +1,11 @@
 import { Fragment } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import { describeUploadDate } from "@/features/files/file-list-model";
-import { getContentTypeLabel, getFileDisplayName } from "@/features/files/file-presentation";
+import {
+  formatFileDate,
+  getContentTypeLabel,
+  getFileDisplayName,
+} from "@/features/files/file-presentation";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
 function Row({ divided, hint, icon, label, meta, name, onPress, testID }) {
@@ -56,7 +59,7 @@ export default function EmergencyContentList({ folders, files, onOpenFolder, onO
       {files.map((file, index) => {
         const name = getFileDisplayName(file);
         const typeLabel = getContentTypeLabel(file.contentType);
-        const uploadDate = describeUploadDate(file);
+        const uploadDate = `Enviado em ${formatFileDate(file.uploadedAt)}`;
         return (
           <Row
             divided={index > 0 || folders.length > 0}

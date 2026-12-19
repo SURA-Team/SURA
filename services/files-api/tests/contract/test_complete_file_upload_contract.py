@@ -16,7 +16,7 @@ from files_contract_support import (
     ContractContext,
 )
 
-FILE_FIELDS = {"id", "name", "contentType", "purpose", "status", "uploadedById", "uploadedAt"}
+FILE_FIELDS = {"id", "name", "contentType", "purpose", "status", "uploadedById", "uploadedAt", "sizeBytes"}
 
 
 def _error(response: Any) -> dict[str, Any]:

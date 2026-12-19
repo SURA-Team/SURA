@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
+from sura_common.service_auth import ServiceTokenUnavailableError
 
 from files_api import register_permission_catalog as command
 from files_api.domain.permissions import PERMISSION_CATALOG, PERMISSION_DESCRIPTIONS
@@ -223,3 +224,62 @@ def test_ConfiguracaoDoServicoDeUsuarios() -> None:
 
     with pytest.raises(ValueError):
         load_files_settings({"USERS_API_TIMEOUT_SECONDS": "0"})
+
+
+# Token de servico do ADR-031 no registro (TASK-USER-034).
+class _Tokens:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.audiences: list[str] = []
+        self._error = error
+
+    def token_for(self, audience: str, correlation_id: str | None = None) -> str:
+        self.audiences.append(audience)
+        if self._error is not None:
+            raise self._error
+        return "token-de-arquivos"
+
+
+def test_ComProvedorORegistroLevaOTokenDeServicoParaUsuarios() -> None:
+    seen: list[httpx.Request] = []
+    tokens = _Tokens()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    command.register_catalog(_http(handler), "corr", service_tokens=tokens)  # type: ignore[arg-type]
+
+    assert seen[0].headers["Authorization"] == "Bearer token-de-arquivos"
+    assert tokens.audiences == ["usuarios"]
+
+
+def test_SemProvedorORegistroSaiSemAuthorization() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    command.register_catalog(_http(handler), "corr")
+
+    assert "Authorization" not in seen[0].headers
+
+
+def test_SemTokenDeServicoORegistroFalhaSemChamarOServicoDeUsuarios(records: _Records) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _registered(len(PERMISSION_CATALOG))
+
+    exit_code = command.main(
+        settings=FilesSettings(sura_env="test"),
+        client=_http(handler),
+        service_tokens=_Tokens(ServiceTokenUnavailableError(status_code=401)),  # type: ignore[arg-type]
+    )
+
+    assert exit_code != 0
+    assert seen == []
+    [record] = records.lines
+    assert record["reason"] == "service_token_unavailable"
+    assert record["statusCode"] == 401

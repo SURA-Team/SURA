@@ -13,11 +13,21 @@ from org_api.application.errors import (
     PreconditionFailedError,
     PropertyAlreadyExistsError,
 )
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.domain.property import Property, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment, order_managers
 from org_api.infrastructure.database.models import PropertyManagerModel, PropertyModel
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
+)
+from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
+    end_sector_lists,
+)
 
 # Restricao de CNPJ unico, criada sem nome pela migration 20261005_org008a: o nome e o
 # padrao do PostgreSQL. O SQLite dos testes unitarios nao da o nome, so a coluna na
@@ -41,11 +51,11 @@ class PostgresPropertyRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, prop: Property) -> None:
-
+    def save(self, prop: Property, history: HistoryWriter) -> None:
         try:
             with self._session_factory.begin() as session:
-                save_property(session, prop)
+                previous = save_property(session, prop)
+                PostgresHistoryRepository.append(session, history(previous, prop))
         except IntegrityError as exc:
             # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ. Outra
             # violacao, como a de `property_managers`, segue como erro, para nao virar
@@ -53,6 +63,19 @@ class PostgresPropertyRepository:
             if not _is_document_conflict(exc):
                 raise
             raise PropertyAlreadyExistsError from exc
+
+    def inactivate(
+        self, prop: Property, history: HistoryWriter
+    ) -> tuple[EndedSectorManagers, ...]:
+        """A propriedade inativa, o fim dos responsaveis dos setores e o historico, numa
+        transacao."""
+
+        with self._session_factory.begin() as session:
+            previous = save_property(session, prop)
+            ended = end_sector_lists(session, property_id=prop.property_id)
+            PostgresHistoryRepository.append(session, history(previous, prop, ended))
+
+            return ended
 
     def get_by_id(self, property_id: str) -> Property | None:
         with self._session_factory() as session:
@@ -143,14 +166,18 @@ class PostgresPropertyRepository:
         return counts
 
 
-def save_property(session: Session, prop: Property) -> None:
+def save_property(session: Session, prop: Property) -> Property | None:
     """Grava a propriedade e a lista de responsaveis na transacao recebida (SPEC-013).
 
     A linha da propriedade fica bloqueada ate o fim da transacao: duas escritas a partir
     da mesma versao nao passam juntas pela comparacao (ADR-017). A lista guarda so os
     responsaveis em vigor; o encerramento fica no historico e na auditoria (research D2).
+
+    Devolve a propriedade anterior, lida com a linha bloqueada, para o historico de quem
+    chama (SPEC-012, D3); None quando ela e nova.
     """
 
+    previous = None
     model = session.get(PropertyModel, prop.property_id, with_for_update=True)
     if model is None:
         session.add(PropertyModel.create(prop))
@@ -158,6 +185,7 @@ def save_property(session: Session, prop: Property) -> None:
     else:
         if model.version != prop.version - 1:
             raise PreconditionFailedError
+        previous = _to_domain(session, [model])[0]
         model.update_from_domain(prop)
 
     session.execute(
@@ -175,6 +203,8 @@ def save_property(session: Session, prop: Property) -> None:
                 started_at=manager.started_at or prop.updated_at,
             )
         )
+
+    return previous
 
 
 def _to_domain(session: Session, models: Sequence[PropertyModel]) -> tuple[Property, ...]:

@@ -1,7 +1,8 @@
+import * as Crypto from "expo-crypto";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -114,6 +115,9 @@ export default function FileUploadFlow({
   const isMountedRef = useRef(true);
   const abortRef = useRef(null);
   const scrollRef = useRef(null);
+  // Um envio, um identificador: as novas tentativas mantêm o mesmo, e o
+  // servidor junta os avisos dos arquivos num cartão só (SPEC-040, D5).
+  const uploadBatchIdRef = useRef(null);
 
   const isSending = phase === REVIEW_PHASES.SENDING;
   const formatGroups = policy ? acceptedFormatGroups(policy, FILE_PURPOSES.GENERAL) : [];
@@ -150,6 +154,7 @@ export default function FileUploadFlow({
     setPhase(REVIEW_PHASES.REVIEW);
     setIsDone(false);
     setVerifications({});
+    uploadBatchIdRef.current = null;
   }
 
   const goBack = useCallback(() => {
@@ -217,7 +222,11 @@ export default function FileUploadFlow({
       return DocumentPicker.getDocumentAsync({
         type: types.length > 0 ? types : "*/*",
         multiple: true,
-        copyToCacheDirectory: true,
+        // No Android, o endereço `content://` do sistema, sem cópia: o `File` do
+        // `expo-file-system` lê e envia esse endereço, e no Expo Go a cópia vai
+        // para o cache do próprio Expo Go, que o `File` não lê (`exists` falso).
+        // Também evita copiar até 25 MB antes do envio.
+        copyToCacheDirectory: Platform.OS !== "android",
       });
     }
     if (source === FILE_SOURCES.LIBRARY) {
@@ -314,6 +323,8 @@ export default function FileUploadFlow({
     setPhase(REVIEW_PHASES.SENDING);
     const controller = new AbortController();
     abortRef.current = controller;
+    uploadBatchIdRef.current ??= Crypto.randomUUID();
+    const uploadBatchId = uploadBatchIdRef.current;
 
     let latest = items;
     await sendUploadItems(items, {
@@ -326,6 +337,7 @@ export default function FileUploadFlow({
             sizeBytes: item.file.sizeBytes,
             purpose: FILE_PURPOSES.GENERAL,
             folderId: folder?.id,
+            uploadBatchId,
           },
           context,
           { ...options, signal: controller.signal },
@@ -488,7 +500,7 @@ export default function FileUploadFlow({
       >
         {/* O "Voltar" continua visível durante o envio, como no ARQ 01.13, mas
             o goBack não age enquanto ele não termina. */}
-        <PageHeading onBack={goBack} title={title} />
+        <PageHeading onBack={goBack} title={title} variant="frame" />
         <StepProgress
           currentStep={step}
           estimate={UPLOAD_ESTIMATE}
@@ -537,6 +549,7 @@ export default function FileUploadFlow({
             disabled={isSending}
             label={footer.primary.label}
             onPress={footer.primary.onPress}
+            shrinkLabel
             size={BUTTON_SIZES.LARGE}
             style={[styles.primaryAction, isSending && styles.sendingAction]}
             textStyle={[styles.actionText, isSending && styles.sendingText]}
@@ -552,13 +565,14 @@ export default function FileUploadFlow({
 
       <AppModal
         description="Você não tem permissão para enviar arquivos."
-        iconBackground={colors.palette.grey[100]}
-        iconColor={colors.palette.grey[600]}
-        iconName="lock"
+        iconBackgroundColor={colors.palette.grey[100]}
+        iconColor={colors.palette.grey[900]}
+        iconName="lock-key"
         iconSize={32}
         onRequestClose={() => setIsForbiddenVisible(false)}
         primaryAction={{ label: "Entendi" }}
         title="Sem permissão para enviar"
+        titleSingleLine
         titleStyle={styles.modalTitle}
         visible={isForbiddenVisible}
       />

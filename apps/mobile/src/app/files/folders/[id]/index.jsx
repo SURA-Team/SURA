@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
@@ -10,7 +10,7 @@ import Icon from "@/components/ui/Icon";
 import SearchField from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import FileCard from "@/features/files/components/FileCard";
+import FileCard, { FileCardDivider } from "@/features/files/components/FileCard";
 import EmergencyContentList from "@/features/files/components/EmergencyContentList";
 import FolderActionsSheet from "@/features/files/components/FolderActionsSheet";
 import FolderFormModal, { FOLDER_FORM_MODES } from "@/features/files/components/FolderFormModal";
@@ -418,9 +418,14 @@ export default function FolderScreen() {
         ) : files.total > 0 ? (
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>{`Arquivos · ${files.total}`}</Text>
-            {files.items.map((file) => (
-              <FileCard file={file} key={file.id} onPress={() => openFile(file)} />
-            ))}
+            <View style={styles.fileList}>
+              {files.items.map((file, index) => (
+                <Fragment key={file.id}>
+                  {index > 0 ? <FileCardDivider /> : null}
+                  <FileCard file={file} onPress={() => openFile(file)} />
+                </Fragment>
+              ))}
+            </View>
             {moreFiles}
           </View>
         ) : null}
@@ -669,6 +674,15 @@ const styles = StyleSheet.create({
   emergencyTexts: { flex: 1, gap: 2 },
   emergencyTitle: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.palette.yellow[900] },
   emergencyText: { ...fontVariants.inter.regular, fontSize: 13, color: colors.palette.yellow[900] },
+  // Linhas num cartão só, com divisores, como no início (ARQ 01.32).
+  fileList: {
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
   section: { gap: 12 },
   sectionTitle: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.palette.grey[900] },
   actionBar: {
