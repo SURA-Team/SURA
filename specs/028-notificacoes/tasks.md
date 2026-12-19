@@ -75,35 +75,35 @@ Caminhos: `services/chat-api/src/chat_api/`, `services/chat-api/tests/{unit,cont
 
 ## Fase 6: Base
 
-- [ ] T028 Empilhar na SPEC-040 (`git merge origin/feat/SPEC-040-notificacoes-do-sura`; um nível, ADR-039, item 3) ou trazer a `dev`, se ela já tiver entrado
-- [ ] T029 Acrescentar os quatro tipos e a tela `conversation` ao contrato de Notificações, conforme [contracts/README.md](contracts/README.md), antes do código
-- [ ] T030 Fazer o texto agrupado do catálogo receber os `params` do push (`GroupContext`), em `services/notifications-api/.../domain/catalog.py`, `push.py` e `application/dispatch_notifications.py`, com teste (D8)
-- [ ] T031 [P] Os quatro tipos no catálogo do `notifications-api`, com teste dos textos de [R5](research.md) e sem nenhum texto de mensagem (cenários 2.1, 2.2, 3.3, 3.4 e 4.1; SC-002)
-- [ ] T032 Migração `chat_s028_avisos` (`data-model.md` `notification_outbox.id`, `notification_outbox.event_key`, `notification_outbox.event`, `notification_outbox.attempts`, `notification_outbox.next_attempt_at`, `notification_outbox.last_error`, `notification_outbox.created_at`) e repositório, com teste de integração
+- [x] T028 Empilhar na SPEC-040 (`git merge origin/feat/SPEC-040-notificacoes-do-sura`; um nível, ADR-039, item 3) ou trazer a `dev`, se ela já tiver entrado
+- [x] T029 Acrescentar os quatro tipos e a tela `conversation` ao contrato de Notificações, conforme [contracts/README.md](contracts/README.md), antes do código
+- [x] T030 Fazer o texto agrupado do catálogo receber os `params` do push (`GroupContext`), em `services/notifications-api/.../domain/catalog.py`, `push.py` e `application/dispatch_notifications.py`, com teste (D8)
+- [x] T031 [P] Os quatro tipos no catálogo do `notifications-api`, com teste dos textos de [R5](research.md) e sem nenhum texto de mensagem (cenários 2.1, 2.2, 3.3, 3.4 e 4.1; SC-002)
+- [x] T032 Migração `chat_s028_avisos` (`data-model.md` `notification_outbox.id`, `notification_outbox.event_key`, `notification_outbox.event`, `notification_outbox.attempts`, `notification_outbox.next_attempt_at`, `notification_outbox.last_error`, `notification_outbox.created_at`) e repositório, com teste de integração
 
 ## Fase 7: Histórias 2, 3 e 4 - quem recebe e publicação
 
-- [ ] T033 [P] [US2] Unitário da decisão: cada linha da tabela de [R5](research.md), com menção, @todos e solicitação por dados de teste (cenários 2.1, 2.2, 3.2 a 3.4, 4.1 e 4.2) em `tests/unit/test_notification_rules.py`
-- [ ] T034 [P] [US2] Integração: a mensagem grava o evento na transação e publica depois do commit; falha não desfaz a mensagem e a rotina repete; mais de 500 destinatários dividem; o autor não recebe; silenciada não publica até vencer; o evento gravado não tem o texto nem nome de anexo (cenários 2.1, 3.2 e 3.5; SC-002 e SC-003) em `tests/integration/test_notification_publisher.py`
-- [ ] T035 [P] [US4] Integração: três mensagens numa solicitação nova publicam um aviso só, e a arquivada nenhum (cenários 4.1 e 4.2) em `tests/integration/test_request_notification.py`
-- [ ] T036 [US2] Domínio em `domain/notification_rules.py`
-- [ ] T037 [US2] `application/notification_publisher.py`, ligado a `message_service.py`, com o `request_effect` da SPEC-023
-- [ ] T038 [US2] `jobs/publish_notifications.py`, `CHAT_NOTIFICATIONS_API_URL` em `settings.py`, `.env.example` e Compose
+- [x] T033 [P] [US2] Unitário da decisão: cada linha da tabela de [R5](research.md), com menção, @todos e solicitação por dados de teste (cenários 2.1, 2.2, 3.2 a 3.4, 4.1 e 4.2) em `tests/unit/test_notification_rules.py`
+- [x] T034 [P] [US2] Integração: a mensagem grava o evento na transação e publica depois do commit; falha não desfaz a mensagem e a rotina repete; mais de 500 destinatários dividem; o autor não recebe; silenciada não publica até vencer; o evento gravado não tem o texto nem nome de anexo (cenários 2.1, 3.2 e 3.5; SC-002 e SC-003) em `tests/integration/test_notification_publisher.py`
+- [x] T035 [P] [US4] Integração: três mensagens numa solicitação nova publicam um aviso só, e a arquivada nenhum (cenários 4.1 e 4.2) em `tests/integration/test_request_notification.py`
+- [x] T036 [US2] Domínio em `domain/notification_rules.py`
+- [x] T037 [US2] `application/notification_publisher.py`, ligado a `message_service.py`, com o `request_effect` da SPEC-023
+- [x] T038 [US2] `jobs/publish_notifications.py`, `CHAT_NOTIFICATIONS_API_URL` em `settings.py`, `.env.example` e Compose
 
 ## Fase 8: Aplicativo com os avisos
 
-- [ ] T039 [P] [US2] Toque abre a conversa, depois do login quando preciso (cenário 2.3) em `services/notifications/__tests__/`
-- [ ] T040 [P] [US2] Conversa aberta esconde o push e marca o aviso como lido (cenários 2.4 e 2.9)
-- [ ] T041 [P] [US2] Aviso no topo em outra tela, sem o texto, e o toque; nada quando o servidor não manda push (cenários 2.7 e 2.8) em `features/chat/__tests__/in-app-notice.test.js`
-- [ ] T042 [US2] Tela `conversation` em `services/notifications/notification-targets.js` e `useOpenNotificationItem` na tela da conversa
-- [ ] T043 [US2] Conferir o CHAT 28.02 no Figma e criar o aviso no topo, ligado a `notification-handler.js`
-- [ ] T044 [US2] Conferir o 28.02, o 28.03 e o 28.04 contra a tela e os textos prontos; resultado no PR
+- [x] T039 [P] [US2] Toque abre a conversa, depois do login quando preciso (cenário 2.3) em `services/notifications/__tests__/`
+- [x] T040 [P] [US2] Conversa aberta esconde o push e marca o aviso como lido (cenários 2.4 e 2.9)
+- [x] T041 [P] [US2] Aviso no topo em outra tela, sem o texto, e o toque; nada quando o servidor não manda push (cenários 2.7 e 2.8) em `features/chat/__tests__/in-app-notice.test.js`
+- [x] T042 [US2] Tela `conversation` em `services/notifications/notification-targets.js` e `useOpenNotificationItem` na tela da conversa
+- [x] T043 [US2] Conferir o CHAT 28.02 no Figma e criar o aviso no topo, ligado a `notification-handler.js`
+- [x] T044 [US2] Conferir o 28.02, o 28.03 e o 28.04 contra a tela e os textos prontos; resultado no PR
 
 ## Fase 9: Acabamento
 
-- [ ] T045 Rodar as verificações do bloco A e as do `notifications-api`
-- [ ] T046 Cenários 4 e 5 do [guia de validação](quickstart.md); medir o tempo do commit à chamada do emissor simulado (SC-001, p95 abaixo de 10 segundos); push em aparelho real quando houver as contas (`PENDENTE`)
-- [ ] T047 Atualizar os README de `chat-api` e do aplicativo
+- [x] T045 Rodar as verificações do bloco A e as do `notifications-api`
+- [x] T046 Cenários 4 e 5 do [guia de validação](quickstart.md); medir o tempo do commit à chamada do emissor simulado (SC-001, p95 abaixo de 10 segundos); push em aparelho real quando houver as contas (`PENDENTE`)
+- [x] T047 Atualizar os README de `chat-api` e do aplicativo
 
 ---
 
