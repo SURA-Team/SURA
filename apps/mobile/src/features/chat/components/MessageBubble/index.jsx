@@ -21,6 +21,7 @@ import { colors, fontVariants } from "@/theme";
 import ChangeRefusal from "./ChangeRefusal";
 import MessageNotice from "./MessageNotice";
 import ReactionBar from "@/features/chat/components/ReactionBar";
+import { markMentions, mentionsViewer } from "@/features/chat/mention-model";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
 const BUBBLE_MAX_WIDTH = 274;
@@ -139,6 +140,11 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  *
  * @param {(emoji: string) => void} [props.onToggleReaction]
  * @param {(emoji: string) => void} [props.onOpenReactions]
+ *
+ * SPEC-030 (T039; CHAT 30.08): as menções de `message.mentions` saem em
+ * destaque no texto, e a menção a quem lê aparece como "@Você". A mensagem
+ * recebida que menciona quem lê, por nome ou por `@todos`, tem o balão em
+ * destaque.
  */
 export default function MessageBubble({
   message,
@@ -189,6 +195,8 @@ export default function MessageBubble({
   const link = firstLink(message.body ?? "") ?? linkPreview?.url ?? null;
   const previewWrap = linkPreview ? (isOwn ? styles.bubbleWithPreviewOwn : styles.bubbleWithPreviewReceived) : null;
   const inset = linkPreview && isOwn ? styles.insetWithPreview : null;
+  const viewerId = context?.userId;
+  const mentionsMe = !isOwn && mentionsViewer(message, viewerId);
 
   function handleAccessibilityAction(event) {
     if (event?.nativeEvent?.actionName === OPEN_LINK_ACTION.name) openLink(link);
@@ -223,7 +231,12 @@ export default function MessageBubble({
             accessible
             onAccessibilityAction={link ? handleAccessibilityAction : undefined}
             onLongPress={onLongPress}
-            style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived, previewWrap]}
+            style={[
+              styles.bubble,
+              isOwn ? styles.bubbleOwn : styles.bubbleReceived,
+              mentionsMe && styles.bubbleMentioned,
+              previewWrap,
+            ]}
           >
             {withAvatar ? (
               <Text numberOfLines={1} style={[styles.author, authorColor, inset]}>
@@ -242,7 +255,7 @@ export default function MessageBubble({
             ) : null}
             <FormattedText
               style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
-              text={message.body}
+              text={markMentions(message.body, message.mentions, viewerId)}
               tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
             />
             <View style={[styles.meta, inset]}>
@@ -383,6 +396,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+  },
+  // Mensagem que menciona quem lê (CHAT 30.08).
+  bubbleMentioned: {
+    borderColor: colors.palette.yellow[600],
+    backgroundColor: colors.palette.yellow[50],
   },
   author: {
     fontSize: 13,

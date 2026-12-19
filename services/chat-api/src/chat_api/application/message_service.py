@@ -52,7 +52,7 @@ Recibos (SPEC-025, T026 e T027; pesquisa R2, R3 e R5), pelo `ReceiptService`:
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
@@ -60,6 +60,7 @@ from typing import Any, Protocol
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
     ConversationNotFoundError,
+    InvalidFieldError,
     MessageClientIdConflictError,
     PermissionDeniedError,
 )
@@ -74,6 +75,7 @@ from chat_api.domain.conversation import (
     ConversationType,
     SendRefusal,
     ViewerContext,
+    can_publish,
     send_refusal,
 )
 from chat_api.domain.conversation_request import (
@@ -85,6 +87,12 @@ from chat_api.domain.conversation_request import (
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
+from chat_api.domain.mention import (
+    NO_MENTIONS,
+    MentionFacts,
+    MentionInput,
+    validate_mentions,
+)
 from chat_api.domain.message import (
     Message,
     MessageKind,
@@ -157,6 +165,10 @@ class SendResult:
     # Efeito do envio sobre quem recebe, para o push da SPEC-028 (SPEC-023, R11). Nao e
     # gravado; `none` fora da conversa 1 pra 1 e na repeticao do mesmo envio.
     request_effect: RequestEffect = RequestEffect.NONE
+    # SPEC-030 (T036, R3): as entradas do push da SPEC-028 (R12 dela). So os `type: user`
+    # conferidos como participantes vigentes, e `@todos`; vazios na repeticao do envio.
+    mentioned_user_ids: tuple[str, ...] = ()
+    mentions_everyone: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,11 +225,15 @@ class MessageService:
         correlation_id: str | None,
         link_preview_id: str | None = None,
         kind: str | None = None,
+        mentions: Sequence[MentionInput] = (),
     ) -> SendResult:
         user_id = _user_id(principal)
         # Texto vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
         # SPEC-031: `kind` ausente vale `text`; fora da lista, HTTP 400 em `kind`.
         message_kind, body = validate_send_input(kind, body)
+        # SPEC-030 (R3): mencao so em `kind: text`.
+        if mentions and message_kind is not MessageKind.TEXT:
+            raise InvalidFieldError("mentions")
 
         facts = self._send_facts(user_id, conversation_id, client_message_id)
         if facts.existing is not None:
@@ -252,8 +268,23 @@ class MessageService:
             repos.conversations.lock_conversation(conversation_id)
             if repos.conversations.get_current_participation(conversation_id, user_id) is None:
                 raise ConversationNotFoundError
+            # SPEC-030 (T036): conferidas sob a trava, com os participantes de agora; a
+            # recusa vem antes de gravar, e nada e gravado.
+            mention_facts = self.check_mentions(
+                repos,
+                facts.conversation,
+                user_id,
+                body,
+                mentions,
+                author_can_publish=can_publish(facts.conversation.shape, context),
+            )
             message, created = repos.messages.append(
-                conversation_id, user_id, client_message_id, body, kind=message_kind
+                conversation_id,
+                user_id,
+                client_message_id,
+                body,
+                kind=message_kind,
+                mentions=mention_facts.stored,
             )
             effect = RequestEffect.NONE
             sender_accepted = False
@@ -330,6 +361,33 @@ class MessageService:
             self._view(message, author, True, link_preview, delivery),
             created=created,
             request_effect=effect,
+            mentioned_user_ids=mention_facts.mentioned_user_ids if created else (),
+            mentions_everyone=mention_facts.mentions_everyone if created else False,
+        )
+
+    def check_mentions(
+        self,
+        repos: Repositories,
+        conversation: Conversation,
+        author_user_id: str,
+        body: str | None,
+        mentions: Sequence[MentionInput],
+        *,
+        author_can_publish: bool,
+    ) -> MentionFacts:
+        """`validate_mentions` com os participantes vigentes (SPEC-030, R3). Usado tambem
+        pela edicao (`message_change_service`)."""
+
+        if not mentions:
+            return NO_MENTIONS
+        participants = repos.conversations.list_current_participations(conversation.id)
+        return validate_mentions(
+            body or "",
+            mentions,
+            conversation_type=conversation.shape.type,
+            author_user_id=author_user_id,
+            participant_user_ids=[item.user_id for item in participants],
+            author_can_publish=author_can_publish,
         )
 
     def _apply_request_transitions(

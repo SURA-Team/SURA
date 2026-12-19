@@ -506,6 +506,15 @@ export default function ConversationScreen() {
     footerNotice = { icon: "lock", text: lockNotice };
   }
   const showsComposer = canWrite && !messages.refusal && !readOnlyBar && !requestActions;
+  // SPEC-030 (T039): a conversa para a lista de menções do campo de escrever.
+  const mentionTarget = conversation
+    ? {
+        conversationId: conversation.id,
+        conversationType: conversation.type,
+        canPublish: Boolean(conversation.viewer?.canPublish),
+        viewerId: context?.userId,
+      }
+    : null;
 
   // Durante o envio sozinho, o aviso de reconexão espera: no fim, vem o aviso
   // de quantas foram enviadas, que também cobre a reconexão.
@@ -646,7 +655,15 @@ export default function ConversationScreen() {
           onPress={authorizeContinuation}
         />
       ) : null}
-      {showsComposer ? <Composer context={context} edit={edit} isOffline={isOffline} onSend={messages.send} /> : null}
+      {showsComposer ? (
+        <Composer
+          context={context}
+          edit={edit}
+          isOffline={isOffline}
+          mention={mentionTarget}
+          onSend={messages.send}
+        />
+      ) : null}
       <MessageActions
         header={
           actionsMessage && reactsHere ? (

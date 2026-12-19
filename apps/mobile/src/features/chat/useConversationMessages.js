@@ -79,9 +79,15 @@ import { applyReactionsEvent, keepReactions } from "./reaction-model";
 // `readOnly` nulo, enquanto a conversa não chegou, segura a marca até
 // `setReadOnly(false)`.
 
-/** `linkPreviewId` da mensagem ainda não confirmada, quando há (SPEC-032). */
+/**
+ * `linkPreviewId` (SPEC-032) e `mentions` (SPEC-030) da mensagem ainda não
+ * confirmada, quando há.
+ */
 function linkPreviewOf(entry) {
-  return entry.linkPreviewId ? { linkPreviewId: entry.linkPreviewId } : {};
+  return {
+    ...(entry.linkPreviewId ? { linkPreviewId: entry.linkPreviewId } : {}),
+    ...(entry.mentions?.length ? { mentions: entry.mentions } : {}),
+  };
 }
 
 export const LOAD_STATUS = Object.freeze({
@@ -629,7 +635,7 @@ export function createConversationMessagesStore(conversationId, context, options
    * pronta e não removida; a repetição leva o mesmo. `linkPreviewUnavailable`
    * marca a mensagem para a nota "Sem prévia" (CHAT 32.08).
    */
-  function send(body, { linkPreviewId, linkPreviewUnavailable = false } = {}) {
+  function send(body, { linkPreviewId, linkPreviewUnavailable = false, mentions } = {}) {
     if (!isSendableText(body) || state.refusal || readOnly === true) return false;
 
     deps.markInteraction();
@@ -649,6 +655,8 @@ export function createConversationMessagesStore(conversationId, context, options
           status: offline ? MESSAGE_STATUS.WAITING : MESSAGE_STATUS.SENDING,
           canRetry: false,
           ...(linkPreviewId ? { linkPreviewId } : {}),
+          // SPEC-030: as menções no formato do contrato; o balão pendente já as destaca.
+          ...(mentions?.length ? { mentions } : {}),
         },
       ],
       ...(linkPreviewUnavailable && !linkPreviewId

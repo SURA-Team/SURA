@@ -100,21 +100,21 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 ### Testes da história 2
 
-- [ ] T029 [P] [US2] Teste unitário de `validate_mentions` (trecho começa com `@`, limites, sobreposição, participante vigente, o próprio autor, `@todos` por tipo de conversa e por `canPublish`, máximo de 50) em `services/chat-api/tests/unit/test_mentions.py`
-- [ ] T030 [P] [US2] Teste de contrato de `SendMessageInput.mentions`, `EditMessageInput.mentions` e dos 400 e 403 em `services/chat-api/tests/contract/test_mentions_contract.py`
-- [ ] T031 [US2] Testes de integração dos cenários 2.2 (menção destacada e `mentioned_user_ids` no resultado do envio, com a conversa silenciada: SC-002), 2.3 (`@todos` em grupo) e 2.5 (menção de quem não participa recusada com 400, e texto com `@` sem item é texto comum) em `services/chat-api/tests/integration/test_mentions_flow.py`
-- [ ] T032 [US2] Teste de integração do cenário 2.4 e do SC-003: `@todos` em canal chamado direto na API por quem não publica é recusado e nada é gravado, em `services/chat-api/tests/integration/test_everyone_in_channel.py`
-- [ ] T033 [US2] Teste de integração da edição com menções (reenvio, ausente remove, sem aviso novo) em `services/chat-api/tests/integration/test_mentions_edit.py`
-- [ ] T034 [US2] Teste do aplicativo: lista de sugestões ao digitar `@`, só participantes (2.1), sem `@todos` para quem não publica no canal (2.4), pessoa de fora não aparece (2.5), em `apps/mobile/src/features/chat/__tests__/mention-suggestions.test.js`
+- [X] T029 [P] [US2] Teste unitário de `validate_mentions` (trecho começa com `@`, limites, sobreposição, participante vigente, o próprio autor, `@todos` por tipo de conversa e por `canPublish`, máximo de 50) em `services/chat-api/tests/unit/test_mentions.py`
+- [X] T030 [P] [US2] Teste de contrato de `SendMessageInput.mentions`, `EditMessageInput.mentions` e dos 400 e 403 em `services/chat-api/tests/contract/test_mentions_contract.py`
+- [X] T031 [US2] Testes de integração dos cenários 2.2 (menção destacada e `mentioned_user_ids` no resultado do envio, com a conversa silenciada: SC-002), 2.3 (`@todos` em grupo) e 2.5 (menção de quem não participa recusada com 400, e texto com `@` sem item é texto comum) em `services/chat-api/tests/integration/test_mentions_flow.py`
+- [X] T032 [US2] Teste de integração do cenário 2.4 e do SC-003: `@todos` em canal chamado direto na API por quem não publica é recusado e nada é gravado, em `services/chat-api/tests/integration/test_everyone_in_channel.py`
+- [X] T033 [US2] Teste de integração da edição com menções (reenvio, ausente remove, sem aviso novo) em `services/chat-api/tests/integration/test_mentions_edit.py`
+- [X] T034 [US2] Teste do aplicativo: lista de sugestões ao digitar `@`, só participantes (2.1), sem `@todos` para quem não publica no canal (2.4), pessoa de fora não aparece (2.5), em `apps/mobile/src/features/chat/__tests__/mention-suggestions.test.js`
 
 ### Implementação da história 2
 
-- [ ] T035 [P] [US2] Criar `validate_mentions` (`data-model.md` `messages.mentions`) em `services/chat-api/src/chat_api/domain/mention.py`
-- [ ] T036 [US2] Aplicar as menções no envio e na edição, gravar `messages.mentions` e devolver `mentioned_user_ids` e `mentions_everyone` no resultado do envio para a SPEC-028 (R12 dela) em `services/chat-api/src/chat_api/application/message_service.py` e `services/chat-api/src/chat_api/application/message_change_service.py`
-- [ ] T037 [US2] Registrar o erro `MENTION_NOT_ALLOWED` (403) e o motivo `mention_not_participant` (400) em `services/chat-api/src/chat_api/api/errors.py`
-- [ ] T038 [P] [US2] Aplicativo: modelo das menções (inserir `@Nome`, guardar `offset` e `length`, descartar o item cujo trecho foi alterado) em `apps/mobile/src/features/chat/mention-model.js` e `useMentionSuggestions.js`
-- [ ] T039 [US2] Aplicativo: lista de sugestões (CHAT 30.06, 30.07 e 30.09), destaque na bolha (30.08) em `apps/mobile/src/features/chat/components/MentionList/` e no balão de mensagem
-- [ ] T040 [US2] Conferir tela por tela com os frames CHAT 30.06 a 30.09 e registrar o resultado na descrição do PR
+- [X] T035 [P] [US2] Criar `validate_mentions` (`data-model.md` `messages.mentions`) em `services/chat-api/src/chat_api/domain/mention.py`
+- [X] T036 [US2] Aplicar as menções no envio e na edição, gravar `messages.mentions` e devolver `mentioned_user_ids` e `mentions_everyone` no resultado do envio para a SPEC-028 (R12 dela) em `services/chat-api/src/chat_api/application/message_service.py` e `services/chat-api/src/chat_api/application/message_change_service.py`
+- [X] T037 [US2] Registrar o erro `MENTION_NOT_ALLOWED` (403) e o motivo `mention_not_participant` (400) em `services/chat-api/src/chat_api/api/errors.py`
+- [X] T038 [P] [US2] Aplicativo: modelo das menções (inserir `@Nome`, guardar `offset` e `length`, descartar o item cujo trecho foi alterado) em `apps/mobile/src/features/chat/mention-model.js` e `useMentionSuggestions.js`
+- [X] T039 [US2] Aplicativo: lista de sugestões (CHAT 30.06, 30.07 e 30.09), destaque na bolha (30.08) em `apps/mobile/src/features/chat/components/MentionList/` e no balão de mensagem
+- [X] T040 [US2] Conferir tela por tela com os frames CHAT 30.06 a 30.09 e registrar o resultado na descrição do PR
 - [ ] T041 [US2] **Depende do merge da SPEC-028; não bloqueia o PR desta spec.** Quando a SPEC-028 estiver na `dev`, ligar o dado real de menção e de `@todos` e repetir o teste de ponta a ponta (SC-002); enquanto não estiver, o teste usa a regra com dados de teste
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam sozinhas

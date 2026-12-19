@@ -17,7 +17,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi.exceptions import RequestValidationError
 from pydantic import Field, StringConstraints, field_validator
@@ -39,6 +39,12 @@ from chat_api.application.realtime_connection_service import RealtimeTicketView
 from chat_api.application.receipt_fanout import ReceiptItem
 from chat_api.application.receipt_service import MessageInfoView, MessageRecipientView
 from chat_api.domain.link_preview import AttachedLinkPreview
+from chat_api.domain.mention import (
+    MENTION_MIN_LENGTH,
+    MENTIONS_MAX_ITEMS,
+    MentionInput,
+    MentionType,
+)
 from chat_api.domain.message import BODY_MAX_LENGTH, Message, MessageKind
 from chat_api.domain.message_window import WindowFieldError, WindowQuery, window_query
 from chat_api.domain.reaction import ReactionCount
@@ -51,6 +57,31 @@ CONNECTION_CLOSING = "connection.closing"
 PONG = "pong"
 
 
+class MessageMentionInput(StrictModel):
+    """`MessageMentionInput` (SPEC-030). `userId` obrigatorio em `user` e proibido em
+    `everyone`, conferido no dominio (`validate_mentions`)."""
+
+    type: Literal["user", "everyone"]
+    userId: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
+    offset: int = Field(ge=0)
+    length: int = Field(ge=MENTION_MIN_LENGTH)
+
+    def to_domain(self) -> MentionInput:
+        return MentionInput(
+            type=MentionType(self.type),
+            offset=self.offset,
+            length=self.length,
+            user_id=self.userId,
+        )
+
+
+MentionList = Annotated[list[MessageMentionInput], Field(max_length=MENTIONS_MAX_ITEMS)]
+
+
+def mention_inputs_of(items: list[MessageMentionInput] | None) -> tuple[MentionInput, ...]:
+    return tuple(item.to_domain() for item in items) if items else ()
+
+
 class SendMessageInput(StrictModel):
     """`SendMessageInput`. As regras do texto alem do tamanho ficam no dominio (R10)."""
 
@@ -61,12 +92,14 @@ class SendMessageInput(StrictModel):
     kind: MessageKind | None = None
     # SPEC-032: opcional, mas sem `null` (o contrato nao o aceita no envio).
     linkPreviewId: uuid.UUID | None = None
+    # SPEC-030 (R3): ate 50 mencoes, so em `kind: text`; sem `null`.
+    mentions: MentionList | None = None
 
-    @field_validator("linkPreviewId", mode="before")
+    @field_validator("linkPreviewId", "mentions", mode="before")
     @classmethod
-    def _link_preview_id_not_null(cls, value: object) -> object:
+    def _not_null(cls, value: object) -> object:
         if value is None:
-            raise ValueError("linkPreviewId nao aceita null.")
+            raise ValueError("Campo nao aceita null.")
         return value
 
 
@@ -254,6 +287,10 @@ def _message_body(
         body["clientMessageId"] = message.client_message_id
     if link_preview is not None:
         body["linkPreview"] = present_link_preview(link_preview)
+    # SPEC-030 (T036): as mencoes como foram gravadas, na resposta e nos eventos; a
+    # excluida ja saiu acima, sem elas (ADR-059).
+    if message.mentions:
+        body["mentions"] = [dict(item) for item in message.mentions]
     body.update(
         change_fields(
             message, for_author=with_client_message_id, edit_window_seconds=edit_window_seconds
@@ -339,6 +376,15 @@ class EditMessageInput(StrictModel):
 
     body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)]
     linkPreviewId: uuid.UUID | None = None
+    # SPEC-030 (R3): as mencoes do texto novo; ausente, as mencoes saem. Sem `null`.
+    mentions: MentionList | None = None
+
+    @field_validator("mentions", mode="before")
+    @classmethod
+    def _mentions_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("mentions nao aceita null.")
+        return value
 
     @property
     def link_preview_id_sent(self) -> bool:

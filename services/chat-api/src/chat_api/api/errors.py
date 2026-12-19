@@ -46,12 +46,22 @@ from chat_api.domain.conversation import (
     InvalidConversationNameError,
     SameParticipantDirectConversationError,
 )
+from chat_api.domain.mention import (
+    EveryoneNotAllowedError,
+    InvalidMentionError,
+    MentionNotParticipantError,
+)
 from chat_api.domain.message import InvalidMessageBodyError, InvalidMessageKindError
 from chat_api.domain.reaction import InvalidEmojiError
 from chat_api.domain.saved_messages import InvalidCategoryNameError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
+# SPEC-030 (T037, pesquisa R3).
+MENTION_NOT_ALLOWED_CODE = "MENTION_NOT_ALLOWED"
+MENTION_NOT_ALLOWED_MESSAGE = "Você não pode mencionar todos nesta conversa."
+MENTION_NOT_PARTICIPANT_REASON = "mention_not_participant"
+EVERYONE_NOT_ALLOWED_REASON = "everyone_not_allowed"
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
 AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
@@ -242,6 +252,35 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "emoji")}])
 
+    async def on_invalid_mention(request: Request, exc: InvalidMentionError) -> JSONResponse:
+        # SPEC-030 (R3): item fora do formato, sem ecoar o texto (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "mentions")}])
+
+    async def on_mention_not_participant(
+        request: Request, exc: MentionNotParticipantError
+    ) -> JSONResponse:
+        # SPEC-030 (T037): sem dizer se a pessoa existe (ADR-019).
+        del request, exc
+        return error_response(
+            status.HTTP_400_BAD_REQUEST,
+            VALIDATION_ERROR_CODE,
+            VALIDATION_ERROR_MESSAGE,
+            {"field": "mentions", "reason": MENTION_NOT_PARTICIPANT_REASON},
+        )
+
+    async def on_everyone_not_allowed(
+        request: Request, exc: EveryoneNotAllowedError
+    ) -> JSONResponse:
+        # SPEC-030 (T037, DEC-008 q1): `@todos` na 1 pra 1 ou de quem nao publica no canal.
+        del request, exc
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            MENTION_NOT_ALLOWED_CODE,
+            MENTION_NOT_ALLOWED_MESSAGE,
+            {"reason": EVERYONE_NOT_ALLOWED_REASON},
+        )
+
     async def on_message_not_found(request: Request, exc: MessageNotFoundError) -> JSONResponse:
         del request, exc
         return error_response(
@@ -297,6 +336,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidMessageBodyError, on_invalid_body)
     app.add_exception_handler(InvalidMessageKindError, on_invalid_kind)
     app.add_exception_handler(InvalidEmojiError, on_invalid_emoji)
+    app.add_exception_handler(InvalidMentionError, on_invalid_mention)
+    app.add_exception_handler(MentionNotParticipantError, on_mention_not_participant)
+    app.add_exception_handler(EveryoneNotAllowedError, on_everyone_not_allowed)
     app.add_exception_handler(MessageNotFoundError, on_message_not_found)
     app.add_exception_handler(MessageWindowExpiredError, on_window_expired)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)

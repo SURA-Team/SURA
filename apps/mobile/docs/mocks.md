@@ -774,6 +774,14 @@ mudança chega como `message.reactionsUpdated` aos participantes de hoje, e
 `listConversationMessages` traz `reactions` com o `reactedByMe` de quem pergunta.
 Os testes chamam `resetReactionsMock` junto com `resetChatMock`.
 
+Menções (SPEC-030): `sendMessage` e `editMessage` do mock conferem `mentions`
+como o servidor: o trecho começa com `@`, cabe no texto e não se sobrepõe a
+outro (senão 400 em `mentions`); `user` só de quem participa hoje, sem ser o
+autor (400 `mention_not_participant`); `everyone` nunca na conversa 1 pra 1
+(403 `MENTION_NOT_ALLOWED`). A regra de quem escreve no canal já vale antes.
+As menções são gravadas na ordem do texto e devolvidas em `mentions`; a edição
+sem elas as tira.
+
 Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
 mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
 mensagens do próprio colaborador; no grupo, também `readCount` e

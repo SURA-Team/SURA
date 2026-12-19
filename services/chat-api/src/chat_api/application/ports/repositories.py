@@ -289,6 +289,7 @@ class MessageRepository(Protocol):
         body: str | None,
         *,
         kind: MessageKind = MessageKind.TEXT,
+        mentions: tuple[dict[str, object], ...] | None = None,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
 
@@ -376,8 +377,14 @@ class MessageRepository(Protocol):
         e de outra conversa ou e anterior a entrada (HTTP 404 `MESSAGE_NOT_FOUND`)."""
         ...
 
-    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
-        """Grava o texto novo e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
+    def save_edit(
+        self,
+        message_id: str,
+        body: str,
+        edited_at: datetime,
+        mentions: tuple[dict[str, object], ...] | None = None,
+    ) -> None:
+        """Grava o texto novo, as mencoes dele (SPEC-030; nenhuma, sem lista) e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
         nao mudam (pesquisa R5)."""
         ...
 

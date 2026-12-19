@@ -745,6 +745,8 @@ function presentMessage(message, viewerId) {
   // SPEC-032: a prévia ligada no envio (`Message.linkPreview`).
   const linkPreview = linkPreviewOfMessage(message.linkPreviewId);
   if (linkPreview) presented.linkPreview = linkPreview;
+  // SPEC-030: as menções como foram gravadas.
+  if (message.mentions?.length) presented.mentions = message.mentions.map((item) => ({ ...item }));
 
   // SPEC-025: o status só para o autor, fora dos canais.
   const deliveryStatus = deliveryStatusFor(message, viewerId);
@@ -1415,7 +1417,72 @@ function publishMessageCreated(message) {
   );
 }
 
-function writeMessage(conversation, authorId, body, clientMessageId, authorFlags, linkPreviewId = null) {
+// SPEC-030 (R3): a mesma regra de `validate_mentions` do servidor.
+const MENTIONS_MAX_ITEMS = 50;
+
+/**
+ * `mentions` de `sendMessage` e `editMessage`, conferidas como no servidor: o
+ * trecho começa com `@`, cabe no texto e não se sobrepõe a outro; `user` só de
+ * quem participa hoje, sem ser o autor (400 `mention_not_participant`);
+ * `everyone` só em grupo e canal (403 `MENTION_NOT_ALLOWED`). Quem chega aqui
+ * já passou pela regra de quem escreve. Devolve a lista na ordem do texto, ou
+ * `null` sem menção.
+ */
+function readMentions(mentions, body, conversation, authorId) {
+  if (mentions === undefined) return null;
+  if (!Array.isArray(mentions) || mentions.length > MENTIONS_MAX_ITEMS) throw validationError("mentions");
+  if (mentions.length === 0) return null;
+
+  const codePoints = Array.from(body);
+  const sorted = [...mentions].sort((a, b) => (a?.offset ?? 0) - (b?.offset ?? 0));
+  let end = 0;
+  for (const item of sorted) {
+    const valid =
+      item &&
+      ["user", "everyone"].includes(item.type) &&
+      Number.isInteger(item.offset) &&
+      Number.isInteger(item.length) &&
+      item.offset >= end &&
+      item.length >= 2 &&
+      item.offset + item.length <= codePoints.length &&
+      codePoints[item.offset] === "@" &&
+      (item.type === "user" ? typeof item.userId === "string" && item.userId : item.userId === undefined);
+    if (!valid) throw validationError("mentions");
+    end = item.offset + item.length;
+  }
+
+  const participantIds = new Set(currentPeriods(conversation.id).map((period) => period.userId));
+  for (const item of sorted) {
+    if (item.type === "everyone" && conversation.type === CONVERSATION_TYPE.DIRECT) {
+      throw error(403, "MENTION_NOT_ALLOWED", "Você não pode mencionar todos nesta conversa.", {
+        reason: "everyone_not_allowed",
+      });
+    }
+    if (item.type === "user" && (item.userId === authorId || !participantIds.has(item.userId))) {
+      throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+        field: "mentions",
+        reason: "mention_not_participant",
+      });
+    }
+  }
+
+  return sorted.map((item) => ({
+    type: item.type,
+    ...(item.type === "user" ? { userId: item.userId } : {}),
+    offset: item.offset,
+    length: item.length,
+  }));
+}
+
+function writeMessage(
+  conversation,
+  authorId,
+  body,
+  clientMessageId,
+  authorFlags,
+  linkPreviewId = null,
+  mentions = null,
+) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
 
@@ -1427,6 +1494,7 @@ function writeMessage(conversation, authorId, body, clientMessageId, authorFlags
     body,
     createdAt,
     clientMessageId,
+    ...(mentions ? { mentions } : {}),
   };
   messages.push(message);
   // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
@@ -1460,7 +1528,7 @@ function writeMessage(conversation, authorId, body, clientMessageId, authorFlags
  */
 export async function sendMessage(
   conversationId,
-  { clientMessageId, body, linkPreviewId } = {},
+  { clientMessageId, body, linkPreviewId, mentions } = {},
   context = {},
 ) {
   await mockLatency();
@@ -1483,9 +1551,10 @@ export async function sendMessage(
 
   const period = currentPeriod(conversation.id, viewerId);
   requireCanSend(conversation, period, viewerId, context);
+  const checkedMentions = readMentions(mentions, text, conversation, viewerId);
 
   return presentMessage(
-    writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId),
+    writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId, checkedMentions),
     viewerId,
   );
 }
@@ -1920,8 +1989,12 @@ export async function editMessage(conversationId, messageId, input = {}, context
   if (message.authorId !== viewerId) throw actionNotAllowed();
   if (!isWithinEditWindow(message)) throw messageWindowExpired();
   if (message.body === text) return presentMessage(message, viewerId);
+  // SPEC-030: as menções do texto novo; ausentes, a mensagem fica sem menção.
+  const checkedMentions = readMentions(input.mentions, text, conversation, viewerId);
 
   message.body = text;
+  if (checkedMentions) message.mentions = checkedMentions;
+  else delete message.mentions;
   message.editedAt = nowIso();
   message.linkPreviewId = editMockLinkPreview(message.linkPreviewId, previewChoice, {
     messageId: message.id,

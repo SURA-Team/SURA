@@ -219,12 +219,18 @@ export async function authorizeConversationContinuation(conversationId) {
  * 401 (ADR-005); a repetição leva o mesmo `clientMessageId`, e o servidor não
  * grava duas vezes (ADR-043, item 1).
  */
-export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId } = {}) {
+export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId, mentions } = {}) {
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
     // SPEC-032: `linkPreviewId` só vai quando há prévia pronta e não removida.
-    body: { clientMessageId, body, ...(linkPreviewId ? { linkPreviewId } : {}) },
+    // SPEC-030: `mentions` só quando o texto tem menção.
+    body: {
+      clientMessageId,
+      body,
+      ...(linkPreviewId ? { linkPreviewId } : {}),
+      ...(mentions?.length ? { mentions } : {}),
+    },
   });
 }
 
@@ -292,11 +298,14 @@ const messagePath = (conversationId, messageId) =>
  */
 export async function editMessage(conversationId, messageId, input = {}) {
   const { body } = input;
+  const payload = "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body };
+  // SPEC-030: as menções do texto novo; ausentes, a mensagem fica sem menção.
+  if (input.mentions?.length) payload.mentions = input.mentions;
 
   return apiRequest(messagePath(conversationId, messageId), {
     method: "PATCH",
     authenticated: true,
-    body: "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body },
+    body: payload,
   });
 }
 

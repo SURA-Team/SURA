@@ -45,3 +45,25 @@ class InteractionLog:
             messageId=message_id,
         )
         self._logger.info(json.dumps(record, ensure_ascii=False))
+
+    def mention_refused(
+        self,
+        *,
+        correlation_id: str | None,
+        reason: str,
+        conversation_id: str,
+    ) -> None:
+        """`chat_mention_check`, so na recusa: o motivo, sem o texto nem quem foi
+        mencionado."""
+
+        record = build_log_record(
+            level="INFO",
+            service=SERVICE_NAME,
+            env=self._env,
+            message="Mencao recusada",
+            eventType="chat_mention_check",
+            correlationId=correlation_id,
+            reason=reason,
+            conversationId=conversation_id,
+        )
+        self._logger.info(json.dumps(record, ensure_ascii=False))

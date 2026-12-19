@@ -79,6 +79,7 @@ class PostgresMessageRepository:
         body: str | None,
         *,
         kind: MessageKind = MessageKind.TEXT,
+        mentions: tuple[dict[str, object], ...] | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -105,6 +106,8 @@ class PostgresMessageRepository:
                         client_message_id=uuid.UUID(client_message_id),
                         body=body,
                         kind=kind.value,
+                        # SPEC-030 (T036): as mencoes ja conferidas, na ordem do texto.
+                        mentions=list(mentions) if mentions is not None else None,
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -135,6 +138,7 @@ class PostgresMessageRepository:
                 body=body,
                 created_at=created_at,
                 kind=kind,
+                mentions=mentions,
             ),
             True,
         )
@@ -406,12 +410,23 @@ class PostgresMessageRepository:
         ).scalar_one_or_none()
         return _to_message(model) if model is not None else None
 
-    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
-        # So o texto e `edited_at` (T033): `seq` e as datas da conversa nao mudam (R5).
+    def save_edit(
+        self,
+        message_id: str,
+        body: str,
+        edited_at: datetime,
+        mentions: tuple[dict[str, object], ...] | None = None,
+    ) -> None:
+        # So o texto, as mencoes do texto novo (SPEC-030, T036) e `edited_at` (T033):
+        # `seq` e as datas da conversa nao mudam (R5).
         self._session.execute(
             update(MessageModel)
             .where(MessageModel.id == uuid.UUID(message_id))
-            .values(body=body, edited_at=edited_at)
+            .values(
+                body=body,
+                edited_at=edited_at,
+                mentions=list(mentions) if mentions is not None else None,
+            )
             .execution_options(synchronize_session=False)
         )
 

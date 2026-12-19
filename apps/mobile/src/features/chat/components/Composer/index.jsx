@@ -5,11 +5,22 @@ import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
 import LinkPreviewCard, { LINK_PREVIEW_CARD_VARIANTS } from "@/features/chat/components/LinkPreviewCard";
+import MentionList from "@/features/chat/components/MentionList";
 import { firstLink } from "@/features/chat/markdown";
 import { applyFormat } from "@/features/chat/markdown/apply-format";
+import {
+  activeMentionQuery,
+  caretAfterChange,
+  draftMentionsOf,
+  insertMention,
+  mentionSuggestions,
+  mentionsForSend,
+  reconcileMentions,
+} from "@/features/chat/mention-model";
 import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
 import useLinkPreviewDraft, { LINK_PREVIEW_DRAFT_STATUS } from "@/features/chat/useLinkPreviewDraft";
+import useMentionSuggestions from "@/features/chat/useMentionSuggestions";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
 import EditingBanner from "./EditingBanner";
@@ -101,15 +112,23 @@ function useKeyboardHeight() {
  * mensagem nova, e o salvar manda o `id` novo quando ela está pronta, ou
  * `null` quando a mensagem tinha prévia. O servidor confere tudo de novo.
  *
- * @param {(body: string, options?: { linkPreviewId?: string,
- *   linkPreviewUnavailable?: boolean }) => boolean} onSend recebe o texto como
- *   foi escrito e, com prévia, `{ linkPreviewId }`; com a prévia indisponível,
- *   `{ linkPreviewUnavailable: true }`.
  * @param {ReturnType<import("@/features/chat/useMessageEditDraft").default>} [edit]
+ * SPEC-030 (T038 e T039; CHAT 30.06, 30.07 e 30.09): com `mention`, digitar
+ * `@` no começo do texto ou depois de um espaço abre a lista de menções acima
+ * do campo, com quem participa e, quando vale, `@todos`. Escolher troca o
+ * `@busca` por `@Nome` e guarda a menção; mexer no trecho da menção a tira. O
+ * envio e o salvar da edição levam `mentions` no formato do contrato. A edição
+ * começa com as menções da mensagem. Sem conexão, a lista não abre
+ * (CHAT 30.21: mencionar volta quando a internet voltar).
+ *
+ * @param {(body: string, options?: { linkPreviewId?: string,
+ *   linkPreviewUnavailable?: boolean, mentions?: object[] }) => boolean} onSend
  * @param {boolean} [isOffline] sem conexão: a prévia não é pedida (CHAT 32.09).
  * @param {object} [context] quem pergunta, só para o mock.
+ * @param {{ conversationId: string, conversationType: string, canPublish: boolean,
+ *   viewerId?: string }} [mention] a conversa, para a lista de menções.
  */
-export default function Composer({ onSend, edit, isOffline = false, context }) {
+export default function Composer({ onSend, edit, isOffline = false, context, mention }) {
   const [text, setText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   // O texto atual para o toque no botão, que pode chegar antes da nova
@@ -150,20 +169,77 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
     { isOffline, context },
   );
 
+  // SPEC-030: as menções do texto novo e as da edição aberta (UTF-16).
+  // Num `ref`: o texto, que muda junto, já redesenha o campo.
+  const mentionsRef = useRef([]);
+  const [editMentions, setEditMentions] = useState({ id: null, items: [] });
+  if (editMentions.id !== editingId) {
+    setEditMentions({
+      id: editingId,
+      items: isEditing ? draftMentionsOf(edit.original ?? "", edit.originalMentions) : [],
+    });
+  }
+
   // O campo recebe o foco ao abrir a edição (CHAT 31.05).
   useEffect(() => {
     if (editingId) inputRef.current?.focus?.();
   }, [editingId]);
 
   const shownText = isEditing ? edit.draft : text;
+  const caret = selection.start === selection.end ? selection.end : -1;
+  const mentionQuery = mention && !isOffline ? activeMentionQuery(shownText, caret) : null;
+  const mentionSource = useMentionSuggestions(mention?.conversationId, {
+    active: Boolean(mentionQuery),
+    context,
+  });
+  const suggestions =
+    mentionQuery && mentionSource.status === "ready"
+      ? mentionSuggestions(mentionQuery.query, mentionSource.participants, {
+          viewerId: mention.viewerId ?? context?.userId,
+          conversationType: mention.conversationType,
+          canPublish: mention.canPublish,
+        })
+      : null;
   const overLimit = exceedsMessageLimit(shownText);
   const canSend = isEditing ? Boolean(edit.canSave) : isSendableText(text);
   const saveError = isEditing ? editSaveErrorOf(edit) : null;
   const hasSelection = !isEditing && text.length > 0 && selection.start !== selection.end;
 
+  function updateMentions(next) {
+    mentionsRef.current = next;
+  }
+
+  // O cursor segue a troca do texto; a seleção avisada pelo campo prevalece.
+  function followCaret(previous, value) {
+    const caretAt = caretAfterChange(previous, value);
+    setSelection({ start: caretAt, end: caretAt });
+  }
+
   function handleChange(value) {
+    followCaret(textRef.current, value);
+    updateMentions(reconcileMentions(textRef.current, value, mentionsRef.current));
     textRef.current = value;
     setText(value);
+    markUserInteraction();
+  }
+
+  function handleSelectMention(target) {
+    if (!mentionQuery) return;
+    const current = isEditing ? editMentions.items : mentionsRef.current;
+    const result = insertMention(shownText, current, mentionQuery, target);
+    const nextSelection = { start: result.caret, end: result.caret };
+    if (isEditing) {
+      setEditMentions({ id: editingId, items: result.mentions });
+      edit.setDraft(result.text);
+    } else {
+      updateMentions(result.mentions);
+      textRef.current = result.text;
+      setText(result.text);
+    }
+    setSelection(nextSelection);
+    setForcedSelection(nextSelection);
+    // O toque na lista tira o foco do campo: ele volta, com o cursor depois da menção.
+    inputRef.current?.focus?.();
     markUserInteraction();
   }
 
@@ -176,6 +252,7 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
 
   function handleFormat(format) {
     const result = applyFormat(textRef.current, selection, format);
+    updateMentions(reconcileMentions(textRef.current, result.text, mentionsRef.current));
     textRef.current = result.text;
     setText(result.text);
     setSelection(result.selection);
@@ -184,6 +261,8 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
   }
 
   function handleEditChange(value) {
+    followCaret(edit.draft, value);
+    setEditMentions({ id: editingId, items: reconcileMentions(edit.draft, value, editMentions.items) });
     edit.setDraft(value);
     markUserInteraction();
   }
@@ -200,13 +279,17 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
 
   function handleSend() {
     if (isEditing) {
-      edit.save(editLinkPreviewChoice());
+      const editedMentions = mentionsForSend(edit.draft, editMentions.items);
+      edit.save({ ...editLinkPreviewChoice(), ...(editedMentions.length > 0 ? { mentions: editedMentions } : {}) });
       return;
     }
 
     const body = textRef.current;
     if (!isSendableText(body)) return;
 
+    const sentMentions = mentionsForSend(body, mentionsRef.current);
+    const withMentions = sentMentions.length > 0 ? { mentions: sentMentions } : {};
+    updateMentions([]);
     textRef.current = "";
     setText("");
     setSelection({ start: 0, end: 0 });
@@ -216,7 +299,8 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
     const preview = linkPreview.takeForSend(body).catch(() => null);
     // Sem prévia pronta e sem envio esperando, sai na hora (DEC-101 q1).
     if (!withPreview && waitingSendsRef.current === 0) {
-      if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true });
+      if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true, ...withMentions });
+      else if (sentMentions.length > 0) onSend?.(body, withMentions);
       else onSend?.(body);
       return;
     }
@@ -225,8 +309,9 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
     sendQueueRef.current = sendQueueRef.current
       .then(() => preview)
       .then((linkPreviewId) => {
-        if (linkPreviewId) onSend?.(body, { linkPreviewId });
-        else if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true });
+        if (linkPreviewId) onSend?.(body, { linkPreviewId, ...withMentions });
+        else if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true, ...withMentions });
+        else if (sentMentions.length > 0) onSend?.(body, withMentions);
         else onSend?.(body);
       })
       .catch(() => {})
@@ -252,7 +337,13 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
   let shownPreview = previewReady ? linkPreview.preview : null;
   if (isEditing) shownPreview = keepsOriginal ? originalPreview : editPreviewReady || null;
   const showsHint =
-    !isEditing && isFocused && text.length > 0 && !hasSelection && !previewLoading && !previewReady;
+    !isEditing &&
+    isFocused &&
+    text.length > 0 &&
+    !hasSelection &&
+    !previewLoading &&
+    !previewReady &&
+    !suggestions;
 
   return (
     <View style={[styles.container, { paddingBottom: 8 + keyboardInset }]}>
@@ -276,6 +367,16 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
             onRemove={handleRemovePreview}
             preview={shownPreview}
             variant={LINK_PREVIEW_CARD_VARIANTS.COMPOSER}
+          />
+        </View>
+      ) : null}
+      {suggestions ? (
+        <View style={styles.mentions}>
+          <MentionList
+            conversationType={mention.conversationType}
+            onSelect={handleSelectMention}
+            suggestions={suggestions}
+            totalItems={mentionSource.totalItems}
           />
         </View>
       ) : null}
@@ -328,6 +429,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   // 8 pontos entre a barra e o campo (CHAT 32.02), com o `gap` de 6.
   toolbar: { marginBottom: 2 },
+  // A lista de menções logo acima do campo (CHAT 30.06).
+  mentions: { marginBottom: 2 },
   // 8 pontos entre a prévia de link e o campo (CHAT 32.05 e 32.06).
   preview: { marginBottom: 2 },
   input: {
