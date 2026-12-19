@@ -3,6 +3,7 @@ import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { PROPERTY_STATUS } from "./property-status";
 import { mockLatency } from "../mocks/mock-latency";
+import { assertNotBlocked, completedEffects, operationImpact } from "../mocks/operation-impact";
 import { findMockUploadedFileUri } from "../files/files-service.mock";
 import {
   MOCK_PHOTO_URL_SCHEME,
@@ -12,7 +13,10 @@ import {
 import { propertyHistoryOf } from "../mocks/history-store";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
-import { countPropertyLinks } from "../users/users-service.mock";
+import {
+  cancelPropertyPendingInvitations,
+  countPropertyLinks,
+} from "../users/users-service.mock";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -196,8 +200,12 @@ function digitsOf(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
+// Situações aceitas em `status` (SPEC-019, FR-012): `all` traz todas.
+const LIST_STATUS_VALUES = ["all", PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.INACTIVE];
+
 /**
- * `listProperties`. Sem `status`, só as ativas (RN-ORG-167 a RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
+ * `listProperties`. Sem `status`, só as ativas (RN-ORG-167 a RN-ORG-169); `all`,
+ * `active` e `inactive` escolhem a situação, e outro valor é 400 (SPEC-019). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
  * nome, em ordem crescente por padrão, como o contrato.
  */
 export async function listProperties({
@@ -208,6 +216,9 @@ export async function listProperties({
   sortOrder = "asc",
 } = {}) {
   await mockLatency();
+  if (filters.status && !LIST_STATUS_VALUES.includes(filters.status)) {
+    throw validationError("status");
+  }
 
   const normalizedSearch = normalizeSearchValue(search);
   const searchDigits = digitsOf(search);
@@ -218,9 +229,11 @@ export async function listProperties({
       (searchDigits.length > 0 && property.document.includes(searchDigits));
     const matchesType = !filters.type || property.type === filters.type;
     const matchesRegion = !filters.region || property.region === filters.region;
-    const matchesStatus = filters.status
-      ? property.status === filters.status
-      : property.status !== PROPERTY_STATUS.INACTIVE;
+    const matchesStatus =
+      filters.status === "all" ||
+      (filters.status
+        ? property.status === filters.status
+        : property.status !== PROPERTY_STATUS.INACTIVE);
 
     return matchesSearch && matchesType && matchesRegion && matchesStatus;
   }).sort((a, b) => {
@@ -589,10 +602,48 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
   return { property: present(property), etag: etagOf(property.id) };
 }
 
+function assertPropertyNotInactive(property) {
+  if (property.status !== PROPERTY_STATUS.INACTIVE) return;
+
+  throw new ApiRequestError("Esta propriedade já está inativa.", {
+    status: 409,
+    code: "PROPERTY_ALREADY_INACTIVE",
+  });
+}
+
+/**
+ * O que impede a inativação e o que ela cancelaria, para a recusa e para a
+ * consulta prévia (SPEC-010, D6). Só os usuários com vínculo ativo bloqueiam
+ * (RN-ORG-13); os convites pendentes vão à parte, em `details.effects`
+ * (ADR-052; SPEC-005, D9). As duas contagens vêm dos usuários do mock, como
+ * "Ver colaboradores".
+ */
+function assessInactivation(property) {
+  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(property.id);
+
+  return operationImpact({
+    blocked: linkedUsersCount > 0,
+    code: "PROPERTY_HAS_LINKED_USERS",
+    details: { linkedUsersCount, effects: { pendingInvitationsCount } },
+  });
+}
+
+/** `getPropertyInactivationImpact`: só leitura, com a permissão da ação (FR-017). */
+export async function getPropertyInactivationImpact(id, { roles } = {}) {
+  await mockLatency();
+
+  const current = findPropertyOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
+  assertPropertyNotInactive(current);
+
+  return assessInactivation(current);
+}
+
 /**
  * `inactivateProperty`. Bloqueada só por usuários com vínculo ativo
- * (RN-ORG-13); os convites pendentes não impedem e são informados à parte
- * (DOC-066; SPEC-005, D9).
+ * (RN-ORG-13). Concluída, cancela os convites pendentes da propriedade e
+ * devolve a quantidade em `effects` (ADR-052; SPEC-010, D19).
  */
 export async function inactivateProperty(id, { etag, roles } = {}) {
   await mockLatency();
@@ -602,25 +653,13 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
   assertCurrentVersion(current, etag);
 
-  if (current.status === PROPERTY_STATUS.INACTIVE) {
-    throw new ApiRequestError("Esta propriedade já está inativa.", {
-      status: 409,
-      code: "PROPERTY_ALREADY_INACTIVE",
-    });
-  }
+  assertPropertyNotInactive(current);
+  assertNotBlocked(
+    assessInactivation(current),
+    "A propriedade possui usuários com vínculo ativo.",
+  );
 
-  // As duas contagens vêm dos usuários do mock, como "Ver colaboradores".
-  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(current.id);
-
-  // Só os usuários bloqueiam; os convites pendentes seriam cancelados e vão
-  // em `details.effects`, como no contrato (FEAT-ORG-001; SPEC-005, D9).
-  if (linkedUsersCount > 0) {
-    throw new ApiRequestError("A propriedade possui usuários com vínculo ativo.", {
-      status: 409,
-      code: "PROPERTY_HAS_LINKED_USERS",
-      details: { linkedUsersCount, effects: { pendingInvitationsCount } },
-    });
-  }
+  const cancelledInvitationsCount = cancelPropertyPendingInvitations(current.id);
 
   // A inativação encerra todos os responsáveis (RN-ORG-21 e RN-ORG-40).
   const property = saveProperty(current, {
@@ -628,7 +667,11 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
     managers: NO_MANAGERS,
   });
 
-  return { property: present(property), etag: etagOf(property.id) };
+  return {
+    property: present(property),
+    etag: etagOf(property.id),
+    effects: completedEffects(cancelledInvitationsCount),
+  };
 }
 
 /**

@@ -137,6 +137,16 @@ class TemporaryPasswordRevocationUnavailableError(Exception):
     pendente."""
 
 
+class InvitationChangedDuringCancellationError(Exception):
+    """Um convite do lote foi reenviado durante o cancelamento. Nada e cancelado, e a repeticao
+    com a mesma chave revoga a senha nova (SPEC-010, D26)."""
+
+
+class OperationKeyConflictError(Exception):
+    """A chave do cancelamento em lote ja foi usada com outro motivo ou outra origem
+    (`IDEMPOTENCY_KEY_CONFLICT`, SPEC-010, D5)."""
+
+
 class AddressNotFoundError(Exception):
     """CEP nao encontrado, ou ViaCEP sem resposta ou com o circuito aberto (ADR-027)."""
 

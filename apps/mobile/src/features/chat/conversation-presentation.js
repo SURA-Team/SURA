@@ -1,4 +1,6 @@
 import { CHANNEL_KIND, CONVERSATION_TYPE } from "@/services/chat/chat-types";
+import { MESSAGE_KIND } from "@/services/chat/message-change-types";
+import { STICKER_PREVIEW_TEXT } from "./sticker-model";
 
 // Modelo de apresentação das conversas (SPEC-022, história 2): como cada tipo
 // de conversa aparece na lista e na tela da conversa, e o que a tela mostra a
@@ -322,7 +324,9 @@ export function previewOf(conversation, viewerId) {
   const lastMessage = conversation?.lastMessage;
   if (!lastMessage) return null;
 
-  const body = lastMessage.body ?? "";
+  // SPEC-030: a figurinha não tem texto (plano, pendência 6 da PO).
+  const isSticker = lastMessage.kind === MESSAGE_KIND.STICKER && !lastMessage.deletion;
+  const body = isSticker ? STICKER_PREVIEW_TEXT : (lastMessage.body ?? "");
   if (viewerId && lastMessage.authorId === viewerId) return `Você: ${body}`;
   if (conversation.type === CONVERSATION_TYPE.DIRECT) return body;
 

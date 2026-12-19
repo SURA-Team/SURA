@@ -18,6 +18,7 @@ from users_api.api.self_registration import (
     register_self_registration_error_handlers,
     self_registration_router,
 )
+from users_api.api.structure_options import structure_options_router
 from users_api.api.transfer import register_transfer_error_handlers, transfer_router
 from users_api.infrastructure.access_log import install_access_log_filter
 
@@ -27,6 +28,8 @@ register_error_handlers(app)
 register_self_registration_error_handlers(app)
 # Antes de `router`, para `/users/me` nao cair em `getUser` (`/users/{id}`).
 app.include_router(self_registration_router)
+# Antes de `router`: `GET /users/{id}` capturaria `filter-options` e `invitation-options`.
+app.include_router(structure_options_router)
 app.include_router(router)
 app.include_router(catalog_router)
 app.include_router(job_title_roles_router)

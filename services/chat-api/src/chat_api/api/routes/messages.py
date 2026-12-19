@@ -3,6 +3,8 @@ e, da SPEC-031, `editMessage` e `deleteMessage`, e, da SPEC-025, `getMessageInfo
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Annotated
 
 from fastapi import (
@@ -19,6 +21,7 @@ from sura_common.responses import SuccessResponse, build_success_response
 
 from chat_api.api.dependencies import (
     get_access_token,
+    get_chat_settings,
     get_correlation_id,
     get_message_change_service,
     get_message_notifications,
@@ -32,6 +35,7 @@ from chat_api.api.schemas.messages import (
     MarkReadInput,
     MessagesQuery,
     SendMessageInput,
+    mention_inputs_of,
     present_message,
     present_message_info,
 )
@@ -45,7 +49,10 @@ from chat_api.application.message_service import MessageService
 from chat_api.application.notification_publisher import MessageNotifications
 from chat_api.application.profile_resolver import ProfileResolver
 from chat_api.application.receipt_service import ReceiptService
+from chat_api.domain.mention import EveryoneNotAllowedError, MentionNotParticipantError
 from chat_api.domain.permissions import Principal
+from chat_api.infrastructure.interaction_log import InteractionLog
+from chat_api.settings import ChatSettings
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Mensagens"])
 
@@ -53,6 +60,30 @@ PrincipalDep = Annotated[Principal, Depends(get_principal)]
 ServiceDep = Annotated[MessageService, Depends(get_message_service)]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
+
+
+def get_interaction_log(
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+) -> InteractionLog:
+    return InteractionLog(env=settings.sura_env)
+
+
+InteractionLogDep = Annotated[InteractionLog, Depends(get_interaction_log)]
+
+
+@contextmanager
+def _logging_mention_refusal(
+    log: InteractionLog, conversation_id: str, correlation_id: str
+) -> Iterator[None]:
+    """`chat_mention_check` so na recusa (SPEC-030, R10): o motivo, sem o texto."""
+
+    try:
+        yield
+    except (MentionNotParticipantError, EveryoneNotAllowedError) as exc:
+        log.mention_refused(
+            correlation_id=correlation_id, reason=str(exc), conversation_id=conversation_id
+        )
+        raise
 ConversationIdPath = Annotated[str, Path(alias="conversationId", min_length=1, max_length=64)]
 
 
@@ -66,6 +97,7 @@ def send_message(
     service: ServiceDep,
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
+    interaction_log: InteractionLogDep,
     background_tasks: BackgroundTasks,
     notifications: Annotated[MessageNotifications, Depends(get_message_notifications)],
 ) -> SuccessResponse:
@@ -76,16 +108,25 @@ def send_message(
     """
 
     validate_query(NoQuery, request)
-    result = service.send_message(
-        principal,
-        conversation_id,
-        str(body.clientMessageId),
-        body.body,
-        access_token=access_token,
-        correlation_id=correlation_id,
-        link_preview_id=str(body.linkPreviewId) if body.linkPreviewId is not None else None,
-        kind=body.kind,
-    )
+    with _logging_mention_refusal(interaction_log, conversation_id, correlation_id):
+        result = service.send_message(
+            principal,
+            conversation_id,
+            str(body.clientMessageId),
+            body.body,
+            access_token=access_token,
+            correlation_id=correlation_id,
+            link_preview_id=(
+                str(body.linkPreviewId) if body.linkPreviewId is not None else None
+            ),
+            kind=body.kind,
+            mentions=mention_inputs_of(body.mentions),
+            reply_to_message_id=(
+                str(body.replyToMessageId) if body.replyToMessageId is not None else None
+            ),
+            thread_root_id=str(body.threadRootId) if body.threadRootId is not None else None,
+            sticker_id=body.stickerId,
+        )
     if result.notification_keys:
         background_tasks.add_task(
             notifications.publish_now, result.notification_keys, correlation_id
@@ -165,24 +206,27 @@ def edit_message(
     service: ChangeServiceDep,
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
+    interaction_log: InteractionLogDep,
 ) -> SuccessResponse:
     """Troca o texto da propria mensagem (200), ou devolve como esta com o mesmo texto."""
 
     validate_query(NoQuery, request)
-    view = service.edit_message(
-        principal,
-        conversation_id,
-        message_id,
-        body.body,
-        access_token=access_token,
-        correlation_id=correlation_id,
-        # SPEC-032 (N12): ausente mantem a previa se o primeiro link nao mudou.
-        link_preview_id=(
-            (str(body.linkPreviewId) if body.linkPreviewId is not None else None)
-            if body.link_preview_id_sent
-            else KEEP_LINK_PREVIEW
-        ),
-    )
+    with _logging_mention_refusal(interaction_log, conversation_id, correlation_id):
+        view = service.edit_message(
+            principal,
+            conversation_id,
+            message_id,
+            body.body,
+            access_token=access_token,
+            correlation_id=correlation_id,
+            # SPEC-032 (N12): ausente mantem a previa se o primeiro link nao mudou.
+            link_preview_id=(
+                (str(body.linkPreviewId) if body.linkPreviewId is not None else None)
+                if body.link_preview_id_sent
+                else KEEP_LINK_PREVIEW
+            ),
+            mentions=mention_inputs_of(body.mentions),
+        )
     return build_success_response(present_message(view))
 
 

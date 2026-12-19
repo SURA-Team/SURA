@@ -60,6 +60,19 @@ class RealtimeNotifier(Protocol):
         ...
 
 
+    def notify_reactions(
+        self,
+        conversation_id: str,
+        message_id: str,
+        actor_user_id: str,
+        emoji: str | None,
+        correlation_id: str | None,
+    ) -> None:
+        """Aviso `reactionsUpdated` (SPEC-030, R2): quem mudou e o emoji que ficou, ou
+        `None` ao retirar."""
+        ...
+
+
 class UserConnectionCloser(Protocol):
     """Fecha, em todas as instancias, as conexoes de um colaborador (pesquisa R6)."""
 

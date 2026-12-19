@@ -7,6 +7,7 @@ const {
   getReactivationOptions,
   getTransferOptions,
   getUser,
+  getUserFilterOptions,
   inactivateUser,
   inviteUser,
   listInvitations,
@@ -401,6 +402,80 @@ describe("getInvitationOptions", () => {
     expect(options.properties[0].sectors.map((sector) => sector.id)).toEqual([
       "sector-financeiro",
     ]);
+  });
+});
+
+describe("opções no formato do contrato (SPEC-019, T014)", () => {
+  const jobTitleIds = (options) =>
+    options.properties.flatMap((property) =>
+      property.sectors.flatMap((sector) => sector.jobTitles.map((jobTitle) => jobTitle.id)),
+    );
+  const names = (items) => items.map((item) => item.name);
+  const sortedNames = (items) => [...names(items)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  it("o gerente de setor só vê os cargos inferiores ao dele no convite", async () => {
+    const options = await getInvitationOptions(SECTOR_MANAGER);
+
+    expect(options.properties[0].sectors[0].jobTitles.map((item) => item.name)).toEqual([
+      "Analista Financeiro",
+      "Assistente Financeiro",
+    ]);
+  });
+
+  it("o filtro do gerente de setor traz todos os cargos do setor", async () => {
+    const options = await getUserFilterOptions(SECTOR_MANAGER);
+
+    expect(names(options.properties)).toHaveLength(1);
+    expect(names(options.sectors)).toEqual(["Financeiro"]);
+    expect(names(options.jobTitles)).toContain("Gerente Financeiro");
+  });
+
+  it("sem escopo, convite e filtro oferecem os mesmos cargos", async () => {
+    const invitation = await getInvitationOptions(ADMIN);
+    const filter = await getUserFilterOptions();
+
+    expect(new Set(jobTitleIds(invitation))).toEqual(
+      new Set(filter.jobTitles.map((jobTitle) => jobTitle.id)),
+    );
+  });
+
+  it("propriedades, setores e cargos em ordem alfabética", async () => {
+    const options = await getInvitationOptions(ADMIN);
+
+    expect(names(options.properties)).toEqual(sortedNames(options.properties));
+    for (const property of options.properties) {
+      expect(names(property.sectors)).toEqual(sortedNames(property.sectors));
+      for (const sector of property.sectors) {
+        expect(names(sector.jobTitles)).toEqual(sortedNames(sector.jobTitles));
+      }
+    }
+  });
+
+  it("a transferência devolve scope, properties e o vínculo atual em current", async () => {
+    const user = await getUser("user-1", ADMIN);
+    const options = await getTransferOptions("user-1", ADMIN);
+
+    expect(Object.keys(options).sort()).toEqual(["current", "properties", "scope"]);
+    expect(options.scope).toEqual({});
+    expect(options.current).toEqual({
+      property: { id: user.officialLink.property.id, name: user.officialLink.property.name },
+      sector: { id: user.officialLink.sector.id, name: user.officialLink.sector.name },
+      jobTitle: { id: user.officialLink.jobTitle.id, name: user.officialLink.jobTitle.name },
+    });
+  });
+
+  it("a transferência exige users.users.transfer", async () => {
+    await expect(getTransferOptions("user-1", EMPLOYEE)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("a transferência recusa usuário inexistente (404) e inativo (409)", async () => {
+    await expect(getTransferOptions("nao-existe", ADMIN)).rejects.toMatchObject({ status: 404 });
+
+    const [inactive] = await allUsers({ status: USER_STATUS.INACTIVE });
+    await expect(getTransferOptions(inactive.id, ADMIN)).rejects.toMatchObject({
+      status: 409,
+      code: "USER_ALREADY_INACTIVE",
+    });
   });
 });
 
@@ -894,9 +969,9 @@ describe("reactivateUser (SPEC-016, ADR-056)", () => {
     });
   });
 
-  it("as opções são as da transferência, sem escopo", async () => {
-    await expect(getReactivationOptions(REACTIVATOR)).resolves.toEqual(
-      await getTransferOptions(ADMIN),
-    );
+  it("as opções são a árvore inteira do filtro, sem escopo", async () => {
+    await expect(getReactivationOptions(REACTIVATOR)).resolves.toEqual({
+      properties: (await getUserFilterOptions(ADMIN)).tree,
+    });
   });
 });

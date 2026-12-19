@@ -19,6 +19,7 @@ from chat_api.infrastructure.database.models import (
     ConversationParticipantModel,
     MessageModel,
 )
+from chat_api.infrastructure.postgres_message_repository import message_extra_fields
 
 
 class PostgresMessageReader:
@@ -65,6 +66,8 @@ class PostgresMessageReader:
             created_at=model.created_at,
             kind=MessageKind(model.kind),
             edited_at=model.edited_at,
+            # SPEC-030: mencoes, citacao, thread, figurinha e aviso de tarefa.
+            **message_extra_fields(model),
         )
 
 

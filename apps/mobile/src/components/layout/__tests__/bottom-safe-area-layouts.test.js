@@ -6,8 +6,8 @@ const { act, create } = require("react-test-renderer");
 const BOTTOM_INSET = 48;
 
 jest.mock("expo-router", () => {
-  function Stack({ children }) {
-    return require("react").createElement("Stack", null, children);
+  function Stack({ children, ...props }) {
+    return require("react").createElement("Stack", props, children);
   }
   Stack.Screen = function Screen() {
     return null;
@@ -44,5 +44,49 @@ describe.each(Object.entries(LAYOUTS))("layout de %s", (_name, Layout) => {
     let container = renderer.root.findByType("Stack").parent;
     while (!container.props.style) container = container.parent;
     expect(StyleSheet.flatten(container.props.style).paddingBottom).toBe(BOTTOM_INSET);
+  });
+});
+
+// SPEC-038: em Tarefas, o espaço fica dentro de cada tela, para o branco da barra de
+// botão chegar ao fim dela (TAR 38.11 a 38.15). O conteúdo continua acima da barra de
+// navegação.
+describe("layout de tarefas", () => {
+  it("reserva a área segura inferior dentro das telas, uma vez só", () => {
+    const TasksLayout = require("@/app/tasks/_layout").default;
+    let renderer;
+    act(() => {
+      renderer = create(React.createElement(TasksLayout));
+    });
+
+    const stack = renderer.root.findByType("Stack");
+    expect(StyleSheet.flatten(stack.props.screenOptions.contentStyle).paddingBottom).toBe(
+      BOTTOM_INSET,
+    );
+    let container = stack.parent;
+    while (!container.props.style) container = container.parent;
+    expect(StyleSheet.flatten(container.props.style).paddingBottom).toBeUndefined();
+  });
+
+  it("a barra de botão pinta de branco o espaço abaixo dela, sem receber toque", () => {
+    const { ActionBar } = require("@/features/chat/components/ChatParts");
+    const { colors } = require("@/theme");
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(ActionBar, { action: { label: "Criar", onPress: () => {} } }),
+      );
+    });
+
+    const [fill] = renderer.root.findAll((node) => node.props.testID === "action-bar-fill");
+    const style = StyleSheet.flatten(fill.props.style);
+    expect(style).toMatchObject({
+      position: "absolute",
+      backgroundColor: colors.surface.default,
+    });
+    // Começa onde a barra termina, sem cobrir o botão.
+    expect(style.top).toBeUndefined();
+    expect(style.bottom).toBe(-style.height);
+    expect(style.height).toBeGreaterThanOrEqual(BOTTOM_INSET);
+    expect(fill.props.pointerEvents).toBe("none");
   });
 });

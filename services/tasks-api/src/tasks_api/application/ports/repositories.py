@@ -7,7 +7,7 @@ historico so recebe inclusao e leitura (D12).
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time
@@ -110,6 +110,20 @@ class TaskRepository(Protocol):
         completed_since: datetime,
     ) -> BoxCounts:
         """As contagens do bloco inteiro, com os mesmos filtros e grupos de `list_by_box`."""
+        ...
+
+    def team_open_counts(
+        self, member_ids: Sequence[str], *, today: date, now_time: time
+    ) -> dict[str, tuple[int, int]]:
+        """`{ pessoa: (abertas, atrasadas) }` das tarefas atribuidas a equipe por outras
+        pessoas, sem lembretes, devolvidas nem excluidas (SPEC-038, D4). Quem nao tem
+        tarefa aberta fica de fora."""
+        ...
+
+    def team_completed_since(
+        self, member_ids: Sequence[str], since: datetime
+    ) -> list[tuple[date | None, time | None, datetime]]:
+        """`(prazo, hora, conclusao)` das concluidas da equipe desde `since` (SPEC-038, D4)."""
         ...
 
 

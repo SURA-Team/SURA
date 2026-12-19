@@ -23,6 +23,7 @@ class UsersApiStub:
 
     def __init__(self) -> None:
         self.counts: dict[str, int] = {}
+        self.pending: dict[str, int] = {}
         self.down = False
         self.requests: list[httpx.Request] = []
 
@@ -32,7 +33,11 @@ class UsersApiStub:
             raise httpx.ConnectError("Servico de Usuarios fora do ar", request=request)
 
         items = [
-            {"propertyId": pid, "collaboratorsCount": self.counts.get(pid, 0)}
+            {
+                "propertyId": pid,
+                "collaboratorsCount": self.counts.get(pid, 0),
+                "pendingInvitationsCount": self.pending.get(pid, 0),
+            }
             for pid in request.url.params.get_list("propertyId")
         ]
         return httpx.Response(200, json={"success": True, "data": {"items": items}})
@@ -88,6 +93,7 @@ def test_InativacaoComColaboradoresInformadosPeloServicoRetorna409(
 ) -> None:
     created = api.create()
     users.counts[created["id"]] = 120
+    users.pending[created["id"]] = 3
 
     response = api.client.post(
         f"/api/v1/properties/{created['id']}/inactivate",
@@ -96,7 +102,10 @@ def test_InativacaoComColaboradoresInformadosPeloServicoRetorna409(
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "PROPERTY_HAS_LINKED_USERS"
-    assert response.json()["error"]["details"] == {"linkedUsersCount": 120}
+    assert response.json()["error"]["details"] == {
+        "linkedUsersCount": 120,
+        "effects": {"pendingInvitationsCount": 3},
+    }
 
 
 def test_InativacaoSemColaboradoresNoServicoInativa(api: ContractContext) -> None:

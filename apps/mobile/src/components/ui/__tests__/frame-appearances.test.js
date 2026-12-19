@@ -514,6 +514,59 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     });
   });
 
+  describe("TextField com highlightOnFocus (TAR 38.15)", () => {
+    const focusBorder = () =>
+      renderer.root.findAll((node) => node.props.testID === "field-focus-border")[0];
+    const field = () =>
+      renderer.root.find((node) => node.props.onChangeText && node.props.onBlur && node.props.style);
+
+    function renderField(props) {
+      render(
+        <TextField
+          appearance={FIELD_APPEARANCES.FRAME}
+          highlightOnFocus
+          label="Título"
+          onChangeText={() => {}}
+          value=""
+          {...props}
+        />,
+      );
+    }
+
+    it("com foco, borda roxa de 2 por cima, sem mudar a altura; sem foco, some", () => {
+      const onBlur = jest.fn();
+      const onFocus = jest.fn();
+      renderField({ onBlur, onFocus });
+      expect(focusBorder()).toBeUndefined();
+
+      act(() => field().props.onFocus({}));
+
+      expect(styleOf(focusBorder())).toMatchObject({
+        borderWidth: 2,
+        borderColor: colors.brand.primary,
+        borderRadius: 12,
+      });
+      expect(styleOf(field()).height).toBe(51);
+
+      act(() => field().props.onBlur({}));
+
+      expect(focusBorder()).toBeUndefined();
+      expect(onFocus).toHaveBeenCalledTimes(1);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["com erro", { error: "Digite um título para a tarefa." }],
+      ["sem pedir o realce", { highlightOnFocus: false }],
+    ])("%s, o foco não põe a borda roxa", (_case, props) => {
+      renderField(props);
+
+      act(() => field().props.onFocus({}));
+
+      expect(focusBorder()).toBeUndefined();
+    });
+  });
+
   it("SearchFilterBar em pílula: busca de raio 12, exemplo cinza e o \"x\" de 20", () => {
     render(
       <SearchFilterBar

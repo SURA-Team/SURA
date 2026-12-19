@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from sura_common.responses import build_error_response
 
 from tasks_api.api.access_audit import record_access_denied
+from tasks_api.api.internal_auth import ServiceNotAllowedError
 from tasks_api.application.errors import (
     DependencyUnavailableError,
     InvalidFieldError,
@@ -25,6 +26,7 @@ from tasks_api.application.errors import (
     PreconditionRequiredError,
     TaskActionNotAllowedError,
     TaskNotFoundError,
+    TeamNotManagerError,
 )
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -51,6 +53,8 @@ TASK_NOT_FOUND_CODE = "TASK_NOT_FOUND"
 TASK_NOT_FOUND_MESSAGE = "Tarefa não encontrada."
 TASK_ACTION_NOT_ALLOWED_CODE = "TASK_ACTION_NOT_ALLOWED"
 TASK_ACTION_NOT_ALLOWED_MESSAGE = "Esta ação não está disponível para esta tarefa."
+TASK_TEAM_NOT_MANAGER_CODE = "TASK_TEAM_NOT_MANAGER"
+TASK_TEAM_NOT_MANAGER_MESSAGE = "Você não é gestor de uma equipe."
 PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
 PRECONDITION_FAILED_MESSAGE = (
     "A tarefa foi alterada por outra pessoa. Recarregue e tente novamente."
@@ -158,6 +162,14 @@ def register_error_handlers(app: FastAPI) -> None:
             {"requiredPermission": exc.required_permission},
         )
 
+    async def on_service_not_allowed(
+        request: Request, exc: ServiceNotAllowedError
+    ) -> JSONResponse:
+        # Sem `details.requiredPermission`: e o servico que nao consome a operacao (ADR-031;
+        # ADR-019, excecao do "Detalhe do 403").
+        del request, exc
+        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+
     async def on_task_not_found(request: Request, exc: TaskNotFoundError) -> JSONResponse:
         # A mesma resposta para a inexistente, a excluida e a que quem pede nao ve (D4).
         del request, exc
@@ -174,6 +186,15 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             TASK_ACTION_NOT_ALLOWED_CODE,
             TASK_ACTION_NOT_ALLOWED_MESSAGE,
+        )
+
+    async def on_team_not_manager(request: Request, exc: TeamNotManagerError) -> JSONResponse:
+        # `details` vazio: nao ha permissao a informar (excecao do ADR-019, `TeamForbidden`).
+        del request, exc
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            TASK_TEAM_NOT_MANAGER_CODE,
+            TASK_TEAM_NOT_MANAGER_MESSAGE,
         )
 
     async def on_precondition_failed(
@@ -220,8 +241,10 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
+    app.add_exception_handler(ServiceNotAllowedError, on_service_not_allowed)
     app.add_exception_handler(TaskNotFoundError, on_task_not_found)
     app.add_exception_handler(TaskActionNotAllowedError, on_action_not_allowed)
+    app.add_exception_handler(TeamNotManagerError, on_team_not_manager)
     app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
     app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)

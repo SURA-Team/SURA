@@ -17,6 +17,7 @@ from sura_common.service_auth.testing import ServiceTokenIssuer
 
 from users_api.api.dependencies import (
     get_authorization_repository,
+    get_invitation_repository,
     get_official_link_repository,
     get_permission_resolver,
     get_user_link_repository,
@@ -41,6 +42,9 @@ from users_api.infrastructure.database import (
 )
 from users_api.infrastructure.postgres_authorization_repository import (
     PostgresAuthorizationRepository,
+)
+from users_api.infrastructure.postgres_invitation_repository import (
+    PostgresInvitationRepository,
 )
 from users_api.infrastructure.postgres_official_link_repository import (
     PostgresOfficialLinkRepository,
@@ -78,6 +82,27 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         "/api/v1/users/sector-link-counts",
         {"params": {"sectorId": "s-1", "propertyId": "p-1"}},
     ),
+    "countStructureUserLinks": (
+        "GET",
+        "/api/v1/users/structure-link-counts",
+        {"params": {"sectorId": "s-1"}},
+    ),
+    "cancelPendingInvitations": (
+        "POST",
+        "/api/v1/users/invitations/pending-cancellations",
+        {
+            "json": {
+                "operationKey": "op-1",
+                "reason": "sector_inactivated",
+                "origin": {
+                    "operation": "inactivateSector",
+                    "resourceType": "sector",
+                    "resourceId": "s-1",
+                },
+                "targets": [{"sectorId": "s-1"}],
+            }
+        },
+    ),
     "listPropertyJobTitles": (
         "GET",
         "/api/v1/users/property-job-titles",
@@ -107,6 +132,7 @@ USER_PERMISSION_OPERATIONS = [
     "listPropertyUserLinks",
     "countPropertyUserLinks",
     "countSectorUserLinks",
+    "countStructureUserLinks",
     "listPropertyJobTitles",
 ]
 OPERATIONS = sorted(REQUESTS)
@@ -140,6 +166,9 @@ def resolver(client: TestClient) -> RecordingResolver:
     links = PostgresUserLinkRepository(create_session_factory(engine))
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_user_link_repository] = lambda: links
+    app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(
+        create_session_factory(engine)
+    )
     app.dependency_overrides[get_official_link_repository] = lambda: PostgresOfficialLinkRepository(
         create_session_factory(engine)
     )
@@ -191,6 +220,8 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "listPropertyUserLinks": {STRUCTURE},
         "countPropertyUserLinks": {STRUCTURE},
         "countSectorUserLinks": {STRUCTURE},
+        "countStructureUserLinks": {STRUCTURE},
+        "cancelPendingInvitations": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
         "lookupUsersByIds": {STRUCTURE, FILES},
@@ -375,6 +406,28 @@ def test_PermissaoDoUsuarioELidaDeXForwardedAuthorization(
     assert without_permission.status_code == 403
     assert _error(without_permission)["details"]["requiredPermission"]
     assert resolver.tokens == ["recusado", "sem-permissao"]
+
+
+def test_CancelamentoEmLoteExigeOUsuarioMasNenhumaPermissaoDele(
+    client: TestClient, resolver: RecordingResolver
+) -> None:
+    """SPEC-010, D14: o usuario so identifica o autor; quem autoriza e o servico."""
+
+    _use_environment("production")
+    service_token = _service_token(STRUCTURE)
+
+    without_user = _call(client, "cancelPendingInvitations", service_token)
+    rejected_user = _call(
+        client, "cancelPendingInvitations", service_token, user_token="recusado"
+    )
+    without_permission = _call(
+        client, "cancelPendingInvitations", service_token, user_token="sem-permissao"
+    )
+
+    assert without_user.status_code == 401
+    assert rejected_user.status_code == 401
+    assert without_permission.status_code == 200
+    assert without_permission.json()["data"] == {"operationKey": "op-1", "cancelledCount": 0}
 
 
 @pytest.mark.parametrize("env", ["local", "test"])

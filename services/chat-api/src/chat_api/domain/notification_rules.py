@@ -12,8 +12,11 @@ Para cada participante vigente menos o autor:
 | Silenciada, sem menção nem @todos | Nenhum |
 | Demais | `chat.message`, com `pendingCount` = não lidas |
 
-Menção e @todos entram com padrão falso até a SPEC-030. Quem está inativo e o aparelho
-sem registro são filtrados pelo Serviço de Notificações.
+A resposta em thread (SPEC-030, N7) só avisa a plateia dela: o autor da raiz, quem já
+respondeu e os mencionados, vigentes. Quem está fora da plateia não recebe nada; dentro
+dela, a tabela acima vale igual. O @todos na thread chama todos os participantes, como
+fora dela (decisão da Bianca, 2026-12-19). Quem está inativo e o aparelho sem
+registro são filtrados pelo Serviço de Notificações.
 
 O evento leva só identificadores, o tipo e o nome da conversa: nunca o texto da mensagem
 nem o nome de um anexo (FR-003). `itemId` é a conversa; a mensagem comum agrupa por
@@ -71,9 +74,11 @@ class MessageFacts:
     occurred_at: datetime
     # Efeito do envio sobre quem recebe, na conversa 1 pra 1 (SPEC-023, R11).
     request_effect: RequestEffect = RequestEffect.NONE
-    # SPEC-030: até lá, ninguém é mencionado e não há @todos.
+    # SPEC-030 (T041): menções conferidas no envio; a menção fura o silêncio.
     mentioned_user_ids: frozenset[str] = frozenset()
     mentions_everyone: bool = False
+    # SPEC-030 (N7): a plateia da resposta em thread; `None` fora da thread.
+    thread_audience_user_ids: frozenset[str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +142,12 @@ def plan_notifications(
     seen: set[str] = set()
     for recipient in recipients:
         if recipient.user_id == facts.author_id or recipient.user_id in seen:
+            continue
+        if (
+            facts.thread_audience_user_ids is not None
+            and not facts.mentions_everyone
+            and recipient.user_id not in facts.thread_audience_user_ids
+        ):
             continue
         seen.add(recipient.user_id)
         notification_type = notification_type_for(

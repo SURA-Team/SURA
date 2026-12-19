@@ -91,6 +91,8 @@ ERROR_CODE_CATALOG = frozenset(
         "IDEMPOTENCY_KEY_REUSED",
         # `transferUser` e `inactivateUser` no contrato de Usuarios (SPEC-013, ADR-040)
         "USER_IS_PRIMARY_PROPERTY_MANAGER",
+        # `cancelPendingInvitations` no contrato de Usuarios (SPEC-010)
+        "IDEMPOTENCY_KEY_CONFLICT",
         # Perfis e permissoes (contrato de Usuarios e ADR-030)
         "ROLE_NOT_FOUND",
         "ROLE_ALREADY_EXISTS",

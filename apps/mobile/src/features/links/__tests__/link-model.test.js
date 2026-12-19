@@ -5,7 +5,7 @@ import {
   discardChangesDialog,
   emptySectorJobTitlesDialog,
   inactiveSectorDialog,
-  typeSectorsReachDialog,
+  typeSectorsScopeDialog,
 } from "../link-dialogs";
 import {
   buildChoices,
@@ -277,9 +277,9 @@ describe("pop-ups das seleções", () => {
     expect(dialog.secondaryAction.label).toBe("Continuar editando");
   });
 
-  it("avisa o alcance, sem a quantidade de propriedades (VINC 08.08; FR-017)", () => {
+  it("avisa o alcance, sem a quantidade de propriedades (VINC 08.08 e 10.02; FR-017)", () => {
     const onSave = jest.fn();
-    const dialog = typeSectorsReachDialog("Hotéis", onSave);
+    const dialog = typeSectorsScopeDialog("Hotéis", {}, onSave);
 
     expect(dialog.title).toBe("A mudança vale para todas as propriedades deste tipo");
     expect(dialog.description).toBe(
@@ -311,17 +311,16 @@ describe("pop-ups das seleções", () => {
     });
   });
 
-  it("bloqueia a retirada com as linhas, a nota dos convites e só \"Entendi\" (VINC 08.20)", () => {
+  it("bloqueia a retirada com as linhas e só \"Entendi\", sem citar convites (VINC 10.03)", () => {
     const items = [{ key: "p1", title: "Hotel Centro", detail: "3 pessoas" }];
     const dialog = blockedRemovalDialog({ title: "t", description: "d", items, more: null }, "building");
 
     expect(dialog).toMatchObject({ title: "t", description: "d", primaryAction: { label: "Entendi" } });
     expect(dialog.secondaryAction).toBeUndefined();
-    expect(dialog.children.props).toMatchObject({
-      icon: "building",
-      items,
-      note: "Convites pendentes não impedem: eles serão cancelados ao retirar.",
-    });
+    expect(dialog.records).toEqual([
+      { icon: "building", name: "Hotel Centro", subtitle: "3 pessoas" },
+    ]);
+    expect(JSON.stringify(dialog)).not.toMatch(/convite/i);
   });
 });
 

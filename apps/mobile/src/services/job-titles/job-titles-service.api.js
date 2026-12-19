@@ -70,10 +70,22 @@ export async function updateJobTitleParent(id, { parentJobTitleId }) {
   });
 }
 
-/** `inactivateJobTitle`: sem corpo. */
+/**
+ * `inactivateJobTitle`: sem corpo. Devolve o cargo com o campo `effects`, os
+ * convites cancelados (SPEC-010, D19 e D25).
+ */
 export async function inactivateJobTitle(id) {
-  return apiRequest(`/job-titles/${encodeURIComponent(id)}/inactivate`, {
-    method: "POST",
+  const { data, effects } = await apiRequest(
+    `/job-titles/${encodeURIComponent(id)}/inactivate`,
+    { method: "POST", authenticated: true, withEffects: true },
+  );
+
+  return { ...data, effects };
+}
+
+/** `getJobTitleInactivationImpact`: `{ blocked, code, details }` (SPEC-010, FR-017). */
+export async function getJobTitleInactivationImpact(id) {
+  return apiRequest(`/job-titles/${encodeURIComponent(id)}/inactivation-impact`, {
     authenticated: true,
   });
 }

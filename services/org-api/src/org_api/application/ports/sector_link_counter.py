@@ -24,7 +24,9 @@ class SectorLinkCount:
 
     @property
     def blocks_removal(self) -> bool:
-        return self.linked_users_count > 0 or self.pending_invitations_count > 0
+        """So os usuarios impedem a retirada do setor; os convites nao (ADR-052)."""
+
+        return self.linked_users_count > 0
 
 
 class SectorLinkCounter(Protocol):

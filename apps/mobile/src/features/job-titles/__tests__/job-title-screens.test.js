@@ -911,25 +911,48 @@ describe("inativação de cargo (SPEC-007)", () => {
     await act(async () => {});
   }
 
-  it("confirma com Sim, inativar e Manter ativo e mostra \"Cargo inativado.\" (cenário 1)", async () => {
-    await openConfirmation("job-title-concierge");
+  it("consulta antes, confirma com os convites e os cargos abaixo, inativa e mostra o aviso com os convites cancelados (cenários 1, 4.1 e 4.7; CARG 10.01 e 10.04)", async () => {
+    jest.spyOn(jobTitlesService, "getJobTitleInactivationImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { effects: { pendingInvitationsCount: 2, subordinatesCount: 3 } },
+    });
+    await openConfirmation("job-title-reception-manager");
 
     expect(modal().title).toBe("Inativar cargo?");
-    expect(modal().primaryAction.label).toBe("Sim, inativar");
+    expect(modal().description).toBe(
+      "Este cargo sai das listas e não pode ser dado a novos colaboradores. O histórico fica guardado.",
+    );
+    expect(modal().primaryAction.label).toBe("Sim, inativar cargo");
     expect(modal().primaryAction.closeOnPress).toBe(false);
     expect(modal().secondaryAction.label).toBe("Manter ativo");
-    // CARG 03.1: a caixa só com a linha do histórico; a de colaboradores exige
-    // uma contagem que o contrato não tem (TASK-UX-015).
-    expect(texts()).toContain("Histórico mantido · dá para reativar depois");
-    expect(texts().some((text) => /colaborador vinculado/i.test(text))).toBe(false);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "2 convites pendentes serão cancelados.",
+        "Histórico mantido · dá para reativar depois.",
+      ]),
+    );
+    expect(texts().some((text) => /^Os 3 cargos logo abaixo passam a responder ao /.test(text))).toBe(true);
+    expect(texts().join(" ")).not.toMatch(/avisad/i);
+  });
+
+  it("sem convites nem cargos abaixo, a confirmação só traz o histórico; o aviso de sucesso é o curto (cenário 4.1; CARG 10.02)", async () => {
+    jest.spyOn(jobTitlesService, "getJobTitleInactivationImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { effects: { pendingInvitationsCount: 0, subordinatesCount: 0 } },
+    });
+    await openConfirmation("job-title-concierge");
+
+    expect(texts().some((text) => /convite|cargos? logo abaixo/i.test(text))).toBe(false);
+    expect(texts()).toContain("Histórico mantido · dá para reativar depois.");
 
     await confirm();
 
     // CARG 07.38: aviso, selo inativo, só "Reativar cargo" e sem Editar cargo.
-    expect(texts()).toContain("Cargo inativado.");
+    expect(texts().some((text) => text.startsWith("Cargo inativado."))).toBe(true);
     expect(texts()).toContain("Inativo");
     expect(texts()).toContain("Reativar cargo");
-    expect(texts()).not.toContain("Inativar cargo");
     expect(texts()).not.toContain("Editar cargo");
   });
 
@@ -947,22 +970,22 @@ describe("inativação de cargo (SPEC-007)", () => {
     await openConfirmation("job-title-concierge");
 
     await act(async () => {
-      modalButton("Sim, inativar").props.onPress();
+      modalButton("Sim, inativar cargo").props.onPress();
     });
 
-    expect(modalButton("Sim, inativar").props.loading).toBe(true);
-    expect(modalButton("Sim, inativar").props.loadingLabel).toBe("Inativando…");
+    expect(modalButton("Sim, inativar cargo").props.loading).toBe(true);
+    expect(modalButton("Sim, inativar cargo").props.loadingLabel).toBe("Inativando…");
     expect(modalButton("Manter ativo").props.disabled).toBe(true);
     expect(texts()).toContain("Inativar cargo?");
     await act(async () => {
-      modalButton("Sim, inativar").props.onPress();
+      modalButton("Sim, inativar cargo").props.onPress();
     });
     expect(inactivate).toHaveBeenCalledTimes(1);
 
     const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
     await act(async () => finish({ ...actual, status: "inactive" }));
     await act(async () => {});
-    expect(texts()).toContain("Cargo inativado.");
+    expect(texts().some((text) => text.startsWith("Cargo inativado."))).toBe(true);
   });
 
   it("Manter ativo não chama o serviço (cenário 5)", async () => {
@@ -976,39 +999,44 @@ describe("inativação de cargo (SPEC-007)", () => {
     expect(texts()).toContain("Ativo");
   });
 
-  it("bloqueio com a mensagem, os complementos e Ver colaboradores (cenário 2)", async () => {
+  it("bloqueado, a consulta abre o CARG 10.03 sem a confirmação, com \"O que impede\" e \"Não impedem\"; Ver colaboradores abre a lista (cenários 2 e 4.3)", async () => {
     await openConfirmation("job-title-room-attendant");
-    await confirm();
 
     expect(modal().title).toBe("Não é possível inativar");
     expect(modal().description).toBe(
-      "Este cargo ainda tem 12 colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.",
+      "12 colaboradores ativos têm este cargo. Passe essas pessoas para outro cargo antes de inativar.",
     );
-    // CARG 07.39: os complementos ficam numa caixa à parte, com o ícone "i".
-    expect(texts()).toContain("Na inativação, 1 convite pendente para o cargo será cancelado.");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "O que impede",
+        "12 pessoas ativas",
+        "Não impedem",
+        "1 convite pendente",
+      ]),
+    );
+    expect(modal().primaryAction.label).toBe("Ver colaboradores");
     expect(modal().secondaryAction.label).toBe("Entendi");
 
     await act(async () => modal().primaryAction.onPress());
     expect(router.push).toHaveBeenCalledWith("/users?jobTitleId=job-title-room-attendant");
   });
 
-  it("o complemento dos cargos inferiores usa o cargo superior do cargo carregado", async () => {
+  it("ocupante que chega entre a consulta e a confirmação: a ação devolve o bloqueio (cenário 2)", async () => {
     jest.spyOn(jobTitlesService, "inactivateJobTitle").mockRejectedValueOnce(
       new ApiRequestError("Ocupado.", {
         status: 409,
         code: "JOB_TITLE_HAS_LINKED_USERS",
-        details: {
-          linkedUsersCount: 1,
-          effects: { pendingInvitationsCount: 0, subordinatesCount: 2 },
-        },
+        details: { linkedUsersCount: 1, effects: { pendingInvitationsCount: 0, subordinatesCount: 2 } },
       }),
     );
     await openConfirmation("job-title-reception-manager");
     await confirm();
 
-    expect(texts()).toContain(
-      "Na inativação, 2 cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.",
+    expect(modal().title).toBe("Não é possível inativar");
+    expect(modal().description).toBe(
+      "1 colaborador ativo tem este cargo. Passe essa pessoa para outro cargo antes de inativar.",
     );
+    expect(texts()).toContain("2 cargos abaixo passariam a responder ao cargo de cima");
   });
 
   it("`FORBIDDEN` mostra o texto da seção 3.1 com Entendi (cenário 6; CARG 07.35)", async () => {
@@ -1035,8 +1063,38 @@ describe("inativação de cargo (SPEC-007)", () => {
     expect(texts()).not.toContain("Inativar cargo");
   });
 
+  it("Serviço de Usuários fora do ar na consulta: a confirmação não abre, e \"Tentar novamente\" repete a consulta (cenários 4.8 e 4.9; CARG 10.05)", async () => {
+    await render(JobTitleDetailsScreen, { params: { id: "job-title-concierge" } });
+    await act(async () => {});
+    setMockJobTitleUsersServiceAvailable(false);
+    await pressButton("Inativar");
+
+    expect(modal().title).toBe("Não foi possível inativar agora");
+    expect(modal().description).toBe(
+      "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado. Tente novamente.",
+    );
+    expect([modal().primaryAction.label, modal().secondaryAction.label]).toEqual([
+      "Tentar novamente",
+      "Fechar",
+    ]);
+    expect(texts()).toContain("Ativo");
+
+    setMockJobTitleUsersServiceAvailable(true);
+    await act(async () => {
+      await modal().primaryAction.onPress();
+    });
+    await act(async () => {});
+    expect(modal().title).toBe("Inativar cargo?");
+  });
+
   it.each([
-    ["503 do Serviço de Usuários", () => setMockJobTitleUsersServiceAvailable(false)],
+    [
+      "503 na ação",
+      () =>
+        jest
+          .spyOn(jobTitlesService, "inactivateJobTitle")
+          .mockRejectedValueOnce(new ApiRequestError("Indisponível.", { status: 503, code: "SERVICE_UNAVAILABLE" })),
+    ],
     [
       "falha genérica",
       () =>
@@ -1044,7 +1102,7 @@ describe("inativação de cargo (SPEC-007)", () => {
           .spyOn(jobTitlesService, "inactivateJobTitle")
           .mockRejectedValueOnce(new ApiRequestError("Erro.", { status: 500, code: "INTERNAL_SERVER_ERROR" })),
     ],
-  ])("%s mostra \"Não foi possível salvar\" com Tentar novamente e Fechar, recarrega e continua ativo (CARG 07.40)", async (_, fail) => {
+  ])("%s mostra o CARG 10.05, recarrega e continua ativo; Tentar novamente repete a ação (cenário 4.8)", async (_, fail) => {
     const get = jest.spyOn(jobTitlesService, "getJobTitle");
     await openConfirmation("job-title-concierge");
     const loads = get.mock.calls.length;
@@ -1052,9 +1110,9 @@ describe("inativação de cargo (SPEC-007)", () => {
 
     await confirm();
 
-    expect(modal().title).toBe("Não foi possível salvar");
+    expect(modal().title).toBe("Não foi possível inativar agora");
     expect(modal().description).toBe(
-      "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.",
+      "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado. Tente novamente.",
     );
     expect([modal().primaryAction.label, modal().secondaryAction.label]).toEqual([
       "Tentar novamente",
@@ -1063,9 +1121,11 @@ describe("inativação de cargo (SPEC-007)", () => {
     expect(get.mock.calls.length).toBeGreaterThan(loads);
     expect(texts()).toContain("Ativo");
 
-    // "Tentar novamente" reabre a confirmação.
-    await act(async () => modal().primaryAction.onPress());
-    expect(modal().title).toBe("Inativar cargo?");
+    await act(async () => {
+      await modal().primaryAction.onPress();
+    });
+    await act(async () => {});
+    expect(texts().some((text) => text.startsWith("Cargo inativado."))).toBe(true);
   });
 
   it("`JOB_TITLE_ALREADY_INACTIVE` mostra \"Este cargo já foi inativado\", e Ver situação atual recarrega (CARG 07.41)", async () => {

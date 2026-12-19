@@ -20,6 +20,16 @@ import { MESSAGE_DELIVERY_STATUS } from "@/services/chat/chat-types";
 import { colors, fontVariants } from "@/theme";
 import ChangeRefusal from "./ChangeRefusal";
 import MessageNotice from "./MessageNotice";
+import ReactionBar from "@/features/chat/components/ReactionBar";
+import { markMentions, mentionsViewer } from "@/features/chat/mention-model";
+import ReplyQuote, { replyQuoteLabelOf } from "@/features/chat/components/ReplyQuote";
+import { replyJumpSeqOf } from "@/features/chat/reply-model";
+import { ThreadBadge } from "@/features/chat/components/ThreadScreen";
+import { StickerImage } from "@/features/chat/components/StickerPicker";
+import { isStickerMessage, stickerOf, STICKER_PREVIEW_TEXT } from "@/features/chat/sticker-model";
+
+// A figurinha enviada: 120 pontos, sem balão (CHAT 30.22).
+const STICKER_SIZE = 120;
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
 const BUBBLE_MAX_WIDTH = 274;
@@ -41,6 +51,9 @@ export const DELIVERY_INDICATORS = Object.freeze({
 
 /** Ação do leitor de tela no balão que tem link (resposta da UX/UI de 2026-12-15, item 032-6). */
 export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir link" });
+
+/** Ação do leitor de tela no balão com citação (SPEC-030, cenário 3.2). */
+export const OPEN_REPLY_ACTION = Object.freeze({ name: "openReply", label: "Ir para a mensagem citada" });
 
 /**
  * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06, 24.07 e 24.09): o
@@ -131,6 +144,27 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  * status.
  *
  * @param {boolean} [props.showDelivery]
+ *
+ * SPEC-030 (T026; CHAT 30.05): as reações abaixo do balão (`ReactionBar`).
+ * `onToggleReaction(emoji)` reage ou retira; `onOpenReactions(emoji)` abre quem
+ * reagiu. O aviso de mensagem excluída não mostra reações.
+ *
+ * @param {(emoji: string) => void} [props.onToggleReaction]
+ * @param {(emoji: string) => void} [props.onOpenReactions]
+ *
+ * SPEC-030 (T039; CHAT 30.08): as menções de `message.mentions` saem em
+ * destaque no texto, e a menção a quem lê aparece como "@Você". A mensagem
+ * recebida que menciona quem lê, por nome ou por `@todos`, tem o balão em
+ * destaque.
+ *
+ * SPEC-030 (T054; CHAT 30.11 e 30.15): com `message.replyTo`, a citação entra
+ * no balão, depois do nome do autor, e tocar nela chama `onJumpToReply(seq)`.
+ * Com `message.thread`, o selo "{n} respostas · última às HH:MM" fica abaixo
+ * do balão, na coluna da mensagem, e tocar nele chama `onOpenThread`; sem
+ * `onOpenThread` (a própria thread, a prévia das ações), o selo não aparece.
+ *
+ * @param {(seq: number) => void} [props.onJumpToReply]
+ * @param {() => void} [props.onOpenThread]
  */
 export default function MessageBubble({
   message,
@@ -150,6 +184,10 @@ export default function MessageBubble({
   deletionRefusal,
   onOpenInfo,
   showDelivery = true,
+  onToggleReaction,
+  onOpenReactions,
+  onJumpToReply,
+  onOpenThread,
 }) {
   const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
   const inactiveAuthor = message.author?.status === "inactive";
@@ -163,7 +201,8 @@ export default function MessageBubble({
   const Bubble = onLongPress && !notice ? Pressable : View;
   const isEdited = isEditedMessage(message);
   const marks = viewerMarksOf(message);
-  const markColor = isOwn ? colors.palette.primary[100] : colors.palette.grey[500];
+  const onBubble = isOwn && !isStickerMessage(message);
+  const markColor = onBubble ? colors.palette.primary[100] : colors.palette.grey[500];
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   const delivery =
     showDelivery && isOwn && status === MESSAGE_STATUS.SENT ? DELIVERY_INDICATORS[message.deliveryStatus] ?? null : null;
@@ -179,9 +218,24 @@ export default function MessageBubble({
   const link = firstLink(message.body ?? "") ?? linkPreview?.url ?? null;
   const previewWrap = linkPreview ? (isOwn ? styles.bubbleWithPreviewOwn : styles.bubbleWithPreviewReceived) : null;
   const inset = linkPreview && isOwn ? styles.insetWithPreview : null;
+  const viewerId = context?.userId;
+  const mentionsMe = !isOwn && mentionsViewer(message, viewerId);
+  // SPEC-030 (T061): a figurinha fica sem balão, com a hora embaixo.
+  const isSticker = isStickerMessage(message);
+  const sticker = isSticker ? stickerOf(message.sticker?.id) : null;
+  const spokenBody = isSticker ? `${STICKER_PREVIEW_TEXT} ${sticker?.name ?? ""}`.trim() : plainText(message.body);
+
+  const replySeq = onJumpToReply ? replyJumpSeqOf(message.replyTo) : null;
+  const replyLabel = replyQuoteLabelOf(message.replyTo);
+  const bubbleActions = [
+    ...(link ? [OPEN_LINK_ACTION] : []),
+    ...(replySeq !== null ? [OPEN_REPLY_ACTION] : []),
+  ];
 
   function handleAccessibilityAction(event) {
-    if (event?.nativeEvent?.actionName === OPEN_LINK_ACTION.name) openLink(link);
+    const name = event?.nativeEvent?.actionName;
+    if (name === OPEN_LINK_ACTION.name) openLink(link);
+    if (name === OPEN_REPLY_ACTION.name && replySeq !== null) onJumpToReply(replySeq);
   }
 
   const row = (
@@ -207,18 +261,28 @@ export default function MessageBubble({
           />
         ) : (
           <Bubble
-            accessibilityActions={link ? [OPEN_LINK_ACTION] : undefined}
+            accessibilityActions={bubbleActions.length > 0 ? bubbleActions : undefined}
             accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
-            accessibilityLabel={`${authorName}: ${plainText(message.body)}.${previewLabel} ${situation}`}
+            accessibilityLabel={`${authorName}: ${replyLabel ? `${replyLabel}. ` : ""}${spokenBody}.${previewLabel} ${situation}`}
             accessible
-            onAccessibilityAction={link ? handleAccessibilityAction : undefined}
+            onAccessibilityAction={bubbleActions.length > 0 ? handleAccessibilityAction : undefined}
             onLongPress={onLongPress}
-            style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived, previewWrap]}
+            style={[
+              styles.bubble,
+              isOwn ? styles.bubbleOwn : styles.bubbleReceived,
+              mentionsMe && styles.bubbleMentioned,
+              previewWrap,
+              isSticker && styles.stickerBubble,
+            ]}
+            testID={isSticker ? "sticker-message" : undefined}
           >
             {withAvatar ? (
               <Text numberOfLines={1} style={[styles.author, authorColor, inset]}>
                 {authorName}
               </Text>
+            ) : null}
+            {message.replyTo ? (
+              <ReplyQuote isOwn={isOwn} onJump={onJumpToReply} replyTo={message.replyTo} />
             ) : null}
             {linkPreview ? (
               <LinkPreviewCard
@@ -230,16 +294,28 @@ export default function MessageBubble({
                 variant={LINK_PREVIEW_CARD_VARIANTS.BUBBLE}
               />
             ) : null}
-            <FormattedText
-              style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
-              text={message.body}
-              tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
-            />
+            {isSticker ? (
+              sticker ? (
+                <StickerImage size={STICKER_SIZE} source={sticker.source} />
+              ) : (
+                <Text style={[styles.body, styles.bodyReceived]}>{STICKER_PREVIEW_TEXT}</Text>
+              )
+            ) : (
+              <FormattedText
+                style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
+                text={markMentions(message.body, message.mentions, viewerId)}
+                tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
+              />
+            )}
             <View style={[styles.meta, inset]}>
               {pendingLabel ? (
                 <>
-                  <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
-                  <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
+                  <Text style={[styles.time, isSticker ? styles.timeReceived : styles.timeOwn]}>{pendingLabel}</Text>
+                  <Icon
+                    color={isSticker ? colors.palette.grey[500] : colors.palette.primary[100]}
+                    name="clock-outline"
+                    size={12}
+                  />
                 </>
               ) : (
                 <>
@@ -251,17 +327,31 @@ export default function MessageBubble({
                     <Icon accessibilityLabel="Categorizada" color={markColor} name="bookmark-fill" size={14} />
                   ) : null}
                   {isEdited ? (
-                    <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
+                    <Text style={[styles.time, onBubble ? styles.timeOwn : styles.timeReceived]}>editada</Text>
                   ) : null}
-                  <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+                  <Text style={[styles.time, onBubble ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
                   {delivery ? (
-                    <Icon color={delivery.color} name={delivery.icon} size={16} testID="delivery-indicator" />
+                    <Icon
+                      color={onBubble || delivery.color === READ_ICON_COLOR ? delivery.color : colors.palette.grey[500]}
+                      name={delivery.icon}
+                      size={16}
+                      testID="delivery-indicator"
+                    />
                   ) : null}
                 </>
               )}
             </View>
           </Bubble>
         )}
+        {!notice ? (
+          <ReactionBar
+            isOwn={isOwn}
+            onOpenList={onOpenReactions}
+            onToggle={onToggleReaction}
+            reactions={message.reactions}
+          />
+        ) : null}
+        {!notice && onOpenThread ? <ThreadBadge message={message} onPress={onOpenThread} /> : null}
         {isFailed ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />
@@ -366,6 +456,11 @@ const styles = StyleSheet.create({
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
+  // Mensagem que menciona quem lê (CHAT 30.08).
+  bubbleMentioned: {
+    borderColor: colors.palette.yellow[600],
+    backgroundColor: colors.palette.yellow[50],
+  },
   author: {
     fontSize: 13,
     lineHeight: 19,
@@ -392,6 +487,8 @@ const styles = StyleSheet.create({
   },
   timeOwn: { color: colors.palette.primary[100] },
   timeReceived: { color: colors.palette.grey[500] },
+  // A figurinha sem fundo nem cantos de balão (CHAT 30.22).
+  stickerBubble: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 4, backgroundColor: "transparent" },
   failure: { flexDirection: "row", alignItems: "center", gap: 4 },
   // Nota "Sem prévia" (CHAT 32.08): linha própria abaixo do balão, à esquerda.
   withNote: { gap: 8 },

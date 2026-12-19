@@ -1,7 +1,7 @@
 """user reactivations
 
 Revision ID: 20261213_user016a
-Revises: 20261210_spec002a
+Revises: 20261208_user033a
 Create Date: 2026-12-13 00:00:00.000000
 """
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261213_user016a"
-down_revision: str | None = "20261210_spec002a"
+down_revision: str | None = "20261208_user033a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

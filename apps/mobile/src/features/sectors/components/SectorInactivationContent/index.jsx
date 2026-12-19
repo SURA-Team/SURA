@@ -1,86 +1,65 @@
 import { StyleSheet, Text, View } from "react-native";
+import ImpactSections from "@/components/ui/ImpactSections";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Conteúdo entre o texto e os botões dos pop-ups da inativação de setor:
- * a caixa de efeitos do SET 06.42 (`effects`) ou "Vinculado a" com os tipos
- * do SET 06.44 (`blockingTypes`), mais o complemento dos convites (`note`).
- * O app não tem o ícone "list" do frame; fica o mais próximo ("menu").
+ * Conteúdo entre o texto e os botões dos pop-ups da inativação de setor: as
+ * caixas de efeitos da confirmação (`sections`, SET 10.01 e 10.02) ou "O que
+ * impede" com um registro por tipo de propriedade (`blockingTypes`, SET 10.03).
  */
-export default function SectorInactivationContent({ effects, blockingTypes, note }) {
-  if (effects?.length) {
-    return (
-      <View style={styles.effects} testID="sector-inactivation-effects">
-        {effects.map((effect) => (
-          <View key={effect.text} style={styles.effectRow}>
-            <Icon color={colors.palette.grey[600]} name={effect.icon} size={16} />
-            <Text style={styles.effectText}>{effect.text}</Text>
+export default function SectorInactivationContent({ sections, blockingTypes }) {
+  if (sections?.length) return <ImpactSections sections={sections} />;
+
+  if (!blockingTypes?.length) return null;
+
+  return (
+    <View style={styles.blocking} testID="sector-inactivation-block-types">
+      <Text style={styles.label}>O QUE IMPEDE</Text>
+      <View style={styles.card}>
+        {blockingTypes.map((type, index) => (
+          <View key={type} style={[styles.record, index > 0 && styles.recordDivider]}>
+            <View style={styles.thumbnail}>
+              <Icon color={colors.palette.primary[600]} name="buildings-phosphor" size={20} />
+            </View>
+            <Text style={styles.recordName}>{type}</Text>
+            <Icon color={colors.palette.grey[400]} name="caret-right-phosphor" size={16} />
           </View>
         ))}
       </View>
-    );
-  }
-
-  if (!blockingTypes?.length && !note) return null;
-
-  return (
-    <View style={styles.blocking}>
-      {blockingTypes?.length ? (
-        <>
-          <Text style={styles.label}>VINCULADO A</Text>
-          <View style={styles.chips}>
-            {blockingTypes.map((type) => (
-              <View key={type} style={styles.chip}>
-                <Text style={styles.chipText}>{type}</Text>
-              </View>
-            ))}
-          </View>
-        </>
-      ) : null}
-      {note ? <Text style={styles.effectText}>{note}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // SET 06.42: caixa branca com borda, 12 de raio, 12 × 14 de respiro.
-  effects: {
-    gap: 8,
-    paddingVertical: 12,
+  blocking: { alignSelf: "stretch", gap: 8 },
+  label: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.grey[600],
+  },
+  card: {
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
-  effectRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  effectText: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.grey[600],
-  },
-  blocking: { gap: 8 },
-  label: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.grey[600],
-  },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
+  record: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  recordDivider: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
+  thumbnail: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
     backgroundColor: colors.palette.primary[50],
   },
-  chipText: {
-    ...fontVariants.inter.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.primary[600],
+  recordName: {
+    ...fontVariants.inter.semiBold,
+    flex: 1,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
   },
 });

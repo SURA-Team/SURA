@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-12-14
+atualizado_em: 2026-12-18
 tags:
   - tipo/regra
   - status/aprovado
@@ -1235,11 +1235,11 @@ O gestor organizacional de um usuário não deve ser cadastrado como relação i
 
 ### RN-ORG-114 — Gestor pelo setor
 
-Quando o Setor × Propriedade do usuário possuir responsável específico principal, esse responsável deve ser considerado o gestor organizacional padrão dos usuários daquela combinação.
+Quando o Setor × Propriedade do usuário possuir responsável específico principal, esse responsável deve ser considerado o gestor organizacional padrão dos usuários daquela combinação. Ele não é gestor de si mesmo: o gestor dele segue a `RN-ORG-115` (`DEC-093`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes)).
 
 ### RN-ORG-115 — Gestor pela propriedade
 
-Quando o Setor × Propriedade não possuir responsável específico principal, o responsável principal da propriedade deve ser considerado o gestor organizacional padrão dos usuários daquele setor.
+Quando o Setor × Propriedade não possuir responsável específico principal, o responsável principal da propriedade deve ser considerado o gestor organizacional padrão dos usuários daquele setor. O responsável principal da propriedade também é o gestor organizacional do responsável específico principal de cada Setor × Propriedade (`DEC-093`).
 
 ### RN-ORG-116 — Responsáveis adicionais não substituem o gestor
 

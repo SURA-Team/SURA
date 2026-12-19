@@ -6,7 +6,8 @@ lados quebra este teste.
 
 As operacoes ainda sem rota estao em `NOT_IMPLEMENTED` e sao esperadas de falhar
 (`xfail` estrito): cada tarefa que criar a rota retira a operacao da lista. As cinco da
-SPEC-036 (contrato 0.2.0) entraram na T002 dela.
+SPEC-036 (contrato 0.2.0) entraram na T002 dela, e as tres da SPEC-038 (contrato 0.4.0),
+na T019 e na T026 dela.
 """
 
 from __future__ import annotations
@@ -54,9 +55,19 @@ EXPECTED = {
         "/tasks/{taskId}/return",
         {"204", "400", "401", "403", "404", "409", "412", "428", "503"},
     ),
+    # SPEC-038
+    "getTeamAccess": ("get", "/tasks/team/access", {"200", "401", "403", "503"}),
+    "getTeamPanel": ("get", "/tasks/team", {"200", "400", "401", "403", "503"}),
+    "listTeamMemberTasks": (
+        "get",
+        "/tasks/team/members/{userId}/tasks",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    # SPEC-030: operacao interna, so para o Chat (contrato 0.3.0).
+    "getTaskSummary": ("get", "/tasks/{taskId}/summary", {"200", "401", "403", "404", "503"}),
 }
 
-# Vazio: as oito operacoes do contrato 0.2.0 tem rota.
+# Vazio: as doze operacoes do contrato 0.4.0 tem rota.
 NOT_IMPLEMENTED: set[str] = set()
 
 

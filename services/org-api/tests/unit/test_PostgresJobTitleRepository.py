@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import pytest
-from job_title_fixtures import make_job_title
+from job_title_fixtures import BASE_TIME, make_job_title
 from sqlalchemy.pool import StaticPool
 
-from org_api.application.errors import JobTitleAlreadyExistsError
+from org_api.application.errors import JobTitleAlreadyExistsError, JobTitleNotFoundError
 from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_repository import JobTitleQuery, JobTitleSortBy
 from org_api.domain.job_title import JobTitleStatus
@@ -139,15 +139,16 @@ def test_ExcluirRemoveOCargoELiberaONome() -> None:
     repository = _repository()
     repository.save(make_job_title(1, name="Recepcionista"), NO_HISTORY)
 
-    repository.delete("job-title-1")
+    repository.delete("job-title-1", updated_at=BASE_TIME, history=NO_HISTORY)
     repository.save(make_job_title(2, name="Recepcionista"), NO_HISTORY)
 
     assert repository.get_by_id("job-title-1") is None
     assert repository.get_by_id("job-title-2") is not None
 
 
-def test_ExcluirCargoInexistenteNaoFalha() -> None:
-    _repository().delete("inexistente")
+def test_ExcluirCargoInexistenteERecusado() -> None:
+    with pytest.raises(JobTitleNotFoundError):
+        _repository().delete("inexistente", updated_at=BASE_TIME, history=NO_HISTORY)
 
 
 def test_BuscaVariosCargosEmUmaConsultaEDeixaDeForaOsQueNaoExistem() -> None:

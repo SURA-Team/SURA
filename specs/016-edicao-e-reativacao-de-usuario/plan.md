@@ -154,7 +154,7 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | D3 | O vínculo antigo vai para o histórico com o `ended_at` da última inativação e `ended_by` nulo |
 | D5 | O indicador de troca obrigatória é a senha temporária vigente, sem coluna nova; `resetPassword` a invalida; `forgotPassword` decide pela situação e, para o convidado, pela senha definitiva |
 | D9 | Botão do USR 15.30 pela busca do inativo em `listUsers`, só com e-mail igual (opção c) |
-| D10 | Chave gerada na confirmação e mantida até uma edição; `getReactivationOptions` com a fonte de `getTransferOptions` |
+| D10 | Chave gerada na confirmação e mantida até uma edição; `getReactivationOptions` com a fonte de `getUserFilterOptions` desde o merge da SPEC-019 |
 | D15 | Inativação ainda não concluída: a reativação responde 409 `USER_INVALID_STATE` (2026-12-14) |
 
 ## Pendências

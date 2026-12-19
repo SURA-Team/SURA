@@ -466,20 +466,24 @@ describe("cenário 6: conflito (VINC 08.19)", () => {
   });
 });
 
-describe("cenário 7: retirada bloqueada (VINC 08.20)", () => {
-  it("mostra as propriedades com as pessoas ativas, a nota dos convites e só \"Entendi\", sem mudar a lista", async () => {
+describe("cenário 7: retirada de setor, com a consulta prévia (VINC 10.01 a 10.07)", () => {
+  it("mostra as propriedades com as pessoas ativas e só \"Entendi\", sem mudar a lista", async () => {
     const before = await getPropertyTypeSectors("hotel");
     await render(TypeSectorsScreen, hotel);
     await toggle("Recepção");
-    await saveThroughReach("Salvar alterações (1)");
+    await pressButton("Salvar alterações (1)");
 
+    // VINC 10.03: a consulta prévia bloqueia antes do aviso de alcance.
     expect(texts()).toEqual(
       expect.arrayContaining([
         "Não é possível retirar o setor",
-        "Recepção tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar o setor. Nada foi alterado.",
-        "Convites pendentes não impedem: eles serão cancelados ao retirar.",
+        "Recepção tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar. Nada foi alterado.",
       ]),
     );
+    expect(texts()).not.toContain("A mudança vale para todas as propriedades deste tipo");
+    expect(texts().some((text) => /convite/i.test(text))).toBe(false);
+    // Só as três primeiras propriedades têm linha; as demais ficam no resumo.
+    expect(texts().some((text) => /^E mais \d+ propriedades?\.$/.test(text))).toBe(true);
     expect(texts().some((text) => /^\d+ pessoas?$/.test(text))).toBe(true);
     expect(hasButton("Entendi")).toBe(true);
     // Só "Entendi" (DEC-033 q5).
@@ -489,7 +493,7 @@ describe("cenário 7: retirada bloqueada (VINC 08.20)", () => {
     expect(checkbox("Recepção").props.accessibilityState.checked).toBe(false);
   });
 
-  it("grava a retirada de setor só com convites pendentes", async () => {
+  it("retirada só com convites: o alcance mostra a quantidade (VINC 10.01) e o sucesso, os cancelados (VINC 10.07)", async () => {
     const first = await getPropertyTypeSectors("hotel");
     const ids = first.sectors.map((sector) => sector.id);
     await replacePropertyTypeSectors(
@@ -499,11 +503,48 @@ describe("cenário 7: retirada bloqueada (VINC 08.20)", () => {
     );
     await render(TypeSectorsScreen, hotel);
     await toggle("Qualidade");
-    await saveThroughReach("Salvar alterações (1)");
+    await pressButton("Salvar alterações (1)");
 
-    expect(texts()).toContain("Alterações salvas.");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Qualidade sai do tipo Hotéis.",
+        "2 convites pendentes serão cancelados.",
+      ]),
+    );
+    expect(texts().join(" ")).not.toMatch(/avisad/i);
+
+    await confirmReach();
+
+    expect(texts()).toContain("Alterações salvas. 2 convites pendentes foram cancelados.");
     const after = await getPropertyTypeSectors("hotel");
     expect(after.sectors.map((sector) => sector.id).sort()).toEqual([...ids].sort());
+  });
+
+  it("sem convites, o alcance só tem a linha do setor que sai (VINC 10.02)", async () => {
+    jest.spyOn(sectorsService, "getPropertyTypeSectorsRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { sectors: [], effects: { pendingInvitationsCount: 0 } },
+    });
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Recepção");
+    await pressButton("Salvar alterações (1)");
+
+    expect(texts()).toContain("Recepção sai do tipo Hotéis.");
+    expect(texts().some((text) => /convite/i.test(text))).toBe(false);
+  });
+
+  it("recusa na gravação, depois da consulta prévia liberada, mostra o mesmo bloqueio", async () => {
+    jest.spyOn(sectorsService, "getPropertyTypeSectorsRemovalImpact").mockResolvedValue({
+      blocked: false,
+      code: null,
+      details: { sectors: [], effects: { pendingInvitationsCount: 0 } },
+    });
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Recepção");
+    await saveThroughReach("Salvar alterações (1)");
+
+    expect(texts()).toContain("Não é possível retirar o setor");
   });
 });
 
@@ -559,26 +600,46 @@ describe("casos de borda", () => {
     expect(checkboxes()).toHaveLength(0);
   });
 
-  it("503 (VINC 08.21): \"Serviço indisponível\", seleção mantida e \"Tentar novamente\" grava de novo", async () => {
+  it("503 na consulta prévia (VINC 10.08): nada é gravado, seleção mantida e \"Tentar novamente\" consulta de novo", async () => {
     // Retirar Jurídico de Sede simula o Serviço de Usuários indisponível no mock.
     const before = await getPropertyTypeSectors("headquarters");
     await render(TypeSectorsScreen, { params: { type: "headquarters" } });
+    const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors");
     await toggle("Jurídico");
-    await saveThroughReach("Salvar alterações (1)");
+    await pressButton("Salvar alterações (1)");
 
     expect(texts()).toEqual(
       expect.arrayContaining([
-        "Serviço indisponível",
-        "O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes.",
+        "Não foi possível salvar agora",
+        "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.",
       ]),
     );
+    expect(hasButton("Fechar")).toBe(true);
     expect(texts()).not.toContain("Alterações salvas.");
     expect(checkbox("Jurídico").props.accessibilityState.checked).toBe(false);
     await expect(getPropertyTypeSectors("headquarters")).resolves.toEqual(before);
 
-    const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors");
-    await retrySave();
-    expect(replace).toHaveBeenCalledTimes(1);
+    const impact = jest.spyOn(sectorsService, "getPropertyTypeSectorsRemovalImpact");
+    await pressButton("Tentar novamente");
+    expect(impact).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("503 na gravação (VINC 10.08): \"Tentar novamente\" grava de novo, sem repetir o alcance", async () => {
+    jest
+      .spyOn(sectorsService, "replacePropertyTypeSectors")
+      .mockRejectedValueOnce(
+        new ApiRequestError("Indisponível.", { status: 503, code: "SERVICE_UNAVAILABLE" }),
+      );
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Qualidade");
+    await saveThroughReach("Salvar alterações (1)");
+
+    expect(texts()).toContain("Não foi possível salvar agora");
+
+    await pressButton("Tentar novamente");
+
+    expect(texts()).toContain("Alterações salvas.");
   });
 
   it("sem internet (VINC 08.22): as marcações continuam e \"Tentar novamente\" grava", async () => {

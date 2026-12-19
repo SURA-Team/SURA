@@ -35,6 +35,7 @@ from chat_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from chat_api.application.ports.repositories import RequestStatusReader, UnitOfWork
+from chat_api.application.ports.tasks_client import TasksClient
 from chat_api.application.profile_resolver import FreshUserLookup, ProfileResolver
 from chat_api.application.realtime_connection_service import RealtimeConnectionService
 from chat_api.application.receipt_service import ReceiptService
@@ -56,9 +57,11 @@ from chat_api.infrastructure.clients.org_api_structure_lookup import (
 from chat_api.infrastructure.clients.service_token import (
     FILES_AUDIENCE,
     ORG_AUDIENCE,
+    TASKS_AUDIENCE,
     USERS_AUDIENCE,
     build_service_token_provider,
 )
+from chat_api.infrastructure.clients.tasks_client import TasksApiClient
 from chat_api.infrastructure.clients.users_api_directory import UsersApiDirectoryClient
 from chat_api.infrastructure.database import (
     create_database_engine,
@@ -210,6 +213,16 @@ def get_user_directory() -> UserDirectory:
     settings = get_chat_settings()
     return UsersApiDirectoryClient(
         build_internal_caller("users-api", settings.users_api, settings.sura_env, USERS_AUDIENCE)
+    )
+
+
+@lru_cache
+def get_tasks_client() -> TasksClient:
+    """SPEC-030 (T074): conferencia da tarefa do aviso, com o token de servico."""
+
+    settings = get_chat_settings()
+    return TasksApiClient(
+        build_internal_caller("tasks-api", settings.tasks_api, settings.sura_env, TASKS_AUDIENCE)
     )
 
 

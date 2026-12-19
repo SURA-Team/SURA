@@ -59,6 +59,8 @@ import {
   MESSAGE_CHANGE_REALTIME_EVENT,
   MESSAGE_DELETION_BY,
   MESSAGE_KIND,
+  MESSAGE_REFERENCE_STATE,
+  TASK_CREATED_KIND,
 } from "./message-change-types";
 import {
   mockCanPinMessages,
@@ -66,6 +68,8 @@ import {
   syncMockSavedMessage,
   withMockViewerMarks,
 } from "./saved-messages-service.mock";
+import { withMockReactions } from "./reactions-service.mock";
+import { stickerOf } from "@/features/chat/sticker-model";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -231,6 +235,28 @@ function forbidden(permission) {
 
 function conversationNotFound() {
   return error(404, CHAT_ERROR_CODES.CONVERSATION_NOT_FOUND, "Conversa não encontrada.");
+}
+
+/** SPEC-030 (T062): figurinha não tem texto a editar. */
+function kindNotEditable() {
+  return error(409, "KIND_NOT_EDITABLE", "Esta mensagem não pode ser editada.");
+}
+
+/**
+ * SPEC-030 (T061): `kind` e `stickerId` do envio, como no servidor. Devolve o
+ * id da figurinha, ou `null` no texto. Figurinha fora da lista, figurinha com
+ * texto e `stickerId` fora de `kind: sticker` são HTTP 400.
+ */
+function readSticker(kind, stickerId, body) {
+  if (kind === undefined || kind === MESSAGE_KIND.TEXT) {
+    if (stickerId !== undefined) throw validationError("stickerId");
+    return null;
+  }
+  if (kind !== MESSAGE_KIND.STICKER) throw validationError("kind");
+  if (!stickerOf(stickerId)) throw validationError("stickerId");
+  if (body !== undefined) throw validationError("body");
+
+  return stickerId;
 }
 
 function actionNotAllowed() {
@@ -532,6 +558,11 @@ function isListed(conversation, viewerId) {
 // --- Apresentação ----------------------------------------------------------
 
 /** `ChatProfile`: nome, cargo e propriedade, nunca telefone nem e-mail (DEC-003 q3). */
+/** `ChatProfile` do colega, para o mock das reações (SPEC-030), que não lê o estado deste mock. */
+export function mockChatProfileOf(userId) {
+  return profileOf(userId);
+}
+
 function profileOf(userId) {
   const member = members.get(userId);
   if (!member) return { id: userId, name: "Colaborador", status: "inactive" };
@@ -693,8 +724,16 @@ function visibleMessages(conversation, viewerId) {
     .sort((a, b) => a.seq - b.seq);
 }
 
+/**
+ * SPEC-030 (N6 e N7): a resposta em thread fica fora da lista principal, da
+ * prévia e do `hasUnread`; sai só em `listThreadMessages`.
+ */
+function mainMessages(conversation, viewerId) {
+  return visibleMessages(conversation, viewerId).filter((item) => !item.threadRootId);
+}
+
 function lastVisibleMessage(conversation, viewerId) {
-  const visible = visibleMessages(conversation, viewerId);
+  const visible = mainMessages(conversation, viewerId);
 
   return visible[visible.length - 1];
 }
@@ -730,7 +769,7 @@ function presentPreview(message) {
     ...(message.deletion
       ? { deletion: message.deletion }
       : {
-          body: Array.from(plainText(message.body)).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+          body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
         }),
     createdAt: message.createdAt,
   };
@@ -746,9 +785,10 @@ function presentMessage(message, viewerId) {
     conversationId: message.conversationId,
     seq: message.seq,
     author: profileOf(message.authorId),
-    body: message.body,
     createdAt: message.createdAt,
   };
+  // `body` só existe com texto: a figurinha e o aviso de tarefa vêm sem ele (contrato).
+  if (message.body !== null && message.body !== undefined) presented.body = message.body;
 
   if (message.clientMessageId && message.authorId === viewerId) {
     presented.clientMessageId = message.clientMessageId;
@@ -757,6 +797,16 @@ function presentMessage(message, viewerId) {
   // SPEC-032: a prévia ligada no envio (`Message.linkPreview`).
   const linkPreview = linkPreviewOfMessage(message.linkPreviewId);
   if (linkPreview) presented.linkPreview = linkPreview;
+  // SPEC-030: as menções como foram gravadas.
+  if (message.mentions?.length) presented.mentions = message.mentions.map((item) => ({ ...item }));
+  // SPEC-030 (R4 e R5): a citação como quem lê a vê, a thread da resposta e o
+  // resumo da thread na raiz.
+  if (message.replyToMessageId) presented.replyTo = presentReplyTo(message.replyToMessageId, viewerId);
+  if (message.threadRootId) presented.threadRootId = message.threadRootId;
+  if (message.stickerId) presented.sticker = { id: message.stickerId };
+  if (message.task) presented.task = { ...message.task };
+  const thread = threadSummaryOf(message, viewerId);
+  if (thread) presented.thread = thread;
 
   // SPEC-025: o status só para o autor, fora dos canais.
   const deliveryStatus = deliveryStatusFor(message, viewerId);
@@ -1427,7 +1477,187 @@ function publishMessageCreated(message) {
   );
 }
 
-function writeMessage(conversation, authorId, body, clientMessageId, authorFlags, linkPreviewId = null) {
+// SPEC-030 (R3): a mesma regra de `validate_mentions` do servidor.
+const MENTIONS_MAX_ITEMS = 50;
+
+/**
+ * `mentions` de `sendMessage` e `editMessage`, conferidas como no servidor: o
+ * trecho começa com `@`, cabe no texto e não se sobrepõe a outro; `user` só de
+ * quem participa hoje, sem ser o autor (400 `mention_not_participant`);
+ * `everyone` só em grupo e canal (403 `MENTION_NOT_ALLOWED`). Quem chega aqui
+ * já passou pela regra de quem escreve. Devolve a lista na ordem do texto, ou
+ * `null` sem menção.
+ */
+function readMentions(mentions, body, conversation, authorId) {
+  if (mentions === undefined) return null;
+  if (!Array.isArray(mentions) || mentions.length > MENTIONS_MAX_ITEMS) throw validationError("mentions");
+  if (mentions.length === 0) return null;
+
+  const codePoints = Array.from(body);
+  const sorted = [...mentions].sort((a, b) => (a?.offset ?? 0) - (b?.offset ?? 0));
+  let end = 0;
+  for (const item of sorted) {
+    const valid =
+      item &&
+      ["user", "everyone"].includes(item.type) &&
+      Number.isInteger(item.offset) &&
+      Number.isInteger(item.length) &&
+      item.offset >= end &&
+      item.length >= 2 &&
+      item.offset + item.length <= codePoints.length &&
+      codePoints[item.offset] === "@" &&
+      (item.type === "user" ? typeof item.userId === "string" && item.userId : item.userId === undefined);
+    if (!valid) throw validationError("mentions");
+    end = item.offset + item.length;
+  }
+
+  const participantIds = new Set(currentPeriods(conversation.id).map((period) => period.userId));
+  for (const item of sorted) {
+    if (item.type === "everyone" && conversation.type === CONVERSATION_TYPE.DIRECT) {
+      throw error(403, "MENTION_NOT_ALLOWED", "Você não pode mencionar todos nesta conversa.", {
+        reason: "everyone_not_allowed",
+      });
+    }
+    if (item.type === "user" && (item.userId === authorId || !participantIds.has(item.userId))) {
+      throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+        field: "mentions",
+        reason: "mention_not_participant",
+      });
+    }
+  }
+
+  return sorted.map((item) => ({
+    type: item.type,
+    ...(item.type === "user" ? { userId: item.userId } : {}),
+    offset: item.offset,
+    length: item.length,
+  }));
+}
+
+// --- SPEC-030, história 3: citação e thread ------------------------------------
+
+const REPLY_EXCERPT_MAX_LENGTH = 120;
+
+function isInPeriodsOf(message, viewerId) {
+  return periodsOf(message.conversationId, viewerId).some(
+    (period) =>
+      message.seq > (period.joinedSeq ?? 0) &&
+      (period.leftSeq === undefined || period.leftSeq === null || message.seq <= period.leftSeq),
+  );
+}
+
+/**
+ * `MessageReplyTo`, lida na hora (pesquisa R4): expurgada ou de antes da
+ * entrada de quem lê, só `unavailable`; excluída, só o aviso; senão, autor,
+ * tipo e o começo do texto sem marcação, até 120 pontos de código.
+ */
+function presentReplyTo(messageId, viewerId) {
+  const quoted = messages.find((item) => item.id === messageId);
+  if (!quoted || !isInPeriodsOf(quoted, viewerId)) return { messageId, unavailable: true };
+  if (quoted.deletion) return { messageId, seq: quoted.seq, deletion: { ...quoted.deletion } };
+
+  const kind = quoted.kind ?? MESSAGE_KIND.TEXT;
+  return {
+    messageId,
+    seq: quoted.seq,
+    author: profileOf(quoted.authorId),
+    kind,
+    ...(kind === MESSAGE_KIND.TEXT
+      ? {
+          excerpt: Array.from(plainText(quoted.body).split(/\s+/).filter(Boolean).join(" "))
+            .slice(0, REPLY_EXCERPT_MAX_LENGTH)
+            .join(""),
+        }
+      : {}),
+  };
+}
+
+function visibleThreadReplies(root, viewerId) {
+  return messages
+    .filter((item) => item.threadRootId === root.id && isInPeriodsOf(item, viewerId))
+    .sort((a, b) => a.seq - b.seq);
+}
+
+/** `MessageThread`: respostas não excluídas visíveis a quem lê (pesquisa R5). */
+function threadSummaryOf(message, viewerId) {
+  if (message.threadRootId) return null;
+  const replies = visibleThreadReplies(message, viewerId).filter((item) => !item.deletion);
+  if (replies.length === 0) return null;
+
+  return { replyCount: replies.length, lastReplyAt: replies[replies.length - 1].createdAt };
+}
+
+/**
+ * A citada ou a raiz do envio, como no servidor: citar e responder em thread
+ * são excludentes (400 em `threadRootId`); o alvo existe, é desta conversa,
+ * visível ao autor e não excluído, e a raiz não é resposta em thread (404).
+ */
+function readReplyTarget(conversation, viewerId, replyToMessageId, threadRootId) {
+  if (replyToMessageId === null) throw validationError("replyToMessageId");
+  if (threadRootId === null) throw validationError("threadRootId");
+  if (replyToMessageId !== undefined && threadRootId !== undefined) throw validationError("threadRootId");
+  const targetId = replyToMessageId ?? threadRootId;
+  if (targetId === undefined) return;
+
+  const target = messages.find((item) => item.id === targetId);
+  if (
+    !target ||
+    target.conversationId !== conversation.id ||
+    target.deletion ||
+    !isInPeriodsOf(target, viewerId) ||
+    (threadRootId !== undefined && target.threadRootId)
+  ) {
+    throw messageNotFound();
+  }
+}
+
+/**
+ * `listThreadMessages`: a raiz e as respostas visíveis, da mais antiga para a
+ * mais recente, por cursor. A raiz excluída abre a thread com o aviso.
+ */
+export async function listThreadMessages(conversationId, messageId, { cursor, limit } = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const size = limit === undefined ? THREAD_PAGE_LIMIT : Number(limit);
+  if (!Number.isInteger(size) || size < 1 || size > THREAD_MAX_PAGE_LIMIT) throw validationError("limit");
+  const offset = cursor ? Number.parseInt(String(cursor), 10) : 0;
+  if (!Number.isInteger(offset) || offset < 0) throw validationError("cursor");
+
+  const root = messages.find(
+    (item) =>
+      item.id === messageId &&
+      item.conversationId === conversation.id &&
+      !item.threadRootId &&
+      isInPeriodsOf(item, viewerId),
+  );
+  if (!root) throw messageNotFound();
+
+  const replies = visibleThreadReplies(root, viewerId);
+  const page = replies.slice(offset, offset + size);
+  const present = (item) =>
+    withMockReactions(withMockViewerMarks(presentMessage(item, viewerId), viewerId), viewerId);
+
+  return {
+    root: present(root),
+    items: page.map(present),
+    nextCursor: offset + size < replies.length ? String(offset + size) : null,
+  };
+}
+
+const THREAD_PAGE_LIMIT = 30;
+const THREAD_MAX_PAGE_LIMIT = 100;
+
+function writeMessage(
+  conversation,
+  authorId,
+  body,
+  clientMessageId,
+  authorFlags,
+  linkPreviewId = null,
+  mentions = null,
+  { replyToMessageId, threadRootId, stickerId, task } = {},
+) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
 
@@ -1439,10 +1669,18 @@ function writeMessage(conversation, authorId, body, clientMessageId, authorFlags
     body,
     createdAt,
     clientMessageId,
+    ...(mentions ? { mentions } : {}),
+    ...(replyToMessageId ? { replyToMessageId } : {}),
+    ...(threadRootId ? { threadRootId } : {}),
+    // SPEC-030 (T061): a figurinha, sem texto.
+    ...(stickerId ? { kind: MESSAGE_KIND.STICKER, stickerId } : {}),
+    // SPEC-030 (T076): o aviso de tarefa criada, com o título daquele momento.
+    ...(task ? { kind: TASK_CREATED_KIND, task: { ...task } } : {}),
   };
   messages.push(message);
   // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
-  message.linkPreviewId = attachMockLinkPreview(linkPreviewId, { messageId: message.id, authorId, body });
+  message.linkPreviewId =
+    body === null ? null : attachMockLinkPreview(linkPreviewId, { messageId: message.id, authorId, body });
   conversation.lastActivityAt = createdAt;
   conversation.lastMessageAt = createdAt;
 
@@ -1459,6 +1697,11 @@ function writeMessage(conversation, authorId, body, clientMessageId, authorFlags
   );
 
   publishMessageCreated(message);
+  // SPEC-030 (R5): a raiz vai de novo, com `thread.replyCount` novo.
+  if (threadRootId) {
+    const root = messages.find((item) => item.id === threadRootId);
+    if (root) publishMessageUpdated(root);
+  }
   // SPEC-025: o avanço da marca do autor lê as mensagens dos outros no intervalo.
   if (period) recordRead(conversation, authorId, previousReadSeq, period.lastReadSeq);
 
@@ -1472,13 +1715,15 @@ function writeMessage(conversation, authorId, body, clientMessageId, authorFlags
  */
 export async function sendMessage(
   conversationId,
-  { clientMessageId, body, linkPreviewId } = {},
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, kind, stickerId } = {},
   context = {},
 ) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
   const id = readClientMessageId(clientMessageId);
-  const text = readBody(body);
+  const sticker = readSticker(kind, stickerId, body);
+  if (sticker && mentions?.length) throw validationError("mentions");
+  const text = sticker ? null : readBody(body);
   const previewId = readLinkPreviewId(linkPreviewId);
   const conversation = findVisibleConversation(conversationId, viewerId);
 
@@ -1486,7 +1731,8 @@ export async function sendMessage(
     (item) => item.authorId === viewerId && item.clientMessageId === id,
   );
   if (existing) {
-    if (existing.conversationId !== conversation.id || existing.body !== text) {
+    const sameSticker = (existing.stickerId ?? null) === sticker;
+    if (existing.conversationId !== conversation.id || existing.body !== text || !sameSticker) {
       throw messageClientIdConflict();
     }
 
@@ -1495,9 +1741,15 @@ export async function sendMessage(
 
   const period = currentPeriod(conversation.id, viewerId);
   requireCanSend(conversation, period, viewerId, context);
+  const checkedMentions = readMentions(mentions, text, conversation, viewerId);
+  readReplyTarget(conversation, viewerId, replyToMessageId, threadRootId);
 
   return presentMessage(
-    writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId),
+    writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId, checkedMentions, {
+      replyToMessageId,
+      threadRootId,
+      stickerId: sticker,
+    }),
     viewerId,
   );
 }
@@ -1550,7 +1802,7 @@ export async function listConversationMessages(
   if (invalidField) throw validationError(invalidField);
 
   const conversation = findReadableConversation(conversationId, viewerId);
-  const page = messageWindowOf(visibleMessages(conversation, viewerId), {
+  const page = messageWindowOf(mainMessages(conversation, viewerId), {
     mode,
     point,
     limit: pageLimit,
@@ -1559,7 +1811,9 @@ export async function listConversationMessages(
   recordImplicitDelivery(conversation, viewerId, page.items[page.items.length - 1]?.seq ?? 0);
 
   return {
-    items: page.items.map((item) => withMockViewerMarks(presentMessage(item, viewerId), viewerId)),
+    items: page.items.map((item) =>
+      withMockReactions(withMockViewerMarks(presentMessage(item, viewerId), viewerId), viewerId),
+    ),
     hasMore: page.hasMore,
     hasMoreBefore: page.hasMoreBefore,
     hasMoreAfter: page.hasMoreAfter,
@@ -1869,6 +2123,8 @@ function presentDeletedMessage(message, viewerId) {
     createdAt: message.createdAt,
     deletion: { ...message.deletion },
   };
+  // SPEC-030: a resposta em thread excluída continua na thread.
+  if (message.threadRootId) presented.threadRootId = message.threadRootId;
 
   if (message.clientMessageId && message.authorId === viewerId) {
     presented.clientMessageId = message.clientMessageId;
@@ -1930,10 +2186,15 @@ export async function editMessage(conversationId, messageId, input = {}, context
 
   requireCanSend(conversation, period, viewerId, context);
   if (message.authorId !== viewerId) throw actionNotAllowed();
+  if ((message.kind ?? MESSAGE_KIND.TEXT) !== MESSAGE_KIND.TEXT) throw kindNotEditable();
   if (!isWithinEditWindow(message)) throw messageWindowExpired();
   if (message.body === text) return presentMessage(message, viewerId);
+  // SPEC-030: as menções do texto novo; ausentes, a mensagem fica sem menção.
+  const checkedMentions = readMentions(input.mentions, text, conversation, viewerId);
 
   message.body = text;
+  if (checkedMentions) message.mentions = checkedMentions;
+  else delete message.mentions;
   message.editedAt = nowIso();
   message.linkPreviewId = editMockLinkPreview(message.linkPreviewId, previewChoice, {
     messageId: message.id,
@@ -2373,3 +2634,79 @@ export async function unmuteConversation(conversationId, context = {}) {
 }
 
 resetChatMock();
+
+// --- SPEC-030 (história 5): aviso de tarefa criada e mensagem de origem -----------
+
+/**
+ * Grava o aviso "Fulano criou a tarefa X" para `publishTaskNotice` (T076), já com a
+ * tarefa conferida pelo mock do aviso. Um aviso por tarefa e conversa: a repetição
+ * devolve o já gravado com `created: false`. A conversa só leitura, ou em que a
+ * pessoa não publica, recusa com HTTP 409, como no envio.
+ */
+export function appendMockTaskNotice(conversationId, task, context = {}) {
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const existing = messages.find(
+    (item) => item.conversationId === conversation.id && item.task?.taskId === task.taskId,
+  );
+  if (existing) return { message: presentMessage(existing, viewerId), created: false };
+
+  const period = currentPeriod(conversation.id, viewerId);
+  try {
+    requireCanSend(conversation, period, viewerId, context);
+  } catch (caught) {
+    if (caught?.status === 403) throw actionNotAllowed();
+    throw caught;
+  }
+  const message = writeMessage(
+    conversation,
+    viewerId,
+    null,
+    `task-notice-${conversation.id}-${task.taskId}`,
+    viewerFlagsOf(context),
+    null,
+    null,
+    { task: { taskId: task.taskId, title: task.title } },
+  );
+
+  return { message: presentMessage(message, viewerId), created: true };
+}
+
+/**
+ * O aviso já publicado da tarefa na conversa, como quem pergunta o vê, ou `null`. A
+ * conversa precisa existir para ele (`publishTaskNotice` confere antes da tarefa).
+ */
+export function mockTaskNoticeOf(conversationId, taskId, context = {}) {
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const existing = messages.find(
+    (item) => item.conversationId === conversation.id && item.task?.taskId === taskId,
+  );
+
+  return existing ? presentMessage(existing, viewerId) : null;
+}
+
+/**
+ * `getMessageReference` (T076, N10): se a mensagem existe para quem pergunta e em
+ * que situação, sem o conteúdo. Fora dos períodos dele, de outra conversa ou
+ * inexistente: HTTP 404.
+ */
+export async function getMessageReference(conversationId, messageId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findReadableConversation(conversationId, viewerId);
+  const message = visibleMessages(conversation, viewerId).find(
+    (item) => item.id === String(messageId ?? ""),
+  );
+  if (!message) throw messageNotFound();
+
+  let state = MESSAGE_REFERENCE_STATE.AVAILABLE;
+  if (message.deletion) {
+    state =
+      message.deletion.by === MESSAGE_DELETION_BY.MODERATION
+        ? MESSAGE_REFERENCE_STATE.REMOVED
+        : MESSAGE_REFERENCE_STATE.DELETED;
+  }
+
+  return { conversationId: conversation.id, messageId: message.id, seq: message.seq, state };
+}

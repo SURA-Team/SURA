@@ -26,6 +26,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {object} [labelStyle] @param {object} [selectStyle] @param {object} [textStyle]
  *   ajustes do rótulo, da moldura e do valor, para frames com outras medidas
  *   (USR 15.06).
+ * @param {number} [iconSize] tamanho da seta, que nos frames das tarefas é 20
+ *   (TAR 38.09).
  */
 export default function InlineSelect({
   label,
@@ -41,6 +43,7 @@ export default function InlineSelect({
   labelStyle,
   selectStyle,
   textStyle,
+  iconSize = 24,
 }) {
   const [isOpenInternally, setIsOpenInternally] = useState(false);
   const isControlled = isOpen !== undefined;
@@ -89,7 +92,7 @@ export default function InlineSelect({
         <Icon
           color={colors.palette.grey[500]}
           name="chevron-down"
-          size={24}
+          size={iconSize}
           style={isExpanded ? styles.chevronOpen : null}
         />
       </Pressable>
@@ -172,10 +175,11 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   placeholderText: { color: colors.palette.grey[500] },
+  // A dica segue a do TextField: texto pequeno, sem maiúsculas (USR 19.02).
   hint: {
-    ...typography.label,
+    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[700],
+    color: colors.palette.grey[500],
   },
   options: {
     padding: 4,

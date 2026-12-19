@@ -43,6 +43,7 @@ from chat_api.api.dependencies import (
     get_permission_resolver,
     get_profile_resolver,
     get_session_factory,
+    get_tasks_client,
     get_user_directory,
 )
 from chat_api.api.realtime_runtime import RealtimeRuntime, build_realtime_runtime
@@ -53,6 +54,7 @@ from chat_api.application.ports.directory import (
     StructureRef,
 )
 from chat_api.application.ports.permission_resolver import AccessTokenRejectedError
+from chat_api.application.ports.tasks_client import TaskSummary
 from chat_api.application.profile_resolver import ProfileResolver
 from chat_api.domain.permissions import GrantedPermission, Principal
 from chat_api.infrastructure.audit import InMemoryAuditTrail
@@ -247,6 +249,26 @@ class FakeNotificationPublishing:
         return [EventPublishResult(e.event_key, PublishOutcome.ACCEPTED) for e in events]
 
 
+class FakeTasks:
+    """`getTaskSummary` do Gerenciamento de Tarefas (SPEC-030, T068), pelo contrato: o
+    resumo gravado em `put`, `None` (404) para o resto e indisponivel com `down`."""
+
+    def __init__(self) -> None:
+        self.summaries: dict[str, TaskSummary] = {}
+        self.down = False
+        self.calls = 0
+
+    def put(self, summary: TaskSummary) -> None:
+        self.summaries[summary.id] = summary
+
+    def get_task_summary(self, task_id: str, correlation_id: str | None) -> TaskSummary | None:
+        del correlation_id
+        self.calls += 1
+        if self.down:
+            raise DependencyUnavailableError("tasks-api")
+        return self.summaries.get(task_id)
+
+
 @dataclass
 class ChatTestApp:
     client: TestClient
@@ -255,6 +277,7 @@ class ChatTestApp:
     audit: InMemoryAuditTrail
     session_factory: sessionmaker
     notifications: FakeNotificationPublishing = field(default_factory=FakeNotificationPublishing)
+    tasks: FakeTasks = field(default_factory=FakeTasks)
 
     @property
     def realtime(self) -> RealtimeRuntime:
@@ -324,6 +347,8 @@ def build_chat_app(
     app.dependency_overrides[get_audit_trail] = lambda: audit
     notifications = FakeNotificationPublishing()
     app.dependency_overrides[get_notification_publishing] = lambda: notifications
+    tasks = FakeTasks()
+    app.dependency_overrides[get_tasks_client] = lambda: tasks
     return ChatTestApp(
         client=TestClient(app, backend_options=_backend_options()),
         users=users,
@@ -331,4 +356,5 @@ def build_chat_app(
         audit=audit,
         session_factory=session_factory,
         notifications=notifications,
+        tasks=tasks,
     )

@@ -163,18 +163,6 @@ export function getJobTitleInitials(name) {
   return initials.toUpperCase() || "?";
 }
 
-/**
- * Linha dos cargos na confirmação da inativação (SET 06.42; D15): nenhuma com
- * zero cargos ou com a lista sem carregar (`null`).
- */
-export function describeLeavingJobTitles(count) {
-  if (!Number.isInteger(count) || count <= 0) return null;
-
-  return count === 1
-    ? "1 cargo sai da lista deste setor e continua ativo nos demais setores."
-    : `${count} cargos saem da lista deste setor e continuam ativos nos demais setores.`;
-}
-
 const BLOCKING_TYPE_LABELS = Object.freeze({ hotel: "Hotel", headquarters: "Sede" });
 
 /** Rótulos dos tipos de `details.propertyTypes`, na ordem Hotel e Sede. */
@@ -186,19 +174,19 @@ export function getBlockingPropertyTypeLabels(propertyTypes) {
     .map((type) => BLOCKING_TYPE_LABELS[type]);
 }
 
+// Nomes dos tipos no bloqueio do SET 10.03 ("Hotéis" e "Sede").
+const BLOCKING_TYPE_NAMES = Object.freeze({ hotel: "Hotéis", headquarters: "Sede" });
+
+/** Nomes de `details.propertyTypes` no SET 10.03, na ordem Hotéis e Sede. */
+export function getBlockingPropertyTypeNames(propertyTypes) {
+  const types = Array.isArray(propertyTypes) ? propertyTypes : [];
+
+  return Object.keys(BLOCKING_TYPE_NAMES)
+    .filter((type) => types.includes(type))
+    .map((type) => BLOCKING_TYPE_NAMES[type]);
+}
+
 /** "Hotel", "Sede" ou "Hotel e Sede" (contracts/regras-do-aplicativo.md, seção 3). */
 export function describeBlockingPropertyTypes(propertyTypes) {
   return getBlockingPropertyTypeLabels(propertyTypes).join(" e ");
-}
-
-/**
- * Complemento do bloqueio com os convites que a inativação cancelaria, só com
- * algum (`details.effects.pendingInvitationsCount`; D15).
- */
-export function describePendingInvitationsEffect(count) {
-  if (!Number.isInteger(count) || count <= 0) return null;
-
-  return count === 1
-    ? "Ao inativar, 1 convite pendente será cancelado."
-    : `Ao inativar, ${count} convites pendentes serão cancelados.`;
 }

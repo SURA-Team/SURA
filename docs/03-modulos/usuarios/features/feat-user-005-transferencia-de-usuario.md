@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-005
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-15
 tags:
   - tipo/feature
   - status/aprovado
@@ -80,6 +80,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Referências
 
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), operação de transferência
+- [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operações `getUserTransferOptions` (destinos no alcance de quem transfere e vínculo atual) e `transferUser` ([SPEC-019 — Opções de filtro do servidor](../../../../specs/019-opcoes-de-filtro-do-servidor/spec.md))
 - [ADR-008 — Retenção e integridade da auditoria](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md)
 - [Casos de uso de Estrutura Organizacional](../../estrutura-organizacional/casos-de-uso.md), "Transferir Usuário de Propriedade" e "Transferir Usuário de Setor" (status: em revisão)
 

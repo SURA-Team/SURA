@@ -27,6 +27,12 @@ import {
   validateInvitationForm,
 } from "@/features/users/invitation-form-model";
 import { resolveInvitationScope } from "@/features/users/invitation-scope";
+import {
+  OPTIONS_STATE,
+  OPTIONS_TEXTS,
+  getEmptyOptionFields,
+  getOptionsState,
+} from "@/features/users/structure-options-state";
 import useServiceContext from "@/features/users/useServiceContext";
 import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
@@ -64,11 +70,18 @@ export default function InviteUserScreen() {
     isLoading: isLoadingOptions,
     reload: reloadOptions,
   } = useServiceLoad(useCallback(() => getInvitationOptions(context), [context]));
-  // "Sem permissão" só pela permissão de convite. No modo real, as opções vêm
-  // de Estrutura Organizacional, e um `FORBIDDEN` delas, com a permissão de
-  // convite, é erro de carregamento do formulário.
+  const optionsState = getOptionsState({
+    data: options,
+    error: optionsError,
+    isLoading: isLoadingOptions,
+  });
   const canInvite = permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
-  const isForbidden = hasPermissions && !permissionsFailed && !canInvite;
+  // Sem `users.invitations.create`, ou com o 403 de `getInvitationOptions` ao
+  // abrir, a tela mostra o "Sem permissão" do USR 15.22 (SPEC-019, H2.6).
+  const isForbidden =
+    hasPermissions &&
+    !permissionsFailed &&
+    (!canInvite || optionsState === OPTIONS_STATE.FORBIDDEN);
   // "Vincular perfis ao cargo" só para quem pode gravar os perfis do cargo
   // (seção 5.6 da especificação de UX/UI de Usuários).
   const canUpdateJobTitleRoles = permissions.includes(PERMISSIONS.JOB_TITLE_ROLES_UPDATE);
@@ -97,8 +110,10 @@ export default function InviteUserScreen() {
   const [inactiveUserIds, setInactiveUserIds] = useState({});
 
   const inactiveUserId = inactiveUserIds[normalizeEmail(values.email)];
-  const isLoading = isLoadingOptions || !hasPermissions;
-  const showsForm = !isLoading && canInvite && !optionsError && !invitedUser;
+  // As opções carregam dentro do formulário (USR 19.05); só as permissões
+  // seguram a tela inteira.
+  const isLoading = !hasPermissions;
+  const showsForm = !isLoading && canInvite && !isForbidden && !invitedUser;
   const isOffline = failure?.type === INVITATION_FEEDBACK.OFFLINE;
   const hasChanges = !invitedUser && isInvitationDirty(values, initialValues);
 
@@ -140,7 +155,7 @@ export default function InviteUserScreen() {
     try {
       setInvitedUser(await inviteUser(toInvitationInput(values), context));
     } catch (error) {
-      const { property, sector } = getInvitationChoices(options.properties, values);
+      const { property, sector } = getInvitationChoices(options?.properties ?? [], values);
       const feedback = getInvitationErrorFeedback(error, {
         propertyName: property?.name,
         sectorName: sector?.name,
@@ -194,12 +209,9 @@ export default function InviteUserScreen() {
 
     if (isForbidden) return null;
 
-    if (!canInvite || optionsError) {
+    if (!canInvite) {
       return (
-        <LoadErrorState
-          onRetry={canInvite ? reloadOptions : reloadPermissions}
-          title="Não foi possível carregar o formulário"
-        />
+        <LoadErrorState onRetry={reloadPermissions} title="Não foi possível carregar o formulário" />
       );
     }
 
@@ -215,6 +227,19 @@ export default function InviteUserScreen() {
 
     return (
       <>
+        {/* Opções que não chegaram (USR 19.06 e 19.07). */}
+        {optionsState === OPTIONS_STATE.OFFLINE ? (
+          <OfflineRetryBanner message={OPTIONS_TEXTS.invitation.offline} onRetry={reloadOptions} />
+        ) : optionsState === OPTIONS_STATE.UNAVAILABLE ? (
+          <InlineAlert
+            action={{ label: "Tentar novamente", onPress: reloadOptions }}
+            appearance={ALERT_APPEARANCES.USERS}
+            description={OPTIONS_TEXTS.invitation.unavailableDescription}
+            title={OPTIONS_TEXTS.invitation.unavailableTitle}
+            tone={ALERT_TONES.DANGER}
+          />
+        ) : null}
+
         {isOffline ? (
           <OfflineRetryBanner
             message="Sem internet. O convite não foi enviado. O que você preencheu continua aqui."
@@ -244,6 +269,7 @@ export default function InviteUserScreen() {
             inactiveUserId ? () => router.push(`/users/${inactiveUserId}`) : undefined
           }
           options={options}
+          optionsState={optionsState}
           scope={scope}
           values={values}
         />
@@ -251,7 +277,14 @@ export default function InviteUserScreen() {
     );
   }
 
-  const isSendBlocked = isSubmitting || isOffline;
+  // Sem as opções, ou com um campo sem opção no alcance, não há como enviar
+  // (USR 19.05 a 19.07 e 19.22).
+  const hasEmptyOptionField =
+    optionsState === OPTIONS_STATE.READY &&
+    Object.keys(getEmptyOptionFields(getInvitationChoices(options.properties, values), values))
+      .length > 0;
+  const isSendBlocked =
+    isSubmitting || isOffline || optionsState !== OPTIONS_STATE.READY || hasEmptyOptionField;
   const footer = showsForm ? (
     <View style={styles.actions}>
       <Button

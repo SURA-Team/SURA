@@ -402,6 +402,8 @@ def _to_message(model: MessageModel) -> Message:
         # A editada continua favorita e categorizada, com o texto novo e `editedAt` (T069).
         kind=MessageKind(model.kind),
         edited_at=model.edited_at,
+        # SPEC-030 (T061): a figurinha fixada ou salva continua com o id.
+        sticker_id=model.sticker_id,
     )
 
 
