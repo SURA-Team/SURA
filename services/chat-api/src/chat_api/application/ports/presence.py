@@ -42,8 +42,12 @@ class PresenceRepository(Protocol):
         (`INSERT ... ON CONFLICT`), o que refaz a tabela depois de esvaziada (D5)."""
         ...
 
-    def start_grace(self, connection_id: str, grace_seconds: float) -> None:
-        """Poe a linha em carencia, sem renovacao; idempotente."""
+    def start_grace(
+        self, connection_id: str, user_id: str, instance_id: str, grace_seconds: float
+    ) -> None:
+        """Poe a linha em carencia, sem renovacao; idempotente. Sem linha (apagada pela
+        inativacao ou pela varredura), grava-a ja fechada: o batimento que leu a conexao
+        antes do fechamento nao a reabre (R3)."""
         ...
 
     def start_grace_for_instance(self, instance_id: str, grace_seconds: float) -> None:

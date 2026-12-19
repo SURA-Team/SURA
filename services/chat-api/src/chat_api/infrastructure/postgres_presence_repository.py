@@ -62,15 +62,24 @@ class PostgresPresenceRepository:
         if connections:
             self._upsert(connections, instance_id, ttl_seconds)
 
-    def start_grace(self, connection_id: str, grace_seconds: float) -> None:
+    def start_grace(
+        self, connection_id: str, user_id: str, instance_id: str, grace_seconds: float
+    ) -> None:
+        # Upsert, e nao so `UPDATE`: se o batimento leu a conexao antes do fechamento e
+        # grava depois, ele encontra a linha fechada e nao a reabre (R3, `_upsert`).
+        statement = insert(PresenceConnectionModel).values(
+            connection_id=uuid.UUID(connection_id),
+            user_id=user_id,
+            instance_id=uuid.UUID(instance_id),
+            is_open=False,
+            expires_at=_valid_until(grace_seconds),
+        )
         self._session.execute(
-            update(PresenceConnectionModel)
-            .where(
-                PresenceConnectionModel.connection_id == uuid.UUID(connection_id),
-                PresenceConnectionModel.is_open.is_(True),
+            statement.on_conflict_do_update(
+                index_elements=[PresenceConnectionModel.connection_id],
+                set_={"is_open": False, "expires_at": statement.excluded.expires_at},
+                where=PresenceConnectionModel.is_open.is_(True),
             )
-            .values(is_open=False, expires_at=_valid_until(grace_seconds))
-            .execution_options(synchronize_session=False)
         )
 
     def start_grace_for_instance(self, instance_id: str, grace_seconds: float) -> None:

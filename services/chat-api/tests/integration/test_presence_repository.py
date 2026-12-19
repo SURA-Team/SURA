@@ -69,8 +69,8 @@ def test_carencia_nao_e_renovada_pelo_batimento(clean_engine: Engine) -> None:
     with unit_of_work(clean_engine)() as repos:
         repos.presence.open(connection_id, "u-1", INSTANCE, 30)
     with unit_of_work(clean_engine)() as repos:
-        repos.presence.start_grace(connection_id, 0)
-        repos.presence.start_grace(connection_id, 0)  # idempotente
+        repos.presence.start_grace(connection_id, "u-1", INSTANCE, 0)
+        repos.presence.start_grace(connection_id, "u-1", INSTANCE, 0)  # idempotente
     with unit_of_work(clean_engine)() as repos:
         repos.presence.refresh_open([(connection_id, "u-1")], INSTANCE, 30)
     assert _count(clean_engine, "is_open") == 0
@@ -79,12 +79,24 @@ def test_carencia_nao_e_renovada_pelo_batimento(clean_engine: Engine) -> None:
     assert _count(clean_engine) == 0
 
 
+def test_fechamento_antes_do_batimento_nao_e_reaberto(clean_engine: Engine) -> None:
+    # Corrida do CI: a inativacao apagou a linha, o fechamento correu, e so depois o
+    # batimento, que leu a conexao antes, grava. A linha fica fechada.
+    connection_id = _id()
+    with unit_of_work(clean_engine)() as repos:
+        repos.presence.start_grace(connection_id, "u-1", INSTANCE, 15)
+    with unit_of_work(clean_engine)() as repos:
+        repos.presence.refresh_open([(connection_id, "u-1")], INSTANCE, 30)
+    assert _count(clean_engine, "is_open") == 0
+    assert _count(clean_engine, "NOT is_open AND expires_at > now()") == 1
+
+
 def test_varredura_nao_avisa_quem_ainda_tem_linha_valida(clean_engine: Engine) -> None:
     old, new = _id(), _id()
     with unit_of_work(clean_engine)() as repos:
         repos.presence.open(old, "u-1", INSTANCE, 30)
         repos.presence.open(new, "u-1", INSTANCE, 30)
-        repos.presence.start_grace(old, 0)
+        repos.presence.start_grace(old, "u-1", INSTANCE, 0)
     with unit_of_work(clean_engine)() as repos:
         assert repos.presence.sweep(1000) == []
     assert _count(clean_engine) == 1
@@ -120,7 +132,7 @@ def test_varredura_concorrente_nao_apaga_duas_vezes(clean_engine: Engine) -> Non
         for i in range(200):
             connection_id = _id()
             repos.presence.open(connection_id, f"u-{i}", INSTANCE, 30)
-            repos.presence.start_grace(connection_id, 0)
+            repos.presence.start_grace(connection_id, f"u-{i}", INSTANCE, 0)
 
     results: list[list[str]] = []
     barrier = threading.Barrier(2)

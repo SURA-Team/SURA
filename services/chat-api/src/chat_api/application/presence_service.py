@@ -80,7 +80,9 @@ class PresenceService:
 
     def connection_closed(self, connection: RealtimeConnection) -> None:
         with self._unit_of_work() as repos:
-            repos.presence.start_grace(connection.connection_id, self._grace)
+            repos.presence.start_grace(
+                connection.connection_id, connection.user_id, self.instance_id, self._grace
+            )
 
     def heartbeat(self) -> None:
         connections = [
