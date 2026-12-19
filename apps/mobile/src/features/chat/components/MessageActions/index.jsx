@@ -5,8 +5,9 @@ import Icon from "@/components/ui/Icon";
 import { colors, fontVariants } from "@/theme";
 
 const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
-// O aviso do topo fica logo abaixo do cabeçalho do app e da conversa (CHAT 30.21).
-const TOP_NOTICE_OFFSET = 140;
+// O aviso do topo fica logo abaixo do cabeçalho do app e da conversa, no lugar
+// da faixa de sem conexão da tela, que ele cobre (CHAT 30.21).
+const TOP_NOTICE_OFFSET = 164;
 
 /**
  * Ações da mensagem no toque longo (SPEC-034, T015; CHAT 34.01 e 34.02): uma
@@ -213,11 +214,12 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: colors.palette.grey[700],
+    // A mesma faixa de sem conexão da conversa (`OfflineBanner`).
+    backgroundColor: colors.palette.grey[600],
   },
   topNoticeText: {
     flex: 1,

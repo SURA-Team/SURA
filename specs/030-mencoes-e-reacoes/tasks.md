@@ -86,7 +86,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 - [X] T025 [P] [US1] Aplicativo: modelo e serviço de reações (real e mock) em `apps/mobile/src/features/chat/reaction-model.js` e `apps/mobile/src/services/chat/reactions-service{,.api,.mock}.js`
 - [X] T026 [US1] Aplicativo: ações da mensagem (CHAT 30.01), seletor de emojis (30.02), barra de reações (30.05) e lista de quem reagiu (30.04), com o evento em tempo real e o estado sem conexão (30.21), em `apps/mobile/src/features/chat/components/{MessageActions,ReactionBar,ReactionSheet,EmojiPicker}/`
 - [X] T027 [US1] Aplicativo: implementar o seletor de emoji com a opção que o Tech Lead aprovar (biblioteca ou lista própria); dependência nova volta ao Tech Lead como ajuste do plano (princípio IX), e a escolha vai na descrição do PR
-- [ ] T028 [US1] Conferir tela por tela com os frames CHAT 30.01, 30.02, 30.04, 30.05 e 30.21 pelo MCP do Figma e registrar o resultado na descrição do PR (`AGENTS.md`, regra 8); lembrar que "Copiar texto" e "Buscar emoji" dependem da PO
+- [X] T028 [US1] Conferir tela por tela com os frames CHAT 30.01, 30.02, 30.04, 30.05 e 30.21 pelo MCP do Figma e registrar o resultado na descrição do PR (`AGENTS.md`, regra 8); lembrar que "Copiar texto" e "Buscar emoji" dependem da PO
 
 **Ponto de verificação**: a história 1 funciona sozinha
 

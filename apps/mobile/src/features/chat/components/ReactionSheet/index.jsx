@@ -50,7 +50,7 @@ export default function ReactionSheet({ conversationId, message, initialEmoji = 
         onPress={isMine && onRemoveMine ? onRemoveMine : undefined}
         style={styles.person}
       >
-        <Avatar colored name={item.user?.name} size={40} uri={item.user?.photoUrl} />
+        <Avatar colored name={isMine ? name : item.user?.name} size={40} uri={item.user?.photoUrl} />
         <Text numberOfLines={1} style={styles.name}>
           {name}
         </Text>
