@@ -32,7 +32,7 @@ from users_api.application.ports.invitation import (
 from users_api.application.ports.official_link import OfficialLinkRepository
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.domain.invitation import NamedRef, OfficialLinkNames
-from users_api.domain.permissions import USERS_READ, Principal
+from users_api.domain.permissions import PERSONAL_DATA_READ, USERS_READ, Principal
 from users_api.domain.user_query import UserRecord, UserSearch
 
 
@@ -104,10 +104,12 @@ class UserQueries:
         correlation_id: str | None,
     ) -> UserListResult:
         """Pagina de usuarios. Pagina alem da ultima devolve a ultima, como o parametro
-        `page` do contrato."""
+        `page` do contrato. O texto so e procurado no e-mail para quem tem
+        `users.personalData.read` (ADR-055, item 5)."""
 
         reach = resolve_reach(principal, USERS_READ, self._links)
         self._expire(correlation_id)
+        search = replace(search, search_email=principal.has_unrestricted(PERSONAL_DATA_READ))
         if not reach.unrestricted:
             search = replace(search, reach=reach)
 

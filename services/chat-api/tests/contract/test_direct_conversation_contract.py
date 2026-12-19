@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from chat_app import ChatTestApp, token
 from chat_database import requires_postgres
+from sqlalchemy import text
 
 pytestmark = requires_postgres
 
@@ -19,6 +20,17 @@ DETAIL_KEYS = {
     "lastActivityAt", "viewer", "createdAt", "participantsCount", "owner",
     # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
     "lastMessage", "lastSeq", "hasUnread",
+    # SPEC-034: fixadas da conversa.
+    "pinnedMessages",
+}
+VIEWER_KEYS = {
+    "role", "canPublish", "canManageParticipants", "canLeave", "canModerateMessages",
+    # SPEC-023: estado da solicitacao e perfil restrito.
+    "requestStatus", "publishRestriction", "canAuthorizeContinuation",
+    # SPEC-026: entrada no periodo e ultimo `seq` visto.
+    "joinedAt", "lastReadSeq",
+    # SPEC-034: quem fixa mensagens.
+    "canPinMessages",
 }
 
 
@@ -42,13 +54,14 @@ def test_cenario_1_2_cria_na_primeira_vez_com_201(chat_app: ChatTestApp) -> None
     assert data["counterpart"]["id"] == "u-2" and data["counterpart"]["name"] == "Bruno Costa"
     assert data["participantsCount"] == 2
     assert data["readOnly"] is False
-    assert data["viewer"] == {
+    assert data["viewer"].items() >= {
         "role": "member",
         "canPublish": True,
         "canManageParticipants": False,
         "canLeave": False,
         "canModerateMessages": False,
-    }
+        "canPinMessages": True,
+    }.items()
     assert "owner" not in data and "channelKind" not in data and "name" not in data
 
 
@@ -165,3 +178,41 @@ def test_usuarios_fora_do_ar_depois_de_gravar_nao_vira_503(chat_app: ChatTestApp
 
     assert response.status_code == 201, response.text
     assert response.json()["data"]["counterpart"]["name"] == "Bruno Costa"
+
+
+# `viewer.requestStatus` (SPEC-023, T023).
+
+
+def test_viewer_request_status_so_para_quem_recebe(chat_app: ChatTestApp) -> None:
+    _seed(chat_app)
+    created = _open(chat_app, "u-1", "u-2").json()["data"]
+
+    mine = chat_app.client.get(f"/api/v1/chat/conversations/{created['id']}", headers=token("u-1"))
+    theirs = chat_app.client.get(
+        f"/api/v1/chat/conversations/{created['id']}", headers=token("u-2")
+    )
+
+    assert set(theirs.json()["data"]["viewer"]) <= VIEWER_KEYS
+    # Quem abriu tem a conversa aceita: o campo fica ausente.
+    assert "requestStatus" not in mine.json()["data"]["viewer"]
+    assert theirs.json()["data"]["viewer"]["requestStatus"] == "pending"
+
+
+# Perfil restrito na abertura (SPEC-023, T037; cenario 2.2).
+
+
+def test_colega_restrito_sem_a_permissao_responde_403_sem_criar(chat_app: ChatTestApp) -> None:
+    _seed(chat_app)
+    chat_app.users.put("rh", "active", None, chat_permissions=["chat.restrictedProfile.apply"])
+
+    response = _open(chat_app, "u-1", "rh")
+
+    assert response.status_code == 403
+    error = response.json()["error"]
+    assert error["code"] == "FORBIDDEN"
+    assert error["details"] == {"requiredPermission": "chat.restrictedProfiles.contact"}
+    with chat_app.session_factory() as session:
+        count = session.execute(
+            text("SELECT count(*) FROM conversations WHERE type = 'direct'")
+        ).scalar_one()
+    assert count == 0

@@ -9,9 +9,11 @@ from __future__ import annotations
 
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from datetime import date, datetime, time
 from typing import Protocol
 
 from tasks_api.domain.history import HistoryEntry
+from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
 from tasks_api.domain.task import Task
 
 
@@ -41,7 +43,52 @@ class TaskRepository(Protocol):
         ...
 
     def update(self, task: Task) -> None:
-        """Grava responsavel, propriedade e setor guardados, exclusao e `updated_at`."""
+        """Grava responsavel, propriedade e setor guardados, devolucao, exclusao, versao e
+        `updated_at`.
+
+        So para a reconciliacao, com a linha ja travada por `get_for_update`.
+        """
+        ...
+
+    def save_if_version(self, task: Task, expected_version: int) -> Task:
+        """Grava a alteracao da pessoa se a tarefa ainda esta na versao esperada (D4).
+
+        `task` e a tarefa lida, com a mudanca aplicada e a `version` da leitura. Devolve a
+        tarefa gravada, com a versao seguinte. `PreconditionFailedError` quando a versao ja
+        e outra, e `TaskNotFoundError` quando a tarefa nao existe mais.
+        """
+        ...
+
+    def list_by_box(
+        self,
+        actor_id: str,
+        box: TaskBox,
+        section: TaskSection,
+        *,
+        today: date,
+        now_time: time,
+        completed_since: datetime,
+        page: int,
+        page_size: int,
+    ) -> list[Task]:
+        """Uma pagina do bloco, sem as excluidas (SPEC-036, D3 e D11).
+
+        `today` e `now_time` sao a data e a hora locais, com a hora no minuto. As abertas
+        vem pelo grupo e pelo prazo; as concluidas desde `completed_since`, da mais recente
+        para a mais antiga. Quem chama ja limitou `page` a ultima, pelas contagens.
+        """
+        ...
+
+    def count_by_box(
+        self,
+        actor_id: str,
+        box: TaskBox,
+        *,
+        today: date,
+        now_time: time,
+        completed_since: datetime,
+    ) -> BoxCounts:
+        """As contagens do bloco inteiro, com os mesmos filtros e grupos de `list_by_box`."""
         ...
 
 

@@ -133,10 +133,19 @@ src/
   hooks/        Hooks compartilhados
   providers/    Estado global, incluindo autenticação
   services/     Integrações HTTP, autenticação, mocks e armazenamento
+    history/    Histórico da estrutura: consultas e exportação em CSV
     mocks/      Fixtures e latência artificial do modo mock
 assets/         Ícones, splash e imagens do aplicativo
 docs/           Documentação técnica e operacional
 ```
+
+O serviço de histórico (`src/services/history/history-service.js`, SPEC-012)
+consulta o histórico da propriedade, do setor, do cargo e do setor na
+propriedade e exporta o último em CSV. As telas ficam em
+`src/features/history/`. As operações e os filtros estão em
+[`docs/api-contract.md`](docs/api-contract.md#histórico-da-estrutura-spec-012), e
+os dados simulados, em
+[`docs/mocks.md`](docs/mocks.md#histórico-da-estrutura-spec-012).
 
 ## Qualidade e validação
 

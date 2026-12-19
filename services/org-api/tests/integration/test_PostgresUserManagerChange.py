@@ -21,10 +21,12 @@ from threading import Barrier
 import pytest
 from alembic import command
 from alembic.config import Config
+from history_support import history_recorder
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from org_api.application.errors import DependencyUnavailableError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.user_manager_change_service import UserManagerChangeService
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
@@ -94,12 +96,13 @@ def _prop(property_id: str, document: str, *managers: tuple[str, bool]) -> Prope
 def _service(banco: Engine) -> tuple[UserManagerChangeService, PostgresPropertyRepository]:
     factory = create_session_factory(banco)
     properties = PostgresPropertyRepository(factory)
-    properties.save(_prop("p1", "11111111000111", ("user-c", True)))
-    properties.save(_prop("p2", "22222222000122", (A, True), (B, False)))
+    properties.save(_prop("p1", "11111111000111", ("user-c", True)), NO_HISTORY)
+    properties.save(_prop("p2", "22222222000122", (A, True), (B, False)), NO_HISTORY)
     service = UserManagerChangeService(
         properties=properties,
         changes=PostgresPropertyManagerChangeRepository(factory),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         clock=lambda: NOW,
     )
     return service, properties
@@ -166,8 +169,8 @@ def _sector_service(
 ) -> tuple[UserManagerChangeService, PostgresPropertyRepository, PostgresPropertySectorManagerRepository]:
     factory = create_session_factory(banco)
     properties = PostgresPropertyRepository(factory)
-    properties.save(_prop("p1", "11111111000111", ("user-c", True)))
-    properties.save(_prop("p2", "22222222000122", (A, True), (B, False)))
+    properties.save(_prop("p1", "11111111000111", ("user-c", True)), NO_HISTORY)
+    properties.save(_prop("p2", "22222222000122", (A, True), (B, False)), NO_HISTORY)
     # A lista do setor aponta para um setor cadastrado (chave estrangeira em `sectors`).
     with banco.begin() as connection:
         connection.execute(
@@ -199,12 +202,13 @@ def _sector_service(
             SectorManager(B, True, 0, NOW, "admin-antigo"),
             SectorManager("user-d", False, 1, NOW, "admin-antigo"),
         ),
-        expected_version=1,
+        expected_version=1, history=NO_HISTORY,
     )
     service = UserManagerChangeService(
         properties=properties,
         changes=PostgresPropertyManagerChangeRepository(factory),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         clock=lambda: NOW,
         sector_managers=sector_managers,
     )
@@ -242,7 +246,7 @@ def test_ListaQueMudouDesdeALeituraNaoGravaNada(
         lists = original(user_id)
         # Outra troca grava a lista depois da leitura.
         current = sector_managers.get("p2", "s-1")
-        sector_managers.replace("p2", "s-1", current.managers, expected_version=current.version)
+        sector_managers.replace("p2", "s-1", current.managers, expected_version=current.version, history=NO_HISTORY)
         return lists
 
     monkeypatch.setattr(sector_managers, "lists_of_user", stale)

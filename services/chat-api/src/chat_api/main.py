@@ -28,6 +28,7 @@ from chat_api.api.dependencies import (
 from chat_api.api.errors import register_error_handlers
 from chat_api.api.realtime_runtime import RealtimeRuntime, build_realtime_runtime
 from chat_api.api.routes import (
+    conversation_requests,
     conversations,
     directory,
     internal,
@@ -35,6 +36,8 @@ from chat_api.api.routes import (
     messages,
     participants,
     realtime,
+    saved_messages,
+    search,
 )
 from chat_api.infrastructure.link_preview.link_preview_log import (
     silence_http_client_logs,
@@ -81,12 +84,16 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     application.state.realtime = None
     register_error_handlers(application)
     application.include_router(conversations.router)
+    application.include_router(conversation_requests.router)
     application.include_router(participants.router)
     application.include_router(messages.router)
     application.include_router(link_previews.router)
     application.include_router(realtime.router)
     application.include_router(directory.router)
     application.include_router(internal.router)
+    application.include_router(saved_messages.router)
+    # SPEC-033: busca no historico.
+    application.include_router(search.router)
 
     @application.middleware("http")
     async def propagate_correlation_id(

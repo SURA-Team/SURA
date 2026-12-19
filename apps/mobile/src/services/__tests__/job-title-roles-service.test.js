@@ -57,6 +57,37 @@ describe("perfis do cargo (mock)", () => {
     });
   });
 
+  // SPEC-007, T072 (D15): um interruptor só para o Serviço de Usuários fora do
+  // ar nas telas de cargo, o mesmo da inativação.
+  describe("Serviço de Usuários fora do ar (SPEC-007, D15)", () => {
+    const {
+      setMockJobTitleUsersServiceAvailable,
+    } = require("../mocks/fixtures/job-titles-fixtures");
+
+    afterEach(() => setMockJobTitleUsersServiceAvailable(true));
+
+    it("com o interruptor desligado, responde 503; ligado de novo, responde os perfis", async () => {
+      setMockJobTitleUsersServiceAvailable(false);
+      await expect(getJobTitleRoles("job-title-receptionist", HR)).rejects.toMatchObject({
+        status: 503,
+        code: "SERVICE_UNAVAILABLE",
+      });
+
+      setMockJobTitleUsersServiceAvailable(true);
+      await expect(getJobTitleRoles("job-title-receptionist", HR)).resolves.toEqual({
+        jobTitleId: "job-title-receptionist",
+        roles: [{ code: "recepcao", name: "Recepção" }],
+      });
+    });
+
+    it("o cargo ativo sem perfil das fixtures devolve lista vazia", async () => {
+      await expect(getJobTitleRoles("job-title-reservations-agent", HR)).resolves.toEqual({
+        jobTitleId: "job-title-reservations-agent",
+        roles: [],
+      });
+    });
+  });
+
   it("devolve lista vazia para cargo sem perfil", async () => {
     await expect(getJobTitleRoles("job-title-x", HR)).resolves.toEqual({
       jobTitleId: "job-title-x",

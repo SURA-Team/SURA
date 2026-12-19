@@ -23,6 +23,7 @@ from org_api.api.internal_auth import (
     SERVICE_IDENTIFIER,
     get_service_token_verifier,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
@@ -55,12 +56,12 @@ NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 def seeded(api: ContractContext) -> ContractContext:
     """Uma propriedade e um cargo em cada situacao."""
 
-    api.repository.save(_property("property-1", "Hotel Centro", PropertyType.HOTEL))
+    api.repository.save(_property("property-1", "Hotel Centro", PropertyType.HOTEL), NO_HISTORY)
     api.repository.save(
-        _property("property-2", "Sede", PropertyType.HEADQUARTERS).inactivate(NOW)
+        _property("property-2", "Sede", PropertyType.HEADQUARTERS).inactivate(NOW), NO_HISTORY
     )
-    api.job_titles.save(_job_title("job-title-1", "Recepcionista"))
-    api.job_titles.save(_job_title("job-title-2", "Camareira").inactivate(NOW))
+    api.job_titles.save(_job_title("job-title-1", "Recepcionista"), NO_HISTORY)
+    api.job_titles.save(_job_title("job-title-2", "Camareira").inactivate(NOW), NO_HISTORY)
 
     return api
 
@@ -267,7 +268,7 @@ def test_IdentificadorCom64CaracteresEAceito(
 
 
 def _use_environment(env: str) -> None:
-    settings = load_org_settings({"SURA_ENV": env})
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

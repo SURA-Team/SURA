@@ -24,6 +24,7 @@ from org_api.api.internal_auth import (
     SERVICE_IDENTIFIER,
     get_service_token_verifier,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.main import app
@@ -44,8 +45,8 @@ NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 def seeded(api: ContractContext) -> ContractContext:
     """Uma propriedade ativa com responsavel e uma inativa."""
 
-    api.repository.save(_property("property-1"))
-    api.repository.save(_property("property-2").inactivate(NOW))
+    api.repository.save(_property("property-1"), NO_HISTORY)
+    api.repository.save(_property("property-2").inactivate(NOW), NO_HISTORY)
 
     return api
 
@@ -165,7 +166,8 @@ def test_ForaDosLimitesRetorna400SemEcoarOValor(
 
 
 def _use_environment(env: str) -> None:
-    settings = load_org_settings({"SURA_ENV": env})
+    # Fora de `local` e `test`, o org-api exige o segredo do token de servico (TASK-USER-034).
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

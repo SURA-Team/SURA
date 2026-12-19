@@ -93,11 +93,13 @@ from chat_api.domain.message import (
     moderation_delete_refusal,
     validate_body,
 )
+from chat_api.domain.message_search import search_document
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
     MESSAGES_MODERATE,
+    RESTRICTED_PROFILES_CONTACT,
     Principal,
 )
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
@@ -122,7 +124,8 @@ class _ChangeFacts:
     conversation: Conversation
     participation: Participation
     sender_active: bool
-    counterpart_id: str | None
+    # Periodo vigente do colega na 1 pra 1, com a autorizacao de continuacao (SPEC-023).
+    counterpart: Participation | None
 
 
 class MessageChangeService:
@@ -164,7 +167,7 @@ class MessageChangeService:
             facts.conversation,
             facts.participation,
             sender_active=facts.sender_active,
-            counterpart_id=facts.counterpart_id,
+            counterpart=facts.counterpart,
             correlation_id=correlation_id,
         )
         author = self._profile(user_id, access_token, correlation_id)
@@ -229,7 +232,8 @@ class MessageChangeService:
             replaced_at=edited_at,
             edited_by_user_id=editor_user_id,
         )
-        repos.messages.save_edit(message.id, body, edited_at)
+        # SPEC-033 (T009): o texto buscavel do novo texto, na mesma transacao.
+        repos.messages.save_edit(message.id, body, edited_at, search_text=search_document(body))
         return replace(message, body=body, edited_at=edited_at)
 
     def _apply_link_preview(
@@ -350,6 +354,7 @@ class MessageChangeService:
                 deleted = self._save_deletion(
                     repos, message, deleted_by_user_id=user_id, reason=reason
                 )
+                self._remove_saved_entries(repos, deleted, correlation_id)
                 self._notify_updated(repos, deleted, correlation_id)
             # Ja excluida: a repeticao responde com o aviso como esta (D-031-1).
 
@@ -403,7 +408,7 @@ class MessageChangeService:
         """Exclusao logica: marca quem, quando e por que, sem apagar `body` nem as versoes
         (ADR-059, item 5). A hora e lida depois da trava, pelo relogio do banco.
 
-        SPEC-034 (T068): a remocao das marcacoes da mensagem entra aqui, na transacao.
+        As marcacoes da SPEC-034 saem em `_remove_saved_entries`, na mesma transacao.
         """
 
         deleted_at = repos.messages.database_now()
@@ -419,6 +424,18 @@ class MessageChangeService:
             deleted_by_user_id=deleted_by_user_id,
             deletion_reason=reason,
         )
+
+    def _remove_saved_entries(
+        self, repos: Repositories, message: Message, correlation_id: str | None
+    ) -> None:
+        """SPEC-034 (T068; pesquisa da SPEC-034, R9): a excluida sai das fixadas, das
+        favoritas e das categorias de todos, na transacao da exclusao. Se estava fixada e
+        vigente, a vaga fica livre e os participantes recebem as fixadas novas
+        (`pinnedMessages`, entregue depois do commit, como o `messageUpdated`)."""
+
+        if repos.pinned_messages.delete(message.conversation_id, message.id):
+            repos.notifier.notify_pinned_messages(message.conversation_id, correlation_id)
+        repos.saved_messages.delete_marks_for_message(message.id)
 
     def _audit_deletion(
         self, message: Message, deleter_user_id: str, correlation_id: str | None
@@ -456,11 +473,11 @@ class MessageChangeService:
             if conversation is None or participation is None:
                 raise ConversationNotFoundError
             member = repos.members.get(user_id)
-            counterpart_id = None
+            counterpart = None
             if conversation.shape.type is ConversationType.DIRECT:
-                counterpart_id = next(
+                counterpart = next(
                     (
-                        p.user_id
+                        p
                         for p in repos.conversations.list_current_participations(
                             conversation.id
                         )
@@ -472,7 +489,7 @@ class MessageChangeService:
             conversation=conversation,
             participation=participation,
             sender_active=member is None or member.status is MemberStatus.ACTIVE,
-            counterpart_id=counterpart_id,
+            counterpart=counterpart,
         )
 
     def _profile(
@@ -502,6 +519,9 @@ def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
         raise MessageNotFoundError
     if refusal is EditRefusal.MISSING_PERMISSION:
         raise PermissionDeniedError(GENERAL_CHANNEL_PUBLISH)
+    if refusal is EditRefusal.RESTRICTED_COUNTERPART:
+        # A mesma recusa do envio (SPEC-023, R7).
+        raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
     if refusal is EditRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
     # Outra pessoa, sem poder escrever ou `kind` nao editavel.

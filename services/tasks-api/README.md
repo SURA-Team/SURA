@@ -1,12 +1,24 @@
 # tasks-api — Serviço de Gerenciamento de Tarefas
 
-Serviço de Gerenciamento de Tarefas do SURA, criado pela [SPEC-035 — Criar e atribuir tarefa](../../specs/035-criar-e-atribuir-tarefa/spec.md). Guarda as tarefas e o histórico de cada uma e expõe o [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml). As decisões técnicas estão no [plano da SPEC-035](../../specs/035-criar-e-atribuir-tarefa/plan.md), na [pesquisa](../../specs/035-criar-e-atribuir-tarefa/research.md) e no [modelo de dados](../../specs/035-criar-e-atribuir-tarefa/data-model.md); as regras de negócio, no [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), no [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e nas decisões citadas na spec.
+Serviço de Gerenciamento de Tarefas do SURA, criado pela [SPEC-035 — Criar e atribuir tarefa](../../specs/035-criar-e-atribuir-tarefa/spec.md) e ampliado pela [SPEC-036 — Minhas tarefas](../../specs/036-minhas-tarefas/spec.md). Guarda as tarefas e o histórico de cada uma e expõe o [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml). As decisões técnicas estão no [plano da SPEC-035](../../specs/035-criar-e-atribuir-tarefa/plan.md), na [pesquisa](../../specs/035-criar-e-atribuir-tarefa/research.md) e no [modelo de dados](../../specs/035-criar-e-atribuir-tarefa/data-model.md), e no [plano](../../specs/036-minhas-tarefas/plan.md), na [pesquisa](../../specs/036-minhas-tarefas/research.md) e no [modelo de dados](../../specs/036-minhas-tarefas/data-model.md) da SPEC-036; as regras de negócio, no [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), no [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e nas decisões citadas na spec.
 
 Este README descreve só como o código funciona e como trabalhar nele.
 
 ## Situação
 
-Entregues as histórias 1 a 4 da spec (Fases 1 a 7 do [`tasks.md`](../../specs/035-criar-e-atribuir-tarefa/tasks.md)): `createTask`, `getTask` e `listAssigneeOptions`, a troca automática do responsável inativado ou transferido e a guarda de 5 anos. A tarefa aceita a origem no Chat; a ação "Criar tarefa" na mensagem é da história 5 da SPEC-030 (DEC-034). A lista de tarefas e as mudanças de status, prazo e responsável feitas por pessoas são das specs seguintes.
+Da SPEC-035, entregues as histórias 1 a 4 (Fases 1 a 7 do [`tasks.md`](../../specs/035-criar-e-atribuir-tarefa/tasks.md)): `createTask`, `getTask` e `listAssigneeOptions`, a troca automática do responsável inativado ou transferido e a guarda de 5 anos. A tarefa aceita a origem no Chat; a ação "Criar tarefa" na mensagem é da história 5 da SPEC-030 (DEC-034).
+
+Da [SPEC-036](../../specs/036-minhas-tarefas/spec.md), as cinco operações do contrato 0.2.0:
+
+| Operação | Rota | Para |
+| --- | --- | --- |
+| `listMyTasks` | `GET /tasks` | Uma página de uma aba de Minhas tarefas, com as contagens por grupo |
+| `updateTask` | `PATCH /tasks/{taskId}` | Editar os campos enviados, inclusive o responsável |
+| `changeTaskStatus` | `PUT /tasks/{taskId}/status` | Mudar o andamento, concluir e reabrir |
+| `returnTask` | `POST /tasks/{taskId}/return` | Devolver a tarefa a quem criou |
+| `deleteTask` | `DELETE /tasks/{taskId}` | Excluir o lembrete |
+
+As quatro alterações exigem o cabeçalho `If-Match` com a versão lida: a do `ETag` de `getTask`, no formato `"v3"`, ou o `version` do item da lista. O formato está em `api/etag.py`; a gravação por versão, em `save_if_version`; e as respostas 412 e 428, no [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml).
 
 ## Camadas
 
@@ -25,7 +37,7 @@ src/tasks_api/
 - O serviço não guarda nome, foto nem cargo dos colaboradores: busca-os em Usuários (`lookupUserDirectory` e `listUserDirectory`), Estrutura Organizacional (`lookupJobTitlesByIds` e `resolveOrganizationalManager`) e Arquivos (`issueFileReadUrl`).
 - Os clientes HTTP (`infrastructure/clients/`) têm timeout, retentativa só de leitura, circuit breaker por serviço e propagam `X-Correlation-ID`. Com `SERVICE_CLIENT_SECRET`, enviam o token de serviço (ADR-031), um por destino; sem ele, as chamadas saem sem o token, o que só `local` e `test` aceitam.
 - O access token é validado pela Auth API, em `getCurrentUserPermissions`, como no `org-api` e no `chat-api`.
-- A auditoria sai em log estruturado (`StructuredLogAuditTrail`, ADR-008) e nunca leva título nem descrição da tarefa.
+- A auditoria sai em log estruturado (`StructuredLogAuditTrail`, ADR-008) e nunca leva título, descrição nem motivo da devolução da tarefa.
 
 ## Como rodar
 
@@ -61,6 +73,11 @@ Lidas em `src/tasks_api/settings.py`.
 ```bash
 # Registra o catálogo de permissões `tasks` no Serviço de Usuários (uma vez por subida).
 python -m tasks_api.register_permission_catalog
+
+# No users-api, depois do catálogo, uma vez em cada ambiente: concede as três permissões
+# (`tasks.tasks.create`, `tasks.tasks.read` e `tasks.tasks.update`) a todos os perfis.
+# Repetir não muda nada; onde a SPEC-035 já rodou, só acrescenta a terceira.
+python -m users_api.grant_permissions_to_all_roles
 
 # Uma passagem da troca automática do responsável inativado ou transferido.
 # Sai com 1 quando Usuários ou Estrutura não respondem; nada muda nesse caso.

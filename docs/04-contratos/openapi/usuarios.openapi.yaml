@@ -2,8 +2,12 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-12-09
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035 e SPEC-009
+# atualizado_em: 2026-12-17
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035, SPEC-009, SPEC-023, SPEC-036, TASK-USER-034 e SPEC-040
+# Origem da alteração: SPEC-040 (`specs/040-notificacoes-do-sura/`): `lookupUserDirectory` ganha o consumidor `notificacoes`, o Serviço de Notificações (ADR-060), que confere a situação de quem recebe o aviso e o nome de quem fez a ação. Só acréscimo. Implementação (T113): o `users-api` aceita o token de serviço de `notificacoes` em `lookupUserDirectory`, que segue `IMPLEMENTADO`.
+# Origem da alteração: TASK-USER-034 (ADR-031): as operações internas consumidas por Estrutura Organizacional (`listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks`, `listPropertyJobTitles`, `listPropertyManagerCandidates`, `lookupUsersByIds` e `getUserOfficialLink`) declaram o token de serviço (`security: serviceToken`), porque Estrutura Organizacional passa a enviá-lo; as quatro que usam as permissões de quem faz a requisição recebem o access token dele no novo parâmetro `ForwardedUserToken` (`X-Forwarded-Authorization`), e as três sem usuário ganham as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed` e perdem a pendência de credencial. O `users-api` já exigia o token fora de `local` e `test` (SURA#126). As três consumidas pela Auth API (`findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization`) também declaram o token de serviço, que a Auth API assina ela mesma com a chave dos tokens de serviço (DEC-118 q1, de Eduardo Kipper, de 2026-12-15), ganham as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed` e perdem a pendência de credencial; `getUserAuthorization` deixa de receber o access token do usuário.
+# Origem da alteração: SPEC-023 — Solicitações de conversa e perfil restrito: campo opcional `chatPermissions` em `UserDirectoryEntry` e parâmetro opcional `excludeChatPermission` em `listUserDirectory`, para o Serviço de Chat aplicar a regra do perfil restrito a outros colaboradores (DEC-015, ADR-045 e plano da spec, `specs/023-solicitacoes-e-perfil-restrito/plan.md`). `listUserDirectory` e `lookupUserDirectory` passam a `AJUSTE_APROVADO`. Só acréscimos.
+# Origem da alteração: SPEC-036 (2026-12-08): a descrição de `lookupUserDirectory` cita o uso do Gerenciamento de Tarefas para o nome e a foto em Minhas tarefas, sem mudar a operação.
 # Origem da alteração: SPEC-009 (setor dentro da propriedade, `specs/009-setor-na-propriedade/`), decisões técnicas do plano da spec, do Tech Lead, de 2026-12-01: `listPropertyUserLinks` ganha os parâmetros opcionais `sectorId` e `search` (só no nome) e passa a `AJUSTE_APROVADO`; `lookupUsersByIds` ganha o parâmetro opcional `sectorId`, que exige `propertyId`, e `UserLookupItem` ganha `status` e, com `sectorId`, `sectorCollaborator`, para Estrutura Organizacional conferir quem entra na lista de responsáveis do setor na propriedade (ADR-036, item 3). Só acréscimos opcionais. Com a implementação na mesma branch (conferido em 2026-12-06), `listPropertyUserLinks` passa a `IMPLEMENTADO`, e `lookupUsersByIds` continua `IMPLEMENTADO`, já com `sectorId`. Pela DEC-058 (q4), do Tech Lead, de 2026-12-09, a descrição de `transferUser` registra que o Serviço de Usuários chama Estrutura Organizacional também na transferência de setor dentro da mesma propriedade, para encerrar a responsabilidade pelo setor; só descrição de comportamento já implementado. Alteração anterior — SPEC-013 (ADR-040): Na revisão do Tech Lead de 2026-12-09 no PR #150, o 409 de responsáveis depois de a situação inativa estar persistida, inclusive na retomada, passa a vir com as sessões revogadas, e a inativação fica pendente das responsabilidades (só descrição de comportamento). `transferUser` e `inactivateUser` passam a tratar os vários responsáveis da propriedade, em Estrutura Organizacional (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`): campo opcional `primaryManagers` em `TransferInput` e `InactivationInput`, para escolher o novo principal no mesmo fluxo, com a permissão da própria operação; código novo `USER_IS_PRIMARY_PROPERTY_MANAGER`; `USER_IS_LAST_PROPERTY_MANAGER` também na transferência; a transferência para outra propriedade encerra a responsabilidade pela origem e acrescenta o usuário como adicional no destino, e a resposta ganha o campo opcional `warnings` (`PROPERTY_MANAGERS_LIMIT_REACHED`, schema `TransferEnvelope`). As duas operações passam a `AJUSTE_APROVADO`: o `users-api` da `dev` ainda não encerra responsabilidades nem aplica `USER_IS_LAST_PROPERTY_MANAGER` (conferido em 2026-11-27). Com a implementação na mesma branch (conferido em 2026-12-03), `transferUser`, `inactivateUser` e `lookupUsersByIds` passam a `IMPLEMENTADO`. Decisões de Eduardo Kipper de 2026-11-25 e 2026-11-27. Na revisão do QA de 2026-12-06, a descrição de `inactivateUser` passa a dizer que a retomada pode vir de outra pessoa e sem `primaryManagers` e que o 409 dos responsáveis pode vir depois de a situação inativa estar persistida, quando outra mudança surge entre a consulta e a aplicação. Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 # Origem da alteração: SPEC-035 (T090): `listUserDirectory` e `lookupUserDirectory` passam de `AJUSTE_APROVADO` a `IMPLEMENTADO`, com o filtro `propertyId`, o `sectorId` e o consumidor `gerenciamento-de-tarefas` implementados no `users-api` (T045 a T048). Só a situação das operações muda. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `listUserDirectory` e `lookupUserDirectory` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `users-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `listUserDirectory` e `lookupUserDirectory`, para a escolha do responsável, a validação da atribuição e a reconciliação das tarefas de quem foi inativado ou transferido; parâmetro opcional `propertyId` em `listUserDirectory`; campo opcional `sectorId` em `UserDirectoryEntry` (DEC-023, DEC-024, ADR-047, ADR-046 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5 e D10). As duas operações passam a `AJUSTE_APROVADO` até a implementação da spec no `users-api`. Só acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `listUserDirectory` (`GET /users/directory`) e `lookupUserDirectory` (`GET /users/directory/lookup`) e schema `UserDirectoryEntry`, para o Serviço de Chat mostrar nome, foto, cargo e propriedade dos colegas, sem e-mail nem telefone, e reconciliar a participação nos canais automáticos (DEC-003 q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (o identificador inexistente, o filtro fora do alcance e a contagem sem resultado parcial, que eram do plano da SPEC-020, passam a citar a DEC-016, q1 a q3): escopos aceitos de cada permissão `users.*` na descrição geral, com a avaliação do ADR-007 (setor como o par propriedade e setor, recusa de quem tem a permissão só com escopo e não tem vínculo oficial, inativo fora de qualquer escopo); efeito do escopo em `listUsers`, `getUser`, `listInvitations`, `resendInvitation`, `cancelInvitation`, `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles`; `propertyId` opcional em `listPropertyManagerCandidates` e `lookupUsersByIds`, com o candidato só com escopo limitado à propriedade do próprio vínculo; operação interna nova `getUserOfficialLink` (`GET /users/{id}/official-link`) para Estrutura Organizacional avaliar o escopo; links para as matrizes de permissões de Usuários e de Arquivos. As operações cujo comportamento mudou voltam a `IMPLEMENTADO`, e `getUserOfficialLink` passa a `IMPLEMENTADO`, com a implementação na mesma branch (conferido em 2026-11-26). Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`, branch `docs/SPEC-021-validacao-de-cnpj-cep-e-telefone`): regras de formato de telefone e CEP pela decisão DOC-062 do Suricato, de Eduardo Kipper (q3 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `phone` de `RegistrationInput` e `ProfileUpdateInput` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos, sem o `PENDENTE`; `Address.postalCode` aceita máscara na entrada e é gravado com os 8 dígitos; `details.reason` (`invalid_format` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de telefone na forma gravada. `completeMyRegistration` e `updateMyProfile` passaram de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `users-api`, voltam a `IMPLEMENTADO`; a pendência do telefone sai de `completeMyRegistration`. Decisões técnicas do plano da spec. Alteração anterior — TASK-USER-009: `countPropertyUserLinks` passa de `IMPLEMENTADO` a `AJUSTE_APROVADO`, porque o `users-api` da `dev` ainda não devolve `pendingInvitationsCount` (conferido em 2026-11-17). Alteração anterior — TASK-DOC-084: operação interna `lookupUsersByIds` (`GET /users/lookup`), consulta de usuários por identificador para Estrutura Organizacional, com `id`, `name` e `managerCandidate` pelo critério de `listPropertyManagerCandidates`, até 100 identificadores por chamada e identificadores inexistentes fora da lista, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4); a autenticação do serviço chamador segue o ADR-031, como nas demais operações com a tag `Interno`. Alteração anterior — decisão DOC-072 de Eduardo Kipper, de 2026-11-06 (TASK-DOC-072, ADR-034): nenhum usuário edita os dados de outro no MVP, o CPF passa a aparecer mascarado para quem não tem `users.personalData.read` (formato e campo pendentes; até lá o CPF continua omitido) e a reativação de usuário entra no MVP (operação pendente). Alteração anterior — TASK-DOC-057 refeita (`SURA-Team/docs-sura#257`): o parâmetro `status` de `listUsers` volta a aceitar um valor por vez, e "Convite pendente" faz duas requisições juntadas no aplicativo, pelas decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e 2026-11-16; reverte o status múltiplo que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17. `listUsers` continua `IMPLEMENTADO`, porque o `users-api` aceita um `status` por vez. Alteração anterior — TASK-DOC-057 (`SURA-Team/docs-sura#222`): o parâmetro `status` de `listUsers` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28; incorporada sobre a versão da TASK-DOC-074 no merge da `main`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `listPropertyManagerCandidates`, `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization` e na lista de pendências do documento. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `users-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12): `getUser`, `inactivateUser`, `updateMyProfile`, `createRole`, `updateRole`, `deleteRole`, `getUserRoles` e `replaceUserRoles` passam a `IMPLEMENTADO`, entregues pela TASK-USER-032 (`SURA-Team/SURA#116`). Alteração anterior — TASK-ORG-056 (`SURA-Team/SURA#119`): `UserLink.email` e a descrição de `listPropertyUserLinks` citam `users.personalData.read`, decidida por Eduardo Kipper em 2026-10-07 e confirmada em 2026-11-05, e a `x-sura-pendencia` de `listPropertyUserLinks` sai, porque o `cpf` foi retirado de `LinkedUser` no contrato de Estrutura Organizacional por decisão de Eduardo Kipper de 2026-11-05. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`)
 
@@ -11,7 +15,7 @@ openapi: 3.0.3
 
 info:
   title: SURA — Usuários
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Contrato das operações do Serviço de Usuários do SURA — Sistema Unificado Rede Andrade.
 
@@ -183,27 +187,30 @@ paths:
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168]
       x-sura-pendencia: >-
-        Definir se o CPF vale como filtro e se a busca também encontra convidados, que
-        ainda não têm nome. Os convites pendentes têm lista própria em
-        `listInvitations`.
+        Definir se o CPF vale como filtro.
       description: |
         Listagem paginada de usuários, com texto de busca e filtros, conforme a
         FEAT-USER-004 e a FEAT-USER-008.
 
         **Inativos.** Sem o filtro `status`, os usuários inativos **não são devolvidos**:
-        a listagem traz as demais situações. Os inativos só aparecem com
-        `status=inactive` (`RN-ORG-167` e `RN-ORG-168`).
+        a listagem traz todas as demais situações, inclusive `invitation_cancelled` e
+        `blocked` (DEC-072, q6). Os inativos só aparecem com `status=inactive`
+        (`RN-ORG-167` e `RN-ORG-168`).
 
-        **Busca e filtros.** `search` devolve os usuários cujo nome ou e-mail contém o
-        texto. Cada filtro informado restringe o resultado ao valor escolhido, e os
-        filtros se combinam. `role` restringe aos usuários que têm o perfil informado; com
-        `role=admin` e `status=active`, `pagination.totalItems` informa quantos
-        administradores ativos existem, base do aviso do mínimo de dois administradores
-        (ADR-030). `propertyId`, `sectorId` e `jobTitleId` usam os
-        identificadores guardados no vínculo oficial, sem consulta ao banco de Estrutura
-        Organizacional (ADR-001). `createdFrom` e `createdTo` filtram pela data de
-        cadastro (`createdAt`), inclusive nas duas pontas. Parâmetro desconhecido retorna
-        `VALIDATION_ERROR` (ADR-011).
+        **Busca e filtros.** `search` devolve os usuários cujo nome contém o texto. Para
+        quem tem `users.personalData.read`, procura também no e-mail, e por isso
+        encontra os convidados e os cadastros pendentes, que ainda não têm nome. Para
+        quem não tem, o texto não é comparado com o e-mail, nem mesmo com o do próprio
+        solicitante, e a resposta não indica a diferença (ADR-055, item 5). Cada filtro
+        informado restringe o resultado ao valor escolhido, e os filtros se combinam.
+        `role` restringe aos usuários que têm o perfil informado; com `role=admin` e
+        `status=active`, `pagination.totalItems` informa quantos administradores ativos
+        existem, base do aviso do mínimo de dois administradores (ADR-030).
+        `propertyId`, `sectorId` e `jobTitleId` usam os identificadores guardados no
+        vínculo oficial, sem consulta ao banco de Estrutura Organizacional (ADR-001).
+        `createdFrom` e `createdTo` filtram pela data de cadastro (`createdAt`),
+        inclusive nas duas pontas. Parâmetro desconhecido retorna `VALIDATION_ERROR`
+        (ADR-011).
 
         **Ordenação.** Por `name` ou `createdAt`, crescente ou decrescente; o padrão é
         `name` crescente, conforme decisão de Eduardo Kipper em 2026-10-06.
@@ -220,6 +227,12 @@ paths:
         combinam com o escopo: um filtro fora do alcance devolve a lista vazia, e não
         erro (DEC-016, q2).
 
+        **Dados pessoais.** Sem `users.personalData.read`, o CPF, o e-mail e o telefone de
+        outro usuário vêm só em `maskedCpf`, `maskedEmail` e `maskedPhone`, e `cpf`,
+        `email` e `phone` são omitidos, conforme o schema `User` (ADR-055). O item do
+        próprio solicitante vem sempre completo. O endereço pode ser omitido nos itens da
+        listagem mesmo para quem tem a permissão; o detalhe o devolve.
+
         `manager` pode ser omitido nos itens da listagem. O vínculo oficial dos itens
         traz identificador e nome de propriedade, setor e cargo, resolvidos pelo Serviço
         de Usuários em Estrutura Organizacional, como no detalhe (`getUser`); a
@@ -231,7 +244,9 @@ paths:
         - name: search
           in: query
           required: false
-          description: Texto procurado no nome e no e-mail do usuário.
+          description: |
+            Texto procurado no nome do usuário e, só para quem tem
+            `users.personalData.read`, também no e-mail (ADR-055, item 5).
           schema:
             type: string
             minLength: 1
@@ -241,12 +256,12 @@ paths:
           required: false
           description: |
             Situação do usuário, uma por vez. Sem este filtro, os usuários inativos não são
-            devolvidos. O filtro "Convite pendente" do aplicativo faz duas requisições, uma
-            com `invited` e outra com `invitation_expired`, e junta os resultados no
-            aplicativo. Decisões DOC-057 (q3) e DEC-012, do Tech Lead, de 2026-10-28 e
-            2026-11-16 (TASK-DOC-057).
+            devolvidos. `pendingInvitation` junta `invited` e `invitation_expired` numa só
+            consulta, com `pagination.totalItems` exato, e atende o filtro "Convite
+            pendente" do aplicativo (DEC-012; SPEC-015). Substitui as duas requisições
+            juntadas no aplicativo (DOC-057, q3).
           schema:
-            $ref: '#/components/schemas/UserStatus'
+            $ref: '#/components/schemas/UserStatusFilter'
         - name: role
           in: query
           required: false
@@ -565,7 +580,7 @@ paths:
                       items:
                         type: array
                         items:
-                          $ref: '#/components/schemas/User'
+                          $ref: '#/components/schemas/UserWithEmail'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
         '400':
@@ -666,6 +681,12 @@ paths:
         vínculo oficial e data de admissão, conforme a FEAT-USER-014. Disponível em
         qualquer situação que permita sessão, inclusive `registration_pending`.
 
+        Com foto de perfil, devolve também `photoStatus`, a situação da verificação da
+        foto (ADR-023), consultada no Serviço de Arquivos a cada resposta, sem cópia
+        guardada. Com o Serviço de Arquivos indisponível, o campo é omitido, e o perfil
+        é devolvido normalmente (ADR-015). O aplicativo usa `rejected` para avisar que a
+        foto foi recusada depois da conclusão do autocadastro (SPEC-017, FR-010).
+
         A primeira requisição autenticada que o Serviço de Usuários recebe de um usuário
         na situação `invited` o passa a `registration_pending`, conforme o ADR-026: ela só
         é possível depois da troca da senha temporária.
@@ -700,6 +721,13 @@ paths:
         MVP, nenhum usuário os altera nos dados de outro: a edição por terceiros não
         existe, pela decisão DOC-072 (ADR-034 e FEAT-USER-004).
 
+        **Foto.** Um `photoFileId` novo é vinculado ao perfil no Serviço de Arquivos
+        (`linkFile`) antes da confirmação, como em `completeMyRegistration`: arquivo
+        inexistente ou removido retorna `VALIDATION_ERROR` com `details.field`
+        `photoFileId`, e o Serviço de Arquivos indisponível retorna `SERVICE_UNAVAILABLE`,
+        sem alterar nada. A resposta traz `photoStatus`, como em `getMyProfile`
+        (SPEC-017).
+
         Cada alteração gera evento de auditoria, com valor anterior e novo, sem registrar
         CPF ou endereço em texto claro no evento.
       requestBody:
@@ -730,6 +758,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '409':
           $ref: '#/components/responses/InvalidState'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/me/registration:
     post:
@@ -738,9 +768,6 @@ paths:
       operationId: completeMyRegistration
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
-      x-sura-pendencia: >-
-        Definir se há outro dado obrigatório além dos listados (P-03 da TASK-DOC-041,
-        transferida à FEAT-USER-013).
       description: |
         Conclui o autocadastro do primeiro acesso, conforme a FEAT-USER-013. Exige a
         situação `registration_pending`; em outra situação, a resposta é
@@ -749,19 +776,44 @@ paths:
         **Campos obrigatórios:** `firstName`, `lastName`, `cpf`, `phone` e `address`, com
         `postalCode`, `street`, `district`, `city` e `state`. **Opcionais:** `number`,
         `complement` e `photoFileId`. O endereço pode vir de `lookupAddressByPostalCode`
-        ou ser preenchido manualmente (ADR-027).
+        ou ser preenchido manualmente (ADR-027). Não há outro dado obrigatório nem aceite
+        de termos no MVP (`DEC-074` q3, P-03 e P-05 da TASK-DOC-041).
+
+        **Campos recusados.** O `VALIDATION_ERROR` traz `details.field`, com o primeiro
+        campo recusado, e `details.fields`, com todos os campos recusados, na ordem do
+        corpo, para o cliente levar o usuário à primeira etapa com campo indicado
+        (SPEC-017).
+
+        **Ordem das verificações.** Corpo (`VALIDATION_ERROR`), situação
+        (`USER_INVALID_STATE`), limite de recusas (`USER_CPF_ATTEMPTS_EXCEEDED`), CPF em
+        uso (`USER_CPF_ALREADY_IN_USE`) e vínculo da foto.
 
         **CPF.** 11 dígitos, sem máscara, com dígitos verificadores válidos e sem todos os
         números iguais; caso contrário, `VALIDATION_ERROR`. CPF já cadastrado em outro
-        usuário retorna `USER_CPF_ALREADY_IN_USE` (HTTP 409).
+        usuário retorna `USER_CPF_ALREADY_IN_USE` (HTTP 409), sem dizer a quem o CPF
+        pertence nem a situação dessa pessoa (ADR-057).
+
+        **Limite de recusas por CPF em uso (ADR-057).** O serviço conta, por usuário, as
+        recusas por `USER_CPF_ALREADY_IN_USE`. Com 5 recusas em 24 horas, as chamadas
+        seguintes desse usuário são recusadas com `USER_CPF_ATTEMPTS_EXCEEDED` (HTTP 429),
+        antes de consultar o CPF e com qualquer CPF, até completar 24 horas da primeira
+        recusa contada; `Retry-After` informa os segundos restantes. Se o contador não
+        puder ser lido ou gravado, a operação é recusada com `SERVICE_UNAVAILABLE`
+        (*fail closed*). Cada recusa, por CPF em uso ou pelo limite, gera evento de
+        auditoria sem o CPF.
 
         **Telefone e CEP.** Seguem as regras de `phone` em `RegistrationInput` e de
         `postalCode` em `Address` (DOC-062); fora delas, `VALIDATION_ERROR` com
         `details.field` e `details.reason`. As mesmas regras valem em `updateMyProfile`.
 
         **Foto.** `photoFileId` referencia um arquivo previamente enviado ao Serviço de
-        Arquivos (ADR-015). A foto passa pela verificação do ADR-023; reprovada, ela não é
-        gravada, e o autocadastro pode ser concluído sem foto.
+        Arquivos (ADR-015) e é vinculado ao perfil (`linkFile`) antes da confirmação. A
+        foto passa pela verificação assíncrona do ADR-023: a que já foi reprovada quando
+        o autocadastro chega é recusada com `VALIDATION_ERROR` e `details.field`
+        `photoFileId`, e o cliente oferece escolher outra foto ou concluir sem foto; a
+        que ainda está em verificação é gravada, e a resposta traz `photoStatus`
+        `verifying`. Com o Serviço de Arquivos indisponível, nada é gravado, e a resposta
+        é `SERVICE_UNAVAILABLE`. O autocadastro pode ser concluído sem foto.
 
         Concluído o autocadastro, o usuário passa à situação `active`. Gera evento de
         auditoria.
@@ -807,6 +859,10 @@ paths:
                 error:
                   code: USER_CPF_ALREADY_IN_USE
                   message: Este CPF já está cadastrado.
+        '429':
+          $ref: '#/components/responses/CpfAttemptsExceeded'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/address-lookup:
     get:
@@ -885,11 +941,21 @@ paths:
       tags: [Interno]
       summary: Listar os vínculos de colaboradores de uma propriedade
       operationId: listPropertyUserLinks
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
       description: |
+        **Autenticação.** Fora de `local` e `test`, Estrutura Organizacional envia o
+        token de serviço do ADR-031 em `Authorization` e o access token de quem faz a
+        requisição em `X-Forwarded-Authorization`, do qual vêm as permissões avaliadas
+        abaixo. O token de serviço ausente ou inválido responde HTTP 401
+        `AUTH_ACCESS_TOKEN_FAILED`, e o de um serviço fora de `x-sura-consumidor`, HTTP
+        403 `FORBIDDEN`. Pelo ADR-031, a rota nunca é exposta no gateway de API
+        (TASK-USER-034).
+
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`), conforme o
         ADR-016. Os clientes não chamam esta operação.
@@ -944,6 +1010,7 @@ paths:
         responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
         do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
         - $ref: '#/components/parameters/PropertyIdQuery'
         - name: sectorId
           in: query
@@ -1019,6 +1086,8 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores de uma ou mais propriedades
       operationId: countPropertyUserLinks
+      security:
+        - serviceToken: []
       x-sura-status: AJUSTE_APROVADO
       x-sura-pendencia: >-
         O `users-api` ainda não devolve `pendingInvitationsCount` (conferido na `dev` em 2026-11-17); a implementação é da TASK-USER-009.
@@ -1026,6 +1095,14 @@ paths:
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
       description: |
+        **Autenticação.** Fora de `local` e `test`, Estrutura Organizacional envia o
+        token de serviço do ADR-031 em `Authorization` e o access token de quem faz a
+        requisição em `X-Forwarded-Authorization`, do qual vêm as permissões avaliadas
+        abaixo. O token de serviço ausente ou inválido responde HTTP 401
+        `AUTH_ACCESS_TOKEN_FAILED`, e o de um serviço fora de `x-sura-consumidor`, HTTP
+        403 `FORBIDDEN`. Pelo ADR-031, a rota nunca é exposta no gateway de API
+        (TASK-USER-034).
+
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         preencher `collaboratorsCount` da propriedade, conforme o ADR-016. Os clientes
         não chamam esta operação.
@@ -1062,6 +1139,7 @@ paths:
         responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
         do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
         - name: propertyId
           in: query
           required: true
@@ -1124,10 +1202,20 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores e os convites pendentes por setor e propriedade
       operationId: countSectorUserLinks
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       description: |
+        **Autenticação.** Fora de `local` e `test`, Estrutura Organizacional envia o
+        token de serviço do ADR-031 em `Authorization` e o access token de quem faz a
+        requisição em `X-Forwarded-Authorization`, do qual vêm as permissões avaliadas
+        abaixo. O token de serviço ausente ou inválido responde HTTP 401
+        `AUTH_ACCESS_TOKEN_FAILED`, e o de um serviço fora de `x-sura-consumidor`, HTTP
+        403 `FORBIDDEN`. Pelo ADR-031, a rota nunca é exposta no gateway de API
+        (TASK-USER-034).
+
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         recusar com `SECTOR_HAS_LINKED_USERS` a retirada de um setor do tipo de
         propriedade em `replacePropertyTypeSectors` (ADR-017). Os clientes não chamam
@@ -1164,6 +1252,7 @@ paths:
         responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
         do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
         - name: sectorId
           in: query
           required: true
@@ -1252,10 +1341,20 @@ paths:
       tags: [Interno]
       summary: Listar os cargos distintos de quem tem vínculo oficial em cada propriedade
       operationId: listPropertyJobTitles
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       description: |
+        **Autenticação.** Fora de `local` e `test`, Estrutura Organizacional envia o
+        token de serviço do ADR-031 em `Authorization` e o access token de quem faz a
+        requisição em `X-Forwarded-Authorization`, do qual vêm as permissões avaliadas
+        abaixo. O token de serviço ausente ou inválido responde HTTP 401
+        `AUTH_ACCESS_TOKEN_FAILED`, e o de um serviço fora de `x-sura-consumidor`, HTTP
+        403 `FORBIDDEN`. Pelo ADR-031, a rota nunca é exposta no gateway de API
+        (TASK-USER-034).
+
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         calcular o `jobTitlesCount` da propriedade (TASK-ORG-010). Os clientes não chamam
         esta operação.
@@ -1286,6 +1385,7 @@ paths:
         responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
         do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
+        - $ref: '#/components/parameters/ForwardedUserToken'
         - name: propertyId
           in: query
           required: true
@@ -1346,7 +1446,8 @@ paths:
       tags: [Interno]
       summary: Buscar os candidatos a responsável de propriedade
       operationId: listPropertyManagerCandidates
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: estrutura-organizacional
       x-sura-permissao: >-
@@ -1355,11 +1456,7 @@ paths:
         `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. A autenticação do
         serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
         para os serviços de `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
-        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
-        ser alcançada pela rede interna, porque devolveria nome, telefone e e-mail de
-        usuários a quem não tem permissão.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API (TASK-USER-034).
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/managers` (`listPropertyManagers`), conforme o ADR-016. Os
@@ -1461,13 +1558,18 @@ paths:
                       email: ana.prado@exemplo.com
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
 
   /users/lookup:
     get:
       tags: [Interno]
       summary: Consultar usuários por identificador
       operationId: lookupUsersByIds
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [estrutura-organizacional, arquivos]
       x-sura-permissao: >-
@@ -1478,11 +1580,7 @@ paths:
         por decisão do Tech Lead de 2026-11-06 (decisão ORG-056 do Suricato, item b4).
         A autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
-        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
-        ser alcançada pela rede interna, porque devolveria o nome de qualquer usuário a
-        partir do identificador.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API (TASK-USER-034).
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         obter o nome do responsável da propriedade (`managerName` de `getProperty` e de
@@ -1636,6 +1734,10 @@ paths:
                       items: []
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
 
   /users/directory:
     get:
@@ -1674,6 +1776,11 @@ paths:
         é dessa propriedade, com a mesma ordem e a mesma busca. A propriedade sem
         colaboradores ou inexistente devolve a lista vazia, sem erro. Sem `propertyId`,
         devolve os ativos de todas as propriedades e os sem vínculo, como antes.
+
+        **Permissões do Chat.** Cada item traz `chatPermissions` (ver `UserDirectoryEntry`).
+        `excludeChatPermission` tira da resposta, antes da paginação, quem tem aquele
+        código sem escopo: o Chat o usa para não oferecer a pessoa de perfil restrito na
+        escolha de participantes de grupo (SPEC-023, DEC-015 q4 e ADR-045).
       parameters:
         - name: propertyId
           in: query
@@ -1692,6 +1799,15 @@ paths:
             type: string
             minLength: 2
             maxLength: 100
+        - name: excludeChatPermission
+          in: query
+          required: false
+          description: |
+            Código de permissão com o prefixo `chat`. Tira da resposta quem tem esse código
+            sem escopo, pela mesma regra de `chatPermissions`. Outro prefixo responde HTTP
+            400 com `VALIDATION_ERROR`.
+          schema:
+            $ref: '#/components/schemas/PermissionCode'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -1734,10 +1850,10 @@ paths:
       security:
         - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [chat, gerenciamento-de-tarefas]
+      x-sura-consumidor: [chat, gerenciamento-de-tarefas, notificacoes]
       x-sura-permissao: >-
-        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat ou o
-        Serviço de Gerenciamento de Tarefas, como em `listUserDirectory`. A autenticação do serviço chamador segue o ADR-031:
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, o
+        Serviço de Gerenciamento de Tarefas ou o Serviço de Notificações. A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
         `x-sura-consumidor`.
         Pelo ADR-031, a rota nunca é exposta no gateway de API.
@@ -1748,7 +1864,12 @@ paths:
         O Serviço de Gerenciamento de Tarefas a chama para conferir se o responsável
         escolhido está ativo e na propriedade de quem cria a tarefa, e para encontrar, na
         reconciliação, os responsáveis inativados ou transferidos, com a propriedade e o
-        setor do vínculo oficial (SPEC-035, ADR-047 e ADR-046).
+        setor do vínculo oficial (SPEC-035, ADR-047 e ADR-046). Também a chama para
+        mostrar o nome e a foto de quem criou e do responsável na lista Minhas tarefas e
+        no detalhe da tarefa, inclusive de quem já foi inativado (SPEC-036).
+        O Serviço de Notificações a chama para não guardar aviso nem enviar push a quem foi
+        inativado e para mostrar o nome de quem fez a ação (SPEC-040 e ADR-060, item 5).
+        Ele usa só `id`, `name` e `status`.
 
         **Resposta.** Um item para cada identificador que corresponde a um usuário, em
         qualquer situação, com os campos de `listUserDirectory`. O identificador sem
@@ -1807,18 +1928,16 @@ paths:
       tags: [Interno]
       summary: Localizar a identidade de um usuário pelo e-mail
       operationId: findUserIdentityByEmail
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-permissao: >-
         Não exige permissão de usuário: a Auth API chama esta operação antes de existir
         sessão. A autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
-        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
-        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
-        `id` e `status`.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API (TASK-USER-034); a Auth API
+        assina o próprio token de serviço (DEC-118 q1).
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, no login e na solicitação de
         redefinição de senha, para localizar o usuário pelo e-mail e verificar a situação
@@ -1859,6 +1978,10 @@ paths:
                   status: active
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/UserNotFound'
 
@@ -1869,18 +1992,16 @@ paths:
       tags: [Interno]
       summary: Consultar a identidade de um usuário pelo identificador
       operationId: getUserIdentity
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é a Auth API. A autenticação do serviço
         chamador segue o ADR-031: token de serviço em `Authorization`, aceito só para os
         serviços de `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
-        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
-        ser alcançada pela rede interna, porque revelaria se um e-mail existe e devolveria
-        `id` e `status`.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API (TASK-USER-034); a Auth API
+        assina o próprio token de serviço (DEC-118 q1).
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, na renovação, para verificar a
         situação atual do usuário (ADR-025). Os clientes não chamam esta operação; o
@@ -1916,6 +2037,10 @@ paths:
                       status: inactive
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/UserNotFound'
 
@@ -1926,7 +2051,8 @@ paths:
       tags: [Interno]
       summary: Consultar os identificadores do vínculo oficial de um usuário
       operationId: getUserOfficialLink
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: estrutura-organizacional
       x-sura-permissao: >-
@@ -1934,11 +2060,7 @@ paths:
         para avaliar o escopo da permissão de quem fez a requisição. A autenticação do
         serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
         para os serviços de `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Pelo ADR-031, a rota nunca é exposta no gateway de API. Até a implementação pela
-        TASK-USER-034, ela não exige a credencial do serviço chamador e, por isso, só pode
-        ser alcançada pela rede interna, porque revelaria a propriedade, o setor e o
-        cargo de qualquer usuário a partir do identificador.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API (TASK-USER-034).
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, para avaliar o
         escopo `property` das permissões `structures.*` de quem faz a requisição: o
@@ -1985,6 +2107,10 @@ paths:
                       id: user-2
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/UserNotFound'
 
@@ -2001,10 +2127,7 @@ paths:
       x-sura-pendencia: >-
         Definir a resposta do detalhe e da listagem quando Estrutura Organizacional
         estiver indisponível para derivar o gestor e resolver os nomes de propriedade,
-        setor e cargo do vínculo oficial. Pela decisão DOC-072 (ADR-034), o CPF de outro
-        usuário passa a aparecer mascarado para quem não tem `users.personalData.read`;
-        falta definir o formato, o campo da resposta e a avaliação de LGPD. Até lá, o
-        CPF continua omitido para quem não tem a permissão, como descrito abaixo.
+        setor e cargo do vínculo oficial.
       description: |
         Detalhe do usuário, com dados cadastrais, situação, vínculo oficial com
         identificador e nome de propriedade, setor e cargo, gestor derivado da estrutura
@@ -2024,38 +2147,72 @@ paths:
         para que a resposta não revele se o usuário existe; `USER_NOT_FOUND` fica para
         quem tem a permissão sem escopo (DEC-016, q1).
 
-        CPF, endereço e documentos só são devolvidos a quem tem `users.personalData.read`;
-        para os demais, `cpf` e `address` são omitidos e `documentFileIds` vem vazio. O
-        próprio usuário consulta os próprios dados em `getMyProfile`.
+        **Dados pessoais.** Quem tem `users.personalData.read` recebe `cpf`, `email`,
+        `phone`, `address` e os documentos. Para os demais, o CPF, o e-mail e o telefone
+        vêm mascarados em `maskedCpf`, `maskedEmail` e `maskedPhone`; `cpf`, `email`,
+        `phone` e `address` são omitidos, e `documentFileIds` vem vazio (ADR-034 e
+        ADR-055). O próprio usuário recebe os próprios dados completos também aqui, como
+        em `getMyProfile`, mesmo sem a permissão.
       responses:
         '200':
           description: Usuário encontrado.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserEnvelope'
-              example:
-                success: true
-                data:
-                  id: user-1
-                  name: Adriana Almeida
-                  email: adriana.almeida@exemplo.com
-                  status: active
-                  officialLink:
-                    property:
-                      id: property-1
-                      name: Sede Curitiba
-                    sector:
-                      id: sector-reception
-                      name: Recepção
-                    jobTitle:
-                      id: job-title-receptionist
-                      name: Recepcionista
-                  manager:
-                    id: user-10
-                    name: Ana Prado
-                  documentFileIds: [file-101, file-102]
-                  createdAt: '2026-10-06T13:00:00Z'
+                $ref: '#/components/schemas/UserDetailEnvelope'
+              examples:
+                withPersonalData:
+                  summary: Com `users.personalData.read`, ou o próprio usuário
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      name: Adriana Almeida
+                      email: adriana.almeida@exemplo.com
+                      cpf: '52998224725'
+                      phone: '41999998888'
+                      status: active
+                      officialLink:
+                        property:
+                          id: property-1
+                          name: Sede Curitiba
+                        sector:
+                          id: sector-reception
+                          name: Recepção
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
+                      manager:
+                        id: user-10
+                        name: Ana Prado
+                      documentFileIds: [file-101, file-102]
+                      createdAt: '2026-10-06T13:00:00Z'
+                withoutPersonalData:
+                  summary: Sem `users.personalData.read`
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      name: Adriana Almeida
+                      maskedEmail: a***@exemplo.com
+                      maskedCpf: '***.982.247-**'
+                      maskedPhone: (41) *****-8888
+                      status: active
+                      officialLink:
+                        property:
+                          id: property-1
+                          name: Sede Curitiba
+                        sector:
+                          id: sector-reception
+                          name: Recepção
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
+                      manager:
+                        id: user-10
+                        name: Ana Prado
+                      documentFileIds: []
+                      createdAt: '2026-10-06T13:00:00Z'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
@@ -2354,6 +2511,10 @@ paths:
         ADR-016, essa permissão é verificada pelo Serviço de Usuários, que executa a
         mutação. Esta operação exige `users.users.inactivate`.
 
+        **Dados pessoais.** A resposta segue a regra de `getUser`: sem
+        `users.personalData.read`, o e-mail de outro usuário vem em `maskedEmail`, e não em
+        `email` (ADR-055, item 1).
+
         A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
       requestBody:
         required: true
@@ -2369,7 +2530,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserEnvelope'
+                $ref: '#/components/schemas/UserDetailEnvelope'
               example:
                 success: true
                 data:
@@ -2976,13 +3137,16 @@ paths:
       tags: [Interno]
       summary: Obter os perfis e as permissões de um usuário
       operationId: getUserAuthorization
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é a Auth API, que a
         consulta também no login, quando ainda não há access token. A autenticação do
         serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
         para os serviços de `x-sura-consumidor`.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API (TASK-USER-034); a Auth API
+        assina o próprio token de serviço (DEC-118 q1).
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-regras: [RN-AUTH-12]
       description: |
@@ -3026,6 +3190,10 @@ paths:
                       scope: property
                     - code: users.users.read
                       scope: sector
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           $ref: '#/components/responses/UserNotFound'
         '409':
@@ -3164,6 +3332,19 @@ components:
         serviço que não está em `x-sura-consumidor` da operação.
 
   parameters:
+
+    ForwardedUserToken:
+      name: X-Forwarded-Authorization
+      in: header
+      required: false
+      description: |
+        Access token do usuário em nome de quem o serviço chamador faz a requisição,
+        como `Bearer <accessToken>`, quando `Authorization` leva o token de serviço do
+        ADR-031. Em `local` e `test`, sem o token de serviço, o access token do usuário
+        pode seguir em `Authorization`.
+      schema:
+        type: string
+
 
     Page:
       name: page
@@ -3512,6 +3693,14 @@ components:
         PENDENTE: conciliar `blocked` com a inativação, conforme a FEAT-USER-006.
       enum: [invited, registration_pending, active, invitation_expired, invitation_cancelled, inactive, blocked]
 
+    UserStatusFilter:
+      type: string
+      description: |
+        Valores do filtro de situação de `listUsers`: os de `UserStatus` e o agregado
+        `pendingInvitation`, que junta `invited` e `invitation_expired`. O agregado só
+        existe no filtro: `User.status` nunca o devolve.
+      enum: [invited, registration_pending, active, invitation_expired, invitation_cancelled, inactive, blocked, pendingInvitation]
+
     OfficialLink:
       type: object
       description: |
@@ -3602,7 +3791,7 @@ components:
           type: boolean
           enum: [true]
         data:
-          $ref: '#/components/schemas/User'
+          $ref: '#/components/schemas/UserWithEmail'
         warnings:
           type: array
           description: |
@@ -3816,10 +4005,18 @@ components:
     User:
       type: object
       description: |
-        Usuário. CPF, endereço e documentos de outro usuário só aparecem para quem tem
-        `users.personalData.read`; para os demais, esses campos são omitidos. O próprio
-        usuário sempre os vê em `getMyProfile`. Decisão de Eduardo Kipper de 2026-10-07.
-      required: [id, email, status, documentFileIds, createdAt]
+        Usuário. Em `listUsers`, `getUser` e `inactivateUser`, o CPF, o e-mail e o
+        telefone completos e o endereço e os documentos de outro usuário só aparecem
+        para quem tem `users.personalData.read`. Para os demais, `cpf`, `email`, `phone`
+        e `address` são omitidos, `documentFileIds` vem vazio, e o servidor devolve
+        `maskedCpf`, `maskedEmail` e `maskedPhone`, prontos para exibir (ADR-034 e
+        ADR-055). Com a permissão, os campos mascarados são omitidos. O próprio usuário
+        sempre vê os próprios dados completos. Os campos mascarados não são aceitos em
+        nenhuma entrada.
+
+        `email` só falta quando vem `maskedEmail` no lugar dele. As respostas que sempre
+        trazem o e-mail usam `UserWithEmail`.
+      required: [id, status, documentFileIds, createdAt]
       additionalProperties: false
       properties:
         id:
@@ -3840,8 +4037,17 @@ components:
         email:
           type: string
           format: email
-          description: Usado pela Auth API para localizar o usuário no login (ADR-025).
+          description: |
+            Usado pela Auth API para localizar o usuário no login (ADR-025). Restrito,
+            conforme a descrição do schema.
           example: adriana.almeida@exemplo.com
+        maskedEmail:
+          type: string
+          readOnly: true
+          description: |
+            E-mail mascarado, presente só quando `email` é omitido: o primeiro caractere,
+            `***`, `@` e o domínio completo (ADR-055, item 4).
+          example: a***@exemplo.com
         status:
           $ref: '#/components/schemas/UserStatus'
         officialLink:
@@ -3870,9 +4076,26 @@ components:
           type: string
           description: CPF sem máscara. Restrito, conforme a descrição do schema.
           example: '52998224725'
+        maskedCpf:
+          type: string
+          readOnly: true
+          description: |
+            CPF mascarado, com do 4º ao 9º dígito visíveis, presente só quando `cpf` é
+            omitido e o usuário tem CPF cadastrado (ADR-055, item 4).
+          example: '***.982.247-**'
         phone:
           type: string
+          description: |
+            Telefone com DDD, só com os dígitos. Restrito, conforme a descrição do schema.
           example: '41999998888'
+        maskedPhone:
+          type: string
+          readOnly: true
+          description: |
+            Telefone mascarado, com o DDD e os 4 últimos dígitos visíveis, presente só
+            quando `phone` é omitido e o usuário tem telefone cadastrado: celular
+            `(41) *****-8888` e fixo `(41) ****-8888` (ADR-055, item 4).
+          example: (41) *****-8888
         address:
           allOf:
             - $ref: '#/components/schemas/Address'
@@ -3883,6 +4106,14 @@ components:
         photoFileId:
           type: string
           description: Identificador da foto de perfil no Serviço de Arquivos (ADR-015).
+        photoStatus:
+          allOf:
+            - $ref: '#/components/schemas/ProfilePhotoStatus'
+          description: |
+            Situação da verificação da foto de perfil. Só de leitura e opcional: vem só
+            nas respostas do próprio perfil (`getMyProfile`, `completeMyRegistration` e
+            `updateMyProfile`) e só quando há `photoFileId`; é omitida quando o Serviço
+            de Arquivos não responde (SPEC-017).
         invitation:
           allOf:
             - $ref: '#/components/schemas/Invitation'
@@ -3905,6 +4136,29 @@ components:
           description: |
             Motivo informado na inativação. Presente somente quando o usuário está
             inativo.
+
+    ProfilePhotoStatus:
+      type: string
+      enum: [verifying, approved, rejected]
+      description: |
+        Situação da foto de perfil, derivada da situação do arquivo no Serviço de
+        Arquivos (ADR-023) no momento da consulta, sem cópia guardada (SPEC-017):
+
+        | Valor | Situação | Arquivo |
+        |---|---|---|
+        | `verifying` | Em verificação | `quarantined` |
+        | `approved` | Aprovada | `released` |
+        | `rejected` | Recusada: reprovada ou sem resultado da verificação | `removed` |
+      example: rejected
+    UserWithEmail:
+      description: |
+        `User` com o e-mail completo sempre presente: o próprio usuário, as respostas dos
+        convites, que mostram a quem convidou o e-mail que ele mesmo informou (ADR-055,
+        item 6), e a resposta de `transferUser`.
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [email]
 
     InactivationInput:
       type: object
@@ -3966,6 +4220,20 @@ components:
 
     UserEnvelope:
       type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/UserWithEmail'
+
+    UserDetailEnvelope:
+      type: object
+      description: |
+        Resposta de `getUser` e de `inactivateUser`: o usuário com os dados pessoais
+        completos ou mascarados, conforme a permissão de quem pergunta (ADR-055).
       required: [success, data]
       additionalProperties: false
       properties:
@@ -4153,6 +4421,19 @@ components:
           type: string
           description: Cargo do vínculo oficial vigente. Ausente sem vínculo.
           example: job-title-receptionist
+        chatPermissions:
+          type: array
+          description: |
+            Os códigos com o prefixo `chat` concedidos **sem escopo** ao colaborador, pela
+            união dos perfis dele, com a regra de `getUserAuthorization`: o `admin` recebe
+            todos os registrados e não descontinuados, e as permissões descontinuadas não
+            voltam. Lista vazia quando não há nenhum. Calculado na hora, sem cache, para o
+            Chat aplicar a regra do perfil restrito a outros colaboradores (SPEC-023,
+            DEC-015 e ADR-045, que abre essa exceção ao ADR-007). Nunca traz permissões de
+            outros módulos.
+          items:
+            $ref: '#/components/schemas/PermissionCode'
+          example: [chat.restrictedProfile.apply]
 
     PropertyUserLinkCount:
       type: object
@@ -4376,6 +4657,11 @@ components:
         Nos campos de telefone e CEP (`phone` e `address.postalCode`), `details` traz
         também `reason`, com o motivo da recusa (DOC-062, q5): `invalid_format` ou
         `invalid_area_code`.
+
+        Opcional: `details.fields`, lista com todos os campos recusados, na ordem do
+        corpo, quando a operação a devolve (hoje, `completeMyRegistration`, SPEC-017).
+        `details.field` continua com o primeiro campo recusado, e `details.reason` se
+        refere a ele.
       content:
         application/json:
           schema:
@@ -4581,6 +4867,29 @@ components:
             error:
               code: USER_INVALID_STATE
               message: Esta ação não está disponível para a situação atual do usuário.
+
+    CpfAttemptsExceeded:
+      description: |
+        `USER_CPF_ATTEMPTS_EXCEEDED` — o usuário teve 5 recusas por CPF já em uso em 24
+        horas, e o autocadastro fica recusado, sem consultar o CPF, até completar 24 horas
+        da primeira recusa contada (ADR-057). Distinto do limite por volume do gateway: o
+        cliente mostra a orientação própria deste caso.
+      headers:
+        Retry-After:
+          description: Segundos até o fim do bloqueio.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: USER_CPF_ATTEMPTS_EXCEEDED
+              message: Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde.
 
     ServiceUnavailable:
       description: |

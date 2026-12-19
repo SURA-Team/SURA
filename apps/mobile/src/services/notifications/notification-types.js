@@ -1,0 +1,47 @@
+// Vocabulário do contrato `notificacoes.openapi.yaml` (SPEC-040), compartilhado
+// pela fachada, pela API, pelo mock e pelas telas.
+
+/** `NotificationModule`: define o ícone e o nome do módulo na central. */
+export const NOTIFICATION_MODULES = Object.freeze({
+  CHAT: "chat",
+  TASKS: "tasks",
+  FILES: "files",
+  USERS: "users",
+  PROFILE: "profile",
+});
+
+/**
+ * `NotificationType` desta spec. O cliente trata um tipo que não conhece como
+ * um aviso comum, com o `title` e o `summary` recebidos.
+ */
+export const NOTIFICATION_TYPES = Object.freeze({
+  INVITATION_CANCELLED: "users.invitationCancelled",
+  FILE_RELEASED: "files.fileReleased",
+  FILE_REJECTED: "files.fileRejected",
+  PHOTO_REJECTED: "profile.photoRejected",
+});
+
+/**
+ * `NotificationScreen`: a tela que o toque abre. O valor que o aplicativo não
+ * conhece abre a central.
+ */
+export const NOTIFICATION_SCREENS = Object.freeze({
+  CENTER: "notificationCenter",
+  FILE: "file",
+  REJECTED_FILE: "rejectedFile",
+  PROFILE_PHOTO: "profilePhoto",
+});
+
+/** `PushPlatform`. */
+export const PUSH_PLATFORMS = Object.freeze({ ANDROID: "android", IOS: "ios" });
+
+/** Avisos por página da central (D10; padrão do contrato). */
+export const NOTIFICATIONS_PAGE_SIZE = 30;
+export const NOTIFICATIONS_PAGE_MAX = 100;
+
+/** Limites de `markNotificationsAsRead` e de `listUnreadNotificationItems`. */
+export const MARK_AS_READ_MAX_IDS = 100;
+export const UNREAD_ITEMS_MAX = 500;
+
+/** Guarda da central (FR-019; DEC-110 q3). */
+export const NOTIFICATION_RETENTION_DAYS = 30;

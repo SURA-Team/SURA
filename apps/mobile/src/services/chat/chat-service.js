@@ -2,8 +2,9 @@ import { selectServiceImplementation } from "../service-mode";
 import * as apiImplementation from "./chat-service.api";
 import * as mockImplementation from "./chat-service.mock";
 
-// Fachada do Serviço de Chat (SPEC-022 e SPEC-024): as 16 operações públicas
-// do contrato `chat.openapi.yaml`, pela API ou pelo mock de cliente (ADR-021).
+// Fachada do Serviço de Chat (SPEC-022, SPEC-023, SPEC-024, SPEC-031 e
+// SPEC-032): as 26 operações públicas do contrato `chat.openapi.yaml`, pela API
+// ou pelo mock de cliente (ADR-021).
 // A conexão em tempo real fica em `realtime/realtime-client.js`.
 //
 // O último argumento das operações é o contexto de quem pergunta
@@ -11,8 +12,9 @@ import * as mockImplementation from "./chat-service.mock";
 // parâmetro porque não tem sessão para consultar.
 //
 // O aplicativo decide o que mostrar por `viewer` (`canPublish`,
-// `canManageParticipants`, `canLeave`) e `readOnly`; as regras ficam no
-// servidor (constituição, princípio VIII).
+// `canManageParticipants`, `canLeave`, `requestStatus`, `publishRestriction` e
+// `canAuthorizeContinuation`), `readOnly` e `contactRestricted`; as regras ficam
+// no servidor (constituição, princípio VIII).
 function implementation() {
   return selectServiceImplementation(apiImplementation, mockImplementation);
 }
@@ -72,9 +74,46 @@ export async function listConversationHistory(conversationId, params = {}, conte
   return implementation().listConversationHistory(conversationId, params, context);
 }
 
-/** `{ items, pagination }`, com itens no formato `ChatProfile`. */
+/**
+ * `{ items, pagination }`, com itens no formato `ChatProfile`. `params`:
+ * `{ search?, page?, pageSize?, excludeRestricted? }`.
+ */
 export async function searchChatDirectory(params = {}, context = {}) {
   return implementation().searchChatDirectory(params, context);
+}
+
+/**
+ * `listConversationRequests` (SPEC-023): `{ items, nextCursor }`, com itens no
+ * formato `ConversationRequest`. `params`: `{ folder?, search?, propertyType?,
+ * cursor?, limit? }`.
+ */
+export async function listConversationRequests(params = {}, context = {}) {
+  return implementation().listConversationRequests(params, context);
+}
+
+/** `getConversationRequestsSummary` (SPEC-023): `{ pendingCount }`. */
+export async function getConversationRequestsSummary(context = {}) {
+  return implementation().getConversationRequestsSummary(context);
+}
+
+/** `acceptConversationRequest` (SPEC-023). Sem retorno (HTTP 204). */
+export async function acceptConversationRequest(conversationId, context = {}) {
+  return implementation().acceptConversationRequest(conversationId, context);
+}
+
+/** `archiveConversationRequest` (SPEC-023). Sem retorno (HTTP 204). */
+export async function archiveConversationRequest(conversationId, context = {}) {
+  return implementation().archiveConversationRequest(conversationId, context);
+}
+
+/** `deleteConversationRequest` (SPEC-023). Sem retorno (HTTP 204). */
+export async function deleteConversationRequest(conversationId, context = {}) {
+  return implementation().deleteConversationRequest(conversationId, context);
+}
+
+/** `authorizeConversationContinuation` (SPEC-023). Sem retorno (HTTP 204). */
+export async function authorizeConversationContinuation(conversationId, context = {}) {
+  return implementation().authorizeConversationContinuation(conversationId, context);
 }
 
 /**
@@ -89,7 +128,8 @@ export async function sendMessage(conversationId, input, context = {}) {
 
 /**
  * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
- * crescente de `seq`. `params`: `{ afterSeq?, limit? }`.
+ * crescente de `seq`. `params`: `{ afterSeq?, beforeSeq?, aroundSeq?, limit? }`,
+ * no máximo um modo (SPEC-026), com `hasMoreBefore` e `hasMoreAfter` na resposta.
  */
 export async function listConversationMessages(conversationId, params = {}, context = {}) {
   return implementation().listConversationMessages(conversationId, params, context);
@@ -131,12 +171,17 @@ export {
   CHANNEL_KIND,
   CHAT_ERROR_CODES,
   CHAT_MESSAGE_MAX_LENGTH,
+  CHAT_RESTRICTED_PERMISSIONS,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   LINK_PREVIEW_STATUS,
   PARTICIPANT_ROLE,
+  PROPERTY_TYPE,
+  PUBLISH_RESTRICTION,
   REALTIME_CLOSE_REASON,
   REALTIME_EVENT,
+  REQUEST_FOLDER,
+  REQUEST_STATUS,
 } from "./chat-types";
 
 // --- SPEC-031: edição e exclusão de mensagens -----------------------------------
@@ -158,4 +203,15 @@ export async function editMessage(conversationId, messageId, input, context = {}
  */
 export async function deleteMessage(conversationId, messageId, context = {}) {
   return implementation().deleteMessage(conversationId, messageId, context);
+}
+
+// --- SPEC-025: status de entrega e leitura --------------------------------------
+
+/**
+ * `getMessageInfo` (SPEC-025): "Informações da mensagem", só para o autor.
+ * Devolve `MessageInfo`, com `recipients[]` (`profile`, `deliveredAt?`,
+ * `readAt?`, `leftAt?`) na ordem do contrato.
+ */
+export async function getMessageInfo(conversationId, messageId, context = {}) {
+  return implementation().getMessageInfo(conversationId, messageId, context);
 }

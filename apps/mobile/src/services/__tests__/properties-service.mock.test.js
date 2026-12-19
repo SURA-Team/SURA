@@ -166,7 +166,16 @@ describe("getProperty", () => {
         jobTitlesCount: expect.any(Number),
       }),
     );
-    expect(property.history[0].occurredAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    // SPEC-012, FR-006: os 5 itens mais recentes, no formato `HistoryEntry`.
+    expect(property.history).toHaveLength(5);
+    expect(property.history[0]).toEqual(
+      expect.objectContaining({
+        id: expect.any(String),
+        occurredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        action: expect.any(String),
+        changes: expect.any(Array),
+      }),
+    );
   });
 
   it("recusa id inexistente com `PROPERTY_NOT_FOUND`", async () => {
@@ -556,14 +565,16 @@ describe("inactivateProperty", () => {
       const { property } = await getProperty(fixture.id);
       const linked = await usersOf(fixture.id, LINKED_STATUSES);
       const invitations = await usersOf(fixture.id, PENDING_INVITATION_STATUSES);
+      const cancelled = await usersOf(fixture.id, [USER_STATUS.INVITATION_CANCELLED]);
       const listed = await listUsers(
         { page: 1, pageSize: 100, filters: { propertyId: fixture.id } },
         HR,
       );
 
       expect(property.collaboratorsCount).toBe(linked);
-      // "Ver colaboradores" mostra os usuários com vínculo e os convites pendentes.
-      expect(listed.pagination.totalItems).toBe(linked + invitations);
+      // "Ver colaboradores" mostra os usuários com vínculo, os convites pendentes
+      // e também os cancelados, que não contam no bloqueio (DEC-072 q6).
+      expect(listed.pagination.totalItems).toBe(linked + invitations + cancelled);
     }
   });
 

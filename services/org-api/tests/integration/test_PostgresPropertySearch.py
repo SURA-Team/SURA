@@ -18,6 +18,7 @@ from alembic import command
 from alembic.config import Config
 from property_query_support import property_query
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.search_text import document_digits, normalize_search_text
 from org_api.infrastructure.database import (
@@ -91,8 +92,8 @@ def _search(text: str) -> dict[str, object]:
 
 def test_BuscaPorNomeIgnoraCaixaEAcentoNoBanco(banco) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-1", "Hotel São João", "11111111000111"))
-    repository.save(_property("p-2", "Hotel Praia", "22222222000122"))
+    repository.save(_property("p-1", "Hotel São João", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel Praia", "22222222000122"), NO_HISTORY)
 
     assert _names(repository, **_search("SAO JOAO")) == ["Hotel São João"]
     assert _names(repository, **_search("são joão")) == ["Hotel São João"]
@@ -100,8 +101,8 @@ def test_BuscaPorNomeIgnoraCaixaEAcentoNoBanco(banco) -> None:
 
 def test_BuscaPorCnpjIgnoraAMascaraNoBanco(banco) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-1", "Hotel A", "11111111000111"))
-    repository.save(_property("p-2", "Hotel B", "22222222000122"))
+    repository.save(_property("p-1", "Hotel A", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel B", "22222222000122"), NO_HISTORY)
 
     assert _names(repository, **_search("11.111.111/0001-11")) == ["Hotel A"]
     assert _names(repository, **_search("22222222000122")) == ["Hotel B"]
@@ -109,18 +110,18 @@ def test_BuscaPorCnpjIgnoraAMascaraNoBanco(banco) -> None:
 
 def test_BuscaTrataPorcentoComoTextoNoBanco(banco) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-1", "Hotel 50% Praia", "11111111000111"))
-    repository.save(_property("p-2", "Hotel Centro", "22222222000122"))
+    repository.save(_property("p-1", "Hotel 50% Praia", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel Centro", "22222222000122"), NO_HISTORY)
 
     assert _names(repository, **_search("%")) == ["Hotel 50% Praia"]
 
 
 def test_FiltrosDeSituacaoTipoERegiaoNoBanco(banco) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-1", "Hotel A", "11111111000111"))
-    repository.save(_property("p-2", "Hotel B", "22222222000122", status=PropertyStatus.INACTIVE))
+    repository.save(_property("p-1", "Hotel A", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel B", "22222222000122", status=PropertyStatus.INACTIVE), NO_HISTORY)
     repository.save(
-        _property("p-3", "Sede C", "33333333000133", "SP", property_type=PropertyType.HEADQUARTERS)
+        _property("p-3", "Sede C", "33333333000133", "SP", property_type=PropertyType.HEADQUARTERS), NO_HISTORY
     )
 
     assert _names(repository) == ["Hotel A", "Sede C"]
@@ -132,7 +133,7 @@ def test_FiltrosDeSituacaoTipoERegiaoNoBanco(banco) -> None:
 def test_OrdenacaoEPaginacaoNoBanco(banco) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
     for index, name in enumerate(["Hotel B", "Hotel A", "Hotel C"], start=1):
-        repository.save(_property(f"p-{index}", name, f"{index:014d}"))
+        repository.save(_property(f"p-{index}", name, f"{index:014d}"), NO_HISTORY)
 
     page = repository.list_page(property_query(descending=True, offset=1, limit=1))
 
@@ -143,8 +144,8 @@ def test_OrdenacaoEPaginacaoNoBanco(banco) -> None:
 def test_AlcanceDoEscopoNaPaginaENoTotalNoBanco(banco) -> None:
     # SPEC-020, D4: o alcance e uma condicao da consulta, igual na pagina e no total.
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-1", "Hotel A", "11111111000111"))
-    repository.save(_property("p-2", "Hotel B", "22222222000122"))
+    repository.save(_property("p-1", "Hotel A", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel B", "22222222000122"), NO_HISTORY)
 
     page = repository.list_page(property_query(property_ids=("p-1",), limit=1))
 

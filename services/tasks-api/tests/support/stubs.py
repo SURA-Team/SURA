@@ -106,10 +106,13 @@ class FakePhotoUrls:
 
     down: bool = False
     missing: set[str] = field(default_factory=set)
+    # Arquivo e access token de cada pedido, na ordem em que chegaram.
+    calls: list[tuple[str, str | None]] = field(default_factory=list)
 
     def issue_read_url(
         self, file_id: str, access_token: str | None, correlation_id: str | None
     ) -> str | None:
+        self.calls.append((file_id, access_token))
         if self.down:
             raise DependencyUnavailableError("files-api")
         if file_id in self.missing:
