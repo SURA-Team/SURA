@@ -170,16 +170,29 @@ python -m chat_api.jobs.backfill_search_text
 
 ## Não lidas e silêncio
 
-A [SPEC-028 — Notificações e silenciar conversa](../../specs/028-notificacoes/spec.md) acrescenta, no bloco A do [plano](../../specs/028-notificacoes/plan.md), `unreadCount` e `mute` em `listConversations` e `getConversation`, as operações `getChatUnreadSummary` (`GET /chat/unread-summary`), `muteConversation` e `unmuteConversation` (`PUT` e `DELETE /chat/conversations/{conversationId}/mute`) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `notificationState.updated` do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). Os avisos por push são do bloco B, sobre o Serviço de Notificações (SPEC-040).
+A [SPEC-028 — Notificações e silenciar conversa](../../specs/028-notificacoes/spec.md) acrescenta, no bloco A do [plano](../../specs/028-notificacoes/plan.md), `unreadCount` e `mute` em `listConversations` e `getConversation`, as operações `getChatUnreadSummary` (`GET /chat/unread-summary`), `muteConversation` e `unmuteConversation` (`PUT` e `DELETE /chat/conversations/{conversationId}/mute`) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `notificationState.updated` do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). Os avisos por push, do bloco B, estão em [Avisos por push](#avisos-por-push).
 
 - **Tabela `conversation_mutes`** (migração `20261218_chat_s028_silencio`): um silêncio por período de participação (`participant_id`, com `ON DELETE CASCADE`), com `duration`, `muted_until` (nulo só em `always`) e `muted_at`. O silêncio vencido não é apagado por rotina: a consulta só considera o vigente (`duration = 'always'` ou `muted_until > now()`), e silenciar de novo substitui a linha. Quem sai e volta à conversa começa sem silêncio, porque o período é outro.
 - **Onde fica a regra:** o prazo, em `domain/mute.py`; a gravação e as consultas, em `infrastructure/postgres_mute_repository.py`; os casos de uso e o total, em `application/notification_state_service.py`; as rotas, em `api/routes/notifications.py`.
 - **Contador e total:** `unreadCount` é `last_seq - last_read_seq` do período vigente (zero para quem saiu). O total soma os períodos vigentes sem as conversas silenciadas e só com `request_status` nulo ou `accepted`: Solicitações, Arquivadas e excluídas ficam de fora.
 - **Aviso `notificationState`:** `markConversationRead` (só quando a marca avança), `muteConversation` e `unmuteConversation` (só quando havia silêncio vigente) mandam, na mesma transação, `pg_notify('chat_realtime', ...)` com o tipo `notificationState` e só identificadores. Os avisos da mesma pessoa entram numa fila própria (`notice_queue_key`), e `application/notification_state_fanout.py` lê o estado na hora e entrega `notificationState.updated` só às conexões dela, em qualquer instância. A mensagem nova não gera o evento: o aplicativo soma sozinho.
 
+## Avisos por push
+
+No bloco B da SPEC-028, cada mensagem nova vira avisos publicados no Serviço de Notificações da [SPEC-040](../../specs/040-notificacoes-do-sura/spec.md), com os tipos `chat.message`, `chat.mention`, `chat.everyoneMention` e `chat.request` do [Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml). Os textos do push ficam no catálogo do `notifications-api`; o Chat manda só identificadores, o tipo e o nome da conversa, nunca o texto da mensagem nem o nome de um anexo.
+
+- **Quem recebe e com que tipo:** `domain/notification_rules.py` decide, para cada participante vigente menos o autor, pela ordem da pesquisa R5 do plano: a solicitação já aberta ou arquivada não avisa; a solicitação nova dá `chat.request`; menção e @todos avisam mesmo com a conversa silenciada (desligados até a SPEC-030); a conversa silenciada não avisa; o resto recebe `chat.message`, com `pendingCount`. Acima de 500 destinatários, o evento é dividido, com `eventKey` `<messageId>:<tipo>:<parte>`.
+- **Gravação e publicação:** `application/notification_publisher.py` grava os eventos em `notification_outbox` (migração `20261219_chat_s028_avisos`) na mesma transação de `sendMessage`; depois da resposta ao autor, a rota os publica pelo cliente `infrastructure/clients/notifications_api_publisher.py`, com o token de serviço (ADR-031). Uma falha na publicação nunca desfaz a mensagem: o pedido fica gravado, e a rotina `jobs/publish_notifications.py` repete.
+- **Rotina:** no Compose, o serviço `chat-notifications` roda a rotina a cada `CHAT_NOTIFICATIONS_INTERVAL_SECONDS` (padrão 30).
+
+| Variável | Uso |
+| --- | --- |
+| `CHAT_NOTIFICATIONS_API_URL` | Endereço do Serviço de Notificações, com `/api/v1` (padrão `http://localhost:8060/api/v1`). |
+| `CHAT_NOTIFICATIONS_INTERVAL_SECONDS` | Só no Compose: intervalo do laço do `chat-notifications` (padrão 30). |
+
 ## Como rodar
 
-Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e as rotinas `chat-member-reconciliation`, `chat-message-purge` e `chat-search-backfill`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
+Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e as rotinas `chat-member-reconciliation`, `chat-message-purge`, `chat-search-backfill` e `chat-notifications`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
 
 Fora do Docker, copie `.env.example` para `.env`, ajuste as URLs e rode:
 
