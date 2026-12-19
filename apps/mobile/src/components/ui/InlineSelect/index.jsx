@@ -175,10 +175,11 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   placeholderText: { color: colors.palette.grey[500] },
+  // A dica segue a do TextField: texto pequeno, sem maiúsculas (USR 19.02).
   hint: {
-    ...typography.label,
+    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[700],
+    color: colors.palette.grey[500],
   },
   options: {
     padding: 4,

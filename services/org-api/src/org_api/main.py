@@ -16,6 +16,7 @@ from org_api.api.routes import (
     property_manager_changes_router,
     property_types_router,
     sectors_router,
+    structure_tree_router,
     unit_managers_router,
 )
 
@@ -34,6 +35,8 @@ app.include_router(property_types_router)
 app.include_router(organizational_managers_router)
 # Rotas internas, so para o Servico de Usuarios (SPEC-013, ADR-031).
 app.include_router(property_manager_changes_router)
+# Estrutura ativa, so para o Servico de Usuarios (SPEC-019, ADR-031).
+app.include_router(structure_tree_router)
 # Rota interna, so para o Servico de Arquivos (SPEC-002, ADR-054).
 app.include_router(managed_units_router)
 app.include_router(unit_managers_router)

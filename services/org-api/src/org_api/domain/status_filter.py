@@ -13,8 +13,8 @@ from org_api.domain.sector import SectorStatus
 
 
 class StatusFilter(str, Enum):
-    """Valores aceitos em `status` de `listSectors`, `exportSectorsReport` e `listJobTitles`
-    (DEC-012)."""
+    """Valores aceitos em `status` de `listSectors`, `exportSectorsReport`, `listJobTitles`
+    e `listProperties` (DEC-012 e ADR-048, item 2)."""
 
     ALL = "all"
     ACTIVE = "active"

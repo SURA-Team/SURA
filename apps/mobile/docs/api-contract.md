@@ -441,10 +441,13 @@ ao mock: o servidor deriva papéis e identidade do access token.
 
 Divergências conhecidas:
 
-- `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
-  modo real, as duas são montadas com `listProperties`, `listSectors`,
-  `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
-  Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
+- `getUserFilterOptions` (`GET /users/filter-options`), `getInvitationOptions`
+  (`GET /users/invitation-options`) e `getUserTransferOptions`
+  (`GET /users/{id}/transfer-options`) existem no contrato desde a SPEC-019. A
+  API e o mock passam pelo mesmo adaptador, `services/users/structure-options.js`,
+  e cada tela faz uma só chamada de opções, sem as listagens de Estrutura
+  Organizacional. O filtro recebe também a árvore (`tree`), com que restringe
+  setor e cargo ao que está acima deles (USR 19.02). O escopo do convite (seção 5.1 da Especificação de
   UX/UI — Usuários) vem de `resolveInvitationScope`
   (`features/users/invitation-scope.js`), pelas concessões de
   `users.invitations.create` e pelo vínculo da própria pessoa; um `scope`
@@ -459,10 +462,14 @@ Divergências conhecidas:
   vem sem a chave, e o painel não mostra aquele filtro; com outra falha, ele
   fica só com "Todos". Falta decidir se todo perfil que
   convida ou consulta usuários tem essas leituras.
-- `getTransferOptions` também não existe no contrato: devolve as mesmas
-  propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
-  servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
-  Especificação de UX/UI — Usuários).
+- `getTransferOptions(userId)` chama `GET /users/{id}/transfer-options`
+  (`getUserTransferOptions`) numa só requisição e devolve, pelo adaptador,
+  `{ scope, properties, current }`: o escopo que trava a propriedade (e o setor,
+  no escopo `sector`), os destinos no alcance, só com cargos inferiores ao de
+  quem transfere quando há escopo (ADR-030), e o vínculo atual. O 403 dessa
+  leitura abre o pop-up de sem permissão ao abrir a tela (SPEC-019, T044).
+  Ela também exige `structures.jobTitles.read` no servidor, por causa da trava
+  do cargo inferior (achado A2 do teste manual da SPEC-019).
 - A transferência usa `listRoles` e `getJobTitleRoles` para os perfis do novo
   cargo, que exigem `users.roles.read`. O que fazer sem essa permissão está
   PENDENTE na seção 12.3 da Especificação de UX/UI — Usuários; até a

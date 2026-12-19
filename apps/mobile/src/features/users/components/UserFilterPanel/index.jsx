@@ -2,10 +2,19 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Icon from "@/components/ui/Icon";
+import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineSelect from "@/components/ui/InlineSelect";
-import TextField from "@/components/ui/TextField";
+import TextField, { FieldLabel, fieldStyles } from "@/components/ui/TextField";
+import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
+import OptionsLoadingField from "@/features/users/components/OptionsLoadingField";
 import UserActionButton from "@/features/users/components/UserActionButton";
 import { maskDate } from "@/features/users/invitation-form-model";
+import {
+  OPTIONS_STATE,
+  OPTIONS_TEXTS,
+  isOptionsBlocked,
+} from "@/features/users/structure-options-state";
+import { changeFilterOption, narrowFilterOptions } from "@/features/users/user-filter-options";
 import {
   EMPTY_USER_FILTERS,
   INVALID_PERIOD_MESSAGE,
@@ -31,6 +40,29 @@ const DATE_FIELDS = [
 const NO_PREVIEW = Object.freeze({ key: null, total: null });
 
 const isNull = (value) => value === null;
+
+/**
+ * Campo sem lista enquanto as opções não chegaram: esmaecido, com a seta e sem
+ * cadeado (USR 19.01, 19.03 e 19.04), porque não é uma trava da permissão.
+ */
+function DisabledSelect({ label, text }) {
+  return (
+    <View style={styles.field}>
+      <FieldLabel label={label} style={styles.label} />
+      <View
+        accessibilityLabel={`${label}: ${text}`}
+        accessibilityState={{ disabled: true }}
+        accessible
+        style={[fieldStyles.input, fieldStyles.locked, styles.select, styles.dimmed]}
+      >
+        <Text numberOfLines={1} style={[styles.selectText, styles.dimmedText]}>
+          {text}
+        </Text>
+        <Icon color={colors.palette.grey[500]} name="chevron-down" size={24} />
+      </View>
+    </View>
+  );
+}
 
 function StatusChips({ value, onChange }) {
   return (
@@ -73,9 +105,13 @@ function StatusChips({ value, onChange }) {
  * edição. Com o período inválido, nada é consultado nem aplicado.
  *
  * @param {object} applied filtros aplicados, no formato de `EMPTY_USER_FILTERS`.
- * @param {{ properties?, sectors?, jobTitles? }} [options] opções ativas. A que
- *   faltar é de uma consulta que a pessoa não pode fazer, e o campo não aparece;
- *   sem `options`, ainda carregando, aparecem todos.
+ * @param {{ properties, sectors, jobTitles, tree? }} [options] opções de
+ *   `getUserFilterOptions` (SPEC-019), já no escopo de leitura.
+ * @param {string} [optionsState] `OPTIONS_STATE` dessas opções: carregando
+ *   (USR 19.01), prontas (USR 19.02), com erro (USR 19.03) ou sem internet
+ *   (USR 19.04). Sem permissão (403), os campos de propriedade, setor e cargo
+ *   não aparecem; o estado desenhado está pendente com a UX/UI (DEC-114 q8).
+ * @param {() => void} [onRetryOptions] "Tentar novamente" do USR 19.03 e 19.04.
  * @param {(filters: object) => Promise<number>} countUsers total com os filtros
  *   do `listUsers`; memorizado com `useCallback`.
  */
@@ -83,6 +119,8 @@ export default function UserFilterPanel({
   visible,
   applied,
   options,
+  optionsState = OPTIONS_STATE.READY,
+  onRetryOptions,
   countUsers,
   onApply,
   onClose,
@@ -129,7 +167,7 @@ export default function UserFilterPanel({
   const total = previewKey === null || preview.key === previewKey ? preview.total : null;
 
   function change(key, value) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    setDraft((current) => changeFilterOption(options, current, key, value));
     setHasSubmitted(false);
   }
 
@@ -142,6 +180,48 @@ export default function UserFilterPanel({
   function apply() {
     if (error) setHasSubmitted(true);
     else onApply(draft);
+  }
+
+  function renderSelectFields() {
+    if (optionsState === OPTIONS_STATE.FORBIDDEN) return null;
+
+    if (!options || optionsState !== OPTIONS_STATE.READY) {
+      const isLoading = !isOptionsBlocked(optionsState);
+
+      return SELECT_FIELDS.map(([key, label, allLabel]) =>
+        isLoading && key === "propertyId" ? (
+          <OptionsLoadingField key={key} label={label} rows={3} showsMessage />
+        ) : (
+          <DisabledSelect
+            key={key}
+            label={label}
+            text={isLoading ? allLabel : OPTIONS_TEXTS.unavailableValue}
+          />
+        ),
+      );
+    }
+
+    const narrowed = narrowFilterOptions(options, draft);
+
+    return SELECT_FIELDS.map(([key, label, allLabel, optionsKey]) => (
+      <InlineSelect
+        hint={narrowed.hints[optionsKey]}
+        isOpen={openSelect === key}
+        key={key}
+        label={label}
+        labelStyle={styles.label}
+        onChange={(value) => change(key, value)}
+        onOpenChange={(isOpen) => setOpenSelect(isOpen ? key : null)}
+        options={[
+          { label: allLabel, value: "" },
+          ...narrowed[optionsKey].map(({ id, name }) => ({ label: name, value: id })),
+        ]}
+        placeholder={allLabel}
+        selectStyle={styles.select}
+        textStyle={styles.selectText}
+        value={draft[key]}
+      />
+    ));
   }
 
   return (
@@ -164,26 +244,19 @@ export default function UserFilterPanel({
     >
       <StatusChips onChange={(key) => change("statusKey", key)} value={draft.statusKey} />
 
-      {SELECT_FIELDS.filter(([, , , optionsKey]) => !options || options[optionsKey]).map(
-        ([key, label, allLabel, optionsKey]) => (
-          <InlineSelect
-            isOpen={openSelect === key}
-            key={key}
-            label={label}
-            labelStyle={styles.label}
-            onChange={(value) => change(key, value)}
-            onOpenChange={(isOpen) => setOpenSelect(isOpen ? key : null)}
-            options={[
-              { label: allLabel, value: "" },
-              ...(options?.[optionsKey] ?? []).map(({ id, name }) => ({ label: name, value: id })),
-            ]}
-            placeholder={allLabel}
-            selectStyle={styles.select}
-            textStyle={styles.selectText}
-            value={draft[key]}
-          />
-        ),
-      )}
+      {/* O aviso fica entre a situação e os campos que ele afeta (USR 19.03 e 19.04). */}
+      {optionsState === OPTIONS_STATE.OFFLINE ? (
+        <OfflineRetryBanner message={OPTIONS_TEXTS.filter.offline} onRetry={onRetryOptions} />
+      ) : optionsState === OPTIONS_STATE.UNAVAILABLE ? (
+        <InlineAlert
+          action={{ label: "Tentar novamente", onPress: onRetryOptions }}
+          appearance={ALERT_APPEARANCES.USERS}
+          title={OPTIONS_TEXTS.filter.unavailable}
+          tone={ALERT_TONES.DANGER}
+        />
+      ) : null}
+
+      {renderSelectFields()}
 
       <View style={styles.period}>
         <View style={styles.dates}>
@@ -284,5 +357,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.brand.primary,
   },
+  dimmed: { opacity: 0.6, flexDirection: "row", alignItems: "center", gap: 12 },
+  dimmedText: { flex: 1, color: colors.palette.grey[500] },
   pressed: { opacity: 0.72 },
 });

@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-12-14
+atualizado_em: 2026-12-17
 tags:
   - tipo/ux
   - status/aprovado
@@ -151,7 +151,7 @@ O autocadastro não tem rascunho (DEC-074 q4).
 
 **Campos travados.** O que o escopo da permissão fixa aparece preenchido e sem edição. No USR 15.19, um aviso diz "Alguns campos não podem ser mudados" / "Você só pode convidar para a sua propriedade e o seu setor."; propriedade e setor aparecem com o cadeado e a nota "Definida pela sua permissão." (propriedade) ou "Definido pela sua permissão." (setor); e-mail, cargo e data continuam editáveis. O gerente de hotel tem a propriedade travada e escolhe setor e cargo; o gerente de um setor da sede tem propriedade e setor travados e escolhe o cargo, e o texto do aviso se ajusta aos campos travados. O campo travado não abre a lista de opções e não depende só de cor para ser identificado. Se o servidor responder `FORBIDDEN` por propriedade ou setor fora do escopo, o convite não é enviado e a tela mostra o pop-up de ação sem permissão do USR 15.22.
 
-O aplicativo descobre o que travar pelas permissões da pessoa (`getCurrentUserPermissions`) e pelo vínculo do próprio perfil (`getMyProfile`), conforme o [plano da SPEC-015](../../../specs/015-usuarios-lista-convite-e-detalhe/plan.md).
+As opções e os campos que o escopo trava vêm da operação `getInvitationOptions` do [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), já cortadas no servidor ([SPEC-019 — Opções de filtro do servidor](../../../specs/019-opcoes-de-filtro-do-servidor/spec.md)).
 
 **Mensagens de validação**, junto ao campo recusado:
 
@@ -350,12 +350,12 @@ Não há outro dado obrigatório nem aceite de termo de uso e privacidade no MVP
 | Filtro (rótulo no frame) | Opções |
 | --- | --- |
 | Situação | Opções em chips: "Todos" (padrão, sem filtro de situação; os inativos continuam ocultos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", conforme a tabela de situação abaixo |
-| Setor | "Todos os setores" e os setores ativos |
-| Cargo | "Todos os cargos" e os cargos ativos |
+| Setor | "Todos os setores" e os setores ativos dentro do escopo |
+| Cargo | "Todos os cargos" e os cargos ativos dentro do escopo |
 | Propriedade | "Todas as propriedades" e as propriedades ativas dentro do escopo |
 | Data de cadastro | Campos "De" e "Até" (dd/mm/aaaa), inclusive nas duas pontas (`createdFrom` e `createdTo`). Data inicial posterior à final é recusada com "A data inicial não pode ser depois da final" (USR 15.08). Na contagem de filtros, o período vale por um (USR 15.07 e 15.09) |
 
-Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar Estrutura Organizacional.
+As opções de propriedade, setor e cargo vêm da operação `getUserFilterOptions` do [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), já cortadas no servidor ao escopo da permissão de leitura, na árvore propriedade → setor → cargo, com todos os cargos do setor (SPEC-019, FR-008).
 
 **Conteúdo do card:** iniciais, nome, "Cargo · Setor", situação em texto e propriedade. O vínculo vem do `officialLink` do usuário; o inativo não tem vínculo (`RN-USER-82`), e o card dele mostra só o nome e a situação. Quem está em "Convite pendente" ou "Cadastro pendente" ainda não tem nome: o card mostra o e-mail no lugar, mascarado para quem não tem `users.personalData.read`, com as iniciais tiradas dele.
 
@@ -481,7 +481,7 @@ A tela "Transferir usuário" ("Escolha onde o colaborador vai trabalhar.", propo
 | Novo vínculo ("Escolha a propriedade, o setor e o cargo de destino.") | Campos de propriedade, setor e cargo de destino |
 | Perfis do novo cargo | Só quando o cargo muda (12.3) |
 
-Os campos de destino começam preenchidos com o vínculo atual (proposto), para que a troca de setor na mesma propriedade não exija escolher tudo de novo. As opções seguem as do convite (seção 5.1):
+Os campos de destino começam vazios, com só o que o escopo fixa já preenchido e travado, como no frame USR 19.08 (cenário 4 da história 4 da SPEC-019). As opções seguem as do convite (seção 5.1):
 
 | Campo | Obrigatório | Opções e validação |
 | --- | --- | --- |
@@ -491,7 +491,7 @@ Os campos de destino começam preenchidos com o vínculo atual (proposto), para 
 
 Assim, só aparecem como destino as combinações válidas de propriedade, setor e cargo, e o cargo de destino respeita o alcance da permissão. O que o escopo fixa aparece preenchido e travado, como no convite. Se o servidor recusar mesmo assim, a tela segue a seção 12.5.
 
-> **PENDENTE:** como no convite (seção 5.1), o contrato não tem operação para o aplicativo consultar o escopo da permissão nem a árvore de cargos que limita o cargo de destino. Até isso ser definido, o aplicativo não consegue filtrar as opções pelo alcance, e o servidor recusa com `FORBIDDEN` o destino fora dele.
+As opções, o que o escopo trava e o vínculo atual vêm da operação `getUserTransferOptions` do [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), com os cargos já limitados no servidor ([SPEC-019 — Opções de filtro do servidor](../../../specs/019-opcoes-de-filtro-do-servidor/spec.md)).
 
 **Destino que não é transferência.** Se a propriedade e o setor escolhidos forem os atuais, "Transferir" fica desabilitado, com a nota "Escolha uma propriedade ou um setor diferente do atual." (proposto). Isso cobre o destino igual ao vínculo atual, que o contrato recusa com `TRANSFER_SAME_DESTINATION`, e a troca de cargo no mesmo setor e na mesma propriedade, que está fora do escopo (seção 1) e continua pendente no contrato.
 

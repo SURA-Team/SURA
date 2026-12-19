@@ -92,6 +92,33 @@ export const MOCK_STRUCTURE = Object.freeze(
   ),
 );
 
+/**
+ * Cargo superior de cada cargo (ADR-030), pelo nome; quem não está aqui fica
+ * abaixo do "Gerente Geral", que fica no topo e não pertence a nenhum setor.
+ * Usado pelo corte dos cargos inferiores no convite e na transferência (SPEC-019).
+ */
+const JOB_TITLE_PARENTS = Object.freeze({
+  Recepcionista: "Supervisor de Recepção",
+  Mensageiro: "Supervisor de Recepção",
+  Camareira: "Governanta",
+  "Auxiliar de Governança": "Governanta",
+  "Analista Financeiro": "Gerente Financeiro",
+  "Assistente Financeiro": "Gerente Financeiro",
+  Atendente: "Supervisor de Atendimento",
+  "Agente de Reservas": "Supervisor de Reservas",
+});
+const TOP_JOB_TITLE = "Gerente Geral";
+
+/** Superior de cada cargo, por id; o "Gerente Geral" não tem superior. */
+export const MOCK_JOB_TITLE_PARENT_IDS = Object.freeze(
+  Object.fromEntries(
+    [...new Set(Object.values(JOB_TITLES_BY_SECTOR).flat())].map((name) => [
+      jobTitleRef(name).id,
+      jobTitleRef(JOB_TITLE_PARENTS[name] ?? TOP_JOB_TITLE).id,
+    ]),
+  ),
+);
+
 function accountIdOf(email) {
   return MOCK_ACCOUNTS.find((account) => account.email === email)?.id;
 }
@@ -109,6 +136,15 @@ export const MOCK_INVITATION_SCOPES = Object.freeze({
     propertyId: "property-1",
     sectorId: "sector-financeiro",
   }),
+});
+
+/**
+ * Cargo do vínculo de cada conta com escopo, para o corte dos cargos inferiores
+ * (ADR-030, SPEC-019). Conta com escopo e sem entrada aqui não vê cargo nenhum.
+ */
+export const MOCK_SCOPE_JOB_TITLE_IDS = Object.freeze({
+  [accountIdOf("gestor@sura.test")]: jobTitleRef(TOP_JOB_TITLE).id,
+  [accountIdOf("gestor-setor@sura.test")]: jobTitleRef("Gerente Financeiro").id,
 });
 
 // Quem convidou, nas fixtures. O nome é o que o contrato devolve em
