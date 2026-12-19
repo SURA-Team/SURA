@@ -29,6 +29,9 @@ from chat_api.infrastructure.postgres_message_version_repository import (
     PostgresMessageVersionRepository,
 )
 from chat_api.infrastructure.postgres_mute_repository import PostgresMuteRepository
+from chat_api.infrastructure.postgres_notification_outbox import (
+    PostgresNotificationOutboxWriter,
+)
 from chat_api.infrastructure.postgres_pinned_message_repository import (
     PostgresPinnedMessageRepository,
 )
@@ -72,4 +75,6 @@ class PostgresUnitOfWork:
                 message_search=PostgresMessageSearchRepository(session),
                 # SPEC-028: silencio das conversas e total de nao lidas.
                 mutes=PostgresMuteRepository(session),
+                # SPEC-028: o pedido de envio dos avisos, na transacao da mensagem.
+                notification_outbox=PostgresNotificationOutboxWriter(session),
             )

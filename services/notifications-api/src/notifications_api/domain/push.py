@@ -116,7 +116,12 @@ def build_push_message(
     if group.count <= 1:
         text = entry.render_push(params, actor_name)
     else:
-        text = entry.push_grouped(GroupContext(group.count, group.count_by_type, actor_name))
+        # SPEC-028, D8: o texto agrupado le os mesmos `params` do push de um aviso so.
+        text = entry.push_grouped(
+            GroupContext(
+                group.count, group.count_by_type, actor_name, entry.push_view(params)
+            )
+        )
 
     single_item = group.distinct_items <= 1
     data: dict[str, str] = {"type": entry.type, "module": entry.module}

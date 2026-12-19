@@ -9,6 +9,8 @@ não lidas - SPEC-028, T005 (pesquisa R1 e R2; decisões D1 e D2).
 - Total de não lidas: soma de `last_seq - last_read_seq` dos períodos vigentes, sem as
   conversas silenciadas e só com `request_status` aceito ou nulo (SPEC-023): as conversas
   em Solicitações, em Arquivadas ou excluídas não entram.
+- Quem recebe o aviso da mensagem (T036): os períodos vigentes, com as não lidas e se o
+  silêncio vale agora.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from chat_api.domain.mute import ConversationMute, MuteDuration, mute_until
+from chat_api.domain.notification_rules import RecipientFacts
 from chat_api.infrastructure.database.models import ConversationMuteModel
 
 # Silêncio que vale agora, na linha `m` de `conversation_mutes`.
@@ -115,6 +118,30 @@ class PostgresMuteRepository:
             {"user_id": user_id},
         ).scalar_one()
         return int(total)
+
+    def notification_recipients(self, conversation_id: str) -> list[RecipientFacts]:
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return []
+        rows = self._session.execute(
+            text(
+                f"""
+                SELECT p.user_id,
+                       GREATEST(c.last_seq - p.last_read_seq, 0) AS unread,
+                       EXISTS (
+                           SELECT 1 FROM conversation_mutes AS m
+                           WHERE m.participant_id = p.id AND {_ACTIVE_MUTE}
+                       ) AS muted
+                FROM conversation_participants AS p
+                JOIN conversations AS c ON c.id = p.conversation_id
+                WHERE p.conversation_id = :conversation_id
+                  AND p.left_at IS NULL
+                ORDER BY p.user_id
+                """
+            ),
+            {"conversation_id": parsed},
+        ).all()
+        return [RecipientFacts(row.user_id, int(row.unread), bool(row.muted)) for row in rows]
 
     def _current_participant_id(self, conversation_id: str, user_id: str) -> uuid.UUID | None:
         parsed = _parse_uuid(conversation_id)

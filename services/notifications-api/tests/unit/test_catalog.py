@@ -38,12 +38,13 @@ ACTOR = "Ana Souza"
 
 
 def _params(entry: CatalogEntry) -> dict[str, str]:
-    """Um valor marcado para cada parametro aceito; o `reason` precisa ser um da lista."""
+    """Um valor marcado para cada parametro aceito; `reason` e `conversationType` (SPEC-028)
+    precisam ser um da lista."""
 
-    return {
-        name: "sector_inactivated" if name == "reason" else f"VALOR-SECRETO-{name}"
-        for name in sorted(entry.allowed_params)
-    }
+    return {name: _FIXED.get(name, f"VALOR-SECRETO-{name}") for name in sorted(entry.allowed_params)}
+
+
+_FIXED = {"reason": "sector_inactivated", "conversationType": "group"}
 
 
 def _texts(push: PushText) -> str:
@@ -51,10 +52,14 @@ def _texts(push: PushText) -> str:
 
 
 def test_os_quatro_tipos_desta_spec_estao_no_catalogo() -> None:
-    assert CATALOG.types == {INVITATION_CANCELLED, FILE_RELEASED, FILE_REJECTED, PHOTO_REJECTED}
-    assert all(entry.in_center for entry in CATALOG)
+    spec040 = {INVITATION_CANCELLED, FILE_RELEASED, FILE_REJECTED, PHOTO_REJECTED}
+    # Os demais sao os quatro do Chat, da SPEC-028 (`test_chat_catalog.py`).
+    assert spec040 <= CATALOG.types
+    assert {t for t in CATALOG.types if not t.startswith("chat.")} == spec040
+    entries = [CATALOG.get(t) for t in spec040]
+    assert all(entry.in_center for entry in entries)
     # Nenhum tipo desta spec deixa o push ler `params` (D6).
-    assert all(entry.push_params == frozenset() for entry in CATALOG)
+    assert all(entry.push_params == frozenset() for entry in entries)
 
 
 @pytest.mark.parametrize("entry", ALL_ENTRIES, ids=lambda entry: entry.type)
@@ -118,9 +123,7 @@ def test_parametro_desconhecido_e_recusado(entry: CatalogEntry) -> None:
 def test_parametros_completos_sao_aceitos_e_o_resumo_cabe_na_coluna(
     entry: CatalogEntry,
 ) -> None:
-    params = {name: "x" * 300 for name in entry.allowed_params}
-    if "reason" in params:
-        params["reason"] = "sector_inactivated"
+    params = {name: _FIXED.get(name, "x" * 300) for name in entry.allowed_params}
 
     entry.validate_params(params)
     summary = entry.render_summary(params, "Nome " * 40)

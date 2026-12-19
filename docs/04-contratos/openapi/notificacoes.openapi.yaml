@@ -2,14 +2,15 @@
 #
 # Nome: Contrato OpenAPI — Notificações
 # Status: aprovado
-# atualizado_em: 2026-12-18
+# atualizado_em: 2026-12-19
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa, conforme o plano da spec (`specs/028-notificacoes/plan.md`, decisões D6 a D8) e o `contracts/README.md` dela: os tipos do Chat `chat.message` (fora da central), `chat.mention`, `chat.everyoneMention` e `chat.request` em `NotificationType`, com os `params` `conversationType` e `conversationName`, e a tela `conversation`, com `conversationId` em `NotificationTarget.params`. Só acréscimos.
 # Origem: SPEC-040 — DEC-115 (q1, q2 e q5): `Notification` ganha o campo opcional `groupId`, o `notificationCenter` aceita `groupId` em `params` (push agrupado de itens diferentes abre a central com o grupo no topo), o toque no convite cancelado fica na central, e os resumos dos cinco motivos do convite cancelado. Origem anterior — SPEC-040 — implementação (`specs/040-notificacoes-do-sura/`, T113): `listNotifications`, `getNotificationUnreadSummary`, `listUnreadNotificationItems`, `markNotificationsAsRead`, `markAllNotificationsAsRead`, `registerPushDevice`, `removePushDevice` e `publishNotifications` passam a `IMPLEMENTADO`, atendidas pelo `notifications-api`. Origem anterior — SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`, branch `feat/SPEC-040-notificacoes-do-sura`): contrato novo, do Serviço de Notificações (`notifications-api`), pelo ADR-060 revisto em 2026-12-14 e pela DEC-110 do Suricato: a central de avisos, o registro do aparelho para push e a operação interna por onde todos os módulos publicam avisos.
 
 openapi: 3.0.3
 
 info:
   title: SURA — Notificações
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato das operações do Serviço de Notificações (`notifications-api`) do SURA —
     Sistema Unificado Rede Andrade: a central de avisos de cada colaborador, o registro do
@@ -582,6 +583,10 @@ components:
         | `files.fileReleased` | Sim | `fileName` | — | Arquivo liberado | `groupKey`: o envio, junto com os recusados |
         | `files.fileRejected` | Sim | `fileName` | — | Arquivo recusado | `groupKey`: o envio, junto com os liberados |
         | `profile.photoRejected` | Sim | — | — | Foto de perfil recusada | Item |
+        | `chat.message` | Não | `conversationType` | `conversationName` | Remetente, ou "Remetente em Nome da conversa"; "Nova mensagem" ou "n novas mensagens" | Item: a conversa, com `pendingCount` |
+        | `chat.mention` | Sim | `conversationType` | `conversationName` | Remetente mencionou você | `groupKey`: a mensagem |
+        | `chat.everyoneMention` | Sim | `conversationType` | `conversationName` | Remetente em Nome da conversa; "@todos · Nova mensagem" | `groupKey`: a mensagem |
+        | `chat.request` | Sim | — | — | Nova solicitação de conversa | `groupKey`: a mensagem |
 
         `reason` é o motivo gravado pelo Serviço de Usuários no cancelamento (SPEC-010):
         `property_inactivated`, `sector_inactivated`, `job_title_inactivated`,
@@ -593,6 +598,19 @@ components:
         propriedade" e "…retirou o cargo {nome} do setor", com o nome em `resourceName`.
         Sem o autor ou sem o nome que o motivo usa, o resumo termina em "foi cancelado.". O
         toque no aviso deixa a pessoa na central e o marca como lido (DEC-115, q1).
+
+        Os tipos do Chat (SPEC-028) têm `itemId` igual à conversa e `actorId` igual a quem
+        enviou a mensagem. `conversationType` é o tipo da conversa do Chat: `direct`,
+        `group` ou `channel`. `conversationName` é o nome da conversa: o do grupo ou do
+        canal, o da propriedade no canal dela e "Rede Andrade — Geral" no canal geral;
+        ausente na conversa 1 pra 1 e quando o nome não está disponível. São os dois únicos
+        `params` que o push do Chat lê, e nenhum tipo do Chat leva o texto da mensagem nem
+        o nome de um anexo (ADR-050 e ADR-060, item 9). `chat.message` não entra na
+        central, agrupa as mensagens da mesma conversa e manda em `pendingCount` as não
+        lidas de cada destinatário; o som toca só no primeiro push do grupo. Menção, @todos
+        e solicitação agrupam por mensagem, não substituem o push anterior e tocam sempre.
+        Na central, o título e o resumo repetem o título e o texto do push. O toque abre a
+        conversa (tela `conversation`).
 
         **Tipo novo.** A spec dona do aviso acrescenta o valor a esta lista, a linha à
         tabela e a entrada ao catálogo do `notifications-api`; nada mais muda neste
@@ -607,14 +625,18 @@ components:
         - files.fileReleased
         - files.fileRejected
         - profile.photoRejected
+        - chat.message
+        - chat.mention
+        - chat.everyoneMention
+        - chat.request
 
     NotificationScreen:
       type: string
       description: |
         Tela que o toque abre, no aplicativo. `notificationCenter` é a própria central. O
         tipo novo que abre outra tela acrescenta o valor aqui. O cliente que não conhece o
-        valor abre a central.
-      enum: [notificationCenter, file, rejectedFile, profilePhoto]
+        valor abre a central. `conversation` abre a conversa do Chat (SPEC-028).
+      enum: [notificationCenter, file, rejectedFile, profilePhoto, conversation]
 
     NotificationTarget:
       type: object
@@ -627,7 +649,8 @@ components:
           type: object
           description: |
             Só identificadores, nunca nome, texto ou título: `fileId` em `file` e
-            `rejectedFile`; `groupId` em `notificationCenter` quando o toque vem do push
+            `rejectedFile`; `conversationId` em `conversation`; `groupId` em
+            `notificationCenter` quando o toque vem do push
             agrupado de itens diferentes, para a central mostrar os avisos do grupo no topo
             (DEC-115, q2); vazio nas demais telas.
           maxProperties: 5
