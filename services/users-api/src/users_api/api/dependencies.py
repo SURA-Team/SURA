@@ -23,6 +23,9 @@ from users_api.application.invitation_batch_cancellation import (
     InvitationBatchCancellationService,
 )
 from users_api.application.invitation_service import InvitationService
+from users_api.application.job_title_link_count_queries import (
+    JobTitleLinkCountQueries,
+)
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
@@ -68,6 +71,9 @@ from users_api.application.ports.user_lookup_repository import UserLookupReposit
 from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
+)
+from users_api.application.property_user_preview_queries import (
+    PropertyUserPreviewQueries,
 )
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
@@ -207,6 +213,20 @@ def get_user_link_queries(
     links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
 ) -> UserLinkQueries:
     return UserLinkQueries(repository, links)
+
+
+def get_job_title_link_count_queries(
+    repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+) -> JobTitleLinkCountQueries:
+    return JobTitleLinkCountQueries(repository, links)
+
+
+def get_property_user_preview_queries(
+    repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+) -> PropertyUserPreviewQueries:
+    return PropertyUserPreviewQueries(repository, links)
 
 
 def get_authorization_repository() -> PostgresAuthorizationRepository:

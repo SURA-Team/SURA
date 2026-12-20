@@ -70,6 +70,23 @@ export async function exportSectorsReport({ search = "", filters = {} } = {}) {
   );
 }
 
+/** `listSectorPropertyManagement` (SPEC-011). */
+export async function listSectorPropertyManagement(
+  sectorId,
+  { page = 1, pageSize, search = "", filters = {} } = {},
+) {
+  return apiRequest(
+    `/sectors/${encodeURIComponent(sectorId)}/property-management${toQueryString({
+      page,
+      pageSize,
+      search: search || undefined,
+      status: filters.status || undefined,
+      region: filters.region || undefined,
+    })}`,
+    { authenticated: true },
+  );
+}
+
 /** `?nome=a&nome=b`: o contrato repete o parâmetro nas consultas de retirada. */
 function repeatedParam(name, values) {
   return `?${values.map((value) => `${name}=${encodeURIComponent(value)}`).join("&")}`;
@@ -82,7 +99,13 @@ export async function getPropertyTypeSectors(type) {
     { authenticated: true, withEtag: true },
   );
 
-  return { type: data?.type ?? type, sectors: data?.sectors ?? [], etag };
+  return {
+    type: data?.type ?? type,
+    sectors: data?.sectors ?? [],
+    // Só na consulta; ausente para quem não vê o número (SPEC-011).
+    propertiesCount: data?.propertiesCount,
+    etag,
+  };
 }
 
 /**

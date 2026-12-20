@@ -46,6 +46,9 @@ def test_Cenario24_AResposta200TrazAQuantidadeRecebida(
     assert body["effects"] == {"cancelledInvitationsCount": cancelled}
 
 
+READ_ONLY_AGGREGATES = ("collaboratorsCount", "propertiesCount", "linkedUsers")
+
+
 @pytest.mark.parametrize("name", CANCELLING)
 def test_D19_DataEOMesmoDaLeituraQueNaoTrazEffects(integ: IntegrationContext, name: str) -> None:
     operation = OPERATIONS[name](integ)
@@ -53,7 +56,13 @@ def test_D19_DataEOMesmoDaLeituraQueNaoTrazEffects(integ: IntegrationContext, na
     completed = request(integ, operation, operation.etag).json()
     read = _get(integ, operation.path)
 
-    assert completed["data"] == read["data"]
+    # Os numeros da SPEC-011 vem so nas leituras, pelo contrato.
+    expected = {
+        field: value
+        for field, value in read["data"].items()
+        if field in completed["data"] or field not in READ_ONLY_AGGREGATES
+    }
+    assert completed["data"] == expected
     assert "effects" not in read
 
 

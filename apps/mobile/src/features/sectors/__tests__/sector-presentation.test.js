@@ -3,7 +3,6 @@ import {
   describeBlockingPropertyTypes,
   getBlockingPropertyTypeLabels,
   getBlockingPropertyTypeNames,
-  getJobTitleInitials,
   formatCollaboratorsCount,
   formatSectorPropertiesCount,
   getSectorPresenceLabel,
@@ -138,14 +137,5 @@ describe("inativação (SPEC-006, história 3; regras do aplicativo, seção 3)"
     expect(getBlockingPropertyTypeNames(["headquarters", "hotel"])).toEqual(["Hotéis", "Sede"]);
     expect(getBlockingPropertyTypeNames(["hotel"])).toEqual(["Hotéis"]);
     expect(getBlockingPropertyTypeNames(undefined)).toEqual([]);
-  });
-
-  it("sigla do cargo a partir do nome, como no SET 06.32", () => {
-    expect(getJobTitleInitials("Gerente de Recepção")).toBe("GR");
-    expect(getJobTitleInitials("Recepcionista Sênior")).toBe("RS");
-    expect(getJobTitleInitials("Recepcionista")).toBe("RE");
-    expect(getJobTitleInitials("Concierge")).toBe("CO");
-    expect(getJobTitleInitials("  auxiliar   noturno ")).toBe("AN");
-    expect(getJobTitleInitials("")).toBe("?");
   });
 });

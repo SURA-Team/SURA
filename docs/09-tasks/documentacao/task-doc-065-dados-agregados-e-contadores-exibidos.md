@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-065
 modulo:
   - estrutura-organizacional
@@ -9,13 +9,15 @@ area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios
 ---
 
 # TASK-DOC-065 — Definir os dados agregados e os contadores exibidos
+
+Substituída pela spec specs/011-contadores-das-telas/ (ADR-039).
 
 ## Objetivo
 

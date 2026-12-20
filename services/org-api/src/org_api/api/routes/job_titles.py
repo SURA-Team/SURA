@@ -23,6 +23,7 @@ from org_api.api.internal_auth import require_internal_consumer
 from org_api.api.job_title_presenters import (
     present_job_title,
     present_job_title_ancestors,
+    present_job_title_detail,
     present_job_title_list,
 )
 from org_api.api.operation_impact_presenters import present_operation_impact
@@ -112,7 +113,9 @@ def get_job_title(
     service: ServiceDep,
     principal: PrincipalDep,
 ) -> SuccessResponse:
-    return build_success_response(present_job_title(service.get(principal, job_title_id)))
+    detail = service.get_detail(principal, job_title_id)
+
+    return build_success_response(present_job_title_detail(detail))
 
 
 @router.get("/{job_title_id}/ancestors", operation_id="getJobTitleAncestors", tags=["Interno"])

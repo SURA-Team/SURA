@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from org_api.application.aggregates import read_aggregate
 from org_api.application.errors import (
     DependencyUnavailableError,
     PermissionDeniedError,
@@ -31,6 +32,10 @@ from org_api.application.official_link_names import (
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.collaborator_aggregates import (
+    CollaboratorAggregates,
+    UserPreview,
+)
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
@@ -151,6 +156,8 @@ class PropertyView:
     # `linkStatus` de cada setor, so em `getProperty`; vazio sem a contagem (SPEC-009, D6).
     sector_link_status: Mapping[str, str] = field(default_factory=dict)
     manager_links: Mapping[str, OfficialLinkNames] = field(default_factory=dict)
+    # Ate tres colaboradores para os avatares, so na listagem (SPEC-011, D5).
+    collaborator_previews: tuple[UserPreview, ...] = ()
     cancelled_invitations_count: int = 0
 
 
@@ -222,6 +229,7 @@ class PropertyService:
         official_links: OfficialLinkReader | None = None,
         sector_link_counter: SectorLinkCounter | None = None,
         sector_managers: PropertySectorManagerRepository | None = None,
+        aggregates: CollaboratorAggregates | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -243,6 +251,7 @@ class PropertyService:
         self._official_links = official_links
         self._sector_link_counter = sector_link_counter
         self._sector_managers = sector_managers
+        self._aggregates = aggregates
         self._link_names = OfficialLinkNameResolver(repository, job_titles)
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
@@ -570,6 +579,9 @@ class PropertyService:
         counts = self._count_collaborators_or_none(property_ids)
         job_titles_counts = self._count_job_titles_or_none(property_ids)
         photo_urls = self._resolve_photo_urls(paged.items)
+        previews = self._collaborator_previews(
+            [property_id for property_id in property_ids if counts.get(property_id)]
+        )
         # Os nomes dos responsaveis de toda a pagina numa so consulta (research D4), com o
         # cargo e a propriedade do vinculo (research D10).
         manager_names, manager_links = self._manager_people_or_empty(paged.items)
@@ -583,6 +595,7 @@ class PropertyService:
                     photo_url=photo_urls.get(prop.property_id),
                     manager_names=_names_of(prop, manager_names),
                     manager_links=_names_of(prop, manager_links),
+                    collaborator_previews=previews.get(prop.property_id, ()),
                 )
                 for prop in paged.items
             ),
@@ -892,6 +905,21 @@ class PropertyService:
             return self._collaborator_counter.count_active_collaborators(property_ids)
         except CollaboratorCountUnavailableError:
             return {}
+
+    def _collaborator_previews(
+        self, property_ids: list[str]
+    ) -> Mapping[str, tuple[UserPreview, ...]]:
+        """Uma consulta por pagina, em nome de quem faz a requisicao (FR-017).
+
+        Sem `users.users.read`, fora do alcance ou sem resposta, os cards ficam sem avatar.
+        """
+
+        if not property_ids or self._aggregates is None:
+            return {}
+
+        previews = read_aggregate(lambda: self._aggregates.preview_properties(property_ids))
+
+        return previews if isinstance(previews, Mapping) else {}
 
     def _resolve_photo_urls(self, props: Sequence[Property]) -> dict[str, str]:
         """Resolve a `photoUrl` de cada propriedade com `photoFileId` (ADR-015).

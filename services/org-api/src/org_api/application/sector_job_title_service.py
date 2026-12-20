@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from org_api.application.aggregates import OMITTED, Omitted, read_aggregate
 from org_api.application.errors import (
     DependencyUnavailableError,
     JobTitlesNotListedError,
@@ -30,6 +31,7 @@ from org_api.application.invitation_cancellation import (
     InvitationCancellations,
 )
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.collaborator_aggregates import CollaboratorAggregates
 from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.sector_job_title_repository import (
@@ -62,6 +64,9 @@ class SectorJobTitlesView:
     sector_id: str
     job_titles: tuple[JobTitle, ...]
     version: int
+    # Colaboradores de cada cargo no setor (SPEC-011); None e indisponivel, e `OMITTED`,
+    # fora do alcance ou nao pedido (a resposta da troca nao traz o numero).
+    collaborators: dict[str, int] | None | Omitted = OMITTED
     cancelled_invitations_count: int = 0
 
 
@@ -87,6 +92,7 @@ class SectorJobTitleService:
         history_recorder: HistoryRecorder,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
+        aggregates: CollaboratorAggregates | None = None,
     ) -> None:
         self._repository = repository
         self._sectors = sectors
@@ -97,6 +103,7 @@ class SectorJobTitleService:
         self._history_recorder = history_recorder
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
+        self._aggregates = aggregates
 
     def get(self, principal: Principal, sector_id: str) -> SectorJobTitlesView:
         """Lista vigente do setor, ativo ou inativo; sem vinculo algum, lista vazia.
@@ -108,7 +115,26 @@ class SectorJobTitleService:
         _require(principal, SECTORS_READ)
         self._get_sector(sector_id)
 
-        return self._view(self._repository.get(sector_id))
+        view = self._view(self._repository.get(sector_id))
+
+        return replace(view, collaborators=self._collaborators(view))
+
+    def _collaborators(self, view: SectorJobTitlesView) -> dict[str, int] | None | Omitted:
+        """Uma consulta para todos os cargos da lista, filtrada pelo setor (FR-014)."""
+
+        aggregates = self._aggregates
+        ids = [job_title.job_title_id for job_title in view.job_titles]
+        if aggregates is None or not ids:
+            return OMITTED
+
+        return read_aggregate(
+            lambda: {
+                job_title_id: count.linked_users_count
+                for job_title_id, count in aggregates.count_by_job_titles(
+                    ids, view.sector_id
+                ).items()
+            }
+        )
 
     def replace(
         self,

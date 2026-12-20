@@ -251,6 +251,8 @@ describe("inactivateSector", () => {
     });
 
     expect((await getSector("sector-recepcao")).sector.status).toBe("active");
+    // Com o serviço de volta, os cargos vêm com as mesmas contagens (SPEC-011).
+    setMockUsersServiceAvailable(true);
     expect((await getSectorJobTitles("sector-recepcao")).jobTitles).toEqual(before.jobTitles);
     expect(countSectorInvitations("sector-recepcao")).toBe(invitations);
   });

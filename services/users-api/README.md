@@ -16,6 +16,9 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countStructureUserLinks` | `GET /api/v1/users/structure-link-counts?sectorId=&jobTitleId=` (um setor, cargos repetidos, até 100, ou ambos) | Estrutura Organizacional |
 | `cancelPendingInvitations` | `POST /api/v1/users/invitations/pending-cancellations` | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
+| `countJobTitleUserLinks` | `GET /api/v1/users/job-title-link-counts?jobTitleId=&sectorId=` (`jobTitleId` repetido, até 100) | Estrutura Organizacional |
+| `listJobTitleUserPreviews` | `GET /api/v1/users/job-title-user-previews?jobTitleId=&limit=` | Estrutura Organizacional |
+| `listPropertyUserPreviews` | `GET /api/v1/users/property-user-previews?propertyId=&limit=` (`propertyId` repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
 | `lookupUsersByIds` | `GET /api/v1/users/lookup?id=&propertyId=` (`id` repetido, até 100) | Estrutura Organizacional |
 | `listRoles` | `GET /api/v1/roles?page=&pageSize=` | aplicativo |
@@ -69,6 +72,12 @@ Par ou propriedade sem vínculo, ou desconhecidos, devolvem zero ou lista vazia,
 As cinco exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
 
 Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose essas rotas respondem 503.
+
+A SPEC-011 acrescenta três consultas internas das telas, com o token de serviço do ADR-031 e o mesmo critério de colaborador:
+
+- `countJobTitleUserLinks` devolve, por cargo, `linkedUsersCount` e `propertiesCount`, na rede ou só no `sectorId`. Soma a rede inteira, por isso exige `users.links.read` sem escopo (403 `FORBIDDEN` sem ela).
+- `listJobTitleUserPreviews` devolve até `limit` pessoas do cargo (`id`, `name`, `propertyId`) que quem consulta pode ver com `users.users.read`; `totalCount` só vem com a permissão sem escopo.
+- `listPropertyUserPreviews` devolve até `limit` pessoas de cada propriedade no alcance de `users.users.read`; a propriedade fora do alcance não aparece, sem 403.
 
 ### Consulta de endereço por CEP
 

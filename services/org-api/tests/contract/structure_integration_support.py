@@ -164,7 +164,11 @@ class IntegrationContext:
 
         headers = dict(self.headers)
         if if_match == "atual":
+            before = len(self.users.requests)
             if_match = self.get_sector_job_titles(sector_id).headers["ETag"]
+            # A leitura do `ETag` consulta os numeros da SPEC-011; `requests` fica so
+            # com o que a escrita pede.
+            del self.users.requests[before:]
         if if_match is not None:
             headers["If-Match"] = if_match
         response = self.client.put(

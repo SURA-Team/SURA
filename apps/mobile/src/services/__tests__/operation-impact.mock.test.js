@@ -336,7 +336,12 @@ describe("retirada de setor do tipo", () => {
       ),
     );
     expectSameBlock(impact, error);
-    await expect(getPropertyTypeSectors("hotel")).resolves.toEqual({ type: "hotel", sectors, etag });
+    // A consulta tambem traz `propertiesCount` (SPEC-011).
+    await expect(getPropertyTypeSectors("hotel")).resolves.toMatchObject({
+      type: "hotel",
+      sectors,
+      etag,
+    });
   });
 
   it("só com convites, conclui e os cancela; a que só acrescenta devolve zero", async () => {

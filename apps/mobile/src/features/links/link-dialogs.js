@@ -70,15 +70,23 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
 }
 
 /**
- * Aviso de alcance ao salvar os setores do tipo (VINC 10.01 e 10.02): o que
- * sai do tipo e os convites a cancelar, quando houver. Não se fecha sozinho:
- * `onApply` decide o pop-up seguinte.
+/**
+ * Aviso de alcance ao salvar os setores do tipo: o que sai do tipo e os
+ * convites a cancelar, quando houver (VINC 10.01 e 10.02), e a quantidade de
+ * propriedades (VINC 11.02) ou, sem o número, sem ela (VINC 11.04; SPEC-011,
+ * DEC-067 q2). Não se fecha sozinho: `onApply` decide o pop-up seguinte.
  */
 export function typeSectorsScopeDialog(
   typeLabel,
-  { removedSectorNames = [], pendingInvitationsCount = 0 } = {},
+  { removedSectorNames = [], pendingInvitationsCount = 0, propertiesCount } = {},
   onApply,
 ) {
+  // Com 0 ou sem o número, o texto sem quantidade.
+  const reach = !propertiesCount
+    ? "em todas as propriedades"
+    : propertiesCount === 1
+      ? "na única propriedade"
+      : `nas ${propertiesCount} propriedades`;
   const leaving = removedSectorNames.map((name) => ({
     icon: IMPACT_ICONS.LEAVING,
     text: `${name} sai do tipo ${typeLabel}.`,
@@ -87,7 +95,7 @@ export function typeSectorsScopeDialog(
   return {
     ...IMPACT_ICON_STYLES.WARNING,
     title: "A mudança vale para todas as propriedades deste tipo",
-    description: `Os setores marcados passam a valer em todas as propriedades do tipo ${typeLabel}.`,
+    description: `Os setores marcados passam a valer ${reach} do tipo ${typeLabel}.`,
     sections: [{ rows: [...leaving, ...invitationsEffectRows(pendingInvitationsCount)] }],
     primaryAction: {
       label: "Salvar alterações",

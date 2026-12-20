@@ -183,14 +183,16 @@ afterEach(() => {
 });
 
 describe("cenário 1: Propriedades (VINC 08.01 e 08.02)", () => {
-  it("mostra Sede e Hotéis com a quantidade de setores e \"Pode editar\", sem quantidade de propriedades", async () => {
+  it("mostra Sede e Hotéis com as quantidades de propriedades e de setores e \"Pode editar\"", async () => {
     await render(PropertyTypesScreen);
     const cards = renderer.root.findAllByType(LinkCard);
 
     expect(cards.map((card) => card.props.title).sort()).toEqual(["Hotéis", "Sede"]);
-    expect(texts()).toEqual(expect.arrayContaining(["5 setores", "Pode editar"]));
-    // FR-017: nenhum card afirma a quantidade de propriedades do tipo.
-    expect(texts().some((text) => /\d+ propriedades?/.test(text))).toBe(false);
+    const { propertiesCount } = await getPropertyTypeSectors("hotel");
+    // VINC 11.01 (SPEC-011): "N propriedades · M setores".
+    expect(texts()).toEqual(
+      expect.arrayContaining([`${propertiesCount} propriedades · 5 setores`, "Pode editar"]),
+    );
   });
 
   it("mostra \"Só ver\" a quem não pode editar", async () => {
@@ -340,7 +342,7 @@ describe("cenário 3: aviso de alcance (VINC 08.08)", () => {
     expect(texts()).toEqual(
       expect.arrayContaining([
         "A mudança vale para todas as propriedades deste tipo",
-        "Os setores marcados passam a valer em todas as propriedades do tipo Hotéis.",
+        `Os setores marcados passam a valer nas ${before.propertiesCount} propriedades do tipo Hotéis.`,
       ]),
     );
     expect(hasButton("Voltar")).toBe(true);

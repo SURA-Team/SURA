@@ -58,6 +58,9 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "countStructureUserLinks": _STRUCTURE,
     "cancelPendingInvitations": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
+    "countJobTitleUserLinks": _STRUCTURE,
+    "listJobTitleUserPreviews": _STRUCTURE,
+    "listPropertyUserPreviews": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
     # O Servico de Arquivos mostra o nome de quem enviou (SPEC-001, T089) e de quem recebeu
     # ou abriu o acesso (SPEC-002).

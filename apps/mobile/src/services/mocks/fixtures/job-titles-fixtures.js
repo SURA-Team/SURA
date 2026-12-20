@@ -33,8 +33,17 @@ export const MOCK_JOB_TITLE_LINKED_USERS = Object.freeze({
   "job-title-concierge": Object.freeze({ linkedUsersCount: 0, pendingInvitationsCount: 1 }),
 });
 
-// Interruptor do Serviço de Usuários fora do ar, só para a inativação de cargo:
-// com ele desligado, `inactivateJobTitle` responde 503 e nada muda (SPEC-007,
+// Prévia fictícia de "Colaboradores vinculados" e máximo de propriedades em que um
+// cargo aparece ocupado (SPEC-011).
+export const MOCK_JOB_TITLE_LINKED_PEOPLE = Object.freeze([
+  Object.freeze({ id: "user-preview-1", name: "Adriana Almeida", propertyName: "Hotel Curitiba Centro" }),
+  Object.freeze({ id: "user-preview-2", name: "Bruno Dias", propertyName: "Hotel Curitiba Centro" }),
+  Object.freeze({ id: "user-preview-3", name: "Carla Nunes", propertyName: "Sede Administrativa" }),
+]);
+export const MOCK_JOB_TITLE_PROPERTIES = 3;
+
+// Interruptor do Serviço de Usuários fora do ar, para os números do cargo (SPEC-011)
+// e para a inativação: com ele desligado, `inactivateJobTitle` responde 503 e nada muda (SPEC-007,
 // D12). PENDENTE: a SPEC-006 tem o mesmo interruptor para setores, em
 // `sectors-fixtures.js`; o segundo merge pode juntar os dois.
 let usersServiceAvailable = true;

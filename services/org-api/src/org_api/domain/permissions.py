@@ -32,6 +32,9 @@ HISTORY_READ = "structures.history.read"
 # Permissao do Servico de Usuarios, fora do catalogo deste servico: decide se `email`
 # existe nos itens de `listPropertyLinkedUsers` (TASK-ORG-056).
 USERS_PERSONAL_DATA_READ = "users.personalData.read"
+# Permissao do Servico de Usuarios, fora do catalogo deste servico: decide de quais
+# propriedades a "Equipe" sai em `listSectorPropertyManagement` (SPEC-011, D3).
+USERS_LINKS_READ = "users.links.read"
 
 PERMISSION_CATALOG: tuple[str, ...] = (
     PROPERTIES_READ,

@@ -54,10 +54,16 @@ def present_property(
         "photoFileId": data.photo_file_id,
         "photoUrl": view.photo_url,
         "photoDescription": data.photo_description,
-        "collaboratorsCount": view.collaborators_count,
         "jobTitlesCount": view.job_titles_count,
     }
     body.update({key: value for key, value in optional.items() if value is not None})
+    # Nulo quando o Servico de Usuarios nao responde, e nunca 0 (SPEC-011, FR-010).
+    body["collaboratorsCount"] = view.collaborators_count
+    if view.collaborator_previews:
+        body["collaboratorPreviews"] = [
+            {"id": person.user_id, "name": person.name}
+            for person in view.collaborator_previews
+        ]
     if data.managers:
         body["managers"] = [_present_manager(view, manager) for manager in data.managers]
     if view.sectors is not None:

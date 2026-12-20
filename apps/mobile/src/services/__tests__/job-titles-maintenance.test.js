@@ -89,7 +89,7 @@ describe("getJobTitle e updateJobTitle", () => {
 
     expect(updated).toMatchObject({ name: "Concierge Sênior", parentJobTitleId });
     expect(updated).not.toHaveProperty("description");
-    await expect(getJobTitle("job-title-concierge", HR)).resolves.toEqual(updated);
+    await expect(getJobTitle("job-title-concierge", HR)).resolves.toMatchObject(updated);
   });
 
   it("recusa o nome de outro cargo e o cargo superior, que tem rota própria (ADR-030)", async () => {

@@ -20,7 +20,7 @@ describe("listJobTitles (mock)", () => {
     );
     expect(pagination).toMatchObject({ page: 1, pageSize: 100, totalPages: 1 });
     expect(Object.keys(items[0]).sort()).toEqual(
-      ["code", "description", "id", "name", "parentJobTitleId", "status", "updatedAt"].sort(),
+      ["code", "collaboratorsCount", "description", "id", "name", "parentJobTitleId", "status", "updatedAt"].sort(),
     );
   });
 
@@ -212,11 +212,13 @@ describe("updateJobTitleParent (mock, ADR-030)", () => {
       HR,
     );
 
-    expect(moved).toEqual({
-      ...before,
-      parentJobTitleId: "job-title-hotel-manager",
-      updatedAt: expect.any(String),
+    // O detalhe traz também os números da SPEC-011, que a gravação não devolve.
+    expect(before).toMatchObject({
+      ...moved,
+      parentJobTitleId: before.parentJobTitleId,
+      updatedAt: before.updatedAt,
     });
+    expect(moved.parentJobTitleId).toBe("job-title-hotel-manager");
     expect(moved.updatedAt > before.updatedAt).toBe(true);
     await expect(
       updateJobTitleParent("job-title-concierge", { parentJobTitleId: null }, HR),

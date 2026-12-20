@@ -9,6 +9,7 @@ import FilterPanel from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
+import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyList from "@/features/properties/components/PropertyList";
@@ -455,6 +456,16 @@ export default function PropertiesScreen() {
                 {!appliedFilters.status ? <Text style={styles.pillHint}>{STATUS_ALL_HINT}</Text> : null}
               </View>
             ) : null}
+            {/* PROP 11.03: sem o Serviço de Usuários, o aviso fica acima do total. */}
+            {hasList && items.some((property) => property.collaboratorsCount === null) ? (
+              <InlineAlert
+                icon="alert-triangle"
+                style={styles.collaboratorsAlert}
+                title="Não foi possível mostrar os colaboradores agora. O resto da lista funciona normalmente."
+                titleStyle={styles.collaboratorsAlertText}
+                tone={ALERT_TONES.WARNING}
+              />
+            ) : null}
             {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros.
                 Com o painel aberto, a lista vem logo abaixo dele (PROP 01.1). */}
             {hasList && !filtersVisible ? (
@@ -528,6 +539,13 @@ const styles = StyleSheet.create({
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   // "70 propriedades" e "Ordenar: A–Z" (PROP 01).
+  collaboratorsAlert: { borderWidth: 0, borderRadius: 12 },
+  collaboratorsAlertText: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.status.warningText,
+  },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   listTotal: {
     ...fontVariants.inter.semiBold,

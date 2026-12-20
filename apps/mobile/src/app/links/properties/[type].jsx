@@ -113,6 +113,7 @@ export default function LinkPropertyTypeSectorsScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [choices, setChoices] = useState([]);
   const [saved, setSaved] = useState({ sectors: [], etag: null });
+  const [propertiesCount, setPropertiesCount] = useState(undefined);
   const [selectedIds, setSelectedIds] = useState([]);
   const [createdIds, setCreatedIds] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -147,6 +148,7 @@ export default function LinkPropertyTypeSectorsScreen() {
         if (!isMounted) return;
         setChoices(buildChoices({ available, current: current.sectors }));
         setSaved({ sectors: current.sectors, etag: current.etag });
+        setPropertiesCount(current.propertiesCount);
         setSelectedIds(current.sectors.map((sector) => sector.id));
         setCreatedIds([]);
         setLoadState("ready");
@@ -326,7 +328,7 @@ export default function LinkPropertyTypeSectorsScreen() {
     const removed = saved.sectors.filter((sector) => !selectedIds.includes(sector.id));
 
     if (removed.length === 0) {
-      setDialog(typeSectorsScopeDialog(typeLabel, {}, saveToType));
+      setDialog(typeSectorsScopeDialog(typeLabel, { propertiesCount }, saveToType));
       return;
     }
 
@@ -347,6 +349,7 @@ export default function LinkPropertyTypeSectorsScreen() {
               {
                 removedSectorNames: removed.map((sector) => sector.name),
                 pendingInvitationsCount: impact.details?.effects?.pendingInvitationsCount,
+                propertiesCount,
               },
               saveToType,
             ),

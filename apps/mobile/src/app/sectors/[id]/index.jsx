@@ -14,6 +14,7 @@ import RecentHistory from "@/features/history/components/RecentHistory";
 import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
 import useRecentHistory from "@/features/history/use-recent-history";
 import SectorDetails from "@/features/sectors/components/SectorDetails";
+import SectorUnitsCard from "@/features/sectors/components/SectorUnitsCard";
 import SectorInactivationContent from "@/features/sectors/components/SectorInactivationContent";
 import {
   SECTOR_ALREADY_ACTIVE_DIALOG,
@@ -476,6 +477,7 @@ export default function SectorDetailsScreen() {
         onOpenProperty={(property) => router.push(`/properties/${property.id}`)}
         properties={properties}
         sector={sector}
+        units={<SectorUnitsCard roles={roles} sectorId={sectorId} sectorName={sector.name} />}
       />
     );
   }
@@ -494,11 +496,6 @@ export default function SectorDetailsScreen() {
         <PageHeading
           backAccessibilityLabel="Voltar para setores"
           onBack={leaveDetails}
-          subtitle={
-            sector
-              ? `Veja onde o setor ${sector.name} está presente e quais cargos fazem parte dele.`
-              : undefined
-          }
           title="Detalhes do setor"
         />
         {isOffline && loadState === "ready" ? (

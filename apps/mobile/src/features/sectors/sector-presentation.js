@@ -138,31 +138,6 @@ export function describeSectorVersionChanges(opened, current) {
   return changes;
 }
 
-// Palavras de ligação que a sigla pula, como no SET 06.32 ("Gerente de
-// Recepção" é GR).
-const INITIALS_SKIPPED_WORDS = new Set(["de", "da", "do", "das", "dos", "e"]);
-
-/**
- * Sigla do cargo em "Cargos do setor" (SET 06.32; SPEC-006, D14): a primeira
- * letra das duas primeiras palavras, sem as de ligação, ou as duas primeiras
- * letras de um nome de uma palavra só ("Recepcionista" é RE). As iniciais do
- * avatar de usuários (`getInitials`) não servem: dariam "GD" e "R".
- */
-export function getJobTitleInitials(name) {
-  const words = String(name ?? "")
-    .split(/\s+/)
-    .filter((word) => word && !INITIALS_SKIPPED_WORDS.has(word.toLowerCase()));
-  const initials =
-    words.length === 1
-      ? words[0].slice(0, 2)
-      : words
-          .slice(0, 2)
-          .map((word) => word[0])
-          .join("");
-
-  return initials.toUpperCase() || "?";
-}
-
 const BLOCKING_TYPE_LABELS = Object.freeze({ hotel: "Hotel", headquarters: "Sede" });
 
 /** Rótulos dos tipos de `details.propertyTypes`, na ordem Hotel e Sede. */

@@ -120,6 +120,21 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
     "getUserAuthorization": ("GET", "/api/v1/users/user-1/authorization", {}),
     "listUserDirectory": ("GET", "/api/v1/users/directory", {}),
     "lookupUserDirectory": ("GET", "/api/v1/users/directory/lookup", {"params": {"id": "user-1"}}),
+    "countJobTitleUserLinks": (
+        "GET",
+        "/api/v1/users/job-title-link-counts",
+        {"params": {"jobTitleId": "job-title-1"}},
+    ),
+    "listJobTitleUserPreviews": (
+        "GET",
+        "/api/v1/users/job-title-user-previews",
+        {"params": {"jobTitleId": "job-title-1"}},
+    ),
+    "listPropertyUserPreviews": (
+        "GET",
+        "/api/v1/users/property-user-previews",
+        {"params": {"propertyId": "property-1"}},
+    ),
     "registerPermissionCatalog": (
         "PUT",
         "/api/v1/permission-catalogs/users",
@@ -232,6 +247,10 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "listUserDirectory": {CHAT, TASKS},
         # O Servico de Notificacoes so consulta o diretorio por identificador (SPEC-040).
         "lookupUserDirectory": {CHAT, TASKS, NOTIFICATIONS},
+        # Contagens e previas das telas de Estrutura (SPEC-011).
+        "countJobTitleUserLinks": {STRUCTURE},
+        "listJobTitleUserPreviews": {STRUCTURE},
+        "listPropertyUserPreviews": {STRUCTURE},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
         "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT, TASKS},
         # SPEC-002: o Servico de Arquivos le os perfis para a concessao de acesso as pastas.

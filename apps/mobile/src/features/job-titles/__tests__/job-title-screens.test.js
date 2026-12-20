@@ -1223,7 +1223,7 @@ describe("detalhe do cargo (SPEC-007)", () => {
       .mockResolvedValue(codes.map((code) => ({ code })));
   }
 
-  it("cargo ativo: topo com nome, situação e data, Sobre o cargo e nada de código, setor ou Propriedades (cenário 1; CARG 07.27)", async () => {
+  it("cargo ativo: topo com nome, situação e data, Sobre o cargo e nada de código ou setor (cenário 1; CARG 07.27)", async () => {
     await openDetails("job-title-concierge");
     const shown = texts();
 
@@ -1248,7 +1248,7 @@ describe("detalhe do cargo (SPEC-007)", () => {
         .map((node) => node.props.children),
     );
     const outsideHistory = shown.filter((text) => !historyTexts.has(text));
-    expect(outsideHistory.some((text) => /setor|propriedades/i.test(text))).toBe(false);
+    expect(outsideHistory.some((text) => /setor/i.test(text))).toBe(false);
   });
 
   it("com users.roles.read, o card Perfis do cargo mostra um chip por perfil, em ordem alfabética (cenário 5)", async () => {

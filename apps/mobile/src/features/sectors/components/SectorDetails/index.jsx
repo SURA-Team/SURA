@@ -4,7 +4,6 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
-  getJobTitleInitials,
   getSectorStatusPresentation,
   getSectorTypeLabel,
 } from "@/features/sectors/sector-presentation";
@@ -30,9 +29,6 @@ const INACTIVATE_BLOCK_DESCRIPTION =
   "O setor sai das listas e não recebe novos cargos nem colaboradores. O histórico é mantido e dá para reativar depois.";
 const REACTIVATE_BLOCK_DESCRIPTION =
   "O setor volta às listas e pode receber cargos e colaboradores de novo.";
-// SET 06.38: Serviço de Usuários fora do ar.
-export const COLLABORATORS_UNAVAILABLE_TEXT =
-  "Não foi possível mostrar o número de colaboradores agora.";
 const NO_JOB_TITLES_DESCRIPTION = "Os cargos do setor são escolhidos em Vínculos.";
 const NO_JOB_TITLES_INACTIVE_DESCRIPTION =
   "Os cargos saíram da lista do setor ao inativar e continuam ativos nos demais.";
@@ -46,6 +42,14 @@ function SummaryTile({ label, value }) {
       </Text>
     </View>
   );
+}
+
+/** "N colaboradores" do cargo no setor; sem o campo, não há linha (FR-014). */
+function formatJobTitleCollaborators(count) {
+  if (count === undefined) return null;
+  if (count === null) return "Colaboradores: —";
+  if (count === 0) return "Nenhum colaborador";
+  return count === 1 ? "1 colaborador" : `${count} colaboradores`;
 }
 
 function CardTitle({ children }) {
@@ -212,23 +216,23 @@ function JobTitlesCard({ jobTitles, isInactive, onOpenJobTitle }) {
 
     return (
       <>
-        <Text style={styles.cardDescription}>
-          {items.length === 1
-            ? "1 cargo faz parte deste setor."
-            : `${items.length} cargos fazem parte deste setor.`}
-        </Text>
         <View>
           {items.map((jobTitle, index) => (
             <View key={jobTitle.id}>
               {index > 0 ? <Divider /> : null}
               <View style={styles.row}>
                 <View style={styles.thumbnail}>
-                  <Text style={styles.initials}>{getJobTitleInitials(jobTitle.name)}</Text>
+                  <Icon color={colors.brand.primary} name="user" size={20} />
                 </View>
                 <View style={styles.rowText}>
                   <Text numberOfLines={2} style={styles.rowTitle}>
                     {jobTitle.name}
                   </Text>
+                  {formatJobTitleCollaborators(jobTitle.collaboratorsCount) ? (
+                    <Text style={styles.rowSubtitle}>
+                      {formatJobTitleCollaborators(jobTitle.collaboratorsCount)}
+                    </Text>
+                  ) : null}
                 </View>
                 <Pressable
                   accessibilityLabel={`Ver ${jobTitle.name}`}
@@ -256,13 +260,12 @@ function JobTitlesCard({ jobTitles, isInactive, onOpenJobTitle }) {
 }
 
 /**
- * Detalhe do setor (SET 06.32 a 06.36; SPEC-006, história 3).
+ * Detalhe do setor (SET 06.32 a 06.36, SPEC-006; SET 11.01 e 11.02, SPEC-011).
  *
- * Mostra o resumo, as propriedades em que o setor está ativo (RN-ORG-166), de
- * 10 em 10 (FR-021), e os cargos da lista do setor, com sigla, nome e **Ver**
- * (D14). A quantidade de colaboradores por cargo não existe no contrato e fica
- * para a SPEC-011; o código interno do setor e o do cargo não aparecem
- * (RN-ORG-66 e RN-ORG-88), nem os "Responsáveis por hotel" (FR-011).
+ * Mostra o resumo, "Gestão por unidade" (`units`), os cargos da lista do setor
+ * com a quantidade de colaboradores de cada um e **Ver**, e as propriedades em
+ * que o setor está ativo (RN-ORG-166), de 10 em 10 (FR-021). O código interno
+ * do setor e o do cargo não aparecem (RN-ORG-66 e RN-ORG-88).
  *
  * Com `structures.sectors.update`, o bloco "Inativar setor" (ou "Reativar
  * setor", no inativo) fica no fim; "Editar setor" é a barra fixa da tela (D14).
@@ -283,6 +286,7 @@ export default function SectorDetails({
   onActivate,
   onOpenProperty,
   onOpenJobTitle,
+  units,
 }) {
   const status = getSectorStatusPresentation(sector.status);
   const isInactive = sector.status === SECTOR_STATUS.INACTIVE;
@@ -324,19 +328,19 @@ export default function SectorDetails({
             />
           </View>
         </View>
-        {/* SET 06.38: o aviso fica logo abaixo do card do resumo. */}
-        {hasCollaboratorsCount ? null : (
-          <Text style={styles.unavailableText}>{COLLABORATORS_UNAVAILABLE_TEXT}</Text>
-        )}
       </View>
 
-      <PresenceCard onOpenProperty={onOpenProperty} properties={properties} sector={sector} />
+      {/* A ordem do SET 11.01; "Presente em", que o frame não desenha, segue
+          depois. */}
+      {units}
 
       <JobTitlesCard
         isInactive={isInactive}
         jobTitles={jobTitles}
         onOpenJobTitle={onOpenJobTitle}
       />
+
+      <PresenceCard onOpenProperty={onOpenProperty} properties={properties} sector={sector} />
 
       {canManage ? (
         <View style={styles.card}>
@@ -438,13 +442,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.palette.grey[600],
   },
-  unavailableText: {
-    ...fontVariants.inter.regular,
-    paddingTop: 12,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.status.warningText,
-  },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -473,12 +470,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 10,
     backgroundColor: colors.palette.primary[50],
-  },
-  initials: {
-    ...fontVariants.inter.bold,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.brand.primary,
   },
   rowText: { flex: 1, gap: 4 },
   rowTitle: {

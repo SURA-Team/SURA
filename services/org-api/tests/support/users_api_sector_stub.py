@@ -1,6 +1,9 @@
 """Servico de Usuarios simulado no transporte HTTP para `countSectorUserLinks` (TASK-USER-012),
 `countStructureUserLinks`, `countPropertyUserLinks` e `cancelPendingInvitations` (SPEC-010).
 
+As leituras consultam tambem os numeros da SPEC-011, aqui respondidos vazios: sem resposta
+valida, o circuit breaker abre e bloqueia as operacoes seguintes.
+
 Segue o contrato de Usuarios: um item por par setor e propriedade pedido, sem repeticao, na
 ordem dos setores e, em cada setor, na das propriedades; par sem contagem vale zero. Pelo
 ADR-021, o resultado nao demonstra sozinho a integracao com o servico real.
@@ -56,6 +59,21 @@ class UsersApiSectorStub:
         if request.url.path.endswith("/users/property-job-titles"):
             return _items(
                 {"propertyId": property_id, "jobTitleIds": []}
+                for property_id in request.url.params.get_list("propertyId")
+            )
+
+        if request.url.path.endswith("/users/job-title-link-counts"):
+            return _items(
+                {"jobTitleId": job_title_id, "linkedUsersCount": 0, "propertiesCount": 0}
+                for job_title_id in dict.fromkeys(request.url.params.get_list("jobTitleId"))
+            )
+        if request.url.path.endswith("/users/job-title-user-previews"):
+            return httpx.Response(
+                200, json={"success": True, "data": {"items": [], "totalCount": 0}}
+            )
+        if request.url.path.endswith("/users/property-user-previews"):
+            return _items(
+                {"propertyId": property_id, "users": []}
                 for property_id in request.url.params.get_list("propertyId")
             )
 

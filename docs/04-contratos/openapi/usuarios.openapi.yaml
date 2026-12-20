@@ -3,7 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
 # atualizado_em: 2026-12-19
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035, SPEC-009, SPEC-023, SPEC-036, TASK-USER-034, SPEC-040, SPEC-002, SPEC-010 e SPEC-038
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035, SPEC-009, SPEC-023, SPEC-036, TASK-USER-034, SPEC-040, SPEC-002, SPEC-010, SPEC-011 e SPEC-038
+# Origem da alteração: SPEC-011 (contadores e dados agregados das telas, `specs/011-contadores-das-telas/`), decisões técnicas do plano, do Tech Lead, de 2026-12-18: novas operações internas `countJobTitleUserLinks` (colaboradores e propriedades por cargo, e por cargo dentro de um setor) `listPropertyUserPreviews` (até três colaboradores por propriedade, para os avatares do card) e `listJobTitleUserPreviews` (até três colaboradores de um cargo e o total), todas consumidas por Estrutura Organizacional.
 # Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054, itens 5 e 8): operação interna nova `listRoleDirectory` (`GET /roles/directory`) e schema `RoleDirectoryEntry`, para o Serviço de Arquivos montar as opções e os nomes de perfil da concessão de acesso às pastas (D1 do plano, decisão do Tech Lead de 2026-12-09); campo opcional `includedInAdmin` no registro do catálogo (`registerPermissionCatalog`, `PermissionCatalogInput`) e na listagem (`CatalogPermission`), para a permissão que fica fora do acesso implícito do `admin`, a começar por `files.folders.readAll`; `getUserAuthorization` deixa de dar ao `admin` essas permissões; `arquivos` entra no `x-sura-consumidor` de `getUserOfficialLink` e de `getUserAuthorization`, para o Serviço de Arquivos resolver a unidade e os perfis de quem pede a cada pedido. Só acréscimos; sem o campo, o registro continua como antes. Com a implementação na mesma branch, `listRoleDirectory` passa a `IMPLEMENTADO` (conferido em 2026-12-11).
 # Origem da alteração: SPEC-040 (`specs/040-notificacoes-do-sura/`): `lookupUserDirectory` ganha o consumidor `notificacoes`, o Serviço de Notificações (ADR-060), que confere a situação de quem recebe o aviso e o nome de quem fez a ação. Só acréscimo. Implementação (T113): o `users-api` aceita o token de serviço de `notificacoes` em `lookupUserDirectory`, que segue `IMPLEMENTADO`.
 # Origem da alteração: TASK-USER-034 (ADR-031): as operações internas consumidas por Estrutura Organizacional (`listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks`, `listPropertyJobTitles`, `listPropertyManagerCandidates`, `lookupUsersByIds` e `getUserOfficialLink`) declaram o token de serviço (`security: serviceToken`), porque Estrutura Organizacional passa a enviá-lo; as quatro que usam as permissões de quem faz a requisição recebem o access token dele no novo parâmetro `ForwardedUserToken` (`X-Forwarded-Authorization`), e as três sem usuário ganham as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed` e perdem a pendência de credencial. O `users-api` já exigia o token fora de `local` e `test` (SURA#126). As três consumidas pela Auth API (`findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization`) também declaram o token de serviço, que a Auth API assina ela mesma com a chave dos tokens de serviço (DEC-118 q1, de Eduardo Kipper, de 2026-12-15), ganham as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed` e perdem a pendência de credencial; `getUserAuthorization` deixa de receber o access token do usuário.
@@ -1839,6 +1840,301 @@ paths:
                 error:
                   code: IDEMPOTENCY_KEY_CONFLICT
                   message: A chave da operação já foi usada com outro conteúdo.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/job-title-link-counts:
+    get:
+      tags: [Interno]
+      summary: Contar os colaboradores e as propriedades de cada cargo
+      operationId: countJobTitleUserLinks
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-regras: [RN-USER-82, RN-USER-84]
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        preencher `collaboratorsCount` e `propertiesCount` do cargo em `listJobTitles`,
+        `getJobTitle` e `getSectorJobTitles`, e o indicador "Colaboradores" da lista de
+        cargos, conforme o ADR-016 e a DEC-068 q2 (SPEC-011). Os clientes não chamam esta
+        operação.
+
+        **Escopo.** A contagem de um cargo soma as propriedades da rede. Por isso, com
+        `users.links.read` só com o escopo `property`, a operação retorna `FORBIDDEN`, sem
+        contagem parcial (ADR-007 e DEC-067 q3); Estrutura Organizacional então omite os
+        números. Basta o escopo geral.
+
+        Somente leitura, sem efeito colateral e idempotente, com o mesmo critério de
+        colaborador de `countPropertyUserLinks`: vínculo oficial vigente e situação
+        `active`, `registration_pending` ou `blocked`; convite pendente não conta. Cada
+        pessoa tem um só vínculo oficial, e por isso a soma de `linkedUsersCount` de
+        vários cargos conta cada pessoa uma vez.
+
+        - `linkedUsersCount` conta os usuários cujo vínculo oficial tem o cargo;
+        - `propertiesCount` conta as propriedades distintas em que o cargo é ocupado.
+
+        Com `sectorId`, as duas contagens se restringem ao vínculo oficial no setor
+        informado, somadas em todas as propriedades: é o que "Cargos do setor" mostra.
+
+        Devolve um item para cada `jobTitleId` distinto informado, na ordem recebida. Um
+        cargo sem vínculos, ou desconhecido pelo Serviço de Usuários, devolve as duas
+        contagens em 0, e não erro (ADR-001). Aceita até 100 cargos por chamada; com mais,
+        Estrutura Organizacional faz mais de uma chamada.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a
+        operação responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação
+        protegida do SURA (ADR-026).
+      parameters:
+        - name: jobTitleId
+          in: query
+          required: true
+          description: |
+            Identificador do cargo em Estrutura Organizacional. Repita o parâmetro para
+            consultar mais de um cargo, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [job-title-receptionist, job-title-housekeeper]
+        - name: sectorId
+          in: query
+          required: false
+          description: |
+            Restringe a contagem ao vínculo oficial no setor, somado em todas as
+            propriedades.
+          schema:
+            type: string
+            minLength: 1
+        - $ref: '#/components/parameters/ForwardedAuthorization'
+      responses:
+        '200':
+          description: Contagens por cargo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/JobTitleUserLinkCount'
+              example:
+                success: true
+                data:
+                  items:
+                    - jobTitleId: job-title-receptionist
+                      linkedUsersCount: 42
+                      propertiesCount: 18
+                    - jobTitleId: job-title-housekeeper
+                      linkedUsersCount: 0
+                      propertiesCount: 0
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/job-title-user-previews:
+    get:
+      tags: [Interno]
+      summary: Listar até três colaboradores de um cargo e o total
+      operationId: listJobTitleUserPreviews
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.users.read
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-regras: [RN-USER-82]
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        preencher `linkedUsers` de `getJobTitle`, a prévia de "Colaboradores vinculados"
+        (SPEC-011, CARG 11.03). Os clientes não chamam esta operação. `listUsers` não serve
+        aqui porque inclui os convidados, que já têm o vínculo do convite gravado, e
+        convite pendente não conta como colaborador (FR-006).
+
+        **Escopo.** É consultada com o token de quem faz a requisição e vale o escopo de
+        `users.users.read`. `items` traz só quem está no alcance. Com o escopo `property`,
+        `totalCount` é **omitido**, porque o total somaria propriedades fora do alcance
+        (ADR-007 e DEC-067 q3). Sem `users.users.read`, retorna `FORBIDDEN`.
+
+        Somente leitura, sem efeito colateral e idempotente. Conta quem tem vínculo oficial
+        vigente com o cargo e situação `active`, `registration_pending` ou `blocked`, o
+        mesmo critério de `countJobTitleUserLinks`. Devolve até `limit` pessoas, em ordem
+        alfabética do nome e, no empate, do identificador; quem ainda não tem nome não
+        entra em `items`, mas entra em `totalCount`. O item não traz e-mail, telefone nem
+        CPF.
+      parameters:
+        - name: jobTitleId
+          in: query
+          required: true
+          description: Identificador do cargo em Estrutura Organizacional.
+          schema:
+            type: string
+            minLength: 1
+        - name: limit
+          in: query
+          required: false
+          description: Máximo de pessoas.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 5
+            default: 3
+        - $ref: '#/components/parameters/ForwardedAuthorization'
+      responses:
+        '200':
+          description: Prévia dos colaboradores do cargo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/JobTitleUserPreviews'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-1
+                      name: Adriana Almeida
+                      propertyId: property-1
+                  totalCount: 42
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/property-user-previews:
+    get:
+      tags: [Interno]
+      summary: Listar até três colaboradores de cada propriedade
+      operationId: listPropertyUserPreviews
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: users.users.read
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-regras: [RN-USER-82]
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        preencher `collaboratorPreviews` de `listProperties`, os avatares do card da
+        propriedade (SPEC-011, PROP 11.01). Os clientes não chamam esta operação.
+
+        **Escopo.** É consultada com o token de quem faz a requisição e vale o escopo de
+        `users.users.read`, da matriz de permissões de Usuários: o card só mostra pessoas
+        que quem consulta pode ver (FR-017). Com o escopo `property`, as propriedades fora
+        do alcance não aparecem em `items`, e a operação não retorna `FORBIDDEN`; sem
+        `users.users.read`, retorna `FORBIDDEN`, e Estrutura Organizacional omite os
+        avatares.
+
+        Somente leitura, sem efeito colateral e idempotente. Para cada propriedade
+        informada e dentro do alcance, devolve até `limit` colaboradores com vínculo
+        oficial vigente nela e situação `active`, `registration_pending` ou `blocked`, em
+        ordem alfabética do nome e, no empate, do identificador. Quem ainda não concluiu o
+        autocadastro, e por isso não tem nome, não entra. Uma propriedade sem
+        colaboradores, ou desconhecida pelo Serviço de Usuários, devolve `users` vazio, e
+        não erro. O item não traz e-mail, telefone nem CPF.
+
+        Aceita até 100 propriedades por chamada, para que uma página da lista de
+        propriedades seja resolvida em uma única consulta.
+      parameters:
+        - name: propertyId
+          in: query
+          required: true
+          description: |
+            Identificador da propriedade em Estrutura Organizacional. Repita o parâmetro
+            para consultar mais de uma propriedade, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [property-1, property-2]
+        - name: limit
+          in: query
+          required: false
+          description: Máximo de colaboradores por propriedade.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 5
+            default: 3
+        - $ref: '#/components/parameters/ForwardedAuthorization'
+      responses:
+        '200':
+          description: Colaboradores por propriedade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PropertyUserPreviews'
+              example:
+                success: true
+                data:
+                  items:
+                    - propertyId: property-1
+                      users:
+                        - id: user-1
+                          name: Adriana Almeida
+                        - id: user-7
+                          name: Bruno Dias
+                    - propertyId: property-2
+                      users: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -5519,6 +5815,88 @@ components:
           maxItems: 100
           items:
             $ref: '#/components/schemas/PendingInvitationTarget'
+
+    JobTitleUserLinkCount:
+      type: object
+      required: [jobTitleId, linkedUsersCount, propertiesCount]
+      additionalProperties: false
+      properties:
+        jobTitleId:
+          type: string
+          example: job-title-receptionist
+        linkedUsersCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Usuários com vínculo oficial vigente com o cargo (e no setor, quando `sectorId`
+            é informado) e situação `active`, `registration_pending` ou `blocked`.
+          example: 42
+        propertiesCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Propriedades distintas em que o cargo é ocupado, pelo mesmo critério.
+          example: 18
+
+    JobTitleUserPreviews:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/JobTitleUserPreview'
+        totalCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Omitido com `users.users.read` só com o escopo `property`.
+
+    JobTitleUserPreview:
+      type: object
+      required: [id, name, propertyId]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-1
+        name:
+          type: string
+          example: Adriana Almeida
+        propertyId:
+          type: string
+          description: Propriedade do vínculo oficial.
+          example: property-1
+
+    PropertyUserPreviews:
+      type: object
+      required: [propertyId, users]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          example: property-1
+        users:
+          type: array
+          description: Até `limit` colaboradores da propriedade. Pode ser vazia.
+          items:
+            $ref: '#/components/schemas/UserPreview'
+
+    UserPreview:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      description: Colaborador mostrado como avatar com as iniciais; não traz dado pessoal.
+      properties:
+        id:
+          type: string
+          example: user-1
+        name:
+          type: string
+          example: Adriana Almeida
 
     PropertyJobTitles:
       type: object

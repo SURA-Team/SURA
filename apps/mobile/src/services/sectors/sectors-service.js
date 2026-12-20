@@ -98,6 +98,15 @@ export async function activateSector(id, { etag, roles } = {}) {
 }
 
 /**
+ * "Gestão por unidade" (SPEC-011): `{ items, pagination }`, cada item com
+ * `property`, `primaryManager` (só com principal) e `teamCount` (nulo quando o
+ * Serviço de Usuários não responde). `filters`: `status` e `region`.
+ */
+export async function listSectorPropertyManagement(sectorId, query = {}, context = {}) {
+  return implementation().listSectorPropertyManagement(sectorId, query, context);
+}
+
+/**
  * `{ sectorId, jobTitles, etag }`. A tela da lista de cargos do setor é do
  * menu Vínculos (TASK-DOC-043).
  */

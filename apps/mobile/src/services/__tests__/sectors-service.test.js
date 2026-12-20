@@ -379,7 +379,12 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
     ]);
     // O total dos convites que seriam cancelados, à parte (TASK-DOC-066).
     expect(error.details.effects).toEqual({ pendingInvitationsCount: 3 });
-    await expect(getPropertyTypeSectors("hotel")).resolves.toEqual({ type: "hotel", sectors, etag });
+    await expect(getPropertyTypeSectors("hotel")).resolves.toEqual({
+      type: "hotel",
+      sectors,
+      propertiesCount: expect.any(Number),
+      etag,
+    });
   });
 
   // SPEC-008 (D8): convites pendentes não impedem a retirada.
@@ -439,6 +444,7 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
     await expect(getPropertyTypeSectors("headquarters")).resolves.toEqual({
       type: "headquarters",
       sectors,
+      propertiesCount: expect.any(Number),
       etag,
     });
   });

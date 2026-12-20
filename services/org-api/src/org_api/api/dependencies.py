@@ -30,6 +30,9 @@ from org_api.application.organizational_manager_queries import (
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.collaborator_aggregates import (
+    CollaboratorAggregates,
+)
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
 from org_api.application.ports.history_repository import HistoryReader
 from org_api.application.ports.job_title_repository import JobTitleRepository
@@ -77,6 +80,9 @@ from org_api.application.property_sector_service import PropertySectorService
 from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
+from org_api.application.sector_property_management_service import (
+    SectorPropertyManagementService,
+)
 from org_api.application.sector_service import SectorService
 from org_api.application.structure_lookup_queries import StructureLookupQueries
 from org_api.application.user_manager_change_service import UserManagerChangeService
@@ -623,6 +629,16 @@ def get_sector_link_counter(
     return client.sector_counter_for_request(access_token, correlation_id)
 
 
+def get_collaborator_aggregates(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> CollaboratorAggregates:
+    """Contagens e previas do Servico de Usuarios, da requisicao (SPEC-011)."""
+
+    return client.aggregates_for_request(access_token, correlation_id)
+
+
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_property_code_sequence)],
@@ -647,6 +663,7 @@ def get_property_service(
     sector_managers: Annotated[
         PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
     ],
+    aggregates: Annotated[CollaboratorAggregates, Depends(get_collaborator_aggregates)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
@@ -663,6 +680,7 @@ def get_property_service(
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
         official_links=official_links,
+        aggregates=aggregates,
         cancellations=cancellations,
         sector_link_counter=sector_link_counter,
         sector_managers=sector_managers,
@@ -900,6 +918,8 @@ def get_job_title_service(
     sector_job_titles: Annotated[
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
+    aggregates: Annotated[CollaboratorAggregates, Depends(get_collaborator_aggregates)],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
     link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
     cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> JobTitleService:
@@ -912,6 +932,8 @@ def get_job_title_service(
         history_recorder=history_recorder,
         usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles, link_counter),
         sector_job_titles=sector_job_titles,
+        aggregates=aggregates,
+        properties=properties,
         cancellations=cancellations,
     )
 
@@ -1063,6 +1085,7 @@ def get_property_type_sector_service(
     inspector: Annotated[
         PropertyTypeSectorInspector, Depends(get_property_type_sector_inspector)
     ],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
     cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> PropertyTypeSectorService:
     return PropertyTypeSectorService(
@@ -1071,6 +1094,7 @@ def get_property_type_sector_service(
         audit_trail=audit_trail,
         history_recorder=history_recorder,
         inspector=inspector,
+        properties=properties,
         cancellations=cancellations,
     )
 
@@ -1111,6 +1135,32 @@ def get_property_sector_service(
     )
 
 
+def get_sector_property_management_service(
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sector_managers: Annotated[
+        PropertySectorManagerRepository, Depends(get_property_sector_manager_repository)
+    ],
+    link_counter: Annotated[SectorLinkCounter, Depends(get_sector_link_counter)],
+    user_lookup: Annotated[UserLookup, Depends(get_user_lookup)],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+) -> SectorPropertyManagementService:
+    """Bloco "Gestao por unidade" do detalhe do setor (SPEC-011)."""
+
+    return SectorPropertyManagementService(
+        sectors=sectors,
+        type_sectors=type_sectors,
+        properties=properties,
+        sector_managers=sector_managers,
+        link_counter=link_counter,
+        user_lookup=user_lookup,
+        official_links=official_links,
+    )
+
+
 def get_sector_job_title_service(
     repository: Annotated[SectorJobTitleRepository, Depends(get_sector_job_title_repository)],
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
@@ -1119,6 +1169,7 @@ def get_sector_job_title_service(
     link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
     cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
     history_recorder: Annotated[HistoryRecorder, Depends(get_history_recorder)],
+    aggregates: Annotated[CollaboratorAggregates, Depends(get_collaborator_aggregates)],
 ) -> SectorJobTitleService:
     return SectorJobTitleService(
         repository=repository,
@@ -1128,6 +1179,7 @@ def get_sector_job_title_service(
         link_counter=link_counter,
         cancellations=cancellations,
         history_recorder=history_recorder,
+        aggregates=aggregates,
     )
 
 

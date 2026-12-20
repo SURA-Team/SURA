@@ -62,7 +62,6 @@ const SectorDataFields = require("@/features/sectors/components/SectorDataFields
 const SectorDetailsScreenModule = require("../../../app/sectors/[id]/index");
 const SectorDetailsScreen = SectorDetailsScreenModule.default;
 const {
-  COLLABORATORS_UNAVAILABLE_TEXT,
   SECTOR_WITHOUT_PRESENCE_TEXT,
 } = require("@/features/sectors/components/SectorDetails");
 const { SECTOR_OFFLINE_BANNER } = SectorDetailsScreenModule;
@@ -166,22 +165,34 @@ describe("detalhe do setor", () => {
     expect(texts()).not.toContain(hotels[10]);
     expect(texts()).toContain(`Mostrando 10 de ${hotels.length} propriedades`);
 
-    await pressButton(`Mostrar mais ${Math.min(10, hotels.length - 10)}`);
+    // "Presente em" é o último bloco; "Gestão por unidade" tem o seu botão.
+    const more = renderer.root
+      .findAll(
+        (node) =>
+          node.props.label === `Mostrar mais ${Math.min(10, hotels.length - 10)}` &&
+          typeof node.props.onPress === "function" &&
+          typeof node.type !== "string",
+      )
+      .at(-1);
+    await act(async () => {
+      await more.props.onPress();
+    });
 
     expect(texts()).toContain(hotels[10]);
     expect(texts().some((text) => /SET-\d{4}/.test(text))).toBe(false);
     expect(texts().some((text) => /Responsáveis por hotel/.test(text))).toBe(false);
   });
 
-  it("mostra os cargos com sigla, nome e Ver, sem o código do cargo (cenário 2)", async () => {
+  it("mostra os cargos com nome, colaboradores e Ver, sem o código do cargo (SET 11.01)", async () => {
     await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
     const { jobTitles } = await getSectorJobTitles("sector-recepcao");
     const manager = jobTitles.find((item) => item.name === "Gerente de Recepção");
 
     expect(texts()).toEqual(
-      expect.arrayContaining(["Cargos do setor", "Gerente de Recepção", "GR", "Recepcionista", "RE"]),
+      expect.arrayContaining(["Cargos do setor", "Gerente de Recepção", "Recepcionista"]),
     );
-    expect(texts()).toContain(`${jobTitles.length} cargos fazem parte deste setor.`);
+    expect(texts().some((text) => /^(1 colaborador|\d+ colaboradores|Nenhum colaborador)$/.test(text))).toBe(true);
+    expect(jobTitles.every((item) => typeof item.collaboratorsCount === "number")).toBe(true);
     expect(texts().some((text) => /CAR-\d{4}/.test(text))).toBe(false);
 
     const see = renderer.root.find(
@@ -203,7 +214,6 @@ describe("detalhe do setor", () => {
     await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
 
     expect(texts()).toContain("Recepcionista");
-    expect(texts()).toContain("1 cargo faz parte deste setor.");
   });
 
   it("mostra o setor sem cargos (SET 06.33) e sem presença (SET 06.34)", async () => {
@@ -278,12 +288,15 @@ describe("detalhe do setor", () => {
     );
   });
 
-  it("Serviço de Usuários fora do ar: colaboradores com traço e o aviso do SET 06.38", async () => {
+  it("Serviço de Usuários fora do ar: traços e o aviso das equipes (SET 11.02)", async () => {
     setMockUsersServiceAvailable(false);
     await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
 
     expect(texts()).toContain("—");
-    expect(texts()).toContain(COLLABORATORS_UNAVAILABLE_TEXT);
+    expect(texts()).toContain("Colaboradores: —");
+    expect(texts()).toContain(
+      "Não foi possível mostrar o tamanho das equipes agora. Os responsáveis aparecem normalmente.",
+    );
   });
 
   it("durante o envio, a confirmação mostra \"Inativando…\" (SET 06.43)", async () => {

@@ -326,13 +326,13 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     expect(router.replace).toHaveBeenCalledWith("/home");
   });
 
-  it("sem quantidade de colaboradores, sem indicadores e sem chamar o Serviço de Usuários (cenário 7; SC-006)", async () => {
+  // Os números vêm na própria lista de cargos (SPEC-011).
+  it("abrir, buscar e filtrar não chamam o Serviço de Usuários", async () => {
     await render();
     await search("a");
     await openFilters();
     await chooseStatus("inactive");
 
-    expect(hasText(/colaborador/i)).toBe(false);
     Object.values(usersService)
       .filter((value) => typeof value === "function" && value.mock)
       .forEach((fn) => expect(fn).not.toHaveBeenCalled());

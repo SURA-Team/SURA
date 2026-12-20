@@ -306,7 +306,7 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 | `listSectors({ page, pageSize, search, filters, sortOrder })` | `GET /sectors?page=&pageSize=&sortOrder=&status=&search=&presence=&type=` |
 | `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
 | `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
-| `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, etag }` |
+| `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, propertiesCount, etag }` (`propertiesCount` só na consulta, e ausente fora do alcance; SPEC-011) |
 | `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match`, devolve `{ type, sectors, etag, effects }` |
 | `getPropertyTypeSectorsRemovalImpact(type, { sectorIds })` | `GET /property-types/{type}/sectors/removal-impact?sectorId=&sectorId=`, devolve `{ blocked, code, details }` |
 | `getSectorFormOptions()` | `GET /sectors/form-options`, devolve `{ types }` |
@@ -316,7 +316,8 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 | `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag, effects }` |
 | `getSectorInactivationImpact(id)` | `GET /sectors/{id}/inactivation-impact`, devolve `{ blocked, code, details }` |
 | `activateSector(id, { etag })` | `POST /sectors/{id}/activate` com `If-Match`, devolve `{ sector, etag }` (TASK-ORG-024) |
-| `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }` |
+| `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }`, cada cargo com `collaboratorsCount` (SPEC-011) |
+| `listSectorPropertyManagement(id, { page, pageSize, search, filters })` | `GET /sectors/{id}/property-management?page=&pageSize=&search=&status=&region=`, devolve `{ items, pagination }` (SPEC-011) |
 | `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match`, devolve `{ sectorId, jobTitles, etag, effects }` |
 | `getSectorJobTitlesRemovalImpact(id, { jobTitleIds })` | `GET /sectors/{id}/job-titles/removal-impact?jobTitleId=&jobTitleId=`, devolve `{ blocked, code, details }` |
 
@@ -339,7 +340,11 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
   especificação;
 - o detalhe mostra os cargos do setor só para leitura, com
   `getSectorJobTitles`; a falha dessa consulta não derruba a tela. Incluir e
-  retirar cargos fica em Vínculos → Setores (TASK-ORG-018).
+  retirar cargos fica em Vínculos → Setores (TASK-ORG-018);
+- o detalhe tem "Gestão por unidade" (`listSectorPropertyManagement`, 10 por
+  vez), com busca e filtros de situação e região. Os números que dependem do
+  Serviço de Usuários seguem a regra da SPEC-011: `null` é indisponível
+  ("—"), e o campo ausente, fora do alcance, não aparece.
 
 - `presence` é uma lista (ADR-017). A tela mostra "Hotéis", "Sedes" ou "Hotéis
   e sedes", e a lista vazia, que é estado válido, como "Não vinculado a hotéis

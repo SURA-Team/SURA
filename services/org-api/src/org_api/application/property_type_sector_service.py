@@ -25,6 +25,11 @@ from org_api.application.invitation_cancellation import (
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.invitation_canceller import CancellationTarget
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_repository import (
+    PropertyQuery,
+    PropertyRepository,
+)
 from org_api.application.ports.property_sector_manager_repository import (
     EndedSectorManagers,
 )
@@ -57,7 +62,7 @@ from org_api.domain.permissions import (
     SECTORS_READ,
     Principal,
 )
-from org_api.domain.property import PropertyType
+from org_api.domain.property import PropertyStatus, PropertyType
 from org_api.domain.property_sector_managers import ENDED_SECTOR_REMOVED_FROM_TYPE
 from org_api.domain.property_type_sectors import PropertyTypeSectors, unique_in_order
 
@@ -74,6 +79,8 @@ class PropertyTypeSectorsView:
     property_type: PropertyType
     sectors: tuple[SectorRef, ...]
     version: int
+    # So na consulta (SPEC-011, D11); a troca nao traz o numero.
+    properties_count: int | None = None
     cancelled_invitations_count: int = 0
 
 
@@ -98,6 +105,7 @@ class PropertyTypeSectorService:
         inspector: PropertyTypeSectorInspector | None = None,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
+        properties: PropertyRepository | None = None,
     ) -> None:
         self._repository = repository
         self._sector_catalog = sector_catalog
@@ -107,13 +115,39 @@ class PropertyTypeSectorService:
         self._inspector = inspector or NoPropertyTypeSectorInspector()
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
+        self._properties = properties
 
     def get(self, principal: Principal, property_type: PropertyType) -> PropertyTypeSectorsView:
         """Lista vigente do tipo e a versao dela; sem vinculo algum, lista vazia."""
 
         _require(principal, SECTORS_READ)
 
-        return self._view(self._repository.get(property_type))
+        view = self._view(self._repository.get(property_type))
+
+        return replace(view, properties_count=self._count_properties(property_type))
+
+    def _count_properties(self, property_type: PropertyType) -> int | None:
+        """Ativas e inativas, do banco de Estrutura (DEC-067 q1); sem Usuarios."""
+
+        if self._properties is None:
+            return None
+
+        return sum(
+            self._properties.list_page(
+                PropertyQuery(
+                    status=status,
+                    search_text=None,
+                    document_digits=None,
+                    property_type=property_type,
+                    state_codes=None,
+                    sort_by=ListSortBy.NAME,
+                    descending=False,
+                    offset=0,
+                    limit=1,
+                )
+            ).total_items
+            for status in PropertyStatus
+        )
 
     def replace(
         self,

@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 from job_title_fixtures import make_job_title
 
 from org_api.api.job_title_presenters import present_job_title, present_job_title_list
-from org_api.application.job_title_service import JobTitleListResult
+from org_api.application.aggregates import OMITTED
+from org_api.application.job_title_service import JobTitleIndicators, JobTitleListResult
 from org_api.domain.job_title import JobTitleStatus
 
 
@@ -71,9 +72,12 @@ def test_ListagemTemItensEPaginacao() -> None:
         page_size=20,
         total_items=2,
         total_pages=1,
+        indicators=JobTitleIndicators(2, 0, OMITTED),
+        collaborators=OMITTED,
     )
 
     body = present_job_title_list(result)
 
     assert [item["id"] for item in body["items"]] == ["job-title-1", "job-title-2"]
     assert body["pagination"] == {"page": 1, "pageSize": 20, "totalItems": 2, "totalPages": 1}
+    assert body["indicators"] == {"activeCount": 2, "inactiveCount": 0, "totalCount": 2}

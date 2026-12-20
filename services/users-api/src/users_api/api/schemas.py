@@ -41,6 +41,9 @@ MAX_SECTOR_IDS = 100
 MAX_JOB_TITLE_IDS = 100
 # `cancelPendingInvitations` (SPEC-010).
 MAX_CANCELLATION_TARGETS = 100
+# Previas da SPEC-011.
+DEFAULT_PREVIEW_LIMIT = 3
+MAX_PREVIEW_LIMIT = 5
 # `listPropertyManagerCandidates`.
 MAX_CANDIDATES_LIMIT = 50
 DEFAULT_CANDIDATES_LIMIT = 8
@@ -168,6 +171,36 @@ class PropertyJobTitlesQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+PreviewLimit = Annotated[int, Field(ge=1, le=MAX_PREVIEW_LIMIT)]
+
+
+class JobTitleLinkCountsQuery(BaseModel):
+    """`countJobTitleUserLinks`: `jobTitleId` de 1 a 100 vezes e `sectorId` uma vez."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    jobTitleId: Annotated[list[FilterText], Field(min_length=1, max_length=MAX_JOB_TITLE_IDS)]
+    sectorId: Annotated[list[SectorId], Field(max_length=1)] = []
+
+
+class JobTitleUserPreviewsQuery(BaseModel):
+    """`listJobTitleUserPreviews`: um cargo e `limit` de 1 a 5, padrao 3."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    jobTitleId: FilterText
+    limit: PreviewLimit = DEFAULT_PREVIEW_LIMIT
+
+
+class PropertyUserPreviewsQuery(BaseModel):
+    """`listPropertyUserPreviews`: `propertyId` de 1 a 100 vezes e `limit` uma vez."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+    limit: Annotated[list[PreviewLimit], Field(max_length=1)] = []
 
 
 class PropertyManagerCandidatesQuery(BaseModel):
