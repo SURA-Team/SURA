@@ -186,13 +186,18 @@ class LinkedUserView:
 
 @dataclass(frozen=True, slots=True)
 class LinkedUserListResult:
-    """Pagina de colaboradores vinculados, com a paginacao do Servico de Usuarios."""
+    """Pagina de colaboradores vinculados, com a paginacao do Servico de Usuarios.
+
+    `pending_invitations_count` so vem na primeira pagina, sem setor e sem busca; None
+    quando nao foi pedida ou nao pode ser lida (SPEC-018, research D5).
+    """
 
     items: tuple[LinkedUserView, ...]
     page: int
     page_size: int
     total_items: int
     total_pages: int
+    pending_invitations_count: int | None = None
 
 
 def _new_property_id() -> str:
@@ -629,6 +634,11 @@ class PropertyService:
         propriedade (404 `SECTOR_NOT_FOUND`), e `search` procura no nome; os dois sao
         repassados ao Servico de Usuarios. `jobTitle` vem do cargo do vinculo, na tabela
         de cargos deste servico, e e omitido quando o cargo nao e encontrado (SPEC-009, D5).
+
+        Na primeira pagina, sem `sector_id` e sem `search`, traz tambem quantos convites
+        pendentes a propriedade tem, lidos na hora em `countPropertyUserLinks`, sem cache,
+        para a tela avisar que eles nao sao transferidos. Sem a contagem, o campo fica de
+        fora, e a lista continua (SPEC-018, research D5; DEC-075 q2).
         """
 
         self._require_property(principal, property_id)
@@ -667,7 +677,23 @@ class PropertyService:
             page_size=links.page_size,
             total_items=links.total_items,
             total_pages=links.total_pages,
+            pending_invitations_count=(
+                self._pending_invitations_count(property_id)
+                if page == 1 and sector_id is None and not search
+                else None
+            ),
         )
+
+    def _pending_invitations_count(self, property_id: str) -> int | None:
+        """Convites pendentes da propriedade, ou None sem resposta do Servico de Usuarios."""
+
+        try:
+            links = self._collaborator_counter.count_property_links([property_id])
+        except CollaboratorCountUnavailableError:
+            return None
+
+        count = links.get(property_id)
+        return None if count is None else count.pending_invitations_count
 
     def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
         """Propriedades disponiveis para novos vinculos; a inativa fica de fora.
