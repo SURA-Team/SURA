@@ -316,6 +316,24 @@ export function firstNameOf(name) {
 }
 
 /**
+ * Texto da última mensagem de anexo na lista (SPEC-029, plano, pendência 5;
+ * decisão de quem executa a SPEC-029 em 2026-12-20). A imagem com legenda
+ * mostra a legenda. O `MessagePreview` não traz a quantidade de anexos, então
+ * o álbum também aparece como "Foto".
+ */
+export const ATTACHMENT_PREVIEW_TEXT = Object.freeze({
+  [MESSAGE_KIND.IMAGE]: "Foto",
+  [MESSAGE_KIND.DOCUMENT]: "Documento",
+  [MESSAGE_KIND.AUDIO]: "Áudio",
+});
+
+function attachmentPreviewOf(lastMessage) {
+  const body = lastMessage.body ?? "";
+  if (lastMessage.deletion || body.trim()) return body;
+  return ATTACHMENT_PREVIEW_TEXT[lastMessage.kind] ?? body;
+}
+
+/**
  * Prévia da última mensagem na lista (CHAT 24.11): "Você: …" na própria,
  * "<autor>: …" em grupo e canal e só o texto na conversa 1 pra 1. `null` sem
  * mensagem: a linha mostra o que a conversa é (`listSubtitleOf`).
@@ -326,7 +344,7 @@ export function previewOf(conversation, viewerId) {
 
   // SPEC-030: a figurinha não tem texto (plano, pendência 6 da PO).
   const isSticker = lastMessage.kind === MESSAGE_KIND.STICKER && !lastMessage.deletion;
-  const body = isSticker ? STICKER_PREVIEW_TEXT : (lastMessage.body ?? "");
+  const body = isSticker ? STICKER_PREVIEW_TEXT : attachmentPreviewOf(lastMessage);
   if (viewerId && lastMessage.authorId === viewerId) return `Você: ${body}`;
   if (conversation.type === CONVERSATION_TYPE.DIRECT) return body;
 
