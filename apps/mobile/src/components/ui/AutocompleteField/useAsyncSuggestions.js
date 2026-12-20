@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+export const SUGGESTIONS_DEBOUNCE_MS = 300;
+
+const NOTHING_SETTLED = Object.freeze({
+  key: null,
+  suggestions: [],
+  hasFailed: false,
+});
+
+/**
+ * Sugestões buscadas de forma assíncrona, com espera entre as teclas.
+ *
+ * Cada busca carrega um número de ordem e só a mais recente pode escrever no
+ * estado. Sem isso, uma consulta lenta disparada antes de outra rápida chegaria
+ * depois e sobrescreveria o resultado certo com o antigo.
+ *
+ * Enquanto a espera não vence, nenhuma consulta é feita: trocar o texto cancela
+ * a anterior antes de ela sair.
+ *
+ * "Buscando" não é estado guardado, e sim a comparação entre o que está escrito
+ * e o que já foi respondido — se o resultado em mãos não é o do texto atual, a
+ * busca está em andamento. Assim o estado nunca precisa ser escrito no corpo do
+ * efeito, e não há como ele discordar do texto.
+ *
+ * `onSearch` precisa ser estável — memorize-a em quem chama, ou cada render
+ * dispara uma busca nova.
+ *
+ * @param {boolean} enabled quando falso, nada é buscado e nada é exibido.
+ * @param {(query: string) => Promise<unknown[]>} onSearch
+ */
+export default function useAsyncSuggestions({
+  query,
+  enabled,
+  onSearch,
+  debounceMs = SUGGESTIONS_DEBOUNCE_MS,
+}) {
+  const [settled, setSettled] = useState(NOTHING_SETTLED);
+  const [retryToken, setRetryToken] = useState(0);
+  const requestIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  // Identifica a busca que deveria estar em tela. O token entra junto para que
+  // uma nova tentativa sobre o mesmo texto também conte como outra busca.
+  const key = enabled ? `${retryToken}:${query}` : null;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (key === null) return undefined;
+
+    requestIdRef.current += 1;
+    const requestId = requestIdRef.current;
+
+    const timeoutId = setTimeout(() => {
+      // Uma resposta só vale se ainda for a mais recente e o componente ainda
+      // estiver montado.
+      const isCurrent = () =>
+        isMountedRef.current && requestId === requestIdRef.current;
+
+      Promise.resolve()
+        .then(() => onSearch(query))
+        .then((results) => {
+          if (!isCurrent()) return;
+
+          setSettled({
+            key,
+            suggestions: Array.isArray(results) ? results : [],
+            hasFailed: false,
+          });
+        })
+        .catch(() => {
+          if (!isCurrent()) return;
+
+          setSettled({ key, suggestions: [], hasFailed: true });
+        });
+    }, debounceMs);
+
+    return () => clearTimeout(timeoutId);
+  }, [debounceMs, key, onSearch, query]);
+
+  const retry = useCallback(() => setRetryToken((token) => token + 1), []);
+  const isSettled = key !== null && settled.key === key;
+
+  return {
+    suggestions: isSettled ? settled.suggestions : [],
+    isSearching: key !== null && !isSettled,
+    hasFailed: isSettled && settled.hasFailed,
+    retry,
+  };
+}

@@ -1,0 +1,67 @@
+# Ganchos do Spec Kit no SURA.
+#
+# Cada skill speckit-* lê este arquivo no começo e no fim e roda os ganchos
+# obrigatórios (optional: false). O nome do comando vira a skill trocando os
+# pontos por hífens: sura.commit -> /sura-commit (.claude/skills/sura-commit/).
+#
+# A extensão de Git do Spec Kit fica desligada (AGENTS.md, seção "Ferramenta"):
+# ela cria branches numeradas, faz `git add .` e não protege main nem dev. O
+# commit de cada etapa é feito pela skill sura-commit e por scripts/speckit_commit.py.
+
+hooks:
+  after_specify:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita o spec.md na branch da spec
+    condition: null
+  after_clarify:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita os esclarecimentos da spec
+    condition: null
+  after_plan:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita o plano, os contratos e os ADRs
+    condition: null
+  after_tasks:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita o tasks.md
+    condition: null
+  after_analyze:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita os ajustes feitos depois da análise, se houver
+    condition: null
+  after_checklist:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita o checklist da spec
+    condition: null
+  after_converge:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita as tarefas acrescentadas pela convergência
+    condition: null
+  after_implement:
+  - extension: sura
+    command: sura.commit
+    enabled: true
+    optional: false
+    description: Commita o código, os testes e a spec atualizada
+    condition: null

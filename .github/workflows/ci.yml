@@ -1,0 +1,473 @@
+name: CI
+
+on:
+  # PR em rascunho nao roda o CI: ele roda quando o PR passa a pronto para revisao
+  # e a cada push depois disso. Para rodar num rascunho, use o disparo manual.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "release/**"
+      - "hotfix/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detectar mudancas
+    # Os demais jobs dependem deste: com ele pulado, o rascunho nao gasta minutos.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    outputs:
+      auth_api: ${{ steps.filter.outputs.auth_api }}
+      org_api: ${{ steps.filter.outputs.org_api }}
+      users_api: ${{ steps.filter.outputs.users_api }}
+      files_api: ${{ steps.filter.outputs.files_api }}
+      chat_api: ${{ steps.filter.outputs.chat_api }}
+      tasks_api: ${{ steps.filter.outputs.tasks_api }}
+      notifications_api: ${{ steps.filter.outputs.notifications_api }}
+      common_python: ${{ steps.filter.outputs.common_python }}
+      docker_images: ${{ steps.filter.outputs.docker_images }}
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Calcular areas afetadas
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            # Disparo manual: compara a branch com o ponto em que saiu da dev.
+            HEAD_SHA="${{ github.sha }}"
+            BASE_SHA="$(git merge-base origin/dev "$HEAD_SHA")"
+          else
+            BASE_SHA="${{ github.event.before }}"
+            HEAD_SHA="${{ github.sha }}"
+
+            if [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+              BASE_SHA="$(git rev-list --max-parents=0 "$HEAD_SHA")"
+            fi
+          fi
+
+          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+
+          changed() {
+            local pattern="$1"
+            if grep -E "$pattern" changed-files.txt > /dev/null; then
+              echo "true"
+            else
+              echo "false"
+            fi
+          }
+
+          AUTH_API="$(changed '^(services/auth-api/|packages/python/sura-common/)')"
+          ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
+          USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
+          FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
+          CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|docs/04-contratos/websocket/|infra/compose/mocks/)')"
+          TASKS_API="$(changed '^(services/tasks-api/|packages/python/sura-common/|docs/04-contratos/openapi/|infra/compose/mocks/)')"
+          NOTIFICATIONS_API="$(changed '^(services/notifications-api/|packages/python/sura-common/|docs/04-contratos/openapi/)')"
+          COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
+          # As imagens so sao montadas quando muda o que pode quebrar o build: Dockerfile,
+          # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.
+          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/docker/|services/(auth-api|users-api)/pyproject\.toml|packages/python/sura-common/pyproject\.toml)')"
+          CI_CONFIG="$(changed '^\.github/workflows/')"
+
+          if [[ "$CI_CONFIG" == "true" ]]; then
+            AUTH_API="true"
+            ORG_API="true"
+            USERS_API="true"
+            FILES_API="true"
+            CHAT_API="true"
+            TASKS_API="true"
+            NOTIFICATIONS_API="true"
+            COMMON_PYTHON="true"
+            DOCKER_IMAGES="true"
+          fi
+
+          {
+            echo "auth_api=$AUTH_API"
+            echo "org_api=$ORG_API"
+            echo "users_api=$USERS_API"
+            echo "files_api=$FILES_API"
+            echo "chat_api=$CHAT_API"
+            echo "tasks_api=$TASKS_API"
+            echo "notifications_api=$NOTIFICATIONS_API"
+            echo "common_python=$COMMON_PYTHON"
+            echo "docker_images=$DOCKER_IMAGES"
+          } >> "$GITHUB_OUTPUT"
+
+  # Um job so para os pacotes Python sem dependencias externas: cada job e cobrado
+  # arredondando para cima por minuto, e jobs curtos separados gastavam mais minutos
+  # do que o tempo de maquina. Cada pacote tem o proprio ambiente virtual, como tinha
+  # o proprio job, e os passos rodam mesmo se um anterior falhar.
+  # Os testes de contrato da auth-api (tests/contract) rodam no pytest da auth-api.
+  python:
+    name: Python lint/test
+    needs: changes
+    if: >-
+      ${{ needs.changes.outputs.common_python == 'true'
+      || needs.changes.outputs.auth_api == 'true'
+      || needs.changes.outputs.org_api == 'true'
+      || needs.changes.outputs.users_api == 'true'
+      || needs.changes.outputs.files_api == 'true' }}
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Testes de integracao do users-api e do files-api contra PostgreSQL de verdade
+      # (USERS_TEST_POSTGRES_URL e FILES_TEST_POSTGRES_URL), sem os quais sao pulados.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Lint e testes do sura-common
+        if: ${{ !cancelled() && needs.changes.outputs.common_python == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-sura-common"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          (cd packages/python/sura-common && "$VENV/bin/python" -m ruff check src tests)
+          "$VENV/bin/python" -m pytest packages/python/sura-common
+
+      - name: Lint e testes do auth-api
+        if: ${{ !cancelled() && needs.changes.outputs.auth_api == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-auth-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/auth-api[dev]"
+          (cd services/auth-api && "$VENV/bin/python" -m ruff check src tests)
+          "$VENV/bin/python" -m pytest services/auth-api
+
+      - name: Lint e testes do org-api
+        if: ${{ !cancelled() && needs.changes.outputs.org_api == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-org-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/org-api[dev]"
+          (cd services/org-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/org-api
+
+      - name: Lint e testes do users-api
+        if: ${{ !cancelled() && needs.changes.outputs.users_api == 'true' }}
+        env:
+          PGPASSWORD: postgres
+          USERS_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/users_test
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-users-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/users-api[dev]"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE users_test"
+          (cd services/users-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/users-api
+
+      - name: Lint e testes do files-api
+        if: ${{ !cancelled() && needs.changes.outputs.files_api == 'true' }}
+        env:
+          PGPASSWORD: postgres
+          FILES_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/files_test
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-files-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/files-api[dev]"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE files_test"
+          (cd services/files-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/files-api
+
+  python-chat-api:
+    name: Python lint/test chat-api
+    needs: changes
+    if: ${{ needs.changes.outputs.chat_api == 'true' }}
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Os testes de integracao e de contrato do chat-api usam PostgreSQL de verdade
+      # (indices unicos parciais e permissoes do usuario da aplicacao no historico).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Usuario da aplicacao, dono do banco e sem ser superusuario, como no Compose: o teste
+      # dos privilegios do historico (ADR-029) so vale assim.
+      CHAT_TEST_POSTGRES_URL: postgresql+psycopg://sura_chat:sura_chat@127.0.0.1:5432/chat_test
+      # Clientes do chat-api contra os mocks gerados dos contratos, com latencia e queda
+      # pelo Toxiproxy (ADR-021; T029 da SPEC-022), no mesmo layout de portas do Compose.
+      CHAT_TEST_TOXIPROXY_URL: http://127.0.0.1:8474
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/chat-api[dev]"
+
+      - name: Preparar banco de teste
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE sura_chat LOGIN PASSWORD 'sura_chat'"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE chat_test OWNER sura_chat"
+
+      - name: Subir os mocks e o Toxiproxy
+        # Os mesmos mocks Prism e o mesmo toxiproxy.json do Compose (infra/compose), numa rede
+        # Docker propria. As portas 8474 (controle) e 8666 a 8670 ficam no host do runner.
+        run: |
+          docker network create sura-mocks
+          for mock in org:estrutura-organizacional usuarios:usuarios arquivos:arquivos auth:autenticacao-e-acessos chat:chat; do
+            nome="${mock%%:*}"
+            contrato="${mock#*:}"
+            docker run -d --name "mock-${nome}" --network sura-mocks \
+              -v "${GITHUB_WORKSPACE}/docs/04-contratos/openapi:/contratos:ro" \
+              stoplight/prism:5.14.2 mock --host 0.0.0.0 --port 4010 "/contratos/${contrato}.openapi.yaml"
+          done
+          docker run -d --name toxiproxy --network sura-mocks \
+            -p 8474:8474 -p 8666:8666 -p 8667:8667 -p 8668:8668 -p 8669:8669 -p 8670:8670 \
+            -v "${GITHUB_WORKSPACE}/infra/compose/mocks/toxiproxy.json:/config/toxiproxy.json:ro" \
+            ghcr.io/shopify/toxiproxy:2.12.0 -host 0.0.0.0 -config /config/toxiproxy.json
+
+      - name: Esperar os mocks
+        run: |
+          # 8666 org, 8667 usuarios, 8668 arquivos, 8669 auth e 8670 chat (toxiproxy.json).
+          for porta in 8666 8667 8668 8669 8670; do
+            for tentativa in $(seq 1 60); do
+              if curl -s -o /dev/null "http://127.0.0.1:${porta}/"; then
+                break
+              fi
+              if [ "${tentativa}" = "60" ]; then
+                echo "Mock na porta ${porta} nao respondeu."
+                docker ps -a
+                for nome in mock-org mock-usuarios mock-arquivos mock-auth mock-chat toxiproxy; do docker logs "${nome}" 2>&1 | tail -20; done
+                exit 1
+              fi
+              sleep 2
+            done
+          done
+
+      - name: Rodar lint
+        working-directory: services/chat-api
+        run: python -m ruff check src tests alembic
+
+      - name: Rodar testes
+        run: python -m pytest services/chat-api
+
+  python-tasks-api:
+    name: Python lint/test tasks-api
+    needs: changes
+    if: ${{ needs.changes.outputs.tasks_api == 'true' }}
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Os testes de integracao e de contrato do tasks-api usam PostgreSQL de verdade
+      # (indice de texto da busca, indices parciais e permissoes dos papeis do servico).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Dono do banco e sem ser superusuario, como no Compose.
+      TASKS_TEST_POSTGRES_URL: postgresql+psycopg://sura_tarefas:sura_tarefas@127.0.0.1:5432/tasks_test
+      # Cria os papeis `sura_tarefas_app` e `sura_tarefas_expurgo` para os testes que rodam
+      # com eles (`SET ROLE`); sem esta variavel, esses testes ficariam pulados.
+      TASKS_TEST_ADMIN_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/tasks_test
+      # Clientes contra os mocks gerados dos contratos, com latencia e queda (ADR-021).
+      TASKS_TEST_TOXIPROXY_URL: http://127.0.0.1:8474
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/tasks-api[dev]"
+
+      - name: Preparar banco de teste
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE sura_tarefas LOGIN PASSWORD 'sura_tarefas'"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE tasks_test OWNER sura_tarefas"
+
+      - name: Subir os mocks e o Toxiproxy
+        # Os mocks de Estrutura, Usuarios e Arquivos e o toxiproxy.json do Compose. As portas
+        # 8474 (controle) e 8666 a 8668 ficam no host do runner.
+        run: |
+          docker network create sura-mocks
+          for mock in org:estrutura-organizacional usuarios:usuarios arquivos:arquivos; do
+            nome="${mock%%:*}"
+            contrato="${mock#*:}"
+            docker run -d --name "mock-${nome}" --network sura-mocks \
+              -v "${GITHUB_WORKSPACE}/docs/04-contratos/openapi:/contratos:ro" \
+              stoplight/prism:5.14.2 mock --host 0.0.0.0 --port 4010 "/contratos/${contrato}.openapi.yaml"
+          done
+          docker run -d --name toxiproxy --network sura-mocks \
+            -p 8474:8474 -p 8666:8666 -p 8667:8667 -p 8668:8668 \
+            -v "${GITHUB_WORKSPACE}/infra/compose/mocks/toxiproxy.json:/config/toxiproxy.json:ro" \
+            ghcr.io/shopify/toxiproxy:2.12.0 -host 0.0.0.0 -config /config/toxiproxy.json
+
+      - name: Esperar os mocks
+        run: |
+          for porta in 8666 8667 8668; do
+            for tentativa in $(seq 1 60); do
+              if curl -s -o /dev/null "http://127.0.0.1:${porta}/"; then
+                break
+              fi
+              if [ "${tentativa}" = "60" ]; then
+                echo "Mock na porta ${porta} nao respondeu."
+                docker ps -a
+                for nome in mock-org mock-usuarios mock-arquivos toxiproxy; do docker logs "${nome}" 2>&1 | tail -20; done
+                exit 1
+              fi
+              sleep 2
+            done
+          done
+
+      - name: Rodar lint
+        working-directory: services/tasks-api
+        run: python -m ruff check src tests alembic
+
+      - name: Rodar testes
+        run: python -m pytest services/tasks-api
+
+  python-notifications-api:
+    name: Python lint/test notifications-api
+    needs: changes
+    if: ${{ needs.changes.outputs.notifications_api == 'true' }}
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Os testes de integracao e de contrato do notifications-api usam PostgreSQL de verdade
+      # (FOR UPDATE SKIP LOCKED, indices parciais e JSONB; SPEC-040).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Usuario do servico, dono do banco e sem ser superusuario, como no Compose.
+      NOTIFICATIONS_TEST_POSTGRES_URL: postgresql+psycopg://sura_notificacoes:sura_notificacoes@127.0.0.1:5432/notificacoes_test
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/notifications-api[dev]"
+
+      - name: Preparar banco de teste
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE sura_notificacoes LOGIN PASSWORD 'sura_notificacoes'"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE notificacoes_test OWNER sura_notificacoes"
+
+      - name: Rodar lint
+        working-directory: services/notifications-api
+        run: python -m ruff check src tests alembic
+
+      - name: Rodar testes
+        run: python -m pytest services/notifications-api
+
+  docker-images:
+    name: Build de imagens Docker
+    needs: changes
+    if: ${{ needs.changes.outputs.docker_images == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Build auth-api
+        run: docker build -f infra/docker/auth-api.Dockerfile -t sura-auth-api:ci .
+
+      - name: Build users-api
+        run: docker build -f infra/docker/users-api.Dockerfile -t sura-users-api:ci .
+
+
+  dependency-scan:
+    name: Scanning de dependencias
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aguardando estabilizacao
+        run: echo "Ativar npm audit, pip-audit ou ferramenta equivalente quando a base de dependencias estabilizar."

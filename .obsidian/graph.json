@@ -1,0 +1,93 @@
+{
+  "collapse-filter": true,
+  "search": "",
+  "showTags": true,
+  "showAttachments": false,
+  "hideUnresolved": true,
+  "showOrphans": true,
+  "collapse-color-groups": true,
+  "colorGroups": [
+    {
+      "query": "tag:#status/obsoleto",
+      "color": {
+        "a": 1,
+        "rgb": 7039861
+      }
+    },
+    {
+      "query": "tag:#execucao/concluida",
+      "color": {
+        "a": 1,
+        "rgb": 5592414
+      }
+    },
+    {
+      "query": "tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 15614566
+      }
+    },
+    {
+      "query": "tag:#tipo/task path:rascunhos/",
+      "color": {
+        "a": 1,
+        "rgb": 4284473
+      }
+    },
+    {
+      "query": "tag:#tipo/task",
+      "color": {
+        "a": 1,
+        "rgb": 8183652
+      }
+    },
+    {
+      "query": "tag:#tipo/adr",
+      "color": {
+        "a": 1,
+        "rgb": 7760127
+      }
+    },
+    {
+      "query": "tag:#tipo/hld OR tag:#tipo/requisito-nao-funcional",
+      "color": {
+        "a": 1,
+        "rgb": 9519540
+      }
+    },
+    {
+      "query": "tag:#tipo/overview OR tag:#tipo/produto OR tag:#tipo/feature OR tag:#tipo/requisito OR tag:#tipo/regra",
+      "color": {
+        "a": 1,
+        "rgb": 7527927
+      }
+    },
+    {
+      "query": "tag:#tipo/contrato OR tag:#tipo/ux",
+      "color": {
+        "a": 1,
+        "rgb": 7855790
+      }
+    },
+    {
+      "query": "tag:#tipo/indice OR tag:#tipo/governanca OR tag:#tipo/referencia OR tag:#tipo/modelo",
+      "color": {
+        "a": 1,
+        "rgb": 13158608
+      }
+    }
+  ],
+  "collapse-display": true,
+  "showArrow": false,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.518713248970312,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 4.070095084634068,
+  "close": false
+}

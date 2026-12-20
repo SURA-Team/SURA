@@ -1,0 +1,43 @@
+# Envia as Tasks de docs/09-tasks para o Suricato (gestor de tarefas do time).
+#
+# A sincronização automática agora é feita por WEBHOOK, sem gastar minutos do GitHub Actions:
+# a cada push na dev e a cada evento de pull request, o GitHub avisa o Suricato
+# (Settings → Webhooks), e o próprio Suricato lê as Tasks pela API do GitHub. As regras são
+# as mesmas destes scripts. Configuração em Suricato → Configurações do workspace → Integrações.
+#
+# Este workflow fica só como reserva, para rodar manualmente pela aba Actions (Run workflow)
+# se o webhook estiver fora do ar. Ele sincroniza todas as Tasks da dev (ADR-038).
+# Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
+# A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
+name: Sincronizar tasks com o Suricato
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SURICATO_URL: https://thnropaactfnztuzmkcc.supabase.co
+  SURICATO_PUBLISHABLE_KEY: sb_publishable_0CcGJcXy5VUkqiqjUUmWNw_nWZEBI6r
+
+jobs:
+  sync:
+    # Só as Tasks da dev (aprovadas) vão para o Suricato, mesmo ao rodar manualmente.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: suricato-sync
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependência
+        run: npm install --no-save --no-package-lock --no-audit --no-fund marked@14.1.4
+      - name: Enviar tasks
+        run: node scripts/suricato-sync.mjs
+        env:
+          SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}
