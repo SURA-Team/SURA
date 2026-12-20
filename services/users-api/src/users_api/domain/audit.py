@@ -20,6 +20,9 @@ class AuditAction(StrEnum):
     PERMISSION_CATALOG_REGISTERED = "PermissionCatalogRegistered"
     USER_INACTIVATED = "UserInactivated"
     USER_SESSIONS_REVOKED = "UserSessionsRevoked"
+    # Reativacao (SPEC-016, ADR-056): o pedido pendente e o resultado.
+    USER_REACTIVATION_REQUESTED = "UserReactivationRequested"
+    USER_REACTIVATED = "UserReactivated"
     JOB_TITLE_ROLES_REPLACED = "JobTitleRolesReplaced"
     ROLE_PERMISSIONS_REPLACED = "RolePermissionsReplaced"
     # Cadastro, edicao e exclusao de perfis (TASK-USER-032).

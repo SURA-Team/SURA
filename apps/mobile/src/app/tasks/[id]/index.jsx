@@ -10,6 +10,7 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { ActionBar, FLOATING_NOTICE_TONES, OfflineBanner } from "@/features/chat/components/ChatParts";
 import ReturnTaskSheet from "@/features/tasks/components/ReturnTaskSheet";
+import TaskNote from "@/features/tasks/components/TaskNote";
 import TaskSourceLink from "@/features/tasks/components/TaskSourceLink";
 import TaskStatusBadge from "@/features/tasks/components/TaskStatusBadge";
 import TaskStatusControl, {
@@ -34,7 +35,8 @@ import {
   creatorLineOf,
   datesLabelOf,
   detailActionsOf,
-  detailBadgeOf,
+  detailBadgesOf,
+  isManagerView,
   offlineMessageOf,
   returnNoteOf,
 } from "@/features/tasks/task-detail-model";
@@ -57,11 +59,15 @@ import { colors, fontVariants } from "@/theme";
 // Espera antes de ler de novo, com a rede no ar, a tarefa aberta sem internet.
 const READ_AGAIN_DELAY_MS = 1000;
 
-// Textos dos frames TAR 36.11 a 36.16 e 36.23 a 36.26. Os marcados com PENDENTE não
+// Textos dos frames TAR 36.11 a 36.16, 36.23 a 36.26 e 38.13. Os marcados com PENDENTE não
 // estão nos frames e ficam para a UX/UI confirmar (conferência da T052, da T062 e da
 // T069).
 const TEXTS = Object.freeze({
   onlyCreatorEdits: "Só quem criou pode editar o título, a descrição, o prazo e o responsável.",
+  // O frame TAR 38.13 diz "ou a responsável podem mudar"; o contrato não traz o gênero
+  // da pessoa, e o texto ficou neutro (PENDENTE, UX/UI).
+  onlyToSee:
+    "Só para ver. Você acompanha esta tarefa como gestor. Só quem criou ou é responsável pode mudar.",
   edit: "Editar",
   assign: "Atribuir a outra pessoa",
   returnTask: "Devolver a quem criou",
@@ -169,22 +175,6 @@ function TaskData({ task, userId }) {
   );
 }
 
-/**
- * Aviso amarelo no corpo da tela (TAR 36.15 e, com o motivo da devolução, 36.24).
- * Com `isInfo`, o aviso lilás de "Só quem criou…", com ícone e texto azul-marinho
- * (TAR 36.11).
- */
-function AttentionNote({ message, icon = "alert-triangle", isInfo = false, ...props }) {
-  const color = isInfo ? colors.brand.deep : colors.tasks.returnedText;
-
-  return (
-    <View style={[styles.attention, isInfo && styles.attentionInfo]} {...props}>
-      <Icon color={color} name={icon} size={20} />
-      <Text style={[styles.attentionText, { color }]}>{message}</Text>
-    </View>
-  );
-}
-
 /** Botão com contorno da barra de ação, ao lado dos outros da mesma linha (TAR 36.14). */
 function SecondaryAction({ label, onPress, isOffline, isBusy, isDanger = false }) {
   const { style, textStyle } = taskButtonStyles({
@@ -224,13 +214,19 @@ function SecondaryAction({ label, onPress, isOffline, isBusy, isDanger = false }
  *
  * Devolver e excluir tiram a tarefa da vista de quem pede: no sucesso, a tela volta
  * para a lista, com o aviso.
+ *
+ * O gestor do responsável também vê a tarefa, sem nenhuma ação, com o aviso de que é só
+ * para ver (SPEC-038, cenários 2.2 e 2.3; TAR 38.13). Nas que ele criou, tem as ações de
+ * quem criou (cenário 2.4); `from=team`, na rota, mostra de onde ela foi aberta (TAR
+ * 38.14).
  */
 export default function TaskDetailScreen() {
-  const { id } = useLocalSearchParams();
+  const { id, from } = useLocalSearchParams();
+  const isFromTeam = from === "team";
   const permissions = usePermissionsState();
   const context = useServiceContext();
   const { online, markOffline } = useConnection();
-  const { leave, canLeave } = useBackOnce("/tasks");
+  const { leave, canLeave } = useBackOnce(isFromTeam ? "/tasks/team" : "/tasks");
   const [isRefused, setIsRefused] = useState(false);
   const [actionBarHeight, setActionBarHeight] = useState(0);
   const [isReturning, setIsReturning] = useState(false);
@@ -286,6 +282,8 @@ export default function TaskDetailScreen() {
   // Os avisos da tarefa ficam lidos quando ela aparece, em todos os aparelhos, e o push
   // dela não aparece com a tela aberta (SPEC-037, cenário 3.4 e D13).
   useOpenNotificationItem(NOTIFICATION_MODULES.TASKS, isTaskShown ? [task.id] : []);
+
+  const isOnlyManager = task !== null && isManagerView(task, userId);
 
   useFocusEffect(
     useCallback(() => {
@@ -435,7 +433,7 @@ export default function TaskDetailScreen() {
   if (!isTaskShown) {
     return (
       <View style={styles.screen}>
-        <View style={styles.content}>
+        <View style={[styles.content, isFromTeam && styles.contentFromTeam]}>
           <PageHeading onBack={leave} variant="frame" />
           {renderState()}
         </View>
@@ -454,6 +452,7 @@ export default function TaskDetailScreen() {
   const isBusy = isLoading || change.pendingStatus !== null;
   const editPath = `/tasks/${encodeURIComponent(task.id)}/edit`;
   const returnNote = returnNoteOf(task);
+  const isTeam = isFromTeam || isOnlyManager;
   const statusProps = { task, userId, change, isOffline, isBusy: isLoading };
 
   function renderNotice() {
@@ -470,15 +469,16 @@ export default function TaskDetailScreen() {
     }
     if (isRefused) {
       return (
-        <AttentionNote
+        <TaskNote
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
           message={TASK_CHANGE_MESSAGES[TASK_CHANGE_FAILURE.CHANGED]}
         />
       );
     }
+    if (isOnlyManager) return <TaskNote icon="eye" isInfo message={TEXTS.onlyToSee} />;
     if (task.createdById !== userId && !isDone) {
-      return <AttentionNote icon="info" isInfo message={TEXTS.onlyCreatorEdits} />;
+      return <TaskNote icon="info" isInfo message={TEXTS.onlyCreatorEdits} />;
     }
 
     return null;
@@ -486,20 +486,27 @@ export default function TaskDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, isTeam && styles.contentFromTeam]}
+        showsVerticalScrollIndicator={false}
+      >
         <PageHeading onBack={leave} variant="frame" />
         <View style={styles.statusRow}>
-          <TaskStatusBadge badge={detailBadgeOf(task)} />
-          <Text style={styles.box}>{boxLabelOf(task, userId)}</Text>
+          {detailBadgesOf(task, { isTeam }).map((badge) => (
+            <TaskStatusBadge badge={badge} key={badge} />
+          ))}
+          <Text numberOfLines={1} style={styles.box}>
+            {boxLabelOf(task, userId, { isTeam })}
+          </Text>
         </View>
-        <View style={styles.heading}>
+        <View style={[styles.heading, isTeam && styles.headingFromTeam]}>
           <Text accessibilityRole="header" style={[styles.title, isDone && styles.titleDone]}>
             {task.title}
           </Text>
           {task.description ? <Text style={styles.description}>{task.description}</Text> : null}
         </View>
         {renderNotice()}
-        {returnNote ? <AttentionNote icon="reply" message={returnNote} /> : null}
+        {returnNote ? <TaskNote icon="reply" message={returnNote} /> : null}
         {actions ? <TaskStatusControl {...statusProps} /> : null}
         <TaskData task={task} userId={userId} />
       </ScrollView>
@@ -605,6 +612,8 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     gap: 16,
   },
+  // O "Voltar" dos frames TAR 38.13 e 38.14 já tem 13 em cima do texto: 11 + 13 dão os 24.
+  contentFromTeam: { paddingTop: 11 },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   box: {
     ...fontVariants.inter.medium,
@@ -614,6 +623,7 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   heading: { gap: 6 },
+  headingFromTeam: { gap: 16 },
   title: {
     ...fontVariants.inter.bold,
     fontSize: 22,
@@ -629,23 +639,6 @@ const styles = StyleSheet.create({
   },
   secondaryActions: { flexDirection: "row", gap: 12 },
   secondaryAction: { flex: 1 },
-  attention: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: colors.tasks.returnedBackground,
-  },
-  attentionInfo: { backgroundColor: colors.palette.primary[50] },
-  attentionText: {
-    ...fontVariants.inter.medium,
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.tasks.returnedText,
-  },
   dataCard: {
     paddingHorizontal: 16,
     paddingVertical: 4,

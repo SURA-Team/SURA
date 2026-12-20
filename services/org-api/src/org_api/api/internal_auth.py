@@ -55,6 +55,10 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "applyUserPropertyManagerChange": _USERS,
     # Troca automatica do responsavel inativado (SPEC-035, D11, ADR-046).
     "resolveOrganizationalManager": _TASKS,
+    # Opcoes do filtro, do convite e da transferencia (SPEC-019, D4).
+    "getActiveStructureTree": _USERS,
+    # Unidades do gestor, para o Painel da equipe (SPEC-038, D2, ADR-061).
+    "getOrganizationalManagerUnits": _TASKS,
     # Acesso as pastas: responsaveis da unidade e lista de unidades (SPEC-002, ADR-054).
     "getUserManagedUnits": _FILES,
     "getUnitManagers": _FILES,

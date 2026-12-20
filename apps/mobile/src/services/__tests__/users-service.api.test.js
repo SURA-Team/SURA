@@ -1,7 +1,7 @@
 // Chamadas da API real de usuários (TASK-USER-005, TASK-USER-006 e
 // TASK-USER-007): caminho sem o prefixo, que o cliente acrescenta, query e corpo
-// de cada operação do contrato `usuarios.openapi.yaml`, e as opções montadas a
-// partir de Estrutura Organizacional.
+// de cada operação do contrato `usuarios.openapi.yaml`, e as opções de
+// propriedade, setor e cargo numa só chamada (SPEC-019).
 jest.mock("../http/client", () => ({ apiRequest: jest.fn() }));
 
 const { apiRequest } = require("../http/client");
@@ -155,6 +155,23 @@ describe("users-service.api", () => {
     });
   });
 
+  it("reativa com o vínculo no corpo e a chave em `Idempotency-Key` (SPEC-016, cenário 1.1)", async () => {
+    const reactivated = { id: "user/1", status: "active" };
+    apiRequest.mockResolvedValue(reactivated);
+    const officialLink = { propertyId: "p1", sectorId: "s1", jobTitleId: "j1" };
+
+    await expect(api.reactivateUser("user/1", { officialLink }, "chave-1")).resolves.toBe(
+      reactivated,
+    );
+
+    expect(apiRequest).toHaveBeenCalledWith("/users/user%2F1/reactivate", {
+      method: "POST",
+      authenticated: true,
+      headers: { "Idempotency-Key": "chave-1" },
+      body: { officialLink },
+    });
+  });
+
   it("lista, reenvia e cancela convites", async () => {
     apiRequest.mockResolvedValue({});
 
@@ -169,128 +186,110 @@ describe("users-service.api", () => {
     ]);
   });
 
-  it("monta os filtros com todas as páginas de Estrutura Organizacional", async () => {
-    apiRequest.mockImplementation(async (path) => {
-      if (path.startsWith("/properties?page=1")) {
-        return page([{ id: "p2", name: "Sede Recife" }], { totalPages: 2 });
-      }
-      if (path.startsWith("/properties?page=2")) {
-        return page([{ id: "p1", name: "Hotel Curitiba" }], { totalPages: 2 });
-      }
-      if (path.startsWith("/sectors")) return page([{ id: "s1", name: "Recepção", type: "x" }]);
-      return page([{ id: "j1", name: "Recepcionista", status: "active" }]);
-    });
+  // SPEC-019, história 5 (T046): cada tela pede as opções numa só chamada, sem
+  // percorrer as listagens de Estrutura Organizacional.
+  const TREE = [
+    {
+      id: "p2",
+      name: "Sede Recife",
+      sectors: [
+        { id: "s1", name: "Recepção", jobTitles: [{ id: "j2", name: "Recepcionista" }] },
+      ],
+    },
+    {
+      id: "p1",
+      name: "Hotel Curitiba",
+      sectors: [
+        {
+          id: "s1",
+          name: "Recepção",
+          jobTitles: [
+            { id: "j2", name: "Recepcionista" },
+            { id: "j1", name: "Concierge" },
+          ],
+        },
+      ],
+    },
+  ];
 
-    await expect(api.getUserFilterOptions()).resolves.toEqual({
+  it("pede as opções do filtro numa só chamada e devolve as listas planas e a árvore", async () => {
+    // O `apiRequest` já devolve o `data` do envelope (`http/client.js`).
+    apiRequest.mockResolvedValue({ properties: TREE, fixed: null });
+
+    const options = await api.getUserFilterOptions({ roles: ["manager"] });
+
+    expect(apiRequest.mock.calls).toEqual([["/users/filter-options", { authenticated: true }]]);
+    expect(options).toMatchObject({
       properties: [
         { id: "p1", name: "Hotel Curitiba" },
         { id: "p2", name: "Sede Recife" },
       ],
       sectors: [{ id: "s1", name: "Recepção" }],
-      jobTitles: [{ id: "j1", name: "Recepcionista" }],
+      jobTitles: [
+        { id: "j1", name: "Concierge" },
+        { id: "j2", name: "Recepcionista" },
+      ],
     });
-    expect(apiRequest.mock.calls.map(([path]) => path)).toEqual([
-      "/properties?page=1&pageSize=100",
-      "/sectors?page=1&pageSize=100",
-      "/job-titles?page=1&pageSize=100",
-      "/properties?page=2&pageSize=100",
+    expect(options.tree.map((property) => property.id)).toEqual(["p2", "p1"]);
+  });
+
+  it("pede as opções do convite numa só chamada, com o escopo travado em `scope`", async () => {
+    apiRequest.mockResolvedValue({
+      properties: [TREE[1]],
+      fixed: { propertyId: "p1", sectorId: null },
+    });
+
+    await expect(api.getInvitationOptions({ roles: ["manager"] })).resolves.toEqual({
+      scope: { propertyId: "p1" },
+      properties: [TREE[1]],
+    });
+    expect(apiRequest.mock.calls).toEqual([["/users/invitation-options", { authenticated: true }]]);
+  });
+
+  // A rota da transferência recusa o usuário inativo (SPEC-016, research D10).
+  it("pede as opções da reativação à rota do filtro, com a árvore inteira", async () => {
+    apiRequest.mockResolvedValue({ properties: TREE, fixed: null });
+
+    await expect(api.getReactivationOptions({ roles: ["admin"] })).resolves.toEqual({
+      properties: TREE,
+    });
+    expect(apiRequest.mock.calls).toEqual([["/users/filter-options", { authenticated: true }]]);
+  });
+
+  it("pede as opções da transferência numa só chamada", async () => {
+    apiRequest.mockResolvedValue({
+      properties: [TREE[1]],
+      fixed: { propertyId: "p1", sectorId: null },
+      currentLink: {
+        property: { id: "p1", name: "Hotel Curitiba" },
+        sector: { id: "s1", name: "Recepção" },
+        jobTitle: { id: "j2", name: "Recepcionista" },
+      },
+    });
+
+    const options = await api.getTransferOptions("user-1");
+
+    expect(options.scope).toEqual({ propertyId: "p1" });
+    expect(options.properties).toEqual([TREE[1]]);
+    expect(options.current.property).toEqual({ id: "p1", name: "Hotel Curitiba" });
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/users/user-1/transfer-options", { authenticated: true }],
     ]);
   });
 
-  it("omite o filtro cuja listagem foi recusada por permissão", async () => {
+  it("propaga a recusa e a indisponibilidade das opções, sem montar nada no cliente", async () => {
     const forbidden = Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
-    apiRequest.mockImplementation(async (path) => {
-      if (path.startsWith("/job-titles")) throw forbidden;
-      return page([{ id: "x1", name: "Item" }]);
-    });
-
-    const options = await api.getUserFilterOptions();
-    expect(options).toEqual({
-      properties: [{ id: "x1", name: "Item" }],
-      sectors: [{ id: "x1", name: "Item" }],
-    });
-    expect(options).not.toHaveProperty("jobTitles");
-
-    apiRequest.mockRejectedValue(forbidden);
-    await expect(api.getUserFilterOptions()).resolves.toEqual({});
-  });
-
-  it("com outra falha, deixa o filtro sem opções; sem nenhuma resposta, propaga o erro", async () => {
     const unavailable = Object.assign(new Error("Fora do ar."), {
       status: 503,
       code: "SERVICE_UNAVAILABLE",
     });
-    apiRequest.mockImplementation(async (path) => {
-      if (path.startsWith("/job-titles")) throw unavailable;
-      return page([{ id: "x1", name: "Item" }]);
-    });
-    await expect(api.getUserFilterOptions()).resolves.toMatchObject({
-      jobTitles: [],
-      isIncomplete: true,
-    });
 
-    apiRequest.mockRejectedValue(unavailable);
-    await expect(api.getUserFilterOptions()).rejects.toBe(unavailable);
-
-    // Duas recusadas por permissão e uma fora do ar: também não há o que mostrar.
-    const forbidden = Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
-    apiRequest.mockImplementation(async (path) => {
-      throw path.startsWith("/sectors") ? unavailable : forbidden;
-    });
-    await expect(api.getUserFilterOptions()).rejects.toBe(unavailable);
-  });
-
-  it("monta o convite com os setores do tipo e os cargos ativos do setor, sem escopo", async () => {
-    apiRequest.mockImplementation(async (path) => {
-      if (path.startsWith("/properties")) {
-        return page([
-          { id: "p2", name: "Sede Recife", type: "headquarters" },
-          { id: "p1", name: "Hotel Curitiba", type: "hotel" },
-        ]);
-      }
-      if (path === "/property-types/hotel/sectors") {
-        return { data: { type: "hotel", sectors: [{ id: "s1", name: "Recepção" }] }, etag: '"1"' };
-      }
-      if (path === "/property-types/headquarters/sectors") {
-        return { data: { type: "headquarters", sectors: [] }, etag: '"1"' };
-      }
-      return {
-        data: {
-          sectorId: "s1",
-          jobTitles: [
-            { id: "j2", name: "Recepcionista", status: "active" },
-            { id: "j3", name: "Auditor Noturno", status: "inactive" },
-            { id: "j1", name: "Concierge", status: "active" },
-          ],
-        },
-        etag: '"2"',
-      };
-    });
-
-    await expect(api.getInvitationOptions({ roles: ["manager"] })).resolves.toEqual({
-      scope: {},
-      properties: [
-        {
-          id: "p1",
-          name: "Hotel Curitiba",
-          sectors: [
-            {
-              id: "s1",
-              name: "Recepção",
-              jobTitles: [
-                { id: "j1", name: "Concierge" },
-                { id: "j2", name: "Recepcionista" },
-              ],
-            },
-          ],
-        },
-        { id: "p2", name: "Sede Recife", sectors: [] },
-      ],
-    });
-    expect(apiRequest).toHaveBeenCalledWith("/sectors/s1/job-titles", {
-      authenticated: true,
-      withEtag: true,
-    });
+    apiRequest.mockRejectedValueOnce(forbidden);
+    await expect(api.getUserFilterOptions()).rejects.toBe(forbidden);
+    apiRequest.mockRejectedValueOnce(unavailable);
+    await expect(api.getInvitationOptions()).rejects.toBe(unavailable);
+    expect(apiRequest).toHaveBeenCalledTimes(2);
   });
 });
 

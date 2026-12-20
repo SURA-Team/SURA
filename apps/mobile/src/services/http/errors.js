@@ -16,9 +16,9 @@ export function getLoginErrorMessage(error) {
   }
 
   // Exceção à resposta neutra: só aparece com a senha temporária correta
-  // (FEAT-AUTH-009; mensagens de primeiro acesso, seção 9).
+  // (FEAT-AUTH-009). O texto serve ao convidado e ao reativado (DEC-108 q1).
   if (error.code === "AUTH_TEMPORARY_PASSWORD_EXPIRED") {
-    return "Sua senha temporária venceu. Peça um novo convite ao seu gestor ou a quem cuidou da sua contratação.";
+    return 'Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha".';
   }
 
   if (error.status === 400 || error.status === 401) {

@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-12-14
+atualizado_em: 2026-12-17
 tags:
   - tipo/ux
   - status/aprovado
@@ -44,7 +44,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 16.
 
-> **Decisão de recorte:** por Eduardo Kipper em 2026-11-06, na decisão DOC-072 da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), registrada no [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md): a edição dos dados de outro usuário não entra no MVP, e a reativação de usuário entra no MVP, especificada na [FEAT-USER-015 — Reativação de usuário](../../03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md). Os frames de edição ([USR 05 · Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18843), [USR 05.1 · Editar — Campos travados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20013) e [USR 07.2 · Sem permissão — Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19763)) ficam fora desta especificação (seção 14.2). As telas da reativação ainda não estão aqui: ver a pendência da seção 5.3.
+> **Decisão de recorte:** por Eduardo Kipper em 2026-11-06, na decisão DOC-072 da aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), registrada no [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md): a edição dos dados de outro usuário não entra no MVP, e a reativação de usuário entra no MVP, especificada na [FEAT-USER-015 — Reativação de usuário](../../03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md). Os frames de edição ([USR 05 · Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-18843), [USR 05.1 · Editar — Campos travados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-20013) e [USR 07.2 · Sem permissão — Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-19763)) ficam fora desta especificação (seção 14.2). As telas, os estados e os textos da reativação estão na [SPEC-016 — Edição e reativação de usuário](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md); aqui ficam só os pontos de entrada (seções 5.3 e 10).
 
 ## 2. Fontes e situação delas
 
@@ -151,7 +151,7 @@ O autocadastro não tem rascunho (DEC-074 q4).
 
 **Campos travados.** O que o escopo da permissão fixa aparece preenchido e sem edição. No USR 15.19, um aviso diz "Alguns campos não podem ser mudados" / "Você só pode convidar para a sua propriedade e o seu setor."; propriedade e setor aparecem com o cadeado e a nota "Definida pela sua permissão." (propriedade) ou "Definido pela sua permissão." (setor); e-mail, cargo e data continuam editáveis. O gerente de hotel tem a propriedade travada e escolhe setor e cargo; o gerente de um setor da sede tem propriedade e setor travados e escolhe o cargo, e o texto do aviso se ajusta aos campos travados. O campo travado não abre a lista de opções e não depende só de cor para ser identificado. Se o servidor responder `FORBIDDEN` por propriedade ou setor fora do escopo, o convite não é enviado e a tela mostra o pop-up de ação sem permissão do USR 15.22.
 
-O aplicativo descobre o que travar pelas permissões da pessoa (`getCurrentUserPermissions`) e pelo vínculo do próprio perfil (`getMyProfile`), conforme o [plano da SPEC-015](../../../specs/015-usuarios-lista-convite-e-detalhe/plan.md).
+As opções e os campos que o escopo trava vêm da operação `getInvitationOptions` do [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), já cortadas no servidor ([SPEC-019 — Opções de filtro do servidor](../../../specs/019-opcoes-de-filtro-do-servidor/spec.md)).
 
 **Mensagens de validação**, junto ao campo recusado:
 
@@ -178,11 +178,11 @@ O convite é recusado com HTTP 409, e o formulário mantém os dados preenchidos
 | --- | --- | --- |
 | Usuário ativo, em cadastro pendente ou bloqueado | `USER_EMAIL_ALREADY_IN_USE` | "Este e-mail já tem uma conta no SURA." (USR 15.28, campo em erro) |
 | Convite pendente (convidado ou convite expirado) | `USER_INVITATION_ALREADY_PENDING` | "Já existe um convite pendente para este e-mail." (USR 15.29, campo em erro), com o link "Ver convites pendentes", que abre a lista da seção 6 |
-| Usuário inativo | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` | "Este e-mail pertence a um usuário inativo." / "Para devolver o acesso, reative o usuário em vez de convidar de novo." (USR 15.30, campo em erro). O botão "Reativar usuário" do frame é da SPEC-016 e só aparece para quem tem `users.users.reactivate` (DEC-072 q3) |
+| Usuário inativo | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` | "Este e-mail pertence a um usuário inativo." / "Para devolver o acesso, reative o usuário em vez de convidar de novo." (USR 15.30, campo em erro). O botão "Reativar usuário" do frame só aparece nas condições descritas abaixo da tabela |
 
 Os textos dos frames valem no lugar dos textos do contrato. O e-mail de um convite cancelado é aceito: o mesmo usuário volta à situação convidado (FEAT-USER-012), e a tela segue o fluxo normal, sem mensagem de e-mail em uso.
 
-A reativação começa no detalhe do usuário inativo (USR 15.38) e neste aviso (USR 15.30), conforme a DEC-072 q3; as telas e os textos dela são da SPEC-016 ([PR #195](https://github.com/SURA-Team/SURA/pull/195)).
+**Caminho "Reativar usuário".** A reativação começa no detalhe do usuário inativo (USR 15.38, seção 10) e neste aviso (USR 15.30), conforme a DEC-072 q3. No aviso, o botão leva ao detalhe do usuário inativo e só aparece para quem tem `users.users.reactivate`, `users.users.read` sem escopo e `users.personalData.read`, e quando a busca pelo e-mail encontra o usuário inativo; nos demais casos, inclusive se a busca falhar, aparece só o aviso. O formulário do novo vínculo, os estados e os textos estão na [SPEC-016 — Edição e reativação de usuário](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md) (USR 16.04 a 16.16).
 
 ### 5.4 Falha no envio do convite
 
@@ -350,12 +350,12 @@ Não há outro dado obrigatório nem aceite de termo de uso e privacidade no MVP
 | Filtro (rótulo no frame) | Opções |
 | --- | --- |
 | Situação | Opções em chips: "Todos" (padrão, sem filtro de situação; os inativos continuam ocultos), "Ativo", "Inativo", "Convite pendente" e "Cadastro pendente", conforme a tabela de situação abaixo |
-| Setor | "Todos os setores" e os setores ativos |
-| Cargo | "Todos os cargos" e os cargos ativos |
+| Setor | "Todos os setores" e os setores ativos dentro do escopo |
+| Cargo | "Todos os cargos" e os cargos ativos dentro do escopo |
 | Propriedade | "Todas as propriedades" e as propriedades ativas dentro do escopo |
 | Data de cadastro | Campos "De" e "Até" (dd/mm/aaaa), inclusive nas duas pontas (`createdFrom` e `createdTo`). Data inicial posterior à final é recusada com "A data inicial não pode ser depois da final" (USR 15.08). Na contagem de filtros, o período vale por um (USR 15.07 e 15.09) |
 
-Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar Estrutura Organizacional.
+As opções de propriedade, setor e cargo vêm da operação `getUserFilterOptions` do [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), já cortadas no servidor ao escopo da permissão de leitura, na árvore propriedade → setor → cargo, com todos os cargos do setor (SPEC-019, FR-008).
 
 **Conteúdo do card:** iniciais, nome, "Cargo · Setor", situação em texto e propriedade. O vínculo vem do `officialLink` do usuário; o inativo não tem vínculo (`RN-USER-82`), e o card dele mostra só o nome e a situação. Quem está em "Convite pendente" ou "Cadastro pendente" ainda não tem nome: o card mostra o e-mail no lugar, mascarado para quem não tem `users.personalData.read`, com as iniciais tiradas dele.
 
@@ -405,7 +405,7 @@ Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar E
 | Erro de carregamento | "Não foi possível carregar o usuário" / "Confira sua internet e tente novamente." e o botão "Tentar novamente" (USR 15.41) |
 | Sem conexão | "Sem internet" / "Não foi possível carregar o usuário. Confira sua internet." e o botão "Tentar novamente" (USR 15.43) |
 | Usuário não encontrado (`USER_NOT_FOUND`) ou sem acesso (`FORBIDDEN`: fora do escopo) | A tela não distingue os dois casos, conforme o ADR-007 e o ADR-019: "Usuário não encontrado" / "Este usuário não existe ou você não tem acesso a ele." e o botão "Voltar para usuários" (USR 15.42) |
-| Usuário inativo | Um aviso diz "Usuário inativo" / "O acesso deste usuário está bloqueado. Alguns dados ficam escondidos.". "Dados do usuário" ("Contato e motivo da inativação.") mostra o e-mail, o telefone e o motivo, que é o que o contrato devolve, sem vínculo, CPF nem endereço, e sem as ações de transferir e inativar (USR 15.38, DEC-072 q3). O bloco "Reativar usuário" do frame é da SPEC-016 |
+| Usuário inativo | Um aviso diz "Usuário inativo" / "O acesso deste usuário está bloqueado. Alguns dados ficam escondidos.". "Dados do usuário" ("Contato e motivo da inativação.") mostra o e-mail, o telefone e o motivo, que é o que o contrato devolve, sem vínculo, CPF nem endereço, e sem as ações de transferir e inativar (USR 15.38, DEC-072 q3). No fim da tela, "Reativar usuário" só aparece para quem tem `users.users.reactivate` e abre o formulário do novo vínculo, descrito na [SPEC-016 — Edição e reativação de usuário](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md) |
 | Sem permissão para dados pessoais | O CPF, o e-mail e o telefone aparecem mascarados, e a linha "Endereço" não aparece. O subtítulo do bloco passa a "Onde trabalha e parte do contato e do CPF." (USR 15.37) |
 
 > **PENDENTE:** o contrato deixa pendente a resposta do detalhe quando Estrutura Organizacional está indisponível e o gestor e os nomes do vínculo não podem ser resolvidos.
@@ -481,7 +481,7 @@ A tela "Transferir usuário" ("Escolha onde o colaborador vai trabalhar.", propo
 | Novo vínculo ("Escolha a propriedade, o setor e o cargo de destino.") | Campos de propriedade, setor e cargo de destino |
 | Perfis do novo cargo | Só quando o cargo muda (12.3) |
 
-Os campos de destino começam preenchidos com o vínculo atual (proposto), para que a troca de setor na mesma propriedade não exija escolher tudo de novo. As opções seguem as do convite (seção 5.1):
+Os campos de destino começam vazios, com só o que o escopo fixa já preenchido e travado, como no frame USR 19.08 (cenário 4 da história 4 da SPEC-019). As opções seguem as do convite (seção 5.1):
 
 | Campo | Obrigatório | Opções e validação |
 | --- | --- | --- |
@@ -491,7 +491,7 @@ Os campos de destino começam preenchidos com o vínculo atual (proposto), para 
 
 Assim, só aparecem como destino as combinações válidas de propriedade, setor e cargo, e o cargo de destino respeita o alcance da permissão. O que o escopo fixa aparece preenchido e travado, como no convite. Se o servidor recusar mesmo assim, a tela segue a seção 12.5.
 
-> **PENDENTE:** como no convite (seção 5.1), o contrato não tem operação para o aplicativo consultar o escopo da permissão nem a árvore de cargos que limita o cargo de destino. Até isso ser definido, o aplicativo não consegue filtrar as opções pelo alcance, e o servidor recusa com `FORBIDDEN` o destino fora dele.
+As opções, o que o escopo trava e o vínculo atual vêm da operação `getUserTransferOptions` do [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), com os cargos já limitados no servidor ([SPEC-019 — Opções de filtro do servidor](../../../specs/019-opcoes-de-filtro-do-servidor/spec.md)).
 
 **Destino que não é transferência.** Se a propriedade e o setor escolhidos forem os atuais, "Transferir" fica desabilitado, com a nota "Escolha uma propriedade ou um setor diferente do atual." (proposto). Isso cobre o destino igual ao vínculo atual, que o contrato recusa com `TRANSFER_SAME_DESTINATION`, e a troca de cargo no mesmo setor e na mesma propriedade, que está fora do escopo (seção 1) e continua pendente no contrato.
 
@@ -632,7 +632,7 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 
 > **PENDENTE:** a TASK-UX-019 pede os textos novos "no documento de mensagens de Usuários", mas esse documento não existe: as mensagens de Usuários ficam nesta especificação, e a pasta de conteúdo e mensagens só tem os e-mails do convite e as mensagens de senha, de Estrutura Organizacional e de Vínculos. Os textos da transferência ficam na seção 12, como os das seções 5 a 11, por decisão de Bianca Volpato em 2026-10-23. Cabe a Produto decidir se é criado um documento de mensagens de Usuários.
 
-> **PENDENTE:** da DOC-072 (aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes)) ainda faltam: como o usuário volta na reativação, quem reativa e a lista restritiva ([FEAT-USER-015](../../03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md), mão única, Eduardo Kipper); e as telas e os textos da reativação, que são da SPEC-016. Os frames listados na seção 14.2 por causa da DOC-072 também precisam de ajuste.
+> **Resolvido:** a pendência da DOC-072 sobre a reativação foi encerrada. O [ADR-056 — Reativação de usuário](../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md) define como o usuário volta e quem reativa; a lista restritiva ainda não existe e não impede a reativação no MVP; e a [SPEC-016 — Edição e reativação de usuário](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md) traz as telas e os textos (USR 16.04 a 16.16). Os frames dos pontos de entrada (USR 15.30 e 15.38) e os da reativação foram conferidos com a tela em 2026-12-15, sem bloqueio; as divergências de texto dos USR 16.04 a 16.16 seguem como pedido à UX/UI no [PR #195](https://github.com/SURA-Team/SURA/pull/195). Continuam a depender de ajuste no Figma os frames listados na seção 14.2 por causa da DOC-072.
 
 ## Referências
 

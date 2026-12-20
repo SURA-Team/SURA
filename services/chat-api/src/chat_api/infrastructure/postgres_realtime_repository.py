@@ -26,12 +26,19 @@ class PostgresRealtimeRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def save_ticket(self, ticket: IssuedTicket, user_id: str, session_id: str) -> None:
+    def save_ticket(
+        self,
+        ticket: IssuedTicket,
+        user_id: str,
+        session_id: str,
+        can_contact_restricted: bool = False,
+    ) -> None:
         self._session.execute(
             insert(RealtimeTicketModel).values(
                 ticket_hash=ticket.ticket_hash,
                 user_id=user_id,
                 session_id=session_id,
+                can_contact_restricted=can_contact_restricted,
                 connection_expires_at=ticket.connection_expires_at,
                 expires_at=ticket.expires_at,
             )
@@ -50,6 +57,7 @@ class PostgresRealtimeRepository:
                 RealtimeTicketModel.user_id,
                 RealtimeTicketModel.session_id,
                 RealtimeTicketModel.connection_expires_at,
+                RealtimeTicketModel.can_contact_restricted,
             )
             .execution_options(synchronize_session=False)
         ).first()
@@ -59,6 +67,7 @@ class PostgresRealtimeRepository:
             user_id=row.user_id,
             session_id=row.session_id,
             connection_expires_at=row.connection_expires_at,
+            can_contact_restricted=row.can_contact_restricted,
         )
 
     def current_participants_among(

@@ -11,8 +11,12 @@ import {
   MOCK_CANCEL_FAILURE_EMAIL,
   MOCK_INACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_INVITATION_SCOPES,
+  MOCK_JOB_TITLE_PARENT_IDS,
+  MOCK_SCOPE_JOB_TITLE_IDS,
   MOCK_INVITE_FAILURE_PREFIX,
+  MOCK_JOB_TITLE_WITHOUT_ROLES_ID,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
+  MOCK_REACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN,
   MOCK_PROFILE_PHOTO_VERIFYING_PATTERN,
   MOCK_REGISTRATION_FAILURE_PREFIX,
@@ -44,6 +48,7 @@ import {
 } from "./user-input";
 import { normalizePhone, normalizePostalCode } from "../validation/brazilian-formats";
 import { propertyManagerIdOf } from "../mocks/fixtures/property-form-fixtures";
+import { toFilterOptions, toInvitationOptions, toTransferOptions } from "./structure-options";
 import {
   applyUserPropertyManagerChange,
   checkUserPropertyManagerChange,
@@ -56,6 +61,11 @@ let users = buildInitialUsers();
 // E-mails cujo convite ou autocadastro já falhou uma vez nesta execução.
 const failedInviteEmails = new Set();
 const failedRegistrationEmails = new Set();
+// Última reativação de cada usuário, `{ key, link, response }`: sem `response`,
+// ela falhou no meio e espera a repetição com a mesma chave (ADR-056).
+const reactivations = new Map();
+// Reativados que ainda não trocaram a senha temporária.
+const temporaryPasswordUserIds = new Set();
 // Recusas por CPF em uso no autocadastro, por usuário (ADR-057):
 // `{ count, windowStartedAt }`, como as colunas `cpf_refusals_*` do servidor.
 const cpfRefusals = new Map();
@@ -65,6 +75,8 @@ export function resetUsersMock() {
   users = buildInitialUsers();
   failedInviteEmails.clear();
   failedRegistrationEmails.clear();
+  reactivations.clear();
+  temporaryPasswordUserIds.clear();
   cpfRefusals.clear();
   rejectedPhotoIds.clear();
   lateRejectedPhotoIds.clear();
@@ -529,74 +541,185 @@ export async function transferUser(id, input = {}, context = {}) {
 }
 
 /**
- * Destinos da transferência. **Não existe no contrato**, como
- * `getInvitationOptions`: a estrutura inteira, sem escopo.
+ * Destinos da transferência (`getUserTransferOptions`), no formato do contrato e
+ * pelo adaptador (SPEC-019): o escopo de quem transfere, os cargos inferiores ao
+ * dele (ADR-030) e o vínculo atual do usuário em `currentLink`. Usuário que não
+ * existe é 404; inativo ou numa situação que não se transfere, 409, como no
+ * `transferUser`.
  */
-export async function getTransferOptions(context = {}) {
+export async function getTransferOptions(userId, context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_TRANSFER);
 
-  return { properties: structureOptions() };
+  const user = findVisibleUser(userId);
+  if (user.status === USER_STATUS.INACTIVE) {
+    throw error(409, "USER_ALREADY_INACTIVE", "O usuário está inativo.");
+  }
+  if (!TRANSFERABLE_USER_STATUSES.includes(user.status)) throw invalidState();
+
+  const link = user.officialLink;
+  const currentLink = link?.property
+    ? { property: { ...link.property }, sector: { ...link.sector }, jobTitle: { ...link.jobTitle } }
+    : null;
+
+  return toTransferOptions({ currentLink, ...contractOptions(context, true) });
 }
 
 /**
- * Escopo da permissão de convite e as opções do vínculo.
+ * `reactivateUser` (ADR-056): devolve o acesso ao inativo com um vínculo novo e
+ * uma senha temporária. A resposta não traz dados pessoais. Quem foi inativado
+ * antes de concluir o autocadastro, e por isso não tem nome, volta com o
+ * cadastro pendente.
  *
- * **Não existe no contrato.** A Especificação de UX/UI — Usuários (seção 5.1)
- * registra como pendente a operação que informe o escopo; as opções viriam de
- * Estrutura Organizacional (`listJobTitles` com `descendantOf`). O mock junta
- * as duas coisas para o formulário funcionar até as operações existirem.
- *
- * Devolve só propriedades e setores ativos dentro do escopo, e o que o escopo
- * fixa em `scope`.
+ * A chave vem antes da situação, como no servidor: repetir uma reativação
+ * concluída devolve a mesma resposta, embora o usuário já não esteja inativo, e a
+ * mesma chave com outro vínculo volta `IDEMPOTENCY_KEY_REUSED`. O campo recusado
+ * vem sem o prefixo `officialLink.`, como na resposta do serviço.
+ */
+export async function reactivateUser(id, input = {}, idempotencyKey, context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_REACTIVATE);
+
+  if (!idempotencyKey) throw validationError("Idempotency-Key");
+  if (!input.officialLink) throw validationError("officialLink");
+  for (const field of ["propertyId", "sectorId", "jobTitleId"]) {
+    if (!input.officialLink[field]) throw validationError(field);
+  }
+
+  const user = findVisibleUser(id);
+  const { propertyId, sectorId, jobTitleId } = input.officialLink;
+  const link = [propertyId, sectorId, jobTitleId].join("|");
+  const previous = reactivations.get(user.id);
+
+  if (previous?.key === idempotencyKey) {
+    if (previous.link !== link) {
+      throw error(409, "IDEMPOTENCY_KEY_REUSED", "Esta chave já foi usada com outros dados.");
+    }
+    if (previous.response) return { ...previous.response };
+  }
+  if (user.status !== USER_STATUS.INACTIVE) throw invalidState();
+
+  const { property, sector, jobTitle } = findLinkInStructure(input.officialLink);
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
+  if (jobTitle.id === MOCK_JOB_TITLE_WITHOUT_ROLES_ID) {
+    throw error(409, "JOB_TITLE_WITHOUT_ROLES", "O cargo escolhido ainda não tem perfil.");
+  }
+
+  reactivations.set(user.id, { key: idempotencyKey, link });
+  if (user.email === MOCK_REACTIVATION_UNAVAILABLE_EMAIL && !previous) throw serviceUnavailable();
+
+  user.status = user.name ? USER_STATUS.ACTIVE : USER_STATUS.REGISTRATION_PENDING;
+  user.officialLink = {
+    property: { id: property.id, name: property.name },
+    sector: { id: sector.id, name: sector.name },
+    jobTitle: { id: jobTitle.id, name: jobTitle.name },
+  };
+  delete user.inactivationReason;
+  temporaryPasswordUserIds.add(user.id);
+
+  const response = {
+    id: user.id,
+    ...(user.name ? { name: user.name } : {}),
+    status: user.status,
+    officialLink: user.officialLink,
+    reactivatedAt: new Date().toISOString(),
+  };
+  reactivations.set(user.id, { key: idempotencyKey, link, response });
+
+  return { ...response };
+}
+
+/**
+ * Vínculos da reativação, com a fonte de `getUserFilterOptions`: a estrutura
+ * inteira, porque `users.users.reactivate` não tem escopo (SPEC-016, research D10).
+ */
+export async function getReactivationOptions(context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_REACTIVATE);
+
+  return { properties: toFilterOptions(contractOptions({}, false)).tree };
+}
+
+/**
+ * Opções do convite (`getInvitationOptions`), no formato do contrato e pelo
+ * adaptador (SPEC-019): o que o escopo trava vem em `scope`, e só os cargos
+ * inferiores ao de quem convida (ADR-030).
  */
 export async function getInvitationOptions(context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
 
-  const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
-
-  return { scope: { ...scope }, properties: structureOptions(scope) };
+  return toInvitationOptions(contractOptions(context, true));
 }
 
-/** Propriedades, setores e cargos da estrutura, limitados ao escopo. */
-function structureOptions(scope = {}) {
-  return MOCK_STRUCTURE.filter(
-    (property) => !scope.propertyId || property.id === scope.propertyId,
-  ).map((property) => ({
-    id: property.id,
-    name: property.name,
-    sectors: property.sectors
-      .filter((sector) => !scope.sectorId || sector.id === scope.sectorId)
-      .map((sector) => ({
-        id: sector.id,
-        name: sector.name,
-        jobTitles: sector.jobTitles.map((jobTitle) => ({ ...jobTitle })),
-      })),
-  }));
-}
-
-/** Opções dos filtros da lista: propriedades, setores e cargos ativos. */
-export async function getUserFilterOptions() {
+/**
+ * Opções do filtro da lista (`getUserFilterOptions`), no formato do contrato e
+ * pelo adaptador (SPEC-019): todos os cargos dos setores no escopo. Sem
+ * `context`, como nas telas atuais, nada é cortado.
+ */
+export async function getUserFilterOptions(context = {}) {
   await mockLatency();
 
-  const sectors = new Map();
-  const jobTitles = new Map();
+  return toFilterOptions(contractOptions(context, false));
+}
 
-  for (const property of MOCK_STRUCTURE) {
-    for (const sector of property.sectors) {
-      sectors.set(sector.id, sector.name);
-      for (const jobTitle of sector.jobTitles) jobTitles.set(jobTitle.id, jobTitle.name);
+const byStructureName = (a, b) => collator.compare(a.name, b.name);
+
+/** Cargos com `ancestorId` na cadeia de superiores, sem o próprio. */
+function descendantJobTitleIds(ancestorId) {
+  const found = new Set();
+  for (const id of Object.keys(MOCK_JOB_TITLE_PARENT_IDS)) {
+    const visited = new Set([id]);
+    let current = MOCK_JOB_TITLE_PARENT_IDS[id];
+    while (current && !visited.has(current)) {
+      if (current === ancestorId) {
+        found.add(id);
+        break;
+      }
+      visited.add(current);
+      current = MOCK_JOB_TITLE_PARENT_IDS[current];
     }
   }
 
-  const byName = (a, b) => a.name.localeCompare(b.name, "pt-BR");
-  const toList = (map) => [...map].map(([id, name]) => ({ id, name })).sort(byName);
+  return found;
+}
+
+/**
+ * `StructureOptions` do contrato: a estrutura ativa cortada pelo escopo da
+ * conta e, com `restrictJobTitles`, pelos cargos inferiores ao dela. Ramos sem
+ * opção no alcance ficam com a lista vazia; tudo em ordem alfabética.
+ */
+function contractOptions(context, restrictJobTitles) {
+  const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
+  const restricted = Boolean(scope.propertyId);
+  const allowed =
+    restricted && restrictJobTitles
+      ? descendantJobTitleIds(MOCK_SCOPE_JOB_TITLE_IDS[context?.userId])
+      : null;
 
   return {
-    properties: MOCK_STRUCTURE.map(({ id, name }) => ({ id, name })).sort(byName),
-    sectors: toList(sectors),
-    jobTitles: toList(jobTitles),
+    fixed: { propertyId: scope.propertyId ?? null, sectorId: scope.sectorId ?? null },
+    properties: MOCK_STRUCTURE.filter(
+      (property) => !scope.propertyId || property.id === scope.propertyId,
+    )
+      .map((property) => ({
+        id: property.id,
+        name: property.name,
+        sectors: property.sectors
+          .filter((sector) => !scope.sectorId || sector.id === scope.sectorId)
+          .map((sector) => ({
+            id: sector.id,
+            name: sector.name,
+            jobTitles: sector.jobTitles
+              .filter((jobTitle) => !allowed || allowed.has(jobTitle.id))
+              .map(({ id, name }) => ({ id, name }))
+              .sort(byStructureName),
+          }))
+          .sort(byStructureName),
+      }))
+      .sort(byStructureName),
   };
 }
 
@@ -690,8 +813,11 @@ export async function inviteUser(input = {}, context = {}) {
 
   // O cargo escolhido ainda não tem perfil: o convidado não conseguiria
   // autenticar (ADR-030). O mock de convite não guarda os perfis do cargo, então
-  // o caso é simulado pelo prefixo do e-mail.
-  if (email.startsWith(MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX)) {
+  // o caso é simulado pelo cargo "Sem perfil" ou pelo prefixo do e-mail.
+  if (
+    jobTitle.id === MOCK_JOB_TITLE_WITHOUT_ROLES_ID ||
+    email.startsWith(MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX)
+  ) {
     throw error(
       409,
       "JOB_TITLE_WITHOUT_ROLES",
@@ -847,7 +973,8 @@ function selfView(user) {
 
 /**
  * Situação e identificador do usuário, pelo e-mail ou pelo id, para o mock de
- * autenticação. Não faz parte do contrato: a Auth API consulta o Serviço de
+ * autenticação, e se ele foi reativado e ainda não trocou a senha temporária
+ * (`hasTemporaryPassword`). Não faz parte do contrato: a Auth API consulta o Serviço de
  * Usuários por `findUserIdentityByEmail` e `getUserIdentity`, que o app não
  * chama.
  */
@@ -857,7 +984,19 @@ export function findUserForLogin({ email, id } = {}) {
     id ? item.id === id : Boolean(normalizedEmail) && item.email === normalizedEmail,
   );
 
-  return user ? { id: user.id, email: user.email, status: user.status } : null;
+  return user
+    ? {
+        id: user.id,
+        email: user.email,
+        status: user.status,
+        hasTemporaryPassword: temporaryPasswordUserIds.has(user.id),
+      }
+    : null;
+}
+
+/** A senha temporária do reativado foi trocada. Só para o mock de autenticação. */
+export function clearTemporaryPassword(id) {
+  temporaryPasswordUserIds.delete(id);
 }
 
 /**

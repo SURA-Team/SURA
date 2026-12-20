@@ -308,7 +308,7 @@ describe("detalhe", () => {
       ]),
     );
     expect(texts().some((text) => text.includes("14:00"))).toBe(true);
-    expect(texts().some((text) => text.startsWith("Criada em "))).toBe(true);
+    expect(texts().some((text) => text.startsWith("Criada hoje às "))).toBe(true);
     expect(screen().findByType(TaskSourceLink).props.source).toEqual(SOURCE);
   });
 

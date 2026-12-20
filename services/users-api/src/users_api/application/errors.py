@@ -159,6 +159,16 @@ class TransferSameDestinationError(Exception):
     """O destino da transferencia e o vinculo atual (`TRANSFER_SAME_DESTINATION`)."""
 
 
+class IdempotencyKeyReusedError(Exception):
+    """A `Idempotency-Key` ja foi usada para reativar o usuario com outro vinculo
+    (`IDEMPOTENCY_KEY_REUSED`, ADR-056)."""
+
+
+class ReactivationSupersededError(Exception):
+    """A reativacao pendente foi substituida, ou o usuario ja nao esta inativo, antes da
+    confirmacao; nada e gravado, e a repeticao mostra a situacao atual (SPEC-016)."""
+
+
 class CpfAlreadyInUseError(Exception):
     """O CPF do autocadastro ja esta em outro usuario (`USER_CPF_ALREADY_IN_USE`).
 

@@ -150,8 +150,17 @@ class InvitationBatchRepository(Protocol):
 
 
 class TemporaryPasswordIssuer(Protocol):
-    def issue(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> datetime:
+    def issue(
+        self,
+        user_id: str,
+        idempotency_key: str,
+        correlation_id: str | None,
+        purpose: str | None = None,
+    ) -> datetime:
         """`issueTemporaryPassword` da Auth API; devolve `expiresAt`.
+
+        Sem `purpose`, e a emissao do convite; a reativacao informa `reactivation`
+        (ADR-056, item 3).
 
         Lanca TemporaryPasswordUnavailableError sem a confirmacao.
         """

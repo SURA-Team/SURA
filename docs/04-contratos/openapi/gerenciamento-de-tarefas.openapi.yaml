@@ -2,17 +2,18 @@
 #
 # Nome: Contrato OpenAPI — Gerenciamento de Tarefas
 # Status: aprovado
-# atualizado_em: 2026-12-14
+# atualizado_em: 2026-12-19
 # Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
 # Origem da alteração: SPEC-030 — Menções, reações, citações e criar tarefa pelo Chat: a operação interna `getTaskSummary`, consumida pelo Serviço de Chat com o token de serviço (ADR-031) para conferir a tarefa antes de publicar o aviso "Fulano criou a tarefa X" (`publishTaskNotice`, DEC-034 e D9 do plano da SPEC-035), conforme o plano da spec (`specs/030-mencoes-e-reacoes/plan.md`). Só acréscimo; o esquema `serviceToken` e as duas respostas de serviço entram no contrato, como no contrato do Chat. Versão 0.3.0, a seguinte à da SPEC-036 (as duas specs subiram para 0.2.0 em paralelo; no merge da `dev` de 2026-12-19, a da SPEC-030 passou a 0.3.0).
 # Versão 0.2.0: SPEC-036 — Minhas tarefas (`specs/036-minhas-tarefas/`, branch `feat/SPEC-036-minhas-tarefas`). Acrescenta `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask`, a permissão `tasks.tasks.update` (revisão de 2026-12-08 do ADR-047), o controle otimista de concorrência (`ETag` e `If-Match`), a devolução e o código `TASK_ACTION_NOT_ALLOWED`. `assigneeId` deixa de ser obrigatório na resposta, porque a tarefa devolvida fica sem responsável; as operações da SPEC-035 já estavam implementadas, mas nenhuma tinha consumidor publicado.
 # Origem da alteração: SPEC-036 (T071): `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda. Alteração anterior — SPEC-036 (T077 e T080; D22 e D23 do plano): `TaskListItem` ganha `returnedBy`, só em `sent`, para mostrar quem devolveu (DEC-052 q3), e `TaskPerson` ganha `jobTitleName`, só em `getTask`. Os dois campos são opcionais. Alteração anterior — SPEC-035 (revisão do PR #177, bloqueio 1): a descrição de `listAssigneeOptions` explica a paginação, com `totalPages` do Serviço de Usuários, para nenhum colega sumir da última página. Alteração anterior — SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
+# Versão 0.4.0: SPEC-038 — Painel da equipe (`specs/038-painel-da-equipe/`, branch `feat/SPEC-038-painel-da-equipe`), ADR-061. Acrescenta `getTeamAccess`, `getTeamPanel` e `listTeamMemberTasks`, o código `TASK_TEAM_NOT_MANAGER` (403) e a leitura da tarefa da equipe pelo gestor em `getTask`. Nenhum campo de operação existente muda.
 
 openapi: 3.0.3
 
 info:
   title: SURA — Gerenciamento de Tarefas
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Contrato das operações do Serviço de Gerenciamento de Tarefas (`tasks-api`) do SURA —
     Sistema Unificado Rede Andrade: criação de tarefa e de lembrete, consulta de uma
@@ -57,8 +58,9 @@ info:
     **Quem vê.** A tarefa é vista só por quem a criou e pelo responsável. O lembrete,
     tarefa em que quem criou é o responsável, só por quem o criou. A tarefa devolvida,
     sem responsável, só por quem a criou. O gestor organizacional do responsável vê as
-    tarefas atribuídas à equipe pelo Painel da equipe, em operação própria, fora deste
-    contrato (DEC-023 q2). Para qualquer outra pessoa, a tarefa não existe: HTTP 404
+    tarefas atribuídas à equipe, nunca o lembrete, pelo Painel da equipe
+    (`getTeamPanel` e `listTeamMemberTasks`) e por `getTask`, só para leitura (DEC-023 q2,
+    ADR-061). Para qualquer outra pessoa, a tarefa não existe: HTTP 404
     `TASK_NOT_FOUND`.
 
     **Quem altera.** Com `tasks.tasks.update`, quem vê a tarefa só faz o que o papel dele
@@ -87,6 +89,10 @@ servers:
       PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
 
 tags:
+  - name: Equipe
+    description: |
+      Painel da equipe do gestor organizacional (SPEC-038): indicadores, pessoas e tarefas
+      da equipe, só para leitura.
   - name: Tarefas
     description: |
       Criação, consulta, lista, edição, status, devolução e exclusão de tarefas e
@@ -301,10 +307,14 @@ paths:
       operationId: getTask
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047)
-      x-sura-adrs: [ADR-007, ADR-008, ADR-047]
+      x-sura-adrs: [ADR-007, ADR-008, ADR-047, ADR-061]
       description: |
         Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`. Com ela, devolve a tarefa a quem
-        a criou e ao responsável. Para qualquer outra pessoa,
+        a criou, ao responsável e ao gestor organizacional do responsável, que a lê só
+        para ver: qualquer alteração dele numa tarefa que não criou devolve HTTP 409
+        `TASK_ACTION_NOT_ALLOWED` (ADR-061, item 3). O gestor é conferido a cada pedido em
+        Estrutura Organizacional e Usuários, sem cache; o lembrete nunca se abre pelo
+        gestor. Para qualquer outra pessoa,
         para a tarefa inexistente e para o lembrete excluído, devolve
         HTTP 404 `TASK_NOT_FOUND`, sem distinguir os casos. Quando a tarefa existe e
         quem pede não a vê, o serviço registra o evento de segurança da recusa (ADR-008).
@@ -692,6 +702,195 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tasks/team/access:
+    get:
+      tags: [Equipe]
+      summary: Saber se quem pede é gestor de alguma equipe
+      operationId: getTeamAccess
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.read, sem escopo (ADR-061)
+      x-sura-adrs: [ADR-007, ADR-061]
+      description: |
+        Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`.
+
+        Diz se quem pede é gestor organizacional de ao menos uma unidade (`RN-ORG-113` a
+        `RN-ORG-116`), conferido em Estrutura Organizacional a cada chamada. O aplicativo
+        o usa só para mostrar a entrada do Painel da equipe (TAR 38.07); a recusa de quem
+        não é gestor está nas outras duas operações. Quem não é gestor recebe 200 com
+        `isManager` falso, e não 403.
+      responses:
+        '200':
+          description: Situação de quem pede.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamAccessEnvelope'
+              example:
+                success: true
+                data:
+                  isManager: true
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tasks/team:
+    get:
+      tags: [Equipe]
+      summary: Consultar o Painel da equipe
+      operationId: getTeamPanel
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-061)
+      x-sura-adrs: [ADR-007, ADR-015, ADR-019, ADR-047, ADR-061]
+      description: |
+        Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`. Quem tem a permissão e não é gestor
+        de ninguém recebe HTTP 403 `TASK_TEAM_NOT_MANAGER`, com `details` vazio (ADR-061,
+        item 4).
+
+        **Equipe.** As pessoas ativas cujo vínculo oficial vigente está numa das unidades
+        de que quem pede é gestor, sem o próprio gestor. O responsável principal de um setor
+        responde ao responsável principal da propriedade (DEC-093): na equipe deste, entra só
+        ele, e não os demais colaboradores do setor. Estrutura Organizacional diz as
+        unidades (`getOrganizationalManagerUnits`) e o Serviço de Usuários diz quem está ativo nelas
+        (`listUserDirectory`), a cada pedido e sem cache; qualquer um fora do ar devolve
+        HTTP 503 `SERVICE_UNAVAILABLE` (*fail closed*).
+
+        **Indicadores.** Só sobre as tarefas cujo responsável é da equipe, nunca os
+        lembretes, a devolvida, a excluída nem a de quem está fora da equipe:
+
+        - `open`: as não concluídas;
+        - `overdue`: as abertas com o prazo vencido, pela mesma regra de `overdue` da tarefa;
+        - `completedLast30Days`: as concluídas nos últimos 30 dias;
+        - `onTimePercent`: das concluídas nos últimos 30 dias que têm prazo, a parte
+          concluída até o prazo, em inteiro de 0 a 100. As sem prazo ficam fora da conta.
+          Nulo, e não 0, quando nenhuma concluída tem prazo.
+
+        **Filtro.** `propertyId` e `sectorId` restringem indicadores e pessoas a uma
+        unidade; `sectorId` exige `propertyId`. Uma unidade de que quem pede não é gestor
+        é `VALIDATION_ERROR`. `units` traz sempre todas as unidades dele, para o filtro; o
+        aplicativo só o mostra com mais de uma (FR-008).
+
+        **Pessoas.** Cada uma traz nome, cargo, propriedade, foto, as abertas e as atrasadas
+        dela, sem posição nem ordenação por desempenho: a ordem é pelo nome. `canAssign` é verdadeiro
+        quando a pessoa é da mesma propriedade do gestor (FR-007); `createTask` aplica a
+        mesma regra. O nome vem do Serviço de Usuários, o cargo de Estrutura
+        Organizacional e a foto é uma URL assinada de curta validade (ADR-003 e ADR-015);
+        sem os dois últimos, o campo fica ausente e a resposta é devolvida.
+
+        `generatedAt` é a hora do cálculo, para o aplicativo mostrar "atualizado às" sem
+        conexão (TAR 38.05).
+      parameters:
+        - name: propertyId
+          in: query
+          required: false
+          description: Propriedade da unidade filtrada.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: sectorId
+          in: query
+          required: false
+          description: Setor da unidade filtrada. Exige `propertyId`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        '200':
+          description: Painel da equipe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamPanelEnvelope'
+              example:
+                success: true
+                data:
+                  indicators:
+                    open: 18
+                    overdue: 4
+                    completedLast30Days: 31
+                    onTimePercent: 87
+                  units:
+                    - propertyId: property-1
+                      propertyName: Hotel Batel
+                      sectorId: sector-reception
+                      sectorName: Recepção
+                  members:
+                    - id: usr-7
+                      name: Carla Mendes
+                      jobTitleName: Recepcionista
+                      propertyName: Hotel Batel
+                      openCount: 5
+                      overdueCount: 2
+                      canAssign: true
+                  generatedAt: '2026-12-18T12:00:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/TeamForbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /tasks/team/members/{userId}/tasks:
+    get:
+      tags: [Equipe]
+      summary: Listar as tarefas atribuídas a uma pessoa da equipe
+      operationId: listTeamMemberTasks
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-061)
+      x-sura-adrs: [ADR-007, ADR-015, ADR-019, ADR-047, ADR-061]
+      description: |
+        Sem `tasks.tasks.read`, HTTP 403 `FORBIDDEN`. Quem não é gestor de ninguém recebe
+        HTTP 403 `TASK_TEAM_NOT_MANAGER`. Uma pessoa que não é da equipe de quem pede, ou
+        que não existe, recebe HTTP 404 `TASK_NOT_FOUND`, sem distinguir os casos.
+
+        Devolve as tarefas cujo responsável é `userId`, nunca os lembretes dele, com o mesmo
+        formato, a mesma ordem, os mesmos grupos e as mesmas contagens de `listMyTasks`
+        (`section = open` ou `completed`). Cada item traz `createdBy`. O gestor só lê: a
+        abertura do detalhe é `getTask`, e qualquer alteração que não seja dele devolve HTTP
+        409 `TASK_ACTION_NOT_ALLOWED`.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: Pessoa da equipe.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: section
+          in: query
+          required: false
+          description: Abertas ou concluídas nos últimos 30 dias.
+          schema:
+            type: string
+            enum: [open, completed]
+            default: open
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página das tarefas da pessoa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/TeamForbidden'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1087,6 +1286,130 @@ components:
             pagination:
               $ref: '#/components/schemas/Pagination'
 
+    TeamAccessEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [isManager]
+          additionalProperties: false
+          properties:
+            isManager:
+              type: boolean
+
+    TeamIndicators:
+      type: object
+      required: [open, overdue, completedLast30Days, onTimePercent]
+      additionalProperties: false
+      properties:
+        open:
+          type: integer
+          format: int32
+          minimum: 0
+        overdue:
+          type: integer
+          format: int32
+          minimum: 0
+        completedLast30Days:
+          type: integer
+          format: int32
+          minimum: 0
+        onTimePercent:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: |
+            Concluídas até o prazo sobre as concluídas com prazo, nos últimos 30 dias.
+            Nulo quando nenhuma concluída tem prazo.
+
+    TeamUnit:
+      type: object
+      required: [propertyId, propertyName, sectorId, sectorName]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          maxLength: 64
+        propertyName:
+          type: string
+        sectorId:
+          type: string
+          maxLength: 64
+        sectorName:
+          type: string
+
+    TeamMember:
+      type: object
+      required: [id, name, propertyName, openCount, overdueCount, canAssign]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        name:
+          type: string
+        jobTitleName:
+          type: string
+          description: Ausente sem cargo ou com Estrutura Organizacional indisponível.
+        propertyName:
+          type: string
+          description: |
+            Nome da propriedade do vínculo oficial vigente da pessoa, uma das de `units`
+            (TAR 38.08 e 38.16).
+        photoUrl:
+          type: string
+          format: uri
+          description: |
+            URL assinada de leitura, de curta validade. Ausente sem foto ou com o Serviço
+            de Arquivos indisponível.
+        openCount:
+          type: integer
+          format: int32
+          minimum: 0
+        overdueCount:
+          type: integer
+          format: int32
+          minimum: 0
+        canAssign:
+          type: boolean
+          description: Verdadeiro quando a pessoa é da mesma propriedade do gestor.
+
+    TeamPanelEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [indicators, units, members, generatedAt]
+          additionalProperties: false
+          properties:
+            indicators:
+              $ref: '#/components/schemas/TeamIndicators'
+            units:
+              type: array
+              maxItems: 500
+              items:
+                $ref: '#/components/schemas/TeamUnit'
+            members:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/TeamMember'
+            generatedAt:
+              type: string
+              format: date-time
+
     TaskUpdateInput:
       type: object
       minProperties: 1
@@ -1332,6 +1655,24 @@ components:
             error:
               code: PRECONDITION_REQUIRED
               message: Informe a versão da tarefa no header If-Match.
+
+    TeamForbidden:
+      description: |
+        `FORBIDDEN` — falta `tasks.tasks.read` (com `details.requiredPermission`, ADR-019),
+        ou `TASK_TEAM_NOT_MANAGER` — quem pede tem a permissão e não é gestor organizacional
+        de ninguém (ADR-061, item 4). A segunda é a exceção do "Detalhe do 403" do ADR-019:
+        `details` vem vazio, porque não há permissão a informar. O aplicativo já esconde a
+        entrada do painel; o código cobre o acesso direto (TAR 38.06).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: TASK_TEAM_NOT_MANAGER
+              message: Você não é gestor de uma equipe.
+              details: {}
 
     ServiceTokenFailed:
       description: |

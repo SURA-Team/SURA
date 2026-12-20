@@ -7,12 +7,19 @@ import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
 import JobTitleSheet from "@/features/users/components/JobTitleSheet";
 import LockedField from "@/features/users/components/LockedField";
+import OptionsLoadingField from "@/features/users/components/OptionsLoadingField";
 import {
   INVITATION_FIELDS,
   describeLockedFields,
   getInvitationChoices,
   getLockedFields,
 } from "@/features/users/invitation-form-model";
+import {
+  OPTIONS_STATE,
+  OPTIONS_TEXTS,
+  getEmptyOptionFields,
+  isOptionsBlocked,
+} from "@/features/users/structure-options-state";
 import { colors, fontVariants } from "@/theme";
 
 /** Aviso no topo do bloco: campos travados (USR 15.19) e correção (USR 15.23). */
@@ -28,7 +35,8 @@ function FormNotice({ title, description }) {
   );
 }
 
-function CorrectionNotice() {
+/** Aviso de campos por corrigir no topo do cartão (USR 15.23 e 16.10). */
+export function CorrectionNotice({ message = "Corrija os campos destacados para enviar." }) {
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -36,16 +44,26 @@ function CorrectionNotice() {
       style={[styles.notice, styles.correction]}
     >
       <Icon color={colors.wireframe.alertErrorText} name="alert-circle" size={20} />
-      <Text style={styles.correctionText}>Corrija os campos destacados para enviar.</Text>
+      <Text style={styles.correctionText}>{message}</Text>
     </View>
   );
 }
 
-function FieldLink({ label, onPress }) {
+export function FieldLink({ label, onPress }) {
   return (
     <Pressable accessibilityRole="link" hitSlop={12} onPress={onPress} style={styles.linkButton}>
       <Text style={styles.link}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** "Etapa única · cerca de 1 min" (USR 15.17 e 16.04). */
+export function SingleStep() {
+  return (
+    <View style={styles.step}>
+      <Text style={styles.stepName}>Etapa única</Text>
+      <Text style={styles.stepTime}>cerca de 1 min</Text>
+    </View>
   );
 }
 
@@ -62,6 +80,11 @@ function FieldLink({ label, onPress }) {
  * @param {boolean} disabled durante o envio: campos sem edição (USR 15.32).
  * @param {() => void} [onOpenJobTitleRoles] abre os perfis do cargo em
  *   Vínculos → Cargos; sem ele, o link "Vincular perfis ao cargo" não aparece.
+ * @param {string} [optionsState] `OPTIONS_STATE` das opções do servidor
+ *   (SPEC-019): carregando, os três campos mostram o esqueleto (USR 19.05);
+ *   indisponíveis ou sem internet, ficam travados como "Indisponível" (USR 19.06
+ *   e 19.07). O campo sem opção no alcance fica travado com "Nenhuma opção
+ *   disponível" (USR 19.22, DEC-070).
  * @param {() => void} [onReactivateInactive] "Reativar usuário" no e-mail de
  *   usuário inativo (USR 15.30). É da SPEC-016, que confere
  *   `users.users.reactivate`; sem ele, nenhuma ação de reativar aparece.
@@ -76,15 +99,34 @@ export default function InvitationForm({
   onOpenPendingInvitations,
   onOpenJobTitleRoles,
   onReactivateInactive,
+  optionsState = OPTIONS_STATE.READY,
 }) {
   const [isJobTitleOpen, setIsJobTitleOpen] = useState(false);
   const locked = getLockedFields(scope);
   const lockedDescription = describeLockedFields(scope);
-  const choices = getInvitationChoices(options.properties, values);
+  const choices = getInvitationChoices(options?.properties ?? [], values);
+  const isLoadingOptions = optionsState === OPTIONS_STATE.LOADING;
+  const isBlocked = isOptionsBlocked(optionsState);
+  const emptyFields =
+    optionsState === OPTIONS_STATE.READY ? getEmptyOptionFields(choices, values) : {};
+  const showsJobTitleState =
+    isLoadingOptions || isBlocked || Boolean(emptyFields[INVITATION_FIELDS.JOB_TITLE]);
   const emailError = errors[INVITATION_FIELDS.EMAIL];
   const jobTitleError = errors[INVITATION_FIELDS.JOB_TITLE];
 
-  function selectOrLocked({ field, label, placeholder, items, selected, lockedNote }) {
+  function selectOrLocked({ field, label, placeholder, items, selected, lockedNote, emptyNote }) {
+    // A mensagem fica só abaixo do último dos três campos, o cargo (USR 19.05).
+    if (isLoadingOptions && !locked[field]) {
+      return (
+        <OptionsLoadingField label={label} showsMessage={field === INVITATION_FIELDS.JOB_TITLE} />
+      );
+    }
+    if (isBlocked && !locked[field]) {
+      return <LockedField label={label} value={OPTIONS_TEXTS.unavailableValue} />;
+    }
+    if (emptyFields[field]) {
+      return <LockedField label={label} note={emptyNote} value={OPTIONS_TEXTS.noOptions} />;
+    }
     if (locked[field]) {
       return (
         <LockedField
@@ -110,10 +152,7 @@ export default function InvitationForm({
 
   return (
     <View style={styles.container}>
-      <View style={styles.step}>
-        <Text style={styles.stepName}>Etapa única</Text>
-        <Text style={styles.stepTime}>cerca de 1 min</Text>
-      </View>
+      <SingleStep />
 
       <FormSection description="Informe onde o colaborador vai trabalhar." title="Dados do convite">
         {/* O USR 15.23 traz o aviso com mais de um campo em erro; os de um só
@@ -175,20 +214,28 @@ export default function InvitationForm({
             selected: choices.sector,
           })}
 
-          <View style={styles.fieldGroup}>
-            <SelectField
-              error={jobTitleError?.message}
-              expanded={isJobTitleOpen}
-              label="Cargo"
-              onOpen={() => setIsJobTitleOpen(true)}
-              options={choices.jobTitles}
-              placeholder="Selecione o cargo"
-              value={values.jobTitleId || undefined}
-            />
-            {jobTitleError?.showJobTitleRolesLink && onOpenJobTitleRoles ? (
-              <FieldLink label="Vincular perfis ao cargo" onPress={onOpenJobTitleRoles} />
-            ) : null}
-          </View>
+          {showsJobTitleState ? (
+            selectOrLocked({
+              emptyNote: OPTIONS_TEXTS.noLowerJobTitles,
+              field: INVITATION_FIELDS.JOB_TITLE,
+              label: "Cargo",
+            })
+          ) : (
+            <View style={styles.fieldGroup}>
+              <SelectField
+                error={jobTitleError?.message}
+                expanded={isJobTitleOpen}
+                label="Cargo"
+                onOpen={() => setIsJobTitleOpen(true)}
+                options={choices.jobTitles}
+                placeholder="Selecione o cargo"
+                value={values.jobTitleId || undefined}
+              />
+              {jobTitleError?.showJobTitleRolesLink && onOpenJobTitleRoles ? (
+                <FieldLink label="Vincular perfis ao cargo" onPress={onOpenJobTitleRoles} />
+              ) : null}
+            </View>
+          )}
 
           <TextField
             editable={!disabled}

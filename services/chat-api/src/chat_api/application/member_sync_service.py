@@ -15,6 +15,10 @@ Tudo numa transacao por colaborador, com o historico na mesma transacao (ADR-029
 trava por colaborador, para que avisos simultaneos nao se misturem. As entradas e saidas
 automaticas vao so para o historico, sem evento de auditoria (pesquisa R11).
 
+Na mudanca de situacao, a presenca e ajustada na mesma transacao (SPEC-027): a
+inativacao apaga as linhas de presenca do colaborador e as duas mudancas avisam quem o
+assina.
+
 Na inativacao, depois do commit, as conexoes em tempo real do colaborador sao fechadas
 em todas as instancias com `connection.closing` `userInactivated` (SPEC-024, FR-008). Uma
 falha nesse aviso fica no log e nao desfaz a sincronizacao: a sessao ja foi revogada
@@ -216,11 +220,34 @@ def _apply(
         )
 
     members.save(user_id, incoming, now)
+    _sync_presence(repos, user_id, stored, incoming, correlation_id)
     return MemberSyncResult(
         changed=bool(joined or departed) or stored != incoming,
         joined=joined,
         departed=departed,
     )
+
+
+def _sync_presence(
+    repos: Repositories,
+    user_id: str,
+    stored: MemberState | None,
+    incoming: MemberState,
+    correlation_id: str | None,
+) -> None:
+    """Presenca na mudanca de situacao (SPEC-027, R3; FR-005), na mesma transacao.
+
+    Na inativacao, as linhas do colaborador sao apagadas, sem carencia; na reativacao,
+    so o aviso, para quem assina passar de "sem indicador" a ausente ou online. Um
+    batimento logo depois da inativacao pode regravar uma linha, mas o colaborador
+    continua `hidden` pelo `chat_members.status`.
+    """
+
+    if stored is not None and stored.status is incoming.status:
+        return
+    if incoming.status is MemberStatus.INACTIVE:
+        repos.presence.delete_user(user_id)
+    repos.notifier.notify_presence(user_id, correlation_id)
 
 
 def _sync_automatic(

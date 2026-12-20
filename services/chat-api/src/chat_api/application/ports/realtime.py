@@ -73,6 +73,11 @@ class RealtimeNotifier(Protocol):
         ...
 
 
+    def notify_presence(self, user_id: str, correlation_id: str | None) -> None:
+        """Aviso `presence`: a presenca de `user_id` pode ter mudado (SPEC-027, R4)."""
+        ...
+
+
 class UserConnectionCloser(Protocol):
     """Fecha, em todas as instancias, as conexoes de um colaborador (pesquisa R6)."""
 
@@ -119,6 +124,10 @@ class RealtimeConnection:
     expires_at: datetime
     socket: RealtimeSocket = field(repr=False)
     correlation_id: str | None = None
+    # SPEC-027 (data-model, "Assinatura de presenca"): a permissao de quem recebe, do
+    # ticket (ADR-062, item 2), e o ultimo estado enviado de cada colega assinado.
+    can_contact_restricted: bool = False
+    presence_sent: dict[str, str] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True, slots=True)

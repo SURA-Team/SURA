@@ -8,7 +8,11 @@ from datetime import datetime
 from threading import RLock
 
 from auth_api.application.ports.credential_repository import CredentialRepository
-from auth_api.domain.temporary_password import REISSUED_REASON, TemporaryPassword
+from auth_api.domain.temporary_password import (
+    REISSUED_REASON,
+    TemporaryPassword,
+    TemporaryPasswordPurpose,
+)
 from auth_api.domain.user import UserCredential
 
 
@@ -52,10 +56,17 @@ class InMemoryTemporaryPasswordRepository:
                 None,
             )
 
+    def has_definitive_password(self, user_id: str) -> bool:
+        credential = self._credentials.get_by_id(user_id)
+
+        return credential is not None and credential.password_hash is not None
+
     def issue(
         self,
         temporary_password: TemporaryPassword,
         before_commit: Callable[[], None],
+        *,
+        purpose: TemporaryPasswordPurpose = TemporaryPasswordPurpose.INVITATION,
     ) -> TemporaryPassword:
         user_id = temporary_password.user_id
 
@@ -67,8 +78,11 @@ class InMemoryTemporaryPasswordRepository:
             # Tudo ou nada: so grava depois que `before_commit` passa.
             before_commit()
 
-            if self._credentials.get_by_id(user_id) is None:
+            credential = self._credentials.get_by_id(user_id)
+            if credential is None:
                 self._credentials.save(UserCredential(user_id=user_id, password_hash=None))
+            elif purpose is TemporaryPasswordPurpose.REACTIVATION:
+                self._credentials.save(replace(credential, password_hash=None))
             self._invalidate(user_id, temporary_password.issued_at, REISSUED_REASON)
             self._issues.append(temporary_password)
 

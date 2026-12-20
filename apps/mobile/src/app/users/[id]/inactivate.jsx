@@ -2,7 +2,6 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import { avatarColor } from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import FormSection from "@/components/ui/FormSection";
@@ -11,6 +10,7 @@ import TextField from "@/components/ui/TextField";
 import { LoadErrorState, UserUnavailableState } from "@/features/users/components/LoadStates";
 import NewPrimaryManagersField from "@/features/users/components/NewPrimaryManagersField";
 import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
+import UserSummaryCard from "@/features/users/components/UserSummaryCard";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
   keepValidChoices,
@@ -30,7 +30,6 @@ import {
 import {
   describeJobAndSector,
   getDisplayName,
-  getInitials,
   getUserStatusPresentation,
 } from "@/features/users/user-presentation";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -64,30 +63,11 @@ async function resolvePropertyNames(propertyIds = []) {
   }
 }
 
-/** Iniciais, nome e "Cargo • Setor • Situação" (USR 15.44). */
-function UserSummary({ user }) {
-  const meta = [describeJobAndSector(user, " • "), getUserStatusPresentation(user.status).label]
+/** "Cargo • Setor • Situação" (USR 15.44). */
+function describeUser(user) {
+  return [describeJobAndSector(user, " • "), getUserStatusPresentation(user.status).label]
     .filter(Boolean)
     .join(" • ");
-
-  return (
-    <View style={styles.summary}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[
-          styles.avatar,
-          { backgroundColor: user.name ? avatarColor(user.name) : colors.palette.grey[500] },
-        ]}
-      >
-        <Text style={styles.initials}>{getInitials(user)}</Text>
-      </View>
-      <View style={styles.summaryTexts}>
-        <Text style={styles.summaryName}>{getDisplayName(user)}</Text>
-        <Text style={styles.summaryMeta}>{meta}</Text>
-      </View>
-    </View>
-  );
 }
 
 export default function InactivateUserScreen() {
@@ -258,7 +238,7 @@ export default function InactivateUserScreen() {
           <OfflineRetryBanner message={OFFLINE_MESSAGE} onRetry={handleOfflineRetry} />
         ) : null}
 
-        <UserSummary user={user} />
+        <UserSummaryCard meta={describeUser(user)} user={user} />
 
         {/* Antes do motivo, como no USR 15.56. */}
         {primaryBlocks ? (
@@ -425,41 +405,6 @@ export default function InactivateUserScreen() {
 
 // Valores dos USR 15.44 a 15.48.
 const styles = StyleSheet.create({
-  summary: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 12,
-    backgroundColor: colors.palette.primary[50],
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 20,
-  },
-  initials: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 18,
-    lineHeight: 28,
-    color: colors.text.onBrand,
-  },
-  summaryTexts: { flex: 1, minWidth: 0, gap: 2 },
-  summaryName: {
-    ...fontVariants.inter.bold,
-    fontSize: 16,
-    lineHeight: 23,
-    color: colors.brand.deep,
-  },
-  summaryMeta: {
-    ...fontVariants.inter.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.grey[600],
-  },
   footnote: {
     ...fontVariants.inter.regular,
     fontSize: 13,

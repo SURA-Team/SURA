@@ -4,11 +4,15 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 const {
   cancelInvitation,
   getInvitationOptions,
+  getReactivationOptions,
+  getTransferOptions,
   getUser,
+  getUserFilterOptions,
   inactivateUser,
   inviteUser,
   listInvitations,
   listUsers,
+  reactivateUser,
   resendInvitation,
   transferUser,
   USER_STATUS,
@@ -401,6 +405,80 @@ describe("getInvitationOptions", () => {
   });
 });
 
+describe("opções no formato do contrato (SPEC-019, T014)", () => {
+  const jobTitleIds = (options) =>
+    options.properties.flatMap((property) =>
+      property.sectors.flatMap((sector) => sector.jobTitles.map((jobTitle) => jobTitle.id)),
+    );
+  const names = (items) => items.map((item) => item.name);
+  const sortedNames = (items) => [...names(items)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  it("o gerente de setor só vê os cargos inferiores ao dele no convite", async () => {
+    const options = await getInvitationOptions(SECTOR_MANAGER);
+
+    expect(options.properties[0].sectors[0].jobTitles.map((item) => item.name)).toEqual([
+      "Analista Financeiro",
+      "Assistente Financeiro",
+    ]);
+  });
+
+  it("o filtro do gerente de setor traz todos os cargos do setor", async () => {
+    const options = await getUserFilterOptions(SECTOR_MANAGER);
+
+    expect(names(options.properties)).toHaveLength(1);
+    expect(names(options.sectors)).toEqual(["Financeiro"]);
+    expect(names(options.jobTitles)).toContain("Gerente Financeiro");
+  });
+
+  it("sem escopo, convite e filtro oferecem os mesmos cargos", async () => {
+    const invitation = await getInvitationOptions(ADMIN);
+    const filter = await getUserFilterOptions();
+
+    expect(new Set(jobTitleIds(invitation))).toEqual(
+      new Set(filter.jobTitles.map((jobTitle) => jobTitle.id)),
+    );
+  });
+
+  it("propriedades, setores e cargos em ordem alfabética", async () => {
+    const options = await getInvitationOptions(ADMIN);
+
+    expect(names(options.properties)).toEqual(sortedNames(options.properties));
+    for (const property of options.properties) {
+      expect(names(property.sectors)).toEqual(sortedNames(property.sectors));
+      for (const sector of property.sectors) {
+        expect(names(sector.jobTitles)).toEqual(sortedNames(sector.jobTitles));
+      }
+    }
+  });
+
+  it("a transferência devolve scope, properties e o vínculo atual em current", async () => {
+    const user = await getUser("user-1", ADMIN);
+    const options = await getTransferOptions("user-1", ADMIN);
+
+    expect(Object.keys(options).sort()).toEqual(["current", "properties", "scope"]);
+    expect(options.scope).toEqual({});
+    expect(options.current).toEqual({
+      property: { id: user.officialLink.property.id, name: user.officialLink.property.name },
+      sector: { id: user.officialLink.sector.id, name: user.officialLink.sector.name },
+      jobTitle: { id: user.officialLink.jobTitle.id, name: user.officialLink.jobTitle.name },
+    });
+  });
+
+  it("a transferência exige users.users.transfer", async () => {
+    await expect(getTransferOptions("user-1", EMPLOYEE)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("a transferência recusa usuário inexistente (404) e inativo (409)", async () => {
+    await expect(getTransferOptions("nao-existe", ADMIN)).rejects.toMatchObject({ status: 404 });
+
+    const [inactive] = await allUsers({ status: USER_STATUS.INACTIVE });
+    await expect(getTransferOptions(inactive.id, ADMIN)).rejects.toMatchObject({
+      status: 409,
+      code: "USER_ALREADY_INACTIVE",
+    });
+  });
+});
+
 describe("inviteUser (FEAT-USER-012)", () => {
   it("convida com os cinco campos e o convite aparece nos pendentes", async () => {
     const created = await inviteUser(invitation({ email: "  Novo.Colaborador@Gmail.com " }), MANAGER);
@@ -753,5 +831,147 @@ describe("SPEC-013 — responsáveis da propriedade na inativação e na transfe
       details: { field: "primaryManagers" },
     });
     expect((await getUser(carla.id, ADMIN)).status).toBe(USER_STATUS.ACTIVE);
+  });
+});
+
+describe("reactivateUser (SPEC-016, ADR-056)", () => {
+  const REACTIVATOR = { roles: ["reativador"], userId: "reativador" };
+  const READER = { roles: ["leitor"], userId: "leitor" };
+  const LINK = Object.freeze({
+    propertyId: "property-4",
+    sectorId: "sector-governanca",
+    jobTitleId: "job-title-camareira",
+  });
+  const idOf = async (name) =>
+    [
+      ...(await allUsers()),
+      ...(await allUsers({ status: "inactive" })),
+    ].find((user) => user.name === name).id;
+  const reactivate = (id, { key = "k1", context = REACTIVATOR, ...link } = {}) =>
+    reactivateUser(id, { officialLink: { ...LINK, ...link } }, key, context);
+
+  it("cenário 1.1: devolve o acesso com o vínculo novo, sem dados pessoais", async () => {
+    const id = await idOf("Fábio Siqueira");
+    expect(await getUser(id, ADMIN)).toMatchObject({
+      status: "inactive",
+      inactivationReason: "Desligamento",
+    });
+
+    const response = await reactivate(id);
+
+    expect(Object.keys(response).sort()).toEqual([
+      "id",
+      "name",
+      "officialLink",
+      "reactivatedAt",
+      "status",
+    ]);
+    expect(response).toMatchObject({
+      id,
+      name: "Fábio Siqueira",
+      status: "active",
+      officialLink: {
+        property: { id: "property-4" },
+        sector: { id: "sector-governanca", name: "Governança" },
+        jobTitle: { id: "job-title-camareira", name: "Camareira" },
+      },
+    });
+    const user = await getUser(id, ADMIN);
+    expect(user).toMatchObject({ status: "active", officialLink: response.officialLink });
+    expect(user).not.toHaveProperty("inactivationReason");
+  });
+
+  it("cenário 1.5: sem o autocadastro concluído, volta com o cadastro pendente", async () => {
+    const { id } = (await allUsers()).find((user) => user.status === "registration_pending");
+    await inactivateUser(id, { reason: "Desligamento" }, ADMIN);
+
+    const response = await reactivate(id);
+
+    expect(response.status).toBe("registration_pending");
+    expect(response).not.toHaveProperty("name");
+    await expect(reactivate(id)).resolves.toEqual(response);
+    expect(await getUser(id, ADMIN)).toMatchObject({
+      status: "registration_pending",
+      officialLink: response.officialLink,
+    });
+  });
+
+  it("cenário 2.1: quem já está ativo volta `USER_INVALID_STATE`", async () => {
+    await expect(reactivate(await idOf("Adriana Almeida"))).rejects.toMatchObject({
+      status: 409,
+      code: "USER_INVALID_STATE",
+    });
+  });
+
+  it.each([
+    ["propertyId", { propertyId: "" }],
+    ["propertyId", { propertyId: "property-inexistente" }],
+    ["sectorId", { sectorId: "sector-juridico" }],
+    ["jobTitleId", { jobTitleId: "job-title-recepcionista" }],
+  ])("cenário 2.2: recusa `%s` sem o prefixo do vínculo (%j)", async (field, link) => {
+    const id = await idOf("Fábio Siqueira");
+
+    await expect(reactivate(id, link)).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field },
+    });
+    expect((await getUser(id, ADMIN)).status).toBe("inactive");
+  });
+
+  it("cenário 2.2: sem a chave ou sem o vínculo, `VALIDATION_ERROR`", async () => {
+    const id = await idOf("Fábio Siqueira");
+
+    await expect(reactivateUser(id, { officialLink: LINK }, "", REACTIVATOR)).rejects.toMatchObject(
+      { details: { field: "Idempotency-Key" } },
+    );
+    await expect(reactivateUser(id, {}, "k1", REACTIVATOR)).rejects.toMatchObject({
+      details: { field: "officialLink" },
+    });
+  });
+
+  it("cenário 2.2: cargo sem perfil volta `JOB_TITLE_WITHOUT_ROLES`", async () => {
+    const id = await idOf("Fábio Siqueira");
+
+    await expect(reactivate(id, { jobTitleId: "job-title-sem-perfil" })).rejects.toMatchObject({
+      status: 409,
+      code: "JOB_TITLE_WITHOUT_ROLES",
+    });
+    expect((await getUser(id, ADMIN)).status).toBe("inactive");
+  });
+
+  it("cenário 2.3: sem `users.users.reactivate`, nem reativa nem vê as opções", async () => {
+    await expect(
+      reactivate(await idOf("Fábio Siqueira"), { context: READER }),
+    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    await expect(getReactivationOptions(READER)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("cenário 2.4: a falha não reativa, e a mesma chave conclui", async () => {
+    const id = await idOf("Hugo Indisponível");
+
+    await expect(reactivate(id)).rejects.toMatchObject({ status: 503, code: "SERVICE_UNAVAILABLE" });
+    expect((await getUser(id, ADMIN)).status).toBe("inactive");
+    await expect(reactivate(id)).resolves.toMatchObject({ status: "active" });
+  });
+
+  it("cenário 2.4: repetir depois de concluída devolve a mesma resposta; com outro vínculo, recusa a chave", async () => {
+    const id = await idOf("Gil Moraes");
+    const response = await reactivate(id);
+
+    await expect(reactivate(id)).resolves.toEqual(response);
+    await expect(reactivate(id, { jobTitleId: "job-title-governanta" })).rejects.toMatchObject({
+      status: 409,
+      code: "IDEMPOTENCY_KEY_REUSED",
+    });
+    await expect(reactivate(id, { key: "k2" })).rejects.toMatchObject({
+      code: "USER_INVALID_STATE",
+    });
+  });
+
+  it("as opções são a árvore inteira do filtro, sem escopo", async () => {
+    await expect(getReactivationOptions(REACTIVATOR)).resolves.toEqual({
+      properties: (await getUserFilterOptions(ADMIN)).tree,
+    });
   });
 });

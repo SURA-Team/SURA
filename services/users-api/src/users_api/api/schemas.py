@@ -243,12 +243,39 @@ class UserLookupQuery(BaseModel):
         return value
 
 
+# `sectorId` de `listUserDirectory`: ate 50 setores, so com `propertyId` (SPEC-038, D3).
+MAX_DIRECTORY_SECTOR_IDS = 50
+
+
 class UserDirectoryQuery(BaseModel):
     """`listUserDirectory`: `propertyId` opcional, de 1 a 64 caracteres (SPEC-035), `search`
-    opcional, de 2 a 100 caracteres, paginacao padrao 20 e `excludeChatPermission` opcional,
-    so com o prefixo `chat` (SPEC-023)."""
+    opcional, de 2 a 100 caracteres, paginacao padrao 20, `excludeChatPermission` opcional,
+    so com o prefixo `chat` (SPEC-023), e `sectorId` repetido, de 1 a 50, so com
+    `propertyId` (SPEC-038).
+
+    Validado por `_validate_list_query`, que entrega cada parametro como lista: so
+    `sectorId` pode repetir.
+    """
 
     model_config = ConfigDict(extra="forbid")
+
+    sectorId: (
+        Annotated[
+            list[Annotated[str, StringConstraints(min_length=1, max_length=64)]],
+            Field(min_length=1, max_length=MAX_DIRECTORY_SECTOR_IDS),
+        ]
+        | None
+    ) = None
+
+    @field_validator("propertyId", "search", "page", "pageSize", "excludeChatPermission", mode="before")
+    @classmethod
+    def _uma_vez(cls, value: object) -> object:
+        # Parametro repetido e recusado, em vez de valer so o ultimo valor (ADR-011).
+        if isinstance(value, list):
+            if len(value) != 1:
+                raise ValueError("Parametro repetido.")
+            return value[0]
+        return value
 
     propertyId: Annotated[PropertyId, StringConstraints(max_length=64)] | None = None
     search: (
@@ -410,6 +437,14 @@ class InvitationInput(BaseModel):
     ]
     officialLink: OfficialLinkInput
     admissionDate: date
+
+
+class ReactivationInput(BaseModel):
+    """`ReactivationInput` do contrato: so o novo vinculo oficial, completo (SPEC-016)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    officialLink: OfficialLinkInput
 
 
 class PendingInvitationTargetInput(BaseModel):

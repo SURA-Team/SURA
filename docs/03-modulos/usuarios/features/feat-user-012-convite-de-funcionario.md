@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-012
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-15
 tags:
   - tipo/feature
   - status/aprovado
@@ -135,6 +135,7 @@ A data de admissão aparece no perfil do usuário somente para leitura. Só quem
 - [ADR-026 — Convite e credencial temporária](../../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito)
 - [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
 - [ADR-025 — Dados de usuário na autenticação](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)
+- [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operação `getInvitationOptions`: propriedades, setores e cargos no escopo da permissão de convite e o que esse escopo trava ([SPEC-019 — Opções de filtro do servidor](../../../../specs/019-opcoes-de-filtro-do-servidor/spec.md))
 - [Regras de negócio de Autenticação e Acessos](../../autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-01` e `RN-AUTH-02`
 - [FEAT-USER-006 — Inativação de usuário](feat-user-006-inativacao-de-usuario.md)
 - [TASK-DOC-041 — Atualizar o acervo para o cadastro de funcionários por convite](../../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md)

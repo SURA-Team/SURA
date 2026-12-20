@@ -12,7 +12,11 @@ from auth_api.application.temporary_password_generator import (
     TEMPORARY_PASSWORD_LENGTH,
     generate_temporary_password,
 )
-from auth_api.infrastructure.email_senders import SmtpInvitationEmailSender, SmtpMailer
+from auth_api.infrastructure.email_senders import (
+    NoOpInvitationEmailSender,
+    SmtpInvitationEmailSender,
+    SmtpMailer,
+)
 
 LINK = "https://sura.local/app"
 PASSWORD = "Ab3#Ab3#Ab3#Ab3#"
@@ -148,3 +152,34 @@ def test_HtmlLevaLogoEIconesComoImagensInline() -> None:
     for cid in cids:
         assert f'src="cid:{cid}"' in html
     assert message.get_content_type() == "multipart/alternative"
+
+
+def test_EmailDaReativacaoTemAssuntoProprioEOMesmoLink() -> None:
+    """SPEC-016, E-mail da reativacao: texto proprio, com o link da configuracao (ADR-056)."""
+    smtp = FakeSmtp()
+    sender = SmtpInvitationEmailSender(
+        mailer=SmtpMailer(host="mailpit", port=1025, timeout_seconds=5, client_factory=lambda: smtp),
+        sender_address="nao-responda@sura.local",
+        app_download_url=LINK,
+    )
+
+    sender.send_reactivation_email(email=EMAIL, temporary_password=PASSWORD)
+
+    [message] = smtp.messages
+    assert message["Subject"] == "Seu acesso ao S.U.R.A. foi reativado"
+    assert (message["To"], message["From"]) == (EMAIL, "nao-responda@sura.local")
+    for body in _bodies(message):
+        assert body.count(PASSWORD) == 1
+        assert EMAIL in body
+        assert LINK in body
+        assert "Seu acesso foi reativado" in body
+        assert "convite" not in body.lower()
+    images = [part for part in message.walk() if part.get_content_maintype() == "image"]
+    assert len(images) == 4
+
+
+def test_NoOpDescartaOEmailDaReativacao() -> None:
+    assert (
+        NoOpInvitationEmailSender().send_reactivation_email(email=EMAIL, temporary_password=PASSWORD)
+        is None
+    )

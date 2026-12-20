@@ -284,11 +284,16 @@ escopo; os testes exercitam o escopo trocando o serviço.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.propertySectorManagers.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read` e `.inactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
-| `hr` | as mesmas do `admin`, menos `users.roles.update`. Em Vínculos, o RH não vê Perfis nem o perfil do cargo, que são só do papel `admin` |
+| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.propertySectorManagers.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read`, `.inactivate`, `.transfer` e `.reactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
+| `hr` | as mesmas do `admin`, menos `users.roles.update` e `users.users.reactivate`. Em Vínculos, o RH não vê Perfis nem o perfil do cargo, que são só do papel `admin` |
 | `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create`, `files.files.read` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
+
+`reativador`, `reativador-completo` e `leitor`, também na tabela do mock, são as
+pessoas dos casos de teste da SPEC-016, e não papéis do sistema; nenhuma conta de
+teste os tem. Todas têm `users.users.read`; as duas primeiras, também
+`users.users.reactivate`; e só `reativador-completo`, `users.personalData.read`.
 
 Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
 área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
@@ -569,16 +574,31 @@ do `docs-sura` (`listUsers`, `getUser`, `inactivateUser`, `inviteUser`,
 quem pergunta (`{ roles, userId }`) no segundo argumento. A fachada escolhe
 entre a API (`users-service.api.js`) e o mock, como as demais.
 
-Duas operações não existem no contrato. No mock, elas vêm das fixtures; no
-modo real, são montadas a partir de Estrutura Organizacional (veja
+As três operações de opções seguem o contrato de Usuários desde a SPEC-019. No
+mock, elas montam a resposta no formato do contrato (`StructureOptions` e
+`TransferOptions`) e passam pelo adaptador `services/users/structure-options.js`,
+o mesmo que o modo real usa, com uma chamada por tela (veja
 [api-contract.md](api-contract.md#usuários)):
 
-- `getInvitationOptions(context)`: escopo da permissão de convite e as
-  propriedades, setores e cargos ativos convidáveis. O escopo de cada conta de
-  teste está em `MOCK_INVITATION_SCOPES`.
-- `getUserFilterOptions()`: propriedades, setores e cargos dos filtros da lista.
-- `getTransferOptions(context)`: a estrutura inteira, sem escopo, para o destino
-  da transferência (TASK-USER-018); exige `users.users.transfer`.
+- `getInvitationOptions(context)`: o que o escopo trava, em `scope`, e as
+  propriedades, setores e cargos ativos no alcance. Com escopo, só os cargos
+  inferiores ao da conta (ADR-030).
+- `getUserFilterOptions(context)`: propriedades, setores e cargos dos filtros da
+  lista, no alcance da conta, com todos os cargos do setor, e a árvore (`tree`).
+  Sem `context`, nada é cortado.
+- `getTransferOptions(userId, context)`: os destinos da transferência, cortados
+  como no convite, e `current`, o vínculo oficial do usuário (TASK-USER-018,
+  SPEC-019); exige `users.users.transfer`, devolve 404 para usuário que não
+  existe e 409 para inativo ou em situação que não se transfere.
+- `reactivateUser(id, { officialLink }, idempotencyKey, context)` e
+  `getReactivationOptions(context)` (SPEC-016): exigem `users.users.reactivate`, que,
+  entre as contas de teste, só a do administrador tem. O reativado entra com `MOCK_TEMPORARY_PASSWORD` e
+  troca a senha; quem foi inativado antes de concluir o autocadastro o conclui em
+  seguida.
+
+O escopo de cada conta de teste está em `MOCK_INVITATION_SCOPES`, o cargo dela
+em `MOCK_SCOPE_JOB_TITLE_IDS` e o superior de cada cargo em
+`MOCK_JOB_TITLE_PARENT_IDS`.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
 propriedades e setores das outras fixtures, convites e um cadastro pendente.
@@ -605,11 +625,16 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
 | Transferência | Transferir **Marina Souza** para outra propriedade, ou **Ana Prado** para outro setor da Sede Curitiba (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas. `transferUser` devolve `{ user, warnings }` |
 | Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
+| Reativação | Reativar **Fábio Siqueira** ou **Gil Moraes** (admin) | 200, com o vínculo novo; a mesma chave devolve a mesma resposta, e com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED` |
+| Reativação com o cadastro pendente | Inativar `debora.campos@gmail.com` e reativar (admin) | 200, com `status` `registration_pending` e sem `name`; depois da troca da senha temporária, o autocadastro |
+| Reativação recusada | Reativar quem não está inativo; sem `users.users.reactivate`; com propriedade, setor ou cargo ausente ou fora da estrutura (só chamando o serviço) | 409 `USER_INVALID_STATE`; 403 `FORBIDDEN`; 400 `VALIDATION_ERROR`, com o campo em `details.field`, sem o prefixo `officialLink.`. Nada muda |
+| Reativação indisponível | Reativar **Hugo Indisponível** | 503 `SERVICE_UNAVAILABLE` na primeira tentativa de cada execução; a repetição conclui |
+| Cargo sem perfil | Reativar ou convidar com o cargo **Sem perfil**, do setor Governança | 409 `JOB_TITLE_WITHOUT_ROLES`; nada muda |
 | Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
 | Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
 | E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
 | Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
-| Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+| Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`; com `admin@sura.test`, "Reativar usuário" aparece e abre o detalhe dele; com as demais contas, só o aviso |
 | Convite cancelado | Convidar `convite.cancelado@gmail.com` | Aceito: o registro volta a `invited` |
 | Cargo sem perfil | Convidar um e-mail que comece com `sem-perfil` | 409 `JOB_TITLE_WITHOUT_ROLES`; o campo Cargo mostra a recusa e os dados ficam no formulário |
 | Falha no envio | Convidar um e-mail que comece com `falha-envio` | 503 na primeira tentativa de cada e-mail na execução; a repetição é aceita sem duplicar |
@@ -924,11 +949,21 @@ fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
 conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
 `viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
 
-### Tarefas (SPEC-035 e SPEC-036)
+Presença (SPEC-027): o mock da conexão responde a `presence.subscribe` com
+`presence.updated`, primeiro o estado de cada colega assinado e depois só as
+mudanças. Fica online quem tem conexão aberta no mock ou está em
+`MOCK_ONLINE_USER_IDS`; os demais colegas ativos ficam ausentes. Inativado,
+desconhecido e perfil restrito, para quem não tem a permissão de conversar com
+ele, ficam `hidden`, com a mesma regra do servidor. Nos testes,
+`setMockPresence` troca o estado de um colega, e a assinatura fora do contrato
+é ignorada sem resposta.
+
+### Tarefas (SPEC-035, SPEC-036 e SPEC-038)
 
 `src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,
 `listAssigneeOptions`, `listMyTasks`, `updateTask`, `changeTaskStatus`,
-`returnTask` e `deleteTask` do
+`returnTask`, `deleteTask`, `getTeamAccess`, `getTeamPanel` e
+`listTeamMemberTasks` do
 [Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
 com a chave do pedido (`Idempotency-Key`), a versão da tarefa (`If-Match`) nas
 alterações e o contexto de quem pergunta
@@ -966,6 +1001,18 @@ guarda as criadas em memória:
   alterações respondem sem as pessoas.
 - **Versão:** cada alteração soma 1 à `version`. O pedido que não muda nada
   devolve a tarefa sem somar.
+- **Painel da equipe (SPEC-038):** `gestor@sura.test` é gestor dos setores do
+  Hotel de Manaus (propriedade 4) que têm gente nas fixtures de usuários
+  (Recepção, Governança, Copa e Manutenção) e da Recepção da propriedade 8, de
+  outra propriedade: o painel mostra o filtro, e quem é da propriedade 8 vem com
+  `canAssign` falso. `gestor-setor@sura.test` é gestor só do Financeiro da
+  propriedade 1, sem filtro. As demais contas não são gestor de ninguém. A
+  equipe são os usuários ativos das fixtures nessas unidades. Os indicadores e
+  os números de cada pessoa contam as tarefas atribuídas a ela por outra pessoa,
+  sem lembretes, devolvidas nem excluídas; como o mock começa sem tarefas, o
+  painel abre zerado até `gestor@sura.test` atribuir uma tarefa a alguém da
+  equipe. O gestor lê, pelo painel, as tarefas das pessoas da equipe; as
+  alterações dele numa tarefa que não criou respondem 409.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
@@ -982,6 +1029,12 @@ guarda as criadas em memória:
 | Ação que não cabe | O responsável edita a tarefa que outra pessoa criou; excluir tarefa que não é lembrete; devolver lembrete | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
 | Edição sem campo | Enviar `updateTask` com o corpo vazio | HTTP 400 `VALIDATION_ERROR`, `details.reason = empty_update` |
 | Tarefa devolvida | `returnTask` com o motivo | Sem corpo; quem devolveu deixa de ver a tarefa (404), e quem criou a vê em Enviadas com `returned` |
+| Quem não é gestor | `getTeamPanel` ou `listTeamMemberTasks` com uma conta que não é gestor | HTTP 403 `TASK_TEAM_NOT_MANAGER`, `details` vazio; `getTeamAccess` responde `isManager: false` |
+| Unidade que não é do gestor | `getTeamPanel` com `propertyId` ou `sectorId` de outra unidade | HTTP 400 `VALIDATION_ERROR` no campo |
+| Pessoa fora da equipe | `listTeamMemberTasks` de quem não é da equipe | HTTP 404 `TASK_NOT_FOUND` |
+| Gestor altera tarefa da equipe | `updateTask`, `changeTaskStatus` ou `returnTask` do gestor numa tarefa que ele não criou | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
+| Equipe sem ninguém | `setTasksMockScenario("empty")` | `getTeamPanel` com `members` vazio |
+| Falha ao carregar o painel | `setTasksMockScenario("error")` | HTTP 503 em `getTeamPanel` |
 
 ### Notificações (SPEC-040)
 

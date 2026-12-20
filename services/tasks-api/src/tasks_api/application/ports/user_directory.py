@@ -56,3 +56,13 @@ class UserDirectory(Protocol):
     ) -> DirectoryPage:
         """Ativos cujo vinculo oficial vigente e da propriedade."""
         ...
+
+    def list_in_sectors(
+        self,
+        property_id: str,
+        sector_ids: Sequence[str],
+        correlation_id: str | None,
+    ) -> list[DirectoryEntry]:
+        """Todos os ativos dos setores da propriedade, pelo vinculo oficial vigente, para a
+        equipe do gestor (SPEC-038, D3); as paginas sao lidas ate o fim."""
+        ...

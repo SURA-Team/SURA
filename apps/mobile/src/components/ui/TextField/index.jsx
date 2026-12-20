@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
@@ -48,11 +48,16 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {object} [labelStyle] ajuste do rótulo para frames que o desenham
  *   diferente, como os do envio de arquivo (ARQ 01.03 e 01.04).
  * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
+ * @param {object} [frameInputStyle] ajuste da caixa por cima da aparência, quando um
+ *   frame a desenha com outra medida, como a descrição do TAR 38.15.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
  * @param {string} [icon] nome do `Icon` sobre o campo, à esquerda (TAR 36.17).
  *   O `iconLeft` desenha o ícone dentro da borda, numa linha com o campo.
  *   O erro e o campo indisponível valem sobre o `inputStyle` (TAR 36.21).
+ * @param {boolean} [highlightOnFocus] com foco, a borda fica roxa e mais grossa, sem
+ *   mexer no texto nem na altura (TAR 38.15), como no `SearchField`. O erro vale sobre
+ *   ela. Não vale para o campo com `iconLeft`.
  * @param {string} [counter] opcional: contador à direita da linha do erro ou
  *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
  *   34.19). Sem ele, a linha abaixo do campo fica como antes.
@@ -131,15 +136,26 @@ export default function TextField({
   accessibilityState,
   inputRef,
   onFocus,
+  onBlur,
+  highlightOnFocus = false,
   style,
   labelStyle,
   inputStyle,
+  frameInputStyle,
   iconLeft,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
-  const handleFocus = useKeyboardAwareInput(effectiveRef, onFocus);
+  const [isFocused, setIsFocused] = useState(false);
+  const handleFocus = useKeyboardAwareInput(effectiveRef, (event) => {
+    if (highlightOnFocus) setIsFocused(true);
+    onFocus?.(event);
+  });
+  const handleBlur = (event) => {
+    if (highlightOnFocus) setIsFocused(false);
+    onBlur?.(event);
+  };
   const isFrame = appearance === FIELD_APPEARANCES.FRAME;
   const resolvedLabelStyle = [styles.label, isFrame && frameFieldStyles.label, labelStyle];
 
@@ -183,6 +199,7 @@ export default function TextField({
           <TextInput
             accessibilityLabel={label}
             accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            onBlur={handleBlur}
             onChangeText={onChangeText}
             onFocus={handleFocus}
             placeholder={placeholder}
@@ -200,6 +217,7 @@ export default function TextField({
             accessibilityLabel={label}
             accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
             multiline={multiline}
+            onBlur={handleBlur}
             onChangeText={onChangeText}
             onFocus={handleFocus}
             placeholder={placeholder}
@@ -223,6 +241,8 @@ export default function TextField({
               disabled && styles.inputDisabled,
               isFrame && disabled && frameFieldStyles.inputTextDisabled,
               icon && styles.inputWithIconOverlay,
+              highlightOnFocus && styles.inputWithoutOutline,
+              frameInputStyle,
             ]}
             value={value}
             {...textInputProps}
@@ -232,6 +252,13 @@ export default function TextField({
             <View pointerEvents="none" style={styles.inputIcon}>
               <Icon color={colors.palette.grey[500]} name={icon} size={20} />
             </View>
+          ) : null}
+          {isFocused && !error && !disabled ? (
+            <View
+              pointerEvents="none"
+              style={[styles.focusBorder, isFrame && frameFieldStyles.focusBorder]}
+              testID="field-focus-border"
+            />
           ) : null}
         </View>
       )}
@@ -326,6 +353,7 @@ export const frameFieldStyles = StyleSheet.create({
     paddingBottom: 13,
     lineHeight: 23,
   },
+  focusBorder: { borderRadius: 12 },
   // Com erro, a borda passa a 2 e soma 2 à altura (51 → 53), sem mexer no
   // recuo do texto (CARG 07.19).
   inputError: { borderWidth: 2, borderColor: colors.frames.error },
@@ -372,6 +400,14 @@ const styles = StyleSheet.create({
   // Espaço do ícone sobreposto (`icon`, TAR 36.17).
   inputWithIconOverlay: { paddingLeft: 42 },
   inputIcon: { position: "absolute", left: 14, top: 0, bottom: 0, justifyContent: "center" },
+  // Por cima da borda do campo: o texto e a altura não mudam ao ganhar o foco.
+  focusBorder: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: 2,
+    borderColor: colors.brand.primary,
+    borderRadius: 8,
+  },
+  inputWithoutOutline: Platform.OS === "web" ? { outlineStyle: "none" } : {},
   hintToneText: { ...fontVariants.inter.medium, flex: 1 },
   inputText: {
     ...typography.p,

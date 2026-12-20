@@ -28,6 +28,10 @@ class User:
     password_hash: str | None
     status: UserStatus = UserStatus.ACTIVE
     roles: tuple[str, ...] = field(default_factory=tuple)
+    # Situacao como o Servico de Usuarios a devolve, sem a traducao de `status`: separa o
+    # convidado do reativado, ambos sem senha definitiva, na redefinicao de senha (ADR-056,
+    # item 5). Nula fora do diretorio.
+    directory_status: str | None = None
 
 
 def normalize_role_codes(roles: tuple[str, ...] | list[str]) -> tuple[str, ...]:

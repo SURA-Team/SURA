@@ -108,7 +108,6 @@ from org_api.domain.property import (
     PropertyAlreadyInactiveError,
     PropertyData,
     PropertyNotInactiveError,
-    PropertyStatus,
     PropertyType,
     PropertyUpdate,
     format_property_code,
@@ -126,6 +125,7 @@ from org_api.domain.property_sector_managers import (
     link_status,
 )
 from org_api.domain.search_text import document_digits, normalize_search_text
+from org_api.domain.status_filter import StatusFilter
 
 PROPERTY_RESOURCE_TYPE = "property"
 # Origem do evento `PropertyManagersChanged` (research D8).
@@ -534,7 +534,7 @@ class PropertyService:
         principal: Principal,
         page: int,
         page_size: int,
-        status: PropertyStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         property_type: PropertyType | None = None,
         region: str | None = None,
@@ -543,8 +543,9 @@ class PropertyService:
     ) -> PropertyListResult:
         """Lista as propriedades, paginadas, ordenadas por nome e ascendentes por padrao.
 
-        Sem `status`, as propriedades inativas nao aparecem; com `inactive`, so elas
-        aparecem (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`). A busca procura o nome ou o
+        Sem `status`, as propriedades inativas nao aparecem; com `active` ou `inactive`, so
+        essa situacao (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`); com `all`, todas, com o
+        total calculado com a mesma condicao (DEC-012, SPEC-019). A busca procura o nome ou o
         CNPJ, sem diferenciar caixa, acento e mascara. Pagina alem da ultima devolve a
         ultima, como o parametro `page` do contrato.
         """
