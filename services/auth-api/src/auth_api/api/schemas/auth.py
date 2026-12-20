@@ -19,6 +19,7 @@ from auth_api.application.password_service import (
     validate_password_length,
 )
 from auth_api.domain.device import DEVICE_IDENTIFIER_MAX_LENGTH
+from auth_api.domain.temporary_password import TemporaryPasswordPurpose
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _EMAIL_MAX_LENGTH = 254
@@ -227,6 +228,12 @@ class ChangePasswordRequest(StrictRequestModel):
     @classmethod
     def _validar_senha_nova(cls, value: Any) -> Any:
         return _apply_password_rule(value, validate_new_password)
+
+
+class TemporaryPasswordIssueRequest(StrictRequestModel):
+    """Corpo opcional de `issueTemporaryPassword` (`TemporaryPasswordIssueInput`, ADR-056)."""
+
+    purpose: TemporaryPasswordPurpose = TemporaryPasswordPurpose.INVITATION
 
 
 class AuthorizationCacheInvalidationRequest(StrictRequestModel):

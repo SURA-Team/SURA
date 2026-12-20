@@ -38,6 +38,9 @@ from chat_api.infrastructure.postgres_notification_outbox import (
 from chat_api.infrastructure.postgres_pinned_message_repository import (
     PostgresPinnedMessageRepository,
 )
+from chat_api.infrastructure.postgres_presence_repository import (
+    PostgresPresenceRepository,
+)
 from chat_api.infrastructure.postgres_reaction_repository import (
     PostgresReactionRepository,
 )
@@ -83,6 +86,8 @@ class PostgresUnitOfWork:
                 reactions=PostgresReactionRepository(session),
                 # SPEC-033: busca no historico.
                 message_search=PostgresMessageSearchRepository(session),
+                # SPEC-027: presenca das conexoes.
+                presence=PostgresPresenceRepository(session),
                 # SPEC-028: silencio das conversas e total de nao lidas.
                 mutes=PostgresMuteRepository(session),
                 # SPEC-028: o pedido de envio dos avisos, na transacao da mensagem.

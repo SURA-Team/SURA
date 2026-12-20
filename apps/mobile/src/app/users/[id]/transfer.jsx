@@ -2,16 +2,21 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import CheckboxGroup from "@/components/ui/CheckboxGroup";
 import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import FormSection from "@/components/ui/FormSection";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import Icon from "@/components/ui/Icon";
+import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
 import SelectField from "@/components/ui/SelectField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { listAllRoles } from "@/features/links/link-loaders";
 import { UserUnavailableState } from "@/features/users/components/LoadStates";
+import LockedField from "@/features/users/components/LockedField";
 import NewPrimaryManagersField from "@/features/users/components/NewPrimaryManagersField";
+import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
+import OptionsLoadingField from "@/features/users/components/OptionsLoadingField";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
   INVITATION_FIELDS,
@@ -24,16 +29,23 @@ import {
   missingPrimaryChoices,
   toPrimaryManagers,
 } from "@/features/users/new-primary-managers";
-import { getDisplayName, getUserStatusPresentation } from "@/features/users/user-presentation";
+import { getDisplayName } from "@/features/users/user-presentation";
 import {
+  TRANSFER_ALERTS,
   TRANSFER_FORBIDDEN_DIALOG,
   TRANSFER_MESSAGES,
   TRANSFER_OUTCOME,
+  describeCurrentLink,
+  describeTransferConfirmation,
+  describeTransferLock,
   describeTransferWarnings,
+  getOpeningRefusalDialog,
   getTransferOutcome,
   initialTransferValues,
+  isDestinationComplete,
   isJobTitleChanged,
   isSameDestination,
+  isUserOutOfReach,
   toTransferInput,
   validateTransferDestination,
 } from "@/features/users/user-transfer";
@@ -44,21 +56,33 @@ import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
 import { PERMISSIONS, ROLES } from "@/services/permissions/permissions-service";
 import { getTransferOptions, getUser, transferUser } from "@/services/users/users-service";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
-// Transferência de usuário (seção 12 da Especificação de UX/UI — Usuários;
-// TASK-USER-018). Só um pop-up fica aberto por vez; o desfecho de uma recusa
-// fica em `outcomeDialog`.
+// Transferência de usuário (TASK-USER-018), pelos frames USR 19.08 a 19.19 da
+// SPEC-019 (FR-017, DEC-114 q1): cartão "Hoje", bloco "Onde vai trabalhar",
+// confirmação "Transferir <nome>?" e conclusão em tela cheia. Os perfis do novo
+// cargo e a escolha do novo principal da SPEC-013 continuam abaixo do destino
+// (DEC-114 q2). Só um pop-up fica aberto por vez; o desfecho de uma recusa fica
+// em `outcomeDialog`.
 const DIALOG = Object.freeze({
   CONFIRM: "confirm",
   DISCARD: "discard",
-  DONE: "done",
 });
 
-const CONNECTION_ALERT = Object.freeze({
-  title: "Não foi possível transferir o colaborador",
-  description: "Verifique sua conexão e tente novamente. Os dados foram mantidos.",
+// Alerta de envio: o servidor respondeu sem transferir (USR 19.16) ou não houve
+// resposta (USR 19.19).
+const SEND_ALERT = Object.freeze({
+  FAILED: "failed",
+  OFFLINE: "offline",
 });
+
+/** O campo escolhido antes deste: sem ele, a lista vazia ainda não diz nada. */
+function previousField(field) {
+  if (field === INVITATION_FIELDS.JOB_TITLE) return INVITATION_FIELDS.SECTOR;
+  if (field === INVITATION_FIELDS.SECTOR) return INVITATION_FIELDS.PROPERTY;
+
+  return null;
+}
 
 /** Perfis que podem ser marcados: todos, menos o `admin`. */
 async function loadRoleOptions(context) {
@@ -80,27 +104,57 @@ export default function TransferUserScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
-  const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
+  const {
+    permissions,
+    isLoading: isLoadingPermissions,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = usePermissionsState();
   const canTransfer = permissions.includes(PERMISSIONS.USERS_TRANSFER);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
-  const { data: user, error: loadError } = useServiceLoad(
-    useCallback(() => getUser(userId, context), [context, userId]),
-  );
+  const {
+    data: user,
+    error: loadError,
+    isLoading: isLoadingUser,
+    reload: reloadUser,
+  } = useServiceLoad(useCallback(() => getUser(userId, context), [context, userId]));
   const {
     data: options,
     error: optionsError,
     isLoading: isLoadingOptions,
     reload: reloadOptions,
-  } = useServiceLoad(useCallback(() => getTransferOptions(context), [context]));
+  } = useServiceLoad(useCallback(() => getTransferOptions(userId, context), [context, userId]));
+  const scope = options?.scope ?? {};
+  // Sem a permissão de transferir, a operação de opções responde 403: o pop-up
+  // do USR 19.18 aparece ao abrir a tela (DEC-114 q9).
+  const optionsForbidden = optionsError?.code === "FORBIDDEN";
+  // Usuário inativo ou em situação que não se transfere: o pop-up diz o motivo e
+  // volta ao detalhe, em vez de "Opções indisponíveis" com "Tentar novamente".
+  const openingRefusal = isLoadingOptions ? null : getOpeningRefusalDialog(optionsError, user);
+  const lacksPermission = !isLoadingPermissions && (!canTransfer || !canReadRoles);
+  // Só o 403 e o 404 dizem que o usuário não existe ou está fora do alcance. As
+  // demais falhas ao abrir (503, sem internet) são de disponibilidade e mostram
+  // "Opções indisponíveis" (USR 19.17; H4.6 e H4.11). O mesmo vale para as
+  // permissões que não carregaram: sem elas, a tela não sabe se a pessoa pode
+  // transferir e não mostra o pop-up de sem permissão.
+  const userOutOfReach = !isLoadingUser && isUserOutOfReach(loadError);
+  const userLoadFailed = !isLoadingUser && Boolean(loadError) && !userOutOfReach;
+  const isUnavailable =
+    !optionsForbidden &&
+    !openingRefusal &&
+    ((permissionsFailed && lacksPermission) ||
+      userLoadFailed ||
+      (!isLoadingOptions && Boolean(optionsError)));
 
-  // `null` até a primeira alteração: o destino começa no vínculo atual.
+  // `null` até a primeira alteração: o destino começa vazio, com o que o escopo
+  // trava já preenchido (USR 19.08 e 19.11).
   const [editedValues, setEditedValues] = useState(null);
   // Perfis marcados para um cargo; sem marcação para o cargo atual, vale a
   // sugestão dele.
   const [roleSelection, setRoleSelection] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [rolesError, setRolesError] = useState("");
-  const [showConnectionAlert, setShowConnectionAlert] = useState(false);
+  const [sendAlert, setSendAlert] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [outcomeDialog, setOutcomeDialog] = useState(null);
@@ -115,7 +169,7 @@ export default function TransferUserScreen() {
   const [primaryChoices, setPrimaryChoices] = useState({});
   const [showPrimaryErrors, setShowPrimaryErrors] = useState(false);
 
-  const values = editedValues ?? initialTransferValues(user);
+  const values = editedValues ?? initialTransferValues(scope);
   const jobTitleChanged = Boolean(user) && isJobTitleChanged(user, values);
   const targetJobTitleId = jobTitleChanged ? values.jobTitleId : null;
 
@@ -135,6 +189,13 @@ export default function TransferUserScreen() {
     roleOptionsLoad.data && suggestionLoad.data
       ? { options: roleOptionsLoad.data, suggested: suggestionLoad.data }
       : null;
+
+  /** "Tentar novamente" do USR 19.17: repete só as leituras que falharam. */
+  function reloadUnavailable() {
+    if (permissionsFailed) reloadPermissions();
+    if (loadError) reloadUser();
+    if (optionsError) reloadOptions();
+  }
 
   function reloadRoles() {
     if (roleOptionsLoad.error) roleOptionsLoad.reload();
@@ -160,10 +221,10 @@ export default function TransferUserScreen() {
   useHardwareBackAction(handleCancel);
 
   function changeField(field, value) {
-    setEditedValues(changeInvitationField(values, field, value));
+    setEditedValues(changeInvitationField(values, field, value, scope));
     setFieldErrors({});
     setRolesError("");
-    setShowConnectionAlert(false);
+    setSendAlert(null);
     // Outra propriedade de destino pode mudar quem é afetado: a escolha do novo
     // principal recomeça no próximo envio.
     if (field === INVITATION_FIELDS.PROPERTY && primaryBlocks) {
@@ -194,7 +255,7 @@ export default function TransferUserScreen() {
   async function submitTransfer() {
     setDialog(null);
     setIsSubmitting(true);
-    setShowConnectionAlert(false);
+    setSendAlert(null);
 
     try {
       const primaryManagers = primaryBlocks ? toPrimaryManagers(primaryBlocks, primaryChoices) : null;
@@ -203,9 +264,8 @@ export default function TransferUserScreen() {
         toTransferInput(user, values, selectedRoles, primaryManagers),
         context,
       );
-      setTransferredUser(result.user);
       setTransferWarnings(result.warnings ?? []);
-      setDialog(DIALOG.DONE);
+      setTransferredUser(result.user);
     } catch (error) {
       const outcome = getTransferOutcome(error, user, {
         propertyName: choices.property?.name,
@@ -228,7 +288,8 @@ export default function TransferUserScreen() {
         setShowPrimaryErrors(false);
         setOutcomeDialog(outcome.dialog);
       } else if (outcome.type === TRANSFER_OUTCOME.DIALOG) setOutcomeDialog(outcome.dialog);
-      else setShowConnectionAlert(true);
+      else if (outcome.type === TRANSFER_OUTCOME.SEND_FAILED) setSendAlert(SEND_ALERT.FAILED);
+      else setSendAlert(SEND_ALERT.OFFLINE);
     } finally {
       setIsSubmitting(false);
     }
@@ -267,13 +328,19 @@ export default function TransferUserScreen() {
   // Sem `getUserRoles` implementado, o aplicativo não sabe se o usuário tem o
   // `admin`; a lista vazia fica sempre bloqueada (pendência no pull request).
   const rolesBlockTransfer = jobTitleChanged && (!rolesReady || selectedRoles.length === 0);
+  // "Transferir" só com os três campos escolhidos (DEC-114 q6), o que já cobre o
+  // campo sem opção no alcance (q7), e desabilitado sem internet (USR 19.19).
   const canSubmit =
     canTransfer &&
     canReadRoles &&
+    Boolean(user) &&
     Boolean(options) &&
+    !isUnavailable &&
     !isSubmitting &&
+    isDestinationComplete(values) &&
     !sameDestination &&
-    !rolesBlockTransfer;
+    !rolesBlockTransfer &&
+    sendAlert !== SEND_ALERT.OFFLINE;
 
   function renderRoles() {
     if (!jobTitleChanged) return null;
@@ -318,147 +385,279 @@ export default function TransferUserScreen() {
     );
   }
 
-  function renderDestination() {
-    if (optionsError && !isLoadingOptions) {
-      return (
-        <View style={styles.rolesState}>
-          <Text style={styles.stateText}>Não foi possível carregar as opções de destino.</Text>
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            label="Tentar novamente"
-            onPress={reloadOptions}
-            size={BUTTON_SIZES.MEDIUM}
+  // USR 19.09: os três campos em esqueleto e a mensagem abaixo do cargo.
+  function renderLoadingDestination() {
+    return (
+      <View style={styles.fields}>
+        {["Propriedade", "Setor", "Cargo"].map((label) => (
+          <OptionsLoadingField key={label} label={label} />
+        ))}
+        <Text style={styles.stateText}>{TRANSFER_MESSAGES.loadingOptions}</Text>
+      </View>
+    );
+  }
+
+  // USR 19.17: os três campos bloqueados, "Indisponível", até as opções voltarem.
+  function renderUnavailableDestination() {
+    return (
+      <View style={styles.fields}>
+        {["Propriedade", "Setor", "Cargo"].map((label) => (
+          <LockedField
+            key={label}
+            label={label}
+            value={TRANSFER_MESSAGES.unavailableValue}
           />
-        </View>
+        ))}
+      </View>
+    );
+  }
+
+  function selectOrLocked({
+    field,
+    label,
+    placeholder,
+    options: fieldOptions,
+    locked,
+    lockedName,
+    lockedNote = TRANSFER_MESSAGES.lockedNote,
+    emptyNote,
+  }) {
+    if (locked) {
+      return <LockedField label={label} note={lockedNote} value={lockedName ?? ""} />;
+    }
+    // DEC-070 q2: o campo sem opção no alcance aparece desabilitado.
+    if (!fieldOptions.length && (field === INVITATION_FIELDS.PROPERTY || values[previousField(field)])) {
+      return (
+        <LockedField label={label} note={emptyNote} value={TRANSFER_MESSAGES.noOptions} />
       );
     }
 
-    if (!options) return <Text style={styles.stateText}>Carregando…</Text>;
-
     return (
-      <View style={[styles.fields, isSubmitting && styles.dimmed]} pointerEvents={isSubmitting ? "none" : "auto"}>
-        <SelectField
-          error={fieldErrors.propertyId}
-          label="Propriedade"
-          onChange={(value) => changeField(INVITATION_FIELDS.PROPERTY, value)}
-          options={choices.properties}
-          placeholder="Selecione a propriedade"
-          value={values.propertyId}
-        />
-        <SelectField
-          error={fieldErrors.sectorId}
-          label="Setor"
-          onChange={(value) => changeField(INVITATION_FIELDS.SECTOR, value)}
-          options={choices.sectors}
-          placeholder="Selecione o setor"
-          value={values.sectorId}
-        />
-        <SelectField
-          error={fieldErrors.jobTitleId}
-          label="Cargo"
-          onChange={(value) => changeField(INVITATION_FIELDS.JOB_TITLE, value)}
-          options={choices.jobTitles}
-          placeholder="Selecione o cargo"
-          value={values.jobTitleId}
-        />
+      <SelectField
+        error={fieldErrors[field]}
+        label={label}
+        onChange={(value) => changeField(field, value)}
+        options={fieldOptions}
+        placeholder={placeholder}
+        value={values[field]}
+      />
+    );
+  }
+
+  function renderDestination() {
+    if (isUnavailable) return renderUnavailableDestination();
+    if (isLoadingOptions && !options) return renderLoadingDestination();
+    if (optionsError && !optionsForbidden) return renderUnavailableDestination();
+    if (!options) return renderLoadingDestination();
+
+    // USR 19.13: enquanto envia, os campos não esmaecem; só não recebem toque.
+    return (
+      <View style={styles.fields} pointerEvents={isSubmitting ? "none" : "auto"}>
+        {selectOrLocked({
+          field: INVITATION_FIELDS.PROPERTY,
+          label: "Propriedade",
+          placeholder: "Selecione a propriedade",
+          options: choices.properties,
+          locked: Boolean(scope.propertyId),
+          lockedName: choices.property?.name,
+        })}
+        {selectOrLocked({
+          field: INVITATION_FIELDS.SECTOR,
+          label: "Setor",
+          placeholder: "Selecione o setor",
+          options: choices.sectors,
+          locked: Boolean(scope.sectorId),
+          lockedName: choices.sector?.name,
+          lockedNote: TRANSFER_MESSAGES.lockedSectorNote,
+        })}
+        {selectOrLocked({
+          field: INVITATION_FIELDS.JOB_TITLE,
+          label: "Cargo",
+          placeholder: "Selecione o cargo",
+          options: choices.jobTitles,
+          locked: false,
+          emptyNote: TRANSFER_MESSAGES.noLowerJobTitles,
+        })}
+        {/* O ADR-030 só corta os cargos de quem tem escopo; para os demais, a
+            dica do USR 19.08 não seria verdadeira. */}
+        {scope.propertyId ? <Text style={styles.footnote}>{TRANSFER_MESSAGES.lowerJobTitlesHint}</Text> : null}
         {sameDestination ? <Text style={styles.footnote}>{TRANSFER_MESSAGES.sameDestination}</Text> : null}
       </View>
     );
   }
 
+  function renderAlerts() {
+    if (isUnavailable) {
+      return (
+        // USR 19.17: "Tentar novamente" dentro do alerta, como no convite.
+        <InlineAlert
+          action={{ label: "Tentar novamente", onPress: reloadUnavailable }}
+          appearance={ALERT_APPEARANCES.USERS}
+          description={TRANSFER_ALERTS.optionsUnavailable.description}
+          title={TRANSFER_ALERTS.optionsUnavailable.title}
+          tone={ALERT_TONES.DANGER}
+        />
+      );
+    }
+    if (sendAlert) {
+      // USR 19.19: sem internet, a faixa escura do convite (USR 15.30).
+      if (sendAlert === SEND_ALERT.OFFLINE) {
+        return (
+          <OfflineRetryBanner
+            message={`${TRANSFER_ALERTS.offline.title} ${TRANSFER_ALERTS.offline.description}`}
+            onRetry={isSubmitting ? undefined : submitTransfer}
+          />
+        );
+      }
+
+      return (
+        <InlineAlert
+          action={isSubmitting ? undefined : { label: "Tentar novamente", onPress: submitTransfer }}
+          appearance={ALERT_APPEARANCES.USERS}
+          description={TRANSFER_ALERTS.sendFailed.description}
+          title={TRANSFER_ALERTS.sendFailed.title}
+          tone={ALERT_TONES.DANGER}
+        />
+      );
+    }
+    if (options && scope.propertyId) {
+      return (
+        <InlineAlert
+          description={describeTransferLock(scope)}
+          title={TRANSFER_ALERTS.lockedTitle}
+          tone={ALERT_TONES.INFO}
+        />
+      );
+    }
+
+    return null;
+  }
+
+  // USR 19.15: a conclusão ocupa a tela, com o resumo do novo vínculo. Com o
+  // destino cheio (SPEC-013, PROP 13.29), o aviso aparece acima do resumo.
+  function renderDone() {
+    const link = transferredUser.officialLink ?? {};
+    const warning = describeTransferWarnings(transferWarnings, { name: getDisplayName(transferredUser) });
+
+    return (
+      <View style={styles.done}>
+        {warning ? <InlineAlert description={warning} title="Atenção" tone={ALERT_TONES.WARNING} /> : null}
+        <View accessibilityLiveRegion="polite" style={styles.doneCard}>
+          <View style={styles.doneIcon}>
+            <Icon color={colors.status.successText} name="check-circle" size={32} />
+          </View>
+          <Text accessibilityRole="header" style={styles.doneTitle}>
+            {`Transferência de ${getDisplayName(transferredUser)} concluída`}
+          </Text>
+          <Text style={styles.doneDescription}>{TRANSFER_MESSAGES.doneDescription}</Text>
+          <View style={styles.doneSummary}>
+            {[
+              ["Propriedade", link.property?.name ?? choices.property?.name],
+              ["Setor", link.sector?.name ?? choices.sector?.name],
+              ["Cargo", link.jobTitle?.name ?? choices.jobTitle?.name],
+            ].map(([label, value]) => (
+              <View key={label} style={styles.doneRow}>
+                <Text style={styles.doneLabel}>{label}</Text>
+                <Text style={styles.doneValue}>{value ?? ""}</Text>
+              </View>
+            ))}
+          </View>
+          <Button
+            label="Voltar ao usuário"
+            onPress={backToDetails}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.doneButton}
+            textStyle={styles.actionText}
+          />
+        </View>
+      </View>
+    );
+  }
+
   function renderBody() {
-    if (loadError) return <UserUnavailableState onBack={() => router.replace("/users")} />;
+    if (userOutOfReach) return <UserUnavailableState onBack={() => router.replace("/users")} />;
 
-    if (!user) return <SkeletonList count={2} label="Carregando usuário…" />;
+    if (!user && !isUnavailable) return <SkeletonList count={2} label="Carregando usuário…" />;
 
-    const link = user.officialLink;
-    const status = getUserStatusPresentation(user.status);
+    if (transferredUser) return renderDone();
+
+    // A origem vem da operação de opções (`currentLink`), e, enquanto ela
+    // carrega, do próprio usuário.
+    const today = describeCurrentLink(options?.current ?? user?.officialLink);
 
     return (
       <>
-        {showConnectionAlert ? (
-          <InlineAlert
-            description={CONNECTION_ALERT.description}
-            title={CONNECTION_ALERT.title}
-            tone={ALERT_TONES.DANGER}
-          />
+        {renderAlerts()}
+
+        {/* Cartão "Hoje" do USR 19.08: avatar, nome e o vínculo atual. Sem a
+            leitura do usuário, não há o que mostrar nele. */}
+        {user ? (
+          <View style={styles.todayCard}>
+            <Avatar colored name={getDisplayName(user)} size={40} />
+            <View style={styles.todayText}>
+              <Text style={styles.todayName}>{getDisplayName(user)}</Text>
+              <Text style={styles.summaryMeta}>{today || "Sem vínculo oficial"}</Text>
+            </View>
+          </View>
         ) : null}
 
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryName}>{getDisplayName(user)}</Text>
-          <Text style={styles.summaryMeta}>{status.label}</Text>
-        </View>
-
-        <FormSection description="Onde o colaborador trabalha hoje." title="Vínculo atual">
-          {link?.property ? (
-            <View style={styles.currentLink}>
-              <Text style={styles.summaryMeta}>{`Propriedade: ${link.property.name}`}</Text>
-              <Text style={styles.summaryMeta}>{`Setor: ${link.sector?.name ?? ""}`}</Text>
-              <Text style={styles.summaryMeta}>{`Cargo: ${link.jobTitle?.name ?? ""}`}</Text>
-            </View>
-          ) : (
-            <Text style={styles.summaryMeta}>Sem vínculo oficial</Text>
-          )}
-        </FormSection>
-
         <FormSection
-          description="Escolha a propriedade, o setor e o cargo de destino."
-          title="Novo vínculo"
+          description={TRANSFER_MESSAGES.destinationDescription}
+          title={TRANSFER_MESSAGES.destinationTitle}
         >
           {renderDestination()}
         </FormSection>
 
         {renderRoles()}
-
-        <View style={styles.actions}>
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            disabled={isSubmitting}
-            label="Cancelar"
-            onPress={handleCancel}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-          <Button
-            accessibilityState={{ busy: isSubmitting, disabled: !canSubmit }}
-            disabled={!canSubmit}
-            label={isSubmitting ? "Transferindo…" : "Transferir"}
-            onPress={handleTransferPress}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-        </View>
       </>
     );
   }
 
+  // Rodapé fixo do USR 19.08, como o do convite: "Cancelar" à esquerda e
+  // "Transferir" à direita. Só aparece com o formulário na tela.
+  const showsForm = !userOutOfReach && (Boolean(user) || isUnavailable) && !transferredUser;
+  const footer = showsForm ? (
+    <View style={styles.actions}>
+      <Button
+        buttonStyle={BUTTON_STYLES.CLEAR}
+        disabled={isSubmitting}
+        label="Cancelar"
+        onPress={handleCancel}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.cancel, isSubmitting && styles.disabled]}
+        textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
+      />
+      <Button
+        accessibilityState={{ busy: isSubmitting, disabled: !canSubmit }}
+        disabled={!canSubmit}
+        label={isSubmitting ? "Transferindo…" : "Transferir"}
+        onPress={handleTransferPress}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.send, !canSubmit && [styles.disabled, styles.sendDisabled]]}
+        textStyle={[styles.actionText, !canSubmit && styles.disabledText]}
+      />
+    </View>
+  ) : null;
+
   const confirmDescription = user
-    ? `${getDisplayName(user)} passa para ${choices.jobTitle?.name ?? "o cargo escolhido"} em ${
-        choices.sector?.name ?? "o setor escolhido"
-      }, na propriedade ${choices.property?.name ?? "escolhida"}. O vínculo atual será encerrado e mantido no histórico.${
-        jobTitleChanged ? " Os perfis marcados substituem os perfis atuais." : ""
-      }`
-    : "";
-  const doneUser = transferredUser ?? user;
-  const warningsDescription = doneUser
-    ? describeTransferWarnings(transferWarnings, { name: getDisplayName(doneUser) })
-    : "";
-  // PROP 13.29: com o aviso do destino cheio, o pop-up é só o aviso.
-  const doneDescription = warningsDescription
-    ? warningsDescription
-    : doneUser
-    ? `${getDisplayName(doneUser)} agora trabalha em ${doneUser.officialLink?.sector?.name ?? choices.sector?.name}, na propriedade ${
-        doneUser.officialLink?.property?.name ?? choices.property?.name
-      }.`
+    ? describeTransferConfirmation(
+        getDisplayName(user),
+        {
+          jobTitleName: choices.jobTitle?.name ?? "o cargo escolhido",
+          sectorName: choices.sector?.name ?? "o setor escolhido",
+          propertyName: choices.property?.name ?? "escolhida",
+        },
+        { jobTitleChanged },
+      )
     : "";
 
   // Sem a permissão de transferir ou de ler perfis, a ação nem é oferecida no
   // detalhe; quem chega aqui por outro caminho vê o pop-up de sem permissão, que
-  // volta ao detalhe.
+  // volta ao detalhe. Com a consulta das permissões em falha, não há pop-up.
   const activeOutcome =
-    !isLoadingPermissions && (!canTransfer || !canReadRoles)
-      ? { ...TRANSFER_FORBIDDEN_DIALOG, action: "details" }
-      : outcomeDialog;
+    (lacksPermission && !permissionsFailed) || optionsForbidden
+      ? TRANSFER_FORBIDDEN_DIALOG
+      : (openingRefusal ?? outcomeDialog);
 
   const overlays = (
     <>
@@ -473,20 +672,25 @@ export default function TransferUserScreen() {
               )
             : confirmDescription
         }
-        iconName="alert"
+        // USR 19.12: setas em círculo lilás; com o novo responsável principal
+        // (PROP 13.27), o alerta de antes.
+        iconBackgroundColor={primaryBlocks ? undefined : colors.palette.primary[50]}
+        iconColor={primaryBlocks ? undefined : colors.brand.primary}
+        iconName={primaryBlocks ? "alert" : "refresh"}
+        iconSize={primaryBlocks ? 64 : 32}
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           closeOnPress: false,
-          // PROP 13.27: com a escolha do novo principal, "Sim, transferir".
-          label: primaryBlocks ? "Sim, transferir" : "Transferir",
+          // USR 19.12 e PROP 13.27: "Sim, transferir".
+          label: "Sim, transferir",
           // Sem devolver a promessa: o andamento aparece no botão da tela
           // ("Transferindo…"), e não no pop-up, que fecha na hora.
           onPress: () => {
             confirmTransfer();
           },
         }}
-        secondaryAction={{ label: "Cancelar" }}
-        title={primaryBlocks && user ? `Transferir ${getDisplayName(user)}?` : "Transferir colaborador?"}
+        secondaryAction={{ label: "Revisar" }}
+        title={user ? `Transferir ${getDisplayName(user)}?` : "Transferir usuário?"}
         visible={dialog === DIALOG.CONFIRM}
       >
         {primaryBlocks ? (
@@ -510,20 +714,6 @@ export default function TransferUserScreen() {
 
       <AppModal
         variant="frame"
-        description={doneDescription}
-        // PROP 13.29: com o destino cheio, o ícone é o de atenção.
-        iconName={warningsDescription ? "alert" : "confirmed"}
-        onRequestClose={() => {
-          setDialog(null);
-          backToDetails();
-        }}
-        primaryAction={{ label: warningsDescription ? "Entendi" : "Fechar" }}
-        title={warningsDescription ? "Transferência concluída" : "Colaborador transferido"}
-        visible={dialog === DIALOG.DONE}
-      />
-
-      <AppModal
-        variant="frame"
         description={activeOutcome?.description}
         iconName={activeOutcome?.iconName}
         onRequestClose={() => closeOutcome(activeOutcome)}
@@ -536,10 +726,17 @@ export default function TransferUserScreen() {
 
   return (
     <UsersScreenFrame
-      onBack={handleCancel}
+      footer={footer}
+      onBack={transferredUser ? undefined : handleCancel}
       overlays={overlays}
-      subtitle="Escolha onde o colaborador vai trabalhar."
-      title="Transferir usuário"
+      subtitle={
+        user && !transferredUser
+          ? `Escolha onde ${getDisplayName(user)} vai trabalhar.`
+          : transferredUser
+          ? undefined
+          : "Escolha onde o colaborador vai trabalhar."
+      }
+      title={transferredUser ? undefined : "Transferir usuário"}
     >
       {renderBody()}
     </UsersScreenFrame>
@@ -547,27 +744,81 @@ export default function TransferUserScreen() {
 }
 
 const styles = StyleSheet.create({
-  summaryCard: {
-    padding: 16,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.border.default,
+  todayCard: {
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     borderRadius: 12,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
+    backgroundColor: colors.palette.primary[50],
   },
-  summaryName: {
-    ...typography.h5,
-    ...fontVariants.montserrat.bold,
-    color: colors.text.input,
+  todayText: { flex: 1, gap: 2 },
+  todayName: {
+    ...typography.p,
+    ...fontVariants.inter.bold,
+    color: colors.palette.primary[900],
   },
   summaryMeta: {
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.text.secondary,
   },
-  currentLink: { gap: 4 },
   fields: { gap: 16 },
+  // Conclusão do USR 19.15: cartão centralizado, como o "Convite enviado!".
+  done: { gap: 16 },
+  doneCard: {
+    padding: 24,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
+  doneIcon: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    alignSelf: "center",
+    justifyContent: "center",
+    borderRadius: 32,
+    backgroundColor: colors.status.successBackground,
+  },
+  doneTitle: {
+    ...fontVariants.inter.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
+    textAlign: "center",
+  },
+  doneDescription: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+    textAlign: "center",
+  },
+  doneSummary: {
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.palette.primary[50],
+  },
+  doneButton: { borderRadius: 12 },
+  doneRow: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  doneLabel: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
+  },
+  doneValue: {
+    ...fontVariants.inter.semiBold,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[900],
+    textAlign: "right",
+  },
   rolesState: { gap: 12 },
   stateText: {
     ...typography.small,
@@ -575,8 +826,17 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
   },
   dimmed: { opacity: 0.55 },
-  actions: { gap: 12 },
-  actionButton: { borderRadius: 8 },
+  actions: { flexDirection: "row", gap: 12 },
+  cancel: { paddingHorizontal: 12, borderRadius: 12 },
+  send: { flex: 1, borderRadius: 12 },
+  actionText: { ...fontVariants.inter.semiBold, lineHeight: 20 },
+  // Desabilitado em cinza, como o "Enviar convite" (USR 19.09).
+  disabled: { opacity: 1 },
+  sendDisabled: {
+    backgroundColor: colors.palette.grey[200],
+    borderColor: colors.palette.grey[200],
+  },
+  disabledText: { color: colors.palette.grey[400] },
   footnote: {
     ...typography.small,
     ...fontVariants.inter.regular,

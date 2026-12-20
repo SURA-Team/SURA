@@ -19,6 +19,7 @@ import Loading from "@/components/ui/Loading";
 import Logo from "@/components/ui/Logo";
 import NotificationBell from "@/features/notifications/components/NotificationBell";
 import { formatBellCount } from "@/features/notifications/notification-list-model";
+import useTeamAccess from "@/features/tasks/team/useTeamAccess";
 import { useTasksNewsCount } from "@/features/tasks/useTasksNews";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -86,7 +87,8 @@ const AVAILABLE_SCREENS = [
   // colaborador ativo participa ao menos do canal geral (SPEC-022).
   { key: "chat", label: "Chat", icon: "chat", path: "/chat" },
   // Tarefas (SPEC-037, TAR 37.07 e 37.08): Minhas tarefas, sem ícone, com o
-  // contador das tarefas com aviso não lido.
+  // contador das tarefas com aviso não lido. Abaixo dela, o Painel da equipe, só
+  // para quem é gestor de alguma equipe (SPEC-038, TAR 38.07; `getTeamAccess`).
   {
     key: "tasks",
     label: "Tarefas",
@@ -99,9 +101,28 @@ const AVAILABLE_SCREENS = [
         permission: "tasks.tasks.read",
         counter: "tasksNews",
       },
+      {
+        key: "team-panel",
+        label: "Painel da equipe",
+        path: "/tasks/team",
+        permission: "tasks.tasks.read",
+        onlyTeamManager: true,
+      },
     ],
   },
 ];
+
+/**
+ * A entrada da seção que corresponde à tela atual: a de caminho mais longo, para que
+ * `/tasks/team` acenda o Painel da equipe, e não Minhas tarefas.
+ */
+function activeChildKeyOf(children, pathname) {
+  const matches = (children ?? []).filter(
+    (child) => pathname === child.path || pathname.startsWith(`${child.path}/`),
+  );
+  matches.sort((first, second) => second.path.length - first.path.length);
+  return matches[0]?.key ?? null;
+}
 
 /** Leitura da entrada com o contador; o número na tela pode ser "99+". */
 function counterAccessibilityLabel(label, count) {
@@ -261,6 +282,11 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const tasksNewsCount = useTasksNewsCount({ isVisible: isMenuVisible });
   const counters = { tasksNews: tasksNewsCount };
+  const isTeamManager = useTeamAccess({
+    user,
+    isVisible: isMenuVisible,
+    enabled: effectivePermissions.includes("tasks.tasks.read"),
+  });
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
@@ -279,8 +305,9 @@ export default function AppHeader({ user, permissions, onLogout }) {
         ...screen,
         children: screen.children?.filter(
           (child) =>
-            !child.permission ||
-            effectivePermissions.includes(child.permission),
+            (!child.permission ||
+              effectivePermissions.includes(child.permission)) &&
+            (!child.onlyTeamManager || isTeamManager),
         ),
       })).filter(
         (screen) =>
@@ -289,7 +316,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
             screen.anyPermission.some((permission) => effectivePermissions.includes(permission))) &&
           (!screen.children || screen.children.length > 0),
       ),
-    [effectivePermissions],
+    [effectivePermissions, isTeamManager],
   );
 
   function toggleSection(key) {
@@ -468,7 +495,8 @@ export default function AppHeader({ user, permissions, onLogout }) {
                         {hasChildren && isExpanded && (
                           <View style={styles.submenu}>
                             {screen.children.map((child) => {
-                              const isChildActive = pathname.startsWith(child.path);
+                              const isChildActive =
+                                activeChildKeyOf(screen.children, pathname) === child.key;
                               const count = child.counter ? counters[child.counter] : 0;
                               const countText = formatBellCount(count);
                               return (

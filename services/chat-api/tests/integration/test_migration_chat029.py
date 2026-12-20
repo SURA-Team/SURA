@@ -1,7 +1,7 @@
 """Migracao `20261217_chat029` (SPEC-029, T008; data-model.md): `message_attachments` e
 `pending_file_unlinks`, com as restricoes do modelo de dados.
 
-Desce ate a `chat_s028_thread` e sobe de novo; no fim o banco volta a `head`, como os
+Desce ate a `20261218_chat_s027_presenca` e sobe de novo; no fim o banco volta a `head`, como os
 outros testes esperam. Roda com `CHAT_TEST_POSTGRES_URL`.
 """
 
@@ -30,7 +30,7 @@ from sqlalchemy.exc import IntegrityError
 pytestmark = requires_postgres
 
 REVISION = "20261217_chat029"
-BEFORE = "chat_s028_thread"
+BEFORE = "20261218_chat_s027_presenca"
 TABLES = {"message_attachments", "pending_file_unlinks"}
 
 

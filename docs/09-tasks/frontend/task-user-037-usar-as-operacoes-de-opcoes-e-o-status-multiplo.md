@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-037
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-11-17
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/usuarios
 ---
 
 # TASK-USER-037 — Usar as operações de opções e o status múltiplo do servidor
+
+Substituída pela spec specs/019-opcoes-de-filtro-do-servidor/ (ADR-039).
 
 ## Objetivo
 

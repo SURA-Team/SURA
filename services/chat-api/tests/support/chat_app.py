@@ -24,9 +24,10 @@ import json
 import sys
 import time
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
@@ -421,6 +422,7 @@ def build_chat_app(
     database_url: str | None = None,
     users: FakeUsers | None = None,
     structure: FakeStructure | None = None,
+    settings_overrides: Mapping[str, Any] | None = None,
 ) -> ChatTestApp:
     """App de teste. Com `realtime`, liga o tempo real da instancia ao banco de teste.
 
@@ -436,6 +438,8 @@ def build_chat_app(
         load_chat_settings(),
         database_url=database_url or "",
         realtime_public_url=REALTIME_PUBLIC_URL,
+        # SPEC-027: os testes de presenca encurtam ou alongam os tempos.
+        **dict(settings_overrides or {}),
     )
 
     def realtime_runtime() -> RealtimeRuntime | None:

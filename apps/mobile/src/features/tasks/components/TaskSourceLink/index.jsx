@@ -26,7 +26,8 @@ export const TASK_SOURCE_TEXTS = Object.freeze({
  * consulta a mensagem (SPEC-030, T080; DEC-034; `getMessageReference`):
  * - existe para quem abre: "Mensagem do Chat" abre a conversa nela;
  * - HTTP 404 (não participa ou está fora do que vê): "Mensagem do Chat", sem
- *   link, e "Você não participa desta conversa." com o cadeado (TAR 35.17);
+ *   link, e "Você não participa desta conversa." com o cadeado (TAR 35.17), como para
+ *   o gestor que abre a tarefa pelo Painel da equipe (SPEC-038, TAR 38.13);
  * - apagada ou removida pela moderação: o selo da SPEC-031 e "O texto copiado na
  *   criação continua nesta tarefa." (TAR 35.18 e 35.19);
  * - carregando ou sem resposta: só "Mensagem do Chat", sem link.

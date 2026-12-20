@@ -417,7 +417,7 @@ def _get_or_create_password_code_failure_counter(
 
 
 def get_temporary_password_service() -> TemporaryPasswordService:
-    """Emissao e revogacao da senha temporaria do convite (TASK-AUTH-037)."""
+    """Emissao e revogacao da senha temporaria (TASK-AUTH-037, ADR-056)."""
 
     settings = get_auth_settings()
     password_service = PasswordService()
@@ -433,6 +433,8 @@ def get_temporary_password_service() -> TemporaryPasswordService:
         email_sender=_build_invitation_email_sender(settings),
         auth_service=get_auth_service(),
         audit_repository=_get_or_create_audit_repository(settings),
+        # O mesmo cache das rotas, invalidado na reativacao.
+        authorization_service=get_authorization_service(),
     )
 
 

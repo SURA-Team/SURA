@@ -1,5 +1,6 @@
-// Apoio dos testes de devolver e excluir (SPEC-036, T061 e T068): a lista, o detalhe
-// e a edição das tarefas numa pilha de rotas, como no app, sobre o mock do serviço.
+// Apoio dos testes de tela das tarefas (SPEC-036, T061 e T068, e SPEC-038): a lista, a
+// criação, o detalhe, a edição, o Painel da equipe e a pessoa numa pilha de rotas, como
+// no app, sobre o mock do serviço.
 // Só os testes usam; fica fora de `__tests__` para o Jest não o tratar como teste.
 //
 // O app usa `react-test-renderer` nos testes de tela.
@@ -40,6 +41,16 @@ jest.mock("react-native-safe-area-context", () => ({
   ...jest.requireActual("react-native-safe-area-context"),
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
+jest.mock("expo-crypto", () => {
+  let keySequence = 0;
+
+  return {
+    randomUUID: jest.fn(() => {
+      keySequence += 1;
+      return `chave-da-tela-${keySequence}`;
+    }),
+  };
+});
 jest.mock("@/hooks/useHardwareBack", () => () => {});
 // A sessão pronta também serve ao provedor de notificações (SPEC-037, T029).
 jest.mock("@/hooks/useAuth", () => () => ({
@@ -86,6 +97,14 @@ jest.mock("@/components/ui/SegmentedControl", () => {
 jest.mock("@/services/network/network-service", () => ({
   isOnline: jest.fn(async () => true),
 }));
+const mockNetworkListeners = new Set();
+jest.mock("expo-network", () => ({
+  addNetworkStateListener: (listener) => {
+    mockNetworkListeners.add(listener);
+
+    return { remove: () => mockNetworkListeners.delete(listener) };
+  },
+}));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
@@ -94,6 +113,7 @@ const Button = require("@/components/ui/Button").default;
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
 const TaskStatusBadge = require("@/features/tasks/components/TaskStatusBadge").default;
 const { clearTaskNotice } = require("@/features/tasks/task-notice");
+const { resetTeamAccess } = require("@/features/tasks/team/useTeamAccess");
 const { ApiRequestError } = require("@/services/http/errors");
 const { isOnline } = require("@/services/network/network-service");
 const { PERMISSIONS } = require("@/services/permissions/permissions-service");
@@ -102,7 +122,35 @@ const tasksMock = require("@/services/tasks/tasks-service.mock");
 const TaskDetailScreen = require("../../../app/tasks/[id]/index").default;
 const EditTaskScreen = require("../../../app/tasks/[id]/edit").default;
 const MyTasksScreen = require("../../../app/tasks/index").default;
+const NewTaskScreen = require("../../../app/tasks/new").default;
+const TeamPanelScreen = require("../../../app/tasks/team/index").default;
+const TeamMemberScreen = require("../../../app/tasks/team/[userId]").default;
 const TaskUnavailableScreen = require("../../../app/tasks/unavailable").default;
+
+// As rotas fixas antes da tarefa, como no Expo Router.
+const ROUTES = [
+  [/^\/tasks$/, MyTasksScreen],
+  [/^\/tasks\/new$/, NewTaskScreen],
+  [/^\/tasks\/team$/, TeamPanelScreen],
+  [/^\/tasks\/team\/(?<userId>[^/]+)$/, TeamMemberScreen],
+  [/^\/tasks\/unavailable$/, TaskUnavailableScreen],
+  [/^\/tasks\/(?<id>[^/]+)\/edit$/, EditTaskScreen],
+  [/^\/tasks\/(?<id>[^/]+)$/, TaskDetailScreen],
+];
+
+/** A tela e os parâmetros de um endereço. */
+function routeOf(href) {
+  const [pathname, query = ""] = href.split("?");
+  const [pattern, Screen] = ROUTES.find(([candidate]) => candidate.test(pathname));
+  const params = Object.fromEntries(
+    Object.entries(pattern.exec(pathname).groups ?? {}).map(([name, value]) => [
+      name,
+      decodeURIComponent(value),
+    ]),
+  );
+
+  return { Screen, params: { ...Object.fromEntries(new URLSearchParams(query)), ...params } };
+}
 
 // Das fixtures do Chat: user-2, user-3 e user-6 são ativos da mesma propriedade.
 const ANA = Object.freeze({ id: "user-2", roles: ["employee"] });
@@ -119,19 +167,8 @@ let sequence = 0;
 
 /** Uma tela da pilha. As de baixo continuam montadas, como no app. */
 function StackScreen({ href, focused }) {
-  const [, id, page, query] = /^\/tasks(?:\/([^/?]+))?(?:\/(edit))?(?:\?(.*))?$/.exec(href);
-  const DetailScreen = id === "unavailable" ? TaskUnavailableScreen : TaskDetailScreen;
-  const Screen = page ? EditTaskScreen : id ? DetailScreen : MyTasksScreen;
-  const value = React.useMemo(
-    () => ({
-      params: {
-        ...Object.fromEntries(new URLSearchParams(query ?? "")),
-        ...(id ? { id: decodeURIComponent(id) } : {}),
-      },
-      focused,
-    }),
-    [focused, id, query],
-  );
+  const { Screen, params } = React.useMemo(() => routeOf(href), [href]);
+  const value = React.useMemo(() => ({ params, focused }), [focused, params]);
 
   return React.createElement(
     mockNavigation.Route.Provider,
@@ -165,12 +202,14 @@ function unmount() {
 }
 
 /**
- * Abre a pilha de telas com a conta; a da conta anterior sai. `wrapper` envolve a
- * pilha, como o `NotificationsProvider` do app.
+ * Abre a pilha de telas com a conta; a da conta anterior sai. `granted` troca as
+ * permissões de `setUp`, e `wrapper` envolve a pilha, como o `NotificationsProvider`
+ * do app.
  */
-async function render(user, stack = ["/tasks"], { wrapper = null } = {}) {
+async function render(user, stack = ["/tasks"], { granted, wrapper = null } = {}) {
   unmount();
   mockSession.user = user;
+  if (granted) mockPermissions.granted = granted;
   mockNavigation.stack = stack;
   const app = React.createElement(App);
   await act(async () => {
@@ -180,6 +219,8 @@ async function render(user, stack = ["/tasks"], { wrapper = null } = {}) {
 
 function setUp() {
   tasksMock.resetTasksMock();
+  // A entrada do Painel da equipe no menu guarda a última resposta de cada pessoa.
+  resetTeamAccess();
   sequence = 0;
   mockPermissions.granted = [
     PERMISSIONS.TASKS_READ,
@@ -215,6 +256,14 @@ function goOffline() {
   isOnline.mockImplementation(async () => false);
 }
 
+/** A rede do aparelho cai ou volta com a tela aberta. */
+async function changeNetwork(isConnected) {
+  isOnline.mockImplementation(async () => isConnected);
+  await act(async () => {
+    mockNetworkListeners.forEach((listener) => listener({ isConnected }));
+  });
+}
+
 const apiError = (status, code, details) =>
   new ApiRequestError("Falha.", { status, code, details });
 
@@ -228,7 +277,11 @@ const texts = () =>
     .findAllByType(Text)
     .map((node) => node.props.children)
     .filter((value) => typeof value === "string");
-const badgeLabel = () => screen().findByType(TaskStatusBadge).findByType(Text).props.children;
+const badgeLabels = () =>
+  screen()
+    .findAllByType(TaskStatusBadge)
+    .map((node) => node.findByType(Text).props.children);
+const badgeLabel = () => badgeLabels()[0];
 const items = () => screen().findAllByType(TaskListItem);
 const titles = () => items().map((node) => node.props.item.title);
 const pressable = (label) =>
@@ -257,9 +310,11 @@ module.exports = {
   ANA,
   apiError,
   badgeLabel,
+  badgeLabels,
   BRUNO,
   button,
   buttons,
+  changeNetwork,
   CHANGED_MESSAGE,
   contextOf,
   createTask,

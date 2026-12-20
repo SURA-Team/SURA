@@ -134,6 +134,7 @@ def _build(
     *,
     status: UserStatus = UserStatus.ACTIVE,
     stored_password_hash: str | None = "",
+    directory_status: str | None = None,
     audit_repository=None,
     settings: AuthSettings | None = None,
 ) -> Harness:
@@ -144,6 +145,7 @@ def _build(
         password_hash=password_hash if stored_password_hash == "" else stored_password_hash,
         status=status,
         roles=("operador",),
+        directory_status=directory_status,
     )
     users = InMemoryUserRepository((user,))
     requests = InMemoryPasswordResetRequestRepository()
@@ -212,20 +214,26 @@ def test_HashDoCodigoDependeDaChaveConfigurada(password_hash: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("status", "stored_password_hash"),
+    ("status", "directory_status", "stored_password_hash"),
     [
-        (UserStatus.INACTIVE, ""),
-        (UserStatus.BLOCKED, ""),
-        (UserStatus.ACTIVE, None),
+        (UserStatus.INACTIVE, "inactive", ""),
+        (UserStatus.BLOCKED, "blocked", ""),
+        (UserStatus.ACTIVE, "invited", None),
     ],
-    ids=["inativo", "bloqueado", "so-senha-temporaria"],
+    ids=["inativo", "bloqueado", "convidado-so-com-temporaria"],
 )
 def test_SolicitacaoParaContaInaptaRespondeIgualSemEnviar(
     password_hash: str,
     status: UserStatus,
+    directory_status: str,
     stored_password_hash: str | None,
 ) -> None:
-    harness = _build(password_hash, status=status, stored_password_hash=stored_password_hash)
+    harness = _build(
+        password_hash,
+        status=status,
+        directory_status=directory_status,
+        stored_password_hash=stored_password_hash,
+    )
 
     assert harness.request_code() is None
     assert harness.stored() == []
@@ -381,16 +389,22 @@ def test_CodigoDePedidoAnteriorRespondeAlreadyUsedSemGastarTentativa(harness: Ha
 
 
 @pytest.mark.parametrize(
-    ("status", "stored_password_hash"),
-    [(UserStatus.INACTIVE, ""), (UserStatus.ACTIVE, None)],
-    ids=["inativo", "so-senha-temporaria"],
+    ("status", "directory_status", "stored_password_hash"),
+    [(UserStatus.INACTIVE, "inactive", ""), (UserStatus.ACTIVE, "invited", None)],
+    ids=["inativo", "convidado-so-com-temporaria"],
 )
 def test_ContaInaptaNaValidacaoRespondeCodigoInvalido(
     password_hash: str,
     status: UserStatus,
+    directory_status: str,
     stored_password_hash: str | None,
 ) -> None:
-    harness = _build(password_hash, status=status, stored_password_hash=stored_password_hash)
+    harness = _build(
+        password_hash,
+        status=status,
+        directory_status=directory_status,
+        stored_password_hash=stored_password_hash,
+    )
 
     response = harness.verify("123456")
 

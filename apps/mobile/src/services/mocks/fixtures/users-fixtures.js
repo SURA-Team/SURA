@@ -24,7 +24,7 @@ export const INVITATION_VALIDITY_MS = 24 * HOUR;
 /** Cargos de cada setor. Setor sem cargo não aparece no convite. */
 const JOB_TITLES_BY_SECTOR = Object.freeze({
   "Recepção": ["Recepcionista", "Supervisor de Recepção", "Mensageiro"],
-  "Governança": ["Camareira", "Governanta", "Auxiliar de Governança"],
+  "Governança": ["Camareira", "Governanta", "Auxiliar de Governança", "Sem perfil"],
   Copa: ["Garçom", "Copeiro", "Cozinheiro"],
   "Manutenção": ["Técnico de Manutenção", "Eletricista"],
   Lavanderia: ["Auxiliar de Lavanderia"],
@@ -92,6 +92,33 @@ export const MOCK_STRUCTURE = Object.freeze(
   ),
 );
 
+/**
+ * Cargo superior de cada cargo (ADR-030), pelo nome; quem não está aqui fica
+ * abaixo do "Gerente Geral", que fica no topo e não pertence a nenhum setor.
+ * Usado pelo corte dos cargos inferiores no convite e na transferência (SPEC-019).
+ */
+const JOB_TITLE_PARENTS = Object.freeze({
+  Recepcionista: "Supervisor de Recepção",
+  Mensageiro: "Supervisor de Recepção",
+  Camareira: "Governanta",
+  "Auxiliar de Governança": "Governanta",
+  "Analista Financeiro": "Gerente Financeiro",
+  "Assistente Financeiro": "Gerente Financeiro",
+  Atendente: "Supervisor de Atendimento",
+  "Agente de Reservas": "Supervisor de Reservas",
+});
+const TOP_JOB_TITLE = "Gerente Geral";
+
+/** Superior de cada cargo, por id; o "Gerente Geral" não tem superior. */
+export const MOCK_JOB_TITLE_PARENT_IDS = Object.freeze(
+  Object.fromEntries(
+    [...new Set(Object.values(JOB_TITLES_BY_SECTOR).flat())].map((name) => [
+      jobTitleRef(name).id,
+      jobTitleRef(JOB_TITLE_PARENTS[name] ?? TOP_JOB_TITLE).id,
+    ]),
+  ),
+);
+
 function accountIdOf(email) {
   return MOCK_ACCOUNTS.find((account) => account.email === email)?.id;
 }
@@ -109,6 +136,15 @@ export const MOCK_INVITATION_SCOPES = Object.freeze({
     propertyId: "property-1",
     sectorId: "sector-financeiro",
   }),
+});
+
+/**
+ * Cargo do vínculo de cada conta com escopo, para o corte dos cargos inferiores
+ * (ADR-030, SPEC-019). Conta com escopo e sem entrada aqui não vê cargo nenhum.
+ */
+export const MOCK_SCOPE_JOB_TITLE_IDS = Object.freeze({
+  [accountIdOf("gestor@sura.test")]: jobTitleRef(TOP_JOB_TITLE).id,
+  [accountIdOf("gestor-setor@sura.test")]: jobTitleRef("Gerente Financeiro").id,
 });
 
 // Quem convidou, nas fixtures. O nome é o que o contrato devolve em
@@ -196,6 +232,12 @@ const USER_SEEDS = [
   ["Adriana", "Almeida", 0, "Recursos Humanos", "Assistente de RH", USER_STATUS.ACTIVE, "2025-08-25", { cpf: "11144477735", phone: "41999998888" }],
   ["Bruno", "Tavares", 3, "Manutenção", "Eletricista", USER_STATUS.ACTIVE, "2025-09-15", { phone: "4133334444" }],
   ["Elisa", "Duarte", 26, "Lavanderia", "Auxiliar de Lavanderia", USER_STATUS.BLOCKED, "2025-11-12"],
+  // Massa da SPEC-016: inativos para reativar. Gil era responsável por uma
+  // propriedade, e a inativação encerrou a responsabilidade. A reativação do Hugo
+  // falha na primeira tentativa (`MOCK_REACTIVATION_UNAVAILABLE_EMAIL`).
+  ["Fábio", "Siqueira", 0, "Recepção", "Recepcionista", USER_STATUS.INACTIVE, "2025-03-17", { inactivationReason: "Desligamento" }],
+  ["Gil", "Moraes", 3, "Recepção", "Supervisor de Recepção", USER_STATUS.INACTIVE, "2025-04-22"],
+  ["Hugo", "Indisponível", 1, "Tecnologia", "Técnico de Suporte", USER_STATUS.INACTIVE, "2025-06-18"],
 ];
 
 // Usuários com o perfil `admin`, para o filtro `role` de `listUsers`. Há um só
@@ -205,6 +247,16 @@ export const MOCK_ADMIN_USER_EMAILS = Object.freeze(["marina.souza@redeandrade.c
 
 /** Cenário determinístico de indisponibilidade, pelo e-mail do usuário. */
 export const MOCK_INACTIVATION_UNAVAILABLE_EMAIL = "paulo.indisponivel@redeandrade.com.br";
+
+/**
+ * A reativação deste usuário responde `SERVICE_UNAVAILABLE` na primeira
+ * tentativa de cada execução, e a repetição com a mesma chave a conclui
+ * (SPEC-016, cenário 2.4).
+ */
+export const MOCK_REACTIVATION_UNAVAILABLE_EMAIL = "hugo.indisponivel@redeandrade.com.br";
+
+/** Cargo sem perfil vinculado: `JOB_TITLE_WITHOUT_ROLES` (ADR-030). */
+export const MOCK_JOB_TITLE_WITHOUT_ROLES_ID = "job-title-sem-perfil";
 
 function emailOf(firstName, lastName) {
   return `${slugOf(firstName)}.${slugOf(lastName)}@redeandrade.com.br`.replace(/-/g, "");
@@ -275,7 +327,7 @@ function buildActiveOrInactiveUser(seed, index) {
     // A inativação encerra o vínculo (`RN-USER-82`) e o gestor deixa de existir.
     delete user.officialLink;
     delete user.manager;
-    user.inactivationReason = "Pedido de desligamento do colaborador.";
+    user.inactivationReason ??= "Pedido de desligamento do colaborador.";
   }
 
   return user;

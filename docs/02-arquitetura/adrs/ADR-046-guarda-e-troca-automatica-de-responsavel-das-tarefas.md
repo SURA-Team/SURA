@@ -5,7 +5,7 @@ identificador: ADR-046
 decisao: aceito
 modulo: gerenciamento-de-tarefas
 area: arquitetura
-atualizado_em: 2026-12-08
+atualizado_em: 2026-12-18
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,7 +22,7 @@ tags:
 | Data | 2026-12-04 |
 | Decisores | Tech Lead |
 | Decisão no Suricato | `DEC-024` (q1 a q3, decididas em 2026-12-02 e confirmadas em reunião em 2026-12-04) e `DEC-035` (q1, decidida em 2026-12-04), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
-| Revisão | Em 2026-12-08, pela [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md), decisão do Tech Lead: a tarefa devolvida, sem responsável, cujo criador é inativado passa ao gestor organizacional de quem criou, como na DEC-035 (item 2), e o lembrete excluído pela pessoa conta a guarda da exclusão (item 1) |
+| Revisão | Em 2026-12-18, pela [SPEC-038 — Painel da equipe](../../../specs/038-painel-da-equipe/spec.md), decisão do Tech Lead: a guarda dos avisos de tarefa e a leitura da tarefa da equipe pelo gestor estão no [ADR-061 — Avisos de tarefa e painel da equipe](ADR-061-avisos-de-tarefa-e-painel-da-equipe.md), sem mudar este ADR. Em 2026-12-08, pela [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md), decisão do Tech Lead: a tarefa devolvida, sem responsável, cujo criador é inativado passa ao gestor organizacional de quem criou, como na DEC-035 (item 2), e o lembrete excluído pela pessoa conta a guarda da exclusão (item 1) |
 
 ## Contexto
 

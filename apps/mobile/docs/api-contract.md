@@ -434,6 +434,7 @@ ao mock: o servidor deriva papéis e identidade do access token.
 | `getUser(id)` | `GET /users/{id}` (`users.users.read`); sem `users.personalData.read`, o CPF, o e-mail e o telefone de outra pessoa vêm em `maskedCpf`, `maskedEmail` e `maskedPhone`, como em `listUsers` e `inactivateUser` (ADR-055) |
 | `inactivateUser(id, { reason, primaryManagers? })` | `POST /users/{id}/inactivate` com `InactivationInput` (`users.users.inactivate`); 409 `USER_IS_LAST_PROPERTY_MANAGER` (com `details.properties`, para o nome da propriedade) ou `USER_IS_PRIMARY_PROPERTY_MANAGER` (com `details.properties[].remainingManagers`, que podem trazer `jobTitleName` e `linkPropertyName`). O primeiro envio vai sem `primaryManagers`; com o 409 do principal, a tela mostra a escolha do novo principal e reenvia com ela (SPEC-013, research D10 a D12) |
 | `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
+| `reactivateUser(id, { officialLink }, idempotencyKey)` | `POST /users/{id}/reactivate` com `ReactivationInput` e o cabeçalho `Idempotency-Key` (`users.users.reactivate`); devolve `{ id, name, status, officialLink, reactivatedAt }`, sem dados pessoais; `status` é `active` ou, sem o autocadastro concluído, `registration_pending`, sem `name` (SPEC-016, ADR-056) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
 | `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
 | `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
@@ -441,10 +442,13 @@ ao mock: o servidor deriva papéis e identidade do access token.
 
 Divergências conhecidas:
 
-- `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
-  modo real, as duas são montadas com `listProperties`, `listSectors`,
-  `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
-  Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
+- `getUserFilterOptions` (`GET /users/filter-options`), `getInvitationOptions`
+  (`GET /users/invitation-options`) e `getUserTransferOptions`
+  (`GET /users/{id}/transfer-options`) existem no contrato desde a SPEC-019. A
+  API e o mock passam pelo mesmo adaptador, `services/users/structure-options.js`,
+  e cada tela faz uma só chamada de opções, sem as listagens de Estrutura
+  Organizacional. O filtro recebe também a árvore (`tree`), com que restringe
+  setor e cargo ao que está acima deles (USR 19.02). O escopo do convite (seção 5.1 da Especificação de
   UX/UI — Usuários) vem de `resolveInvitationScope`
   (`features/users/invitation-scope.js`), pelas concessões de
   `users.invitations.create` e pelo vínculo da própria pessoa; um `scope`
@@ -459,10 +463,26 @@ Divergências conhecidas:
   vem sem a chave, e o painel não mostra aquele filtro; com outra falha, ele
   fica só com "Todos". Falta decidir se todo perfil que
   convida ou consulta usuários tem essas leituras.
-- `getTransferOptions` também não existe no contrato: devolve as mesmas
-  propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
-  servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
-  Especificação de UX/UI — Usuários).
+- `getTransferOptions(userId)` chama `GET /users/{id}/transfer-options`
+  (`getUserTransferOptions`) numa só requisição e devolve, pelo adaptador,
+  `{ scope, properties, current }`: o escopo que trava a propriedade (e o setor,
+  no escopo `sector`), os destinos no alcance, só com cargos inferiores ao de
+  quem transfere quando há escopo (ADR-030), e o vínculo atual. O 403 dessa
+  leitura abre o pop-up de sem permissão ao abrir a tela (SPEC-019, T044).
+  Ela também exige `structures.jobTitles.read` no servidor, por causa da trava
+  do cargo inferior (achado A2 do teste manual da SPEC-019).
+- `getReactivationOptions` não tem operação própria no contrato: chama
+  `GET /users/filter-options` (`getUserFilterOptions`), que devolve a estrutura
+  ativa inteira a quem tem `users.users.read` sem escopo, exigida de quem reativa
+  (ADR-056). A de transferência recusa o usuário inativo, e a do convite pede
+  `users.invitations.create` (SPEC-016, research D10). O envio ainda depende de
+  `structures.properties.read` e `structures.sectors.read`, que o servidor confere.
+- O 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` do convite não traz o id do usuário
+  inativo. Com `users.users.reactivate` e `users.users.read` sem escopo, o app o
+  procura com `listUsers` (`status=inactive`, `search` igual ao e-mail e
+  `pageSize=10`) e só mostra "Reativar usuário" quando um item tem o mesmo
+  `email`, que só vem para quem tem `users.personalData.read` (SPEC-016, research
+  D9).
 - A transferência usa `listRoles` e `getJobTitleRoles` para os perfis do novo
   cargo, que exigem `users.roles.read`. O que fazer sem essa permissão está
   PENDENTE na seção 12.3 da Especificação de UX/UI — Usuários; até a
@@ -497,6 +517,19 @@ Divergências conhecidas:
   vem omitido quando o Serviço de Arquivos não responde. O `rejected` abre o
   aviso de foto recusada depois da conclusão, e a foto nova vai por
   `updateMyProfile` com o `photoFileId`.
+
+Na reativação, a chave nasce na confirmação e vale até uma edição: "Tentar
+novamente" repete o mesmo envio. Só `IDEMPOTENCY_KEY_REUSED` gera outra chave sem
+edição. Cada recusa (SPEC-016, research D11):
+
+| Resposta | Tela de reativação |
+| --- | --- |
+| 400 `VALIDATION_ERROR` com `details.field` (`propertyId`, `sectorId` ou `jobTitleId`) e 409 `JOB_TITLE_WITHOUT_ROLES` | Mensagem junto ao campo |
+| 409 `USER_INVALID_STATE` | Pop-up "Este usuário já está ativo", que volta ao detalhe |
+| 403 `FORBIDDEN` | Pop-up "Ação não disponível", e as permissões são consultadas de novo |
+| 404 `USER_NOT_FOUND` | O estado "Usuário não encontrado" do detalhe |
+| 409 `IDEMPOTENCY_KEY_REUSED`, 503 e as demais | Pop-up "Não foi possível concluir agora", com "Tentar novamente" |
+| Sem conexão ou tempo esgotado | Faixa acima do formulário, com "Tentar novamente" |
 
 ## Cargos
 

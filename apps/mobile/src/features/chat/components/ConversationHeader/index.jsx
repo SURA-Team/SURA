@@ -1,6 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import {
+  AvatarPresenceDot,
+  PRESENCE_LABEL,
+  presenceTextColorOf,
+} from "@/features/chat/components/PresenceIndicator";
 import { describeConversation, headerSubtitleOf } from "@/features/chat/conversation-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -16,6 +21,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * `subtitle` troca a linha de baixo, como o "Sem conexão" enquanto o tempo
  * real está fora (SPEC-024, CHAT 24.09).
  *
+ * `presence` (SPEC-027), só na conversa 1 pra 1: `"online"` ou `"away"` põe o
+ * ponto no avatar e "Online" ou "Ausente" na linha de baixo (CHAT 27.01 e
+ * 27.02); `null` não mostra indicador. Com `subtitle`, a presença não aparece.
+ *
  * SPEC-028 (T021; CHAT 28.06 e 28.07): `muted` põe o sino cortado ao lado do
  * nome. Com `onOpenMenu`, o "⋮" abre o menu da conversa, também na conversa 1
  * pra 1; o nome continua abrindo o detalhe.
@@ -27,13 +36,18 @@ export default function ConversationHeader({
   onOpenMenu,
   muted = false,
   subtitle: override,
+  presence = null,
 }) {
   const presentation = describeConversation(conversation);
-  const subtitle = override ?? headerSubtitleOf(conversation);
+  const shownPresence = override ? null : (PRESENCE_LABEL[presence] ? presence : null);
+  const subtitle = override ?? (shownPresence ? PRESENCE_LABEL[shownPresence] : headerSubtitleOf(conversation));
 
   const identity = (
     <>
-      <ConversationIcon presentation={presentation} size={40} />
+      <View>
+        <ConversationIcon presentation={presentation} size={40} />
+        <AvatarPresenceDot presence={shownPresence} size={40} />
+      </View>
       <View style={styles.texts}>
         <View style={styles.titleLine}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
@@ -42,7 +56,10 @@ export default function ConversationHeader({
           {muted ? <Icon accessibilityLabel="Silenciada" color={colors.icon.muted} name="bell-off" size={16} /> : null}
         </View>
         {subtitle ? (
-          <Text numberOfLines={1} style={styles.subtitle}>
+          <Text
+            numberOfLines={1}
+            style={[styles.subtitle, shownPresence && { color: presenceTextColorOf(shownPresence) }]}
+          >
             {subtitle}
           </Text>
         ) : null}

@@ -33,36 +33,40 @@ def _ok(data: object) -> httpx.Response:
     return httpx.Response(200, json={"success": True, "data": data})
 
 
-def test_envia_propriedade_e_setor_e_le_o_gestor() -> None:
+def test_envia_propriedade_setor_e_pessoa_e_le_o_gestor() -> None:
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
         return _ok({"managerId": "user-10", "source": "property"})
 
-    resolution = _client(handler).resolve("p-1", "s-1", "c-1")
+    resolution = _client(handler).resolve("p-1", "s-1", "user-20", "c-1")
 
     assert resolution == ManagerResolution("user-10", "property")
     assert seen[0].url.path == "/api/v1/organizational-managers/resolve"
-    assert dict(seen[0].url.params) == {"propertyId": "p-1", "sectorId": "s-1"}
+    assert dict(seen[0].url.params) == {
+        "propertyId": "p-1",
+        "sectorId": "s-1",
+        "userId": "user-20",
+    }
     assert seen[0].headers["X-Correlation-ID"] == "c-1"
 
 
-def test_sem_setor_nao_envia_o_parametro() -> None:
+def test_sem_setor_e_sem_pessoa_nao_envia_os_parametros() -> None:
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
         return _ok({"managerId": "user-11", "source": "sector"})
 
-    assert _client(handler).resolve("p-1", None, None) == ManagerResolution("user-11", "sector")
+    assert _client(handler).resolve("p-1", None, None, None) == ManagerResolution("user-11", "sector")
     assert dict(seen[0].url.params) == {"propertyId": "p-1"}
 
 
 def test_sem_gestor_volta_os_dois_nulos() -> None:
     client = _client(lambda request: _ok({"managerId": None, "source": None}))
 
-    assert client.resolve("p-2", None, None) == ManagerResolution(None, None)
+    assert client.resolve("p-2", None, None, None) == ManagerResolution(None, None)
 
 
 @pytest.mark.parametrize(
@@ -80,4 +84,4 @@ def test_sem_gestor_volta_os_dois_nulos() -> None:
 )
 def test_falha_ou_resposta_inesperada_vira_indisponibilidade(response: httpx.Response) -> None:
     with pytest.raises(DependencyUnavailableError):
-        _client(lambda request: response).resolve("p-1", None, None)
+        _client(lambda request: response).resolve("p-1", None, None, None)

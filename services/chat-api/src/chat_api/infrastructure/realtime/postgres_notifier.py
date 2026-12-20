@@ -39,6 +39,8 @@ NOTICE_PINNED_MESSAGES = "pinnedMessages"
 NOTICE_MESSAGE_UPDATED = "messageUpdated"
 # SPEC-025: recibos de um destinatario mudaram num intervalo de `seq` (data-model).
 NOTICE_RECEIPTS = "receipts"
+# SPEC-027: a presenca de um colaborador pode ter mudado; leva so o identificador (D6).
+NOTICE_PRESENCE = "presence"
 # SPEC-030: as reacoes de uma mensagem mudaram (pesquisa R2).
 NOTICE_REACTIONS = "reactionsUpdated"
 # SPEC-028: o contador ou o silencio de uma conversa mudou para um colaborador (pesquisa R3).
@@ -118,6 +120,14 @@ class PostgresRealtimeNotifier:
                 "toSeq": to_seq,
                 "correlationId": correlation_id,
             }
+        )
+
+    def notify_presence(self, user_id: str, correlation_id: str | None) -> None:
+        """A presenca do colaborador pode ter mudado (SPEC-027, R4): cada instancia rele o
+        estado e entrega so as conexoes que o assinam."""
+
+        self._notify(
+            {"type": NOTICE_PRESENCE, "userId": user_id, "correlationId": correlation_id}
         )
 
     def notify_reactions(

@@ -74,6 +74,7 @@ export const PERMISSIONS = Object.freeze({
   USERS_READ: "users.users.read",
   USERS_INACTIVATE: "users.users.inactivate",
   USERS_TRANSFER: "users.users.transfer",
+  USERS_REACTIVATE: "users.users.reactivate",
   USERS_INVITATIONS_CREATE: "users.invitations.create",
   // CPF e endereco de outro usuario. Sem ela, o servidor omite os campos.
   USERS_PERSONAL_DATA_READ: "users.personalData.read",

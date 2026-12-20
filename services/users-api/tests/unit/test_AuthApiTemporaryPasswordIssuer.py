@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 
 import httpx
@@ -39,6 +40,32 @@ def test_DevolveExpiresAtERepassaChaveECorrelacao() -> None:
     assert request.url.raw_path == b"/api/v1/auth/users/u%201/temporary-password"
     assert request.headers["Idempotency-Key"] == "chave-1"
     assert request.headers["X-Correlation-ID"] == "corr-1"
+
+
+def test_SemFinalidadeAChamadaDoConviteContinuaSemCorpo() -> None:
+    requests: list[httpx.Request] = []
+
+    _issuer(OK, requests=requests).issue("u-1", "chave-1", None)
+
+    [request] = requests
+    assert request.content == b""
+    assert "Content-Type" not in request.headers
+
+
+def test_ReativacaoEnviaAFinalidadeEmTodasAsTentativas() -> None:
+    """SPEC-016, research D5: mesma chave, mesma correlacao e mesmo corpo na repeticao."""
+
+    requests: list[httpx.Request] = []
+
+    _issuer(httpx.Response(503), OK, requests=requests).issue(
+        "u-1", "reativacao-1", "corr-1", purpose="reactivation"
+    )
+
+    assert len(requests) == 2
+    for request in requests:
+        assert json.loads(request.content) == {"purpose": "reactivation"}
+        assert request.headers["Idempotency-Key"] == "reativacao-1"
+        assert request.headers["X-Correlation-ID"] == "corr-1"
 
 
 def test_RepeteConexaoE5xxComAMesmaChave() -> None:

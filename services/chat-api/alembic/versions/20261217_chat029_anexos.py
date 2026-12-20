@@ -1,7 +1,7 @@
 """anexos das mensagens e desvinculos pendentes (SPEC-029)
 
 Revision ID: 20261217_chat029
-Revises: chat_s028_thread
+Revises: 20261218_chat_s027_presenca
 Create Date: 2026-12-17 00:00:00.000000
 """
 
@@ -13,11 +13,11 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261217_chat029"
-# Ponta das migracoes do chat-api em 2026-12-19, depois da juncao com a `dev` (SPEC-028,
-# SPEC-030 e SPEC-033 ja la), conferida com `alembic heads` (T001; T3 do mapa de contrato
-# do Chat). Se outra migracao entrar antes do merge, quem fizer o segundo merge refaz o
-# `down_revision`.
-down_revision: str | None = "chat_s028_thread"
+# Ponta das migracoes do chat-api em 2026-12-20, depois da juncao com a `dev` (SPEC-027,
+# SPEC-028, SPEC-030 e SPEC-033 ja la), conferida com `alembic heads` (T001; T3 do mapa de
+# contrato do Chat). Se outra migracao entrar antes do merge, quem fizer o segundo merge
+# refaz o `down_revision`.
+down_revision: str | None = "20261218_chat_s027_presenca"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

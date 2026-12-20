@@ -15,8 +15,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from users_api.application.authorization_queries import AuthorizationQueries
-from users_api.application.errors import AuthorizationCacheUnavailableError
+from users_api.application.errors import (
+    AuthorizationCacheUnavailableError,
+    InvalidFieldError,
+)
 from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.role_service import RoleService
 from users_api.domain.audit import AuditAction
 from users_api.domain.authorization import (
     ActivePermission,
@@ -25,7 +29,14 @@ from users_api.domain.authorization import (
     PermissionScope,
     resolve_permissions,
 )
-from users_api.domain.permissions import CATALOG_SERVICE, PERMISSION_CATALOG
+from users_api.domain.permissions import (
+    CATALOG_SERVICE,
+    PERMISSION_CATALOG,
+    ROLES_UPDATE,
+    USERS_REACTIVATE,
+    GrantedPermission,
+    Principal,
+)
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
@@ -46,10 +57,11 @@ from users_api.settings import UsersSettings
 
 LOCAL = UsersSettings(sura_env="local")
 
-# As 13 permissoes do contrato de Usuarios, como lista a TASK-USER-014.
+# As 13 permissoes da TASK-USER-014 e a da reativacao (SPEC-016, ADR-056).
 CONTRACT_CODES = {
     "users.users.read",
     "users.users.inactivate",
+    "users.users.reactivate",
     "users.users.transfer",
     "users.invitations.create",
     "users.personalData.read",
@@ -150,10 +162,10 @@ def _log_records(caplog: pytest.LogCaptureFixture) -> list[dict]:
 # Catalogo declarado
 
 
-def test_CatalogoTemAsTrezePermissoesDoContrato() -> None:
+def test_CatalogoTemAsQuatorzePermissoesDoContrato() -> None:
     codes = [permission.code for permission in PERMISSION_CATALOG]
 
-    assert len(codes) == len(set(codes)) == 13
+    assert len(codes) == len(set(codes)) == 14
     assert set(codes) == CONTRACT_CODES
     assert all(code.split(".", 1)[0] == CATALOG_SERVICE for code in codes)
 
@@ -181,6 +193,19 @@ def test_DescricaoDosDadosPessoaisSegueAMatrizDePermissoes() -> None:
         "Ver CPF, e-mail, telefone, endereço e documentos de outros usuários, e buscar "
         "usuários pelo e-mail."
     )
+
+
+def test_ReativacaoSegueAMatrizDePermissoesSemEscopo() -> None:
+    """Cenarios 2.3 e 2.5 da SPEC-016: a permissao nao aceita escopo (ADR-056, item 6)."""
+
+    [permission] = [p for p in PERMISSION_CATALOG if p.code == USERS_REACTIVATE]
+
+    assert permission.code == "users.users.reactivate"
+    assert permission.description == (
+        "Reativar o usuário inativo com um novo vínculo oficial, para qualquer cargo, em "
+        "qualquer propriedade e setor."
+    )
+    assert permission.allowed_scopes == ()
 
 
 def test_TodaPermissaoTemDescricao() -> None:
@@ -239,6 +264,23 @@ def test_AdminRecebeAsPermissoesDeUsuariosSemEscopo(harness: Harness) -> None:
 
     assert authorization.roles == ("admin",)
     assert set(authorization.permissions) == {Grant(code) for code in CONTRACT_CODES}
+
+
+@pytest.mark.parametrize("scope", list(PermissionScope))
+def test_ConcederAReativacaoComEscopoERecusado(harness: Harness, scope: PermissionScope) -> None:
+    """Cenario 2.3 da SPEC-016: como nas demais permissoes sem escopo."""
+
+    assert harness.run() == 0
+    with harness.factory.begin() as session:
+        session.add(RoleModel(code="rh", name="RH", protected=False))
+    roles = RoleService(
+        PostgresAuthorizationRepository(harness.factory), harness.invalidator, harness.audit
+    )
+    principal = Principal((GrantedPermission(ROLES_UPDATE),), user_id="admin")
+
+    with pytest.raises(InvalidFieldError) as error:
+        roles.replace_permissions(principal, "rh", [Grant(USERS_REACTIVATE, scope)], None)
+    assert error.value.field == USERS_REACTIVATE
 
 
 def test_PermissaoAusenteEDescontinuadaComInvalidacao(harness: Harness) -> None:
@@ -309,9 +351,9 @@ def test_SucessoVaiParaOLogEmJson(harness: Harness, caplog: pytest.LogCaptureFix
 
     [record] = _log_records(caplog)
     assert record["level"] == "INFO"
-    assert record["registered"] == 13
+    assert record["registered"] == 14
     assert record["discontinued"] == []
-    assert record["permissionsCount"] == 13
+    assert record["permissionsCount"] == 14
 
 
 # includedInAdmin (SPEC-002, T014; ADR-054, item 5)

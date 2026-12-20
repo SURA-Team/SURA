@@ -239,6 +239,10 @@ depois de várias edições, sem autor nem data, a falha ao ler a versão atual,
 descarte com confirmação, a revisão com os campos destacados e o `ETag` atual e
 um segundo 412 durante a revisão, sem perder o que foi digitado.
 
+`src/features/properties/__tests__/property-edit-compiled.test.js` abre a edição
+da propriedade compilada com o React Compiler, como no aplicativo. O Jest não o
+aplica, e os demais testes não pegam o que quebra só no código compilado.
+
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
 identificáveis pelo tipo (cenário 2.1), a conversa 1 pra 1, o grupo e o canal
@@ -340,6 +344,12 @@ dela em `user-filter-panel.test.js`.
 `src/features/users/__tests__/user-detail-screen.test.js` abre o detalhe do
 usuário (SPEC-015, história 3): grupos, dados mascarados, usuário inativo, estados
 de carregamento e de falha e as ações conforme a permissão.
+
+`src/features/users/__tests__/reactivation-screen.test.js` abre a reativação de
+usuário (SPEC-016, histórias 1 e 2): a ordem das telas, a saída, cada recusa e a
+repetição com a mesma chave. `reactivation-entry.test.js` confere os botões
+"Reativar usuário" do convite e do detalhe (história 3), e
+`inactive-user-lookup.test.js`, a busca do inativo pelo e-mail.
 
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com

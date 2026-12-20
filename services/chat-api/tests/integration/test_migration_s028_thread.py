@@ -61,8 +61,8 @@ def _indexes(engine: Engine) -> set[str]:
 
 
 def test_vem_sobre_a_030() -> None:
-    # Deixou de ser a cabeca com a `20261217_chat029` (SPEC-029), que vem sobre ela.
     script = ScriptDirectory.from_config(_config())
+    # Uma ponta so: a migracao da SPEC-027 vem sobre esta, e a da SPEC-029 sobre a 027.
     assert len(script.get_heads()) == 1
     assert script.get_revision(REVISION).down_revision == BEFORE
 

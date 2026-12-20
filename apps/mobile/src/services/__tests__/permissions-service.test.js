@@ -1,7 +1,11 @@
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
-const { getUserGrants, getUserPermissions } = require("../permissions/permissions-service");
+const {
+  PERMISSIONS,
+  getUserGrants,
+  getUserPermissions,
+} = require("../permissions/permissions-service");
 const {
   MOCK_DEFAULT_PERMISSIONS,
 } = require("../mocks/fixtures/permissions-fixtures");
@@ -64,6 +68,21 @@ describe("getUserPermissions", () => {
 
       expect(permissions).toContain(CREATE_PERMISSION);
       expect(permissions).toEqual([...new Set(permissions)]);
+    });
+  });
+
+  describe("reativação de usuários (SPEC-016, cenário 2.3)", () => {
+    it("usa o código do contrato e chega a quem reativa, e não ao `leitor`", async () => {
+      expect(PERMISSIONS.USERS_REACTIVATE).toBe("users.users.reactivate");
+
+      for (const role of [ROLES.ADMIN, "reativador", "reativador-completo"]) {
+        await expect(getUserPermissions({ roles: [role] })).resolves.toContain(
+          PERMISSIONS.USERS_REACTIVATE,
+        );
+      }
+      await expect(getUserPermissions({ roles: ["leitor"] })).resolves.toEqual([
+        PERMISSIONS.USERS_READ,
+      ]);
     });
   });
 
