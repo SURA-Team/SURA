@@ -117,8 +117,10 @@ export async function authorizeConversationContinuation(conversationId, context 
 }
 
 /**
- * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body, linkPreviewId? }`
- * (`linkPreviewId`, SPEC-032). Devolve a
+ * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body, linkPreviewId?,
+ * mentions?, replyToMessageId?, threadRootId? }` (`linkPreviewId`, SPEC-032; os
+ * demais, SPEC-030), ou, com anexo (SPEC-029), `{ clientMessageId, kind,
+ * attachments: [{ fileId, durationSeconds? }], body? }`. Devolve a
  * mensagem gravada (`Message`), com `seq` e `createdAt` do servidor. Repetir o
  * mesmo `clientMessageId` devolve a mesma mensagem, sem gravar de novo.
  */
@@ -127,11 +129,30 @@ export async function sendMessage(conversationId, input, context = {}) {
 }
 
 /**
+ * `getMessageAttachmentUrl` (SPEC-029): `{ url, expiresAt }`, o acesso de 15
+ * minutos ao conteúdo de um anexo, só a quem lê a mensagem. 409
+ * `FILE_IN_QUARANTINE` com o anexo em verificação. A URL fica só na memória
+ * (DEC-017 q4).
+ */
+export async function getMessageAttachmentUrl(conversationId, messageId, attachmentId, context = {}) {
+  return implementation().getMessageAttachmentUrl(conversationId, messageId, attachmentId, context);
+}
+
+/**
  * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
- * crescente de `seq`. `params`: `{ afterSeq?, limit? }`.
+ * crescente de `seq`. `params`: `{ afterSeq?, beforeSeq?, aroundSeq?, limit? }`,
+ * no máximo um modo (SPEC-026), com `hasMoreBefore` e `hasMoreAfter` na resposta.
  */
 export async function listConversationMessages(conversationId, params = {}, context = {}) {
   return implementation().listConversationMessages(conversationId, params, context);
+}
+
+/**
+ * `listThreadMessages` (SPEC-030): a mensagem que abre a thread (`root`) e as
+ * respostas, da mais antiga para a mais recente. `params`: `{ cursor?, limit? }`.
+ */
+export async function listThreadMessages(conversationId, messageId, params = {}, context = {}) {
+  return implementation().listThreadMessages(conversationId, messageId, params, context);
 }
 
 /** `markConversationRead` (SPEC-024). `input`: `{ lastReadSeq }`. Sem retorno (HTTP 204). */
@@ -174,6 +195,7 @@ export {
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   LINK_PREVIEW_STATUS,
+  MUTE_DURATION,
   PARTICIPANT_ROLE,
   PROPERTY_TYPE,
   PUBLISH_RESTRICTION,
@@ -202,4 +224,39 @@ export async function editMessage(conversationId, messageId, input, context = {}
  */
 export async function deleteMessage(conversationId, messageId, context = {}) {
   return implementation().deleteMessage(conversationId, messageId, context);
+}
+
+// --- SPEC-025: status de entrega e leitura --------------------------------------
+
+/**
+ * `getMessageInfo` (SPEC-025): "Informações da mensagem", só para o autor.
+ * Devolve `MessageInfo`, com `recipients[]` (`profile`, `deliveredAt?`,
+ * `readAt?`, `leftAt?`) na ordem do contrato.
+ */
+export async function getMessageInfo(conversationId, messageId, context = {}) {
+  return implementation().getMessageInfo(conversationId, messageId, context);
+}
+
+// --- SPEC-028: não lidas e silêncio ----------------------------------------------
+
+/**
+ * `getChatUnreadSummary` (SPEC-028): `{ unreadTotal }`, o número da aba de
+ * conversas (CHAT 28.01), sem as silenciadas e sem Solicitações. `unreadCount`
+ * e `mute` de cada conversa vêm em `listConversations` e `getConversation`.
+ */
+export async function getChatUnreadSummary(context = {}) {
+  return implementation().getChatUnreadSummary(context);
+}
+
+/**
+ * `muteConversation` (SPEC-028). `input`: `{ duration }` (`MUTE_DURATION`).
+ * Devolve `{ duration, until? }`; silenciar de novo substitui o anterior.
+ */
+export async function muteConversation(conversationId, input, context = {}) {
+  return implementation().muteConversation(conversationId, input, context);
+}
+
+/** `unmuteConversation` (SPEC-028), "Ativar avisos". Sem retorno (HTTP 204). */
+export async function unmuteConversation(conversationId, context = {}) {
+  return implementation().unmuteConversation(conversationId, context);
 }

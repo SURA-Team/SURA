@@ -13,6 +13,7 @@ from org_api.application.errors import (
     PreconditionRequiredError,
     SectorNotFoundError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.permissions import SECTORS_CREATE, SECTORS_READ, SECTORS_UPDATE
 from org_api.domain.property import PropertyType
@@ -78,8 +79,8 @@ def test_ActivateNaoDevolveOSetorANenhumTipoDePropriedade(sector_ctx: SectorCont
     sector_id = sector_ctx.service.create(
         SECTOR_ADMIN, "Recepção", SectorType.OPERATIONAL
     ).sector.sector_id
-    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (sector_id,), expected_version=1)
-    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (), expected_version=2)
+    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (sector_id,), expected_version=1, history=NO_HISTORY)
+    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (), expected_version=2, history=NO_HISTORY)
     sector_ctx.service.inactivate(SECTOR_ADMIN, sector_id, expected_version=1)
 
     view = sector_ctx.service.activate(SECTOR_ADMIN, sector_id, expected_version=2)

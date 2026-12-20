@@ -22,10 +22,19 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `getProperty` | `GET /api/v1/properties/{id}` |
 | `updateProperty` | `PUT /api/v1/properties/{id}` |
 | `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
+| `getPropertyInactivationImpact` | `GET /api/v1/properties/{id}/inactivation-impact` |
 | `activateProperty` | `POST /api/v1/properties/{id}/activate` |
 | `listPropertyLinkedUsers` | `GET /api/v1/properties/{id}/linked-users` |
+| `listPropertyHistory` | `GET /api/v1/properties/{id}/history` |
+| `listPropertySectorHistory` | `GET /api/v1/properties/{id}/sectors/{sectorId}/history` |
+| `exportPropertySectorHistory` | `GET /api/v1/properties/{id}/sectors/{sectorId}/history/export` |
 | `checkUserPropertyManagerChange` | `POST /api/v1/property-managers/user-changes/check` (consumo interno do Serviço de Usuários) |
 | `applyUserPropertyManagerChange` | `PUT /api/v1/property-managers/user-changes/{operationId}` (consumo interno do Serviço de Usuários) |
+| `resolveOrganizationalManager` | `GET /api/v1/organizational-managers/resolve` (consumo interno do Serviço de Gerenciamento de Tarefas) |
+| `getOrganizationalManagerUnits` | `GET /api/v1/organizational-managers/managed-units` (consumo interno do Serviço de Gerenciamento de Tarefas, SPEC-038) |
+| `getUnitManagers` | `GET /api/v1/unit-managers` (consumo interno do Serviço de Arquivos, SPEC-002) |
+| `getUserManagedUnits` | `GET /api/v1/managed-units/{userId}` (consumo interno do Serviço de Arquivos, SPEC-002) |
+| `listPropertyDirectory` | `GET /api/v1/properties/directory` (consumo interno do Serviço de Arquivos, SPEC-002) |
 | `listJobTitles` | `GET /api/v1/job-titles` |
 | `createJobTitle` | `POST /api/v1/job-titles` |
 | `getJobTitle` | `GET /api/v1/job-titles/{id}` |
@@ -34,17 +43,24 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `deleteJobTitle` | `DELETE /api/v1/job-titles/{id}` |
 | `activateJobTitle` | `POST /api/v1/job-titles/{id}/activate` |
 | `inactivateJobTitle` | `POST /api/v1/job-titles/{id}/inactivate` |
+| `getJobTitleInactivationImpact` | `GET /api/v1/job-titles/{id}/inactivation-impact` |
+| `listJobTitleHistory` | `GET /api/v1/job-titles/{id}/history` |
 | `listSectors` | `GET /api/v1/sectors` |
 | `createSector` | `POST /api/v1/sectors` |
 | `getSector` | `GET /api/v1/sectors/{id}` |
 | `updateSector` | `PUT /api/v1/sectors/{id}` |
 | `inactivateSector` | `POST /api/v1/sectors/{id}/inactivate` |
+| `getSectorInactivationImpact` | `GET /api/v1/sectors/{id}/inactivation-impact` |
 | `activateSector` | `POST /api/v1/sectors/{id}/activate` |
+| `listSectorHistory` | `GET /api/v1/sectors/{id}/history` |
 | `getSectorJobTitles` | `GET /api/v1/sectors/{id}/job-titles` |
+| `listSectorPropertyManagement` | `GET /api/v1/sectors/{id}/property-management` |
 | `replaceSectorJobTitles` | `PUT /api/v1/sectors/{id}/job-titles` |
+| `getSectorJobTitlesRemovalImpact` | `GET /api/v1/sectors/{id}/job-titles/removal-impact?jobTitleId=` (repetido, até 100) |
 | `exportSectorsReport` | `GET /api/v1/sectors/report` |
 | `getPropertyTypeSectors` | `GET /api/v1/property-types/{type}/sectors` |
 | `replacePropertyTypeSectors` | `PUT /api/v1/property-types/{type}/sectors` |
+| `getPropertyTypeSectorsRemovalImpact` | `GET /api/v1/property-types/{type}/sectors/removal-impact?sectorId=` (repetido, até 100) |
 | Health check | `GET /health` |
 
 O tipo da propriedade (`type`) é informado só no cadastro. A edição usa o `PropertyUpdateInput` do contrato, sem `type`, e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque o [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável.
@@ -68,8 +84,8 @@ O catálogo é único em todo o SURA: o cargo não pertence a um setor, e os set
 - **Nome único:** o nome é único em todo o catálogo, sem diferenciar caixa, acentos nem espaços repetidos. Nome repetido responde HTTP 409 com `JOB_TITLE_ALREADY_EXISTS`. A unicidade também vale no banco (coluna `name_key`), o que cobre cadastros simultâneos.
 - **Código:** `CAR-NNNN`, gerado por uma `SEQUENCE` do PostgreSQL (`job_titles_code_seq`). Um número consumido nunca volta, mesmo que o cadastro falhe, e um nome repetido recusado antes de gravar não gasta número. Sem PostgreSQL (backend em memória), um contador do processo faz esse papel.
 - **Listagem:** paginada por `page` e `pageSize` (até 100), com `search` por trecho do nome sem diferenciar caixa, `sortBy` (`name` ou `createdAt`, padrão `name`), `sortOrder` (`asc` ou `desc`) e `status`. Sem `status`, os cargos inativos não aparecem; com `status=inactive`, só eles aparecem. Parâmetro desconhecido ou inválido responde HTTP 400.
-- **Situação:** ativar um cargo ativo e inativar um inativo respondem HTTP 409 (`JOB_TITLE_ALREADY_ACTIVE` e `JOB_TITLE_ALREADY_INACTIVE`).
-- **Exclusão:** HTTP 204 sem corpo, só para cargo que nunca entrou em uso. Um cargo que consta da lista de algum setor responde HTTP 409 com `JOB_TITLE_IN_USE` e `details.sectorsCount`, e a saída é retirá-lo das listas ou inativá-lo.
+- **Situação:** ativar um cargo ativo e inativar um inativo respondem HTTP 409 (`JOB_TITLE_ALREADY_ACTIVE` e `JOB_TITLE_ALREADY_INACTIVE`). Os bloqueios da inativação estão em [Bloqueios e efeitos da inativação e da retirada](#bloqueios-e-efeitos-da-inativação-e-da-retirada).
+- **Exclusão:** HTTP 204 sem corpo, só para cargo que nunca entrou em uso. Um cargo que consta da lista de algum setor ou que tem ocupantes responde HTTP 409 com `JOB_TITLE_IN_USE`, `details.sectorsCount` e `details.linkedUsersCount`, e a saída é retirá-lo das listas ou inativá-lo.
 
 Permissões (ADR-007): `structures.jobTitles.read` para consultar, `structures.jobTitles.create` para cadastrar, `structures.jobTitles.update` para editar, ativar e inativar, e `structures.jobTitles.delete` para excluir. Sem a permissão, a resposta é HTTP 403 com `details.requiredPermission`.
 
@@ -82,7 +98,7 @@ Pela [TASK-ORG-057](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tas
 - **Definir o superior:** `PUT /job-titles/{id}/parent` (`updateJobTitleParent`), com corpo `{"parentJobTitleId": "<id>"}` ou `{"parentJobTitleId": null}` para o topo; o campo é obrigatório. Superior inexistente, inativo ou igual ao próprio cargo responde HTTP 400 `VALIDATION_ERROR` com `details.field` igual a `parentJobTitleId`; superior que está abaixo do cargo responde HTTP 409 `JOB_TITLE_HIERARCHY_CYCLE`, sem alterar a árvore. Exige `structures.jobTitles.update` e gera o evento `JobTitleParentUpdated`, com o superior anterior e o novo. Nome, descrição, situação, vínculos e perfis não mudam. A conferência do ciclo e a gravação acontecem na mesma transação, sob uma trava de transação do PostgreSQL (`pg_advisory_xact_lock`), para que duas definições simultâneas não formem ciclo.
 - **`parentJobTitleId`:** sai em todo `JobTitle` (detalhe, listagem, cargos do setor e cadeia de superiores), com `null` no topo.
 - **Filtro `descendantOf`:** `GET /job-titles?descendantOf=<id>` devolve os cargos abaixo do informado, em qualquer nível, sem ele; cargo inexistente ou sem inferiores devolve página vazia. Combina-se com os demais filtros, e o total corresponde ao resultado filtrado.
-- **Inativação:** cargo com cargos inferiores ativos, em qualquer nível, responde HTTP 409 `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` com `details.subordinatesCount`; inferiores inativos não impedem.
+- **Inativação e exclusão:** os cargos inferiores não impedem (ADR-052). Cada cargo diretamente abaixo, ativo ou inativo, passa ao superior do cargo removido, ou ao topo, na mesma transação e sob a trava da árvore; os eventos `JobTitleInactivated` e `JobTitleDeleted` trazem os religados em `relinkedJobTitleIds` e o novo superior em `inheritedParentJobTitleId` (SPEC-010, D7 e D13).
 
 ## Setores
 
@@ -93,7 +109,7 @@ O detalhe, a edição, a inativação e a reativação devolvem o header `ETag` 
 - sem `If-Match`, HTTP 428 com `PRECONDITION_REQUIRED`;
 - com versão diferente da atual, ou fora do formato, HTTP 412 com `PRECONDITION_FAILED`. No PostgreSQL, a linha do setor fica bloqueada durante a gravação, para que duas escritas a partir da mesma versão não passem juntas.
 
-A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Hoje o único vínculo com fonte é o do setor a um tipo de propriedade: o 409 traz os tipos em `details.propertyTypes`. A conferência roda uma vez, dentro da gravação e com o setor bloqueado contra o vínculo por tipo simultâneo: no PostgreSQL, na transação da gravação, com a linha do setor bloqueada; no backend em memória, sob a trava que o repositório de setores divide com o dos setores por tipo. A inativação não altera os cargos do catálogo nem a lista de cargos do setor, porque a `RN-ORG-94` foi descontinuada. O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
+A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto o setor estiver em algum tipo de propriedade (`RN-ORG-61`), com os tipos em `details.propertyTypes`. Usuários, convites e responsabilidades não são impedimentos próprios (ADR-052). A conferência roda uma vez, dentro da gravação e com o setor bloqueado contra o vínculo por tipo simultâneo: no PostgreSQL, na transação da gravação, com a linha do setor bloqueada; no backend em memória, sob a trava que o repositório de setores divide com o dos setores por tipo. A inativação esvazia a lista de cargos do setor e sobe a versão dela, sem alterar os cargos do catálogo nem as listas dos demais setores; a quantidade retirada vai em `removedJobTitlesCount` do evento `SectorInactivated` (SPEC-010, D8). O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
 
 ## Reativação de setor e de propriedade
 
@@ -123,7 +139,7 @@ Ajustado pela [TASK-ORG-056](https://github.com/SURA-Team/docs-sura/blob/main/do
 
 - **`sectors`:** o detalhe e as demais respostas de uma propriedade (cadastro, edição, inativação e reativação) trazem `sectors`, os setores do tipo da propriedade como `SectorRef` (`id` e `name`), na mesma lista e ordem de `GET /property-types/{type}/sectors`, inclusive o setor vinculado que ficou inativo (ADR-017). A listagem não traz `sectors`, como o schema `Property` permite.
 - **`managerName`:** o detalhe e as demais respostas de uma propriedade com `managerId` trazem o nome do responsável, tirado da mesma lista da conferência do responsável: `listPropertyManagerCandidates` sem `query`, com `limit=50`, procurando o `managerId`. A escrita que já consultou a lista a reaproveita, sem segunda chamada. O nome fica ausente quando o responsável não está entre os 50 primeiros candidatos, quando deixou de ser candidato (por exemplo, bloqueado ou sem `structures.properties.manage`) e quando o Serviço de Usuários não responde; a propriedade é devolvida mesmo assim. A listagem não traz `managerName`. PENDENTE: o contrato de Usuários não tem consulta de usuário por identificador para este serviço.
-- **`collaboratorsCount`:** com o Serviço de Usuários disponível, o detalhe e a listagem sempre trazem o campo, 0 para a propriedade sem colaboradores. Sem resposta dele, o campo continua ausente: o comportamento nessa situação é PENDENTE (TASK-DOC-065).
+- **`collaboratorsCount`:** o detalhe e a listagem sempre trazem o campo: 0 para a propriedade sem colaboradores e `null` sem resposta do Serviço de Usuários (SPEC-011).
 - **`managerId` obrigatório na edição:** `PUT /properties/{id}` sem `managerId`, com `null` ou vazio responde HTTP 400 com `VALIDATION_ERROR` em `details.field: managerId`, como o `PropertyUpdateInput` do contrato, sem alterar a propriedade. A exceção é a propriedade inativa, que fica sem responsável (`RN-ORG-21`): nela, `managerId` ausente ou `null` é aceito, por decisão de Eduardo Kipper de 2026-11-05 (vazio continua recusado). Um `managerId` informado na propriedade inativa responde HTTP 400 com `VALIDATION_ERROR` em `details.field: managerId`, sem consultar o Serviço de Usuários nem alterar a propriedade: para definir um responsável, a propriedade é reativada (`activateProperty`), por decisão de Eduardo Kipper de 2026-11-06.
 - **Colaboradores vinculados:** `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`) exige `structures.properties.read` e aceita só `page` e `pageSize` (até 100, padrão 20). A fonte é `GET /users/links` (`listPropertyUserLinks`, ADR-016), que define quem é colaborador, a ordem e a paginação; a página vem como o Serviço de Usuários a devolve, sem cache, porque os itens trazem o e-mail. O setor de cada item (`sector`) vem do cadastro de setores. `name` fica ausente para quem não concluiu o autocadastro. `email` só existe no item para quem tem `users.personalData.read` sem escopo; sem ela, o campo não existe no objeto. O item não tem `cpf`: por decisão de Eduardo Kipper de 2026-11-05, o campo sai do `LinkedUser`, porque o `UserLink` de `listPropertyUserLinks` não traz o CPF. Propriedade inexistente responde HTTP 404 `PROPERTY_NOT_FOUND` sem consultar o Serviço de Usuários; Serviço de Usuários fora do ar, ou um vínculo com setor que este serviço não conhece, responde HTTP 503 `SERVICE_UNAVAILABLE`.
 
@@ -201,6 +217,19 @@ A permissão (403), o corpo inválido (400) e a propriedade inexistente (404) re
 - **Colunas de contagem:** `Colaboradores` traz o mesmo `collaboratorsCount` da listagem (TASK-ORG-026, veja "Colaboradores e ranking de presença dos setores") e sai vazia quando o Serviço de Usuários não responde. `Propriedades` continua vazia enquanto o vínculo de setores a propriedade (TASK-ORG-002) não alimenta o relatório. O contrato ainda não define colunas de data ou decimal, então a formatação pt-BR dessas células existe em `csv_report.py`, mas nenhuma coluna a usa.
 - **Pendência do contrato:** a autenticação do download acionado diretamente pelo navegador (sem `Authorization`) e a codificação para abertura direta no Excel continuam em aberto no contrato (`x-sura-pendencia`). A rota exige o token no cabeçalho.
 
+## Contadores e dados agregados das telas (SPEC-011)
+
+Os números que dependem de quem ocupa cada vínculo vêm do Serviço de Usuários (ADR-016), em nome de quem faz a requisição e sem cache. Três situações têm representações diferentes, montadas em `application/aggregates.py`: o número calculado (inclusive 0); `null`, quando o Serviço de Usuários não responde; e o campo ausente, quando ele recusa por falta de alcance (ADR-007). Nunca vira zero nem total parcial.
+
+| Resposta | O que ganha |
+| --- | --- |
+| `listJobTitles` | `indicators` (cargos ativos, total, inativos e colaboradores, com a mesma busca e os mesmos filtros) e `collaboratorsCount` por item |
+| `getJobTitle` | `collaboratorsCount`, `propertiesCount` e `linkedUsers`, a prévia de até três pessoas com o nome da propriedade |
+| `getSectorJobTitles` | `collaboratorsCount` de cada cargo no setor |
+| `listSectorPropertyManagement` | as propriedades do setor (todas as situações, com `status`, `region`, `search`, `page` e `pageSize`), cada uma com `primaryManager` e `teamCount`; a busca vale para o nome da propriedade e o do responsável principal |
+| `listProperties` | `collaboratorPreviews`, até três pessoas, só nas propriedades que quem consulta pode ver |
+| `getPropertyTypeSectors` | `propertiesCount` do tipo, com as inativas (DEC-067 q1); não vem do Serviço de Usuários |
+
 ## Cargos do setor
 
 Pela [TASK-ORG-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), cada setor tem uma lista de cargos escolhidos no catálogo de `GET /job-titles` (ADR-020). Um mesmo cargo pode constar da lista de vários setores, conforme o modelo decidido em 2026-10-06 na TASK-DOC-038.
@@ -220,6 +249,17 @@ Pelo ADR-017, os setores são vinculados ao **tipo** de propriedade (`hotel` e `
 - **Versões independentes:** a lista de cada tipo tem a própria versão (tabela `property_type_sector_versions`). Substituir os setores de um tipo não muda a versão das propriedades.
 - **Presença:** `presence` do setor não é gravada. O detalhe e a edição de um setor leem os tipos aos quais ele está vinculado (`types_of_sector`); a listagem e o relatório leem a lista de cada tipo uma vez. Um setor sem vínculo tem lista vazia.
 - **Permissões:** `structures.sectors.read` para consultar e `structures.propertyTypeSectors.update` para substituir.
+
+## Bloqueios e efeitos da inativação e da retirada
+
+A inativação de propriedade, de setor e de cargo, a retirada de setor de um tipo e a retirada de cargo da lista de um setor seguem o [ADR-052](../../docs/02-arquitetura/adrs/ADR-052-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) e a [SPEC-010](../../specs/010-bloqueios-de-inativacao/spec.md).
+
+- **Bloqueio:** só o que o ADR-052 lista recusa a operação, com HTTP 409 e o detalhe em `details`. As contagens vêm do Serviço de Usuários na hora, sem cache; sem resposta dele, a operação responde HTTP 503 e nada muda.
+- **Convites pendentes:** não bloqueiam. São cancelados em lote por `cancelPendingInvitations`, dentro da transação e antes do `commit`, e a resposta traz a quantidade em `effects.cancelledInvitationsCount`. Retiradas com mais de 100 itens vão em blocos de 100.
+- **Repetição:** cada operação leva uma chave própria ao Serviço de Usuários, e a chamada é repetida uma vez com a mesma chave. Sem resposta conclusiva, a estrutura não muda, a operação responde HTTP 503 e o evento de auditoria sai com resultado `unknown`.
+- **Consulta prévia:** as cinco rotas `inactivation-impact` e `removal-impact` devolvem `blocked`, `code` e `details` com a mesma avaliação da operação, sem mudar nada.
+
+O cancelamento usa o token de serviço do [ADR-031](../../docs/02-arquitetura/adrs/ADR-031-autenticacao-entre-servicos-e-rotas-internas.md), pedido à Auth API com o identificador `estrutura-organizacional` e o segredo de `SERVICE_CLIENT_SECRET`. O segredo vem do gerenciador de segredos e nunca é versionado; a Auth API guarda só o hash dele, cadastrado como em "Troca do segredo de um serviço", no [README da raiz](../../README.md#token-de-serviço-no-auth-api). Fora de `local` e `test`, a variável é obrigatória: sem ela, as configurações são recusadas, e as migrations e o serviço não sobem. Em `local` e `test`, vazia, as chamadas ao Serviço de Usuários seguem só com o token do usuário. No Compose, o `org-api` roda sempre com `SURA_ENV=local`, como os outros serviços, e não precisa do segredo. O tempo limite de cada chamada de cancelamento é `USERS_API_CANCELLATION_TIMEOUT_SECONDS`, de 15 segundos por padrão.
 
 ## Colaboradores e ranking de presença dos setores
 
@@ -285,11 +325,15 @@ A resposta traz `managers`, com o principal primeiro, e mantém `managerId` e `m
 
 As operações internas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` calculam e aplicam o efeito da transferência e da inativação de usuário sobre os responsáveis (`domain/user_manager_change.py`). O `apply` é idempotente pela chave da operação, guardada em `property_manager_changes`. As duas verificam o token de serviço do ADR-031 fora de `local` e `test` (`api/internal_auth.py`, variável `JWT_ISSUER`); token ausente ou inválido responde 401 `AUTH_ACCESS_TOKEN_FAILED`, e outro serviço, 403 `FORBIDDEN`. Até a TASK-USER-034, o Serviço de Usuários as chama sem o token, como as demais chamadas internas.
 
-Toda mudança na lista gera o evento de auditoria `PropertyManagersChanged`, com a origem e, nas operações internas, a chave da operação. A entrada `managersChanged` do histórico da propriedade espera o histórico da SPEC-012.
+### Gestor organizacional
+
+`resolveOrganizationalManager` e `getOrganizationalManagerUnits` seguem a mesma regra, em `application/organizational_manager_queries.py` ([ADR-061 — Avisos de tarefa e Painel da equipe](../../docs/02-arquitetura/adrs/ADR-061-avisos-de-tarefa-e-painel-da-equipe.md), `RN-ORG-113` a `RN-ORG-116`): o gestor de uma unidade (propriedade, setor) é o responsável principal do setor, quando ele tem um (fonte `sector`), e, senão, o principal da propriedade (fonte `property`). O principal do setor não é gestor de si mesmo: o gestor dele é o principal da propriedade (DEC-093), e por isso `resolveOrganizationalManager` aceita `userId`, de quem se procura o gestor. Os responsáveis adicionais não são gestores, e a propriedade ou o setor inativos ficam fora. `getOrganizationalManagerUnits` devolve todas as unidades de uma pessoa (`units`) e, à parte, os principais de setor que respondem a ela (`sectorManagers`), em ordem de nome da propriedade e do setor, sem acento nem diferença de maiúsculas; as duas listas vazias dizem que ela não é gestor de ninguém. As duas são lidas pelo `tasks-api` com o token de serviço (`api/internal_auth.py`).
+
+Toda mudança na lista gera o evento de auditoria `PropertyManagersChanged`, com a origem e, nas operações internas, a chave da operação. A mesma mudança grava o item `managersChanged` no histórico da propriedade, na mesma transação (veja "Histórico da estrutura").
 
 ## Auditoria
 
-Cadastro, edição, inativação e reativação de propriedade (`PropertyActivated` na reativação), as operações de setor (`SectorCreated`, `SectorUpdated`, `SectorInactivated` e `SectorActivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`), a substituição dos cargos de um setor (`SectorJobTitlesReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
+Cadastro, edição, inativação e reativação de propriedade (`PropertyActivated` na reativação), as operações de setor (`SectorCreated`, `SectorUpdated`, `SectorInactivated` e `SectorActivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`), a substituição dos cargos de um setor (`SectorJobTitlesReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional, mostrado ao usuário, é outro registro: veja "Histórico da estrutura".
 
 Exemplo de evento:
 
@@ -297,12 +341,27 @@ Exemplo de evento:
 {"timestamp": "2026-10-08T12:00:00+00:00", "level": "INFO", "service": "org-api", "env": "local", "message": "Evento de auditoria", "eventType": "audit", "auditEventId": "audit-…", "category": "registration_changes", "action": "PropertyCreated", "resourceType": "property", "resourceId": "property-…", "userId": "user-1", "result": "success", "correlationId": "…", "occurredAt": "2026-10-08T12:00:00+00:00"}
 ```
 
+## Histórico da estrutura
+
+As alterações de propriedade, setor, setores do tipo, cargos do setor, cargo e responsáveis ficam na tabela `structure_history_entries` (SPEC-012, [ADR-058](../../docs/02-arquitetura/adrs/ADR-058-historico-da-estrutura-so-de-insercao.md)). O item é gravado na transação da alteração e não é alterado nem excluído: no PostgreSQL, um gatilho recusa as duas operações.
+
+**Todo método de escrita novo de um repositório recebe `history`**, sem valor padrão. O serviço pede o escritor ao `HistoryRecorder` (`application/history_recorder.py`) antes da transação, e o repositório o chama dentro dela, com o estado anterior lido com a linha travada. Os itens são montados por funções de `domain/history.py`. `NO_HISTORY` é só para a carga local e para testes.
+
+A consulta exige `structures.history.read`. Com a permissão só no escopo `property`, quem consulta alcança a própria propriedade e os setores nela; o histórico do setor e o do cargo exigem a permissão sem escopo. `getProperty` traz os 5 itens mais recentes em `history` e omite o campo para quem não pode vê-los ou quando o vínculo não pode ser consultado.
+
+A exportação devolve o CSV em fluxo, em blocos de 1.000 itens, no mesmo formato do relatório de setores. Antes do primeiro byte, ela confere o teto, lê o primeiro bloco e emite o evento `PropertySectorHistoryExported`, da categoria Segurança, com os filtros e o número de linhas. As colunas estão em `domain/history_report.py`.
+
+| Variável | Uso | Padrão |
+| --- | --- | --- |
+| `HISTORY_NAMES_TIMEOUT_SECONDS` | Limite, em segundos, da consulta dos nomes gravados no item (`lookupUsersByIds`): uma tentativa por lote de 100 nomes. Sem resposta, a alteração é gravada e o item fica sem o nome | `1` |
+| `HISTORY_EXPORT_MAX_ITEMS` | Máximo de itens de uma exportação. Acima dele, a resposta é HTTP 400 com `details.reason` `export_limit_exceeded`, sem arquivo parcial | `50000` |
+
 ## Dependências de outros serviços
 
 | Dependência | Uso | Situação |
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | A operação está no contrato de Autenticação e Acessos, mas ainda não está implementada no `auth-api`. Indisponível, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` (fail closed) |
-| Serviço de Usuários | `GET /users/link-counts` (`countPropertyUserLinks`), com o access token recebido, para contar os colaboradores de até 100 propriedades por chamada (ADR-016), `GET /users/sector-link-counts` (`countSectorUserLinks`), para a retirada de setor do tipo (TASK-USER-012) e o `collaboratorsCount` dos setores (TASK-ORG-026), `GET /users/property-job-titles` (`listPropertyJobTitles`), para o `jobTitlesCount` (TASK-ORG-010), e `GET /users/links` (`listPropertyUserLinks`), para os colaboradores vinculados (TASK-ORG-056), `GET /users/property-manager-candidates` (`listPropertyManagerCandidates`), sem o access token, para a busca de responsáveis (TASK-ORG-020), `GET /users/lookup` (`lookupUsersByIds`), sem o access token e em lotes de 100 identificadores, para conferir os responsáveis da propriedade no cadastro, na edição e na reativação e para os nomes de `managers` na leitura (SPEC-013), e `PUT /permission-catalogs/structures` (`registerPermissionCatalog`), no comando de registro do catálogo. Variáveis `USERS_API_*` | Implementadas no `users-api` (TASK-USER-003, TASK-USER-004, TASK-USER-011 e TASK-USER-012). Indisponível, a listagem e o detalhe da propriedade saem sem `collaboratorsCount` e sem `jobTitlesCount`, os setores saem com `collaboratorsCount: null` (TASK-ORG-026), e a inativação, a retirada de setor do tipo e a busca de responsáveis e os colaboradores vinculados respondem HTTP 503 com `SERVICE_UNAVAILABLE`. Na leitura, os responsáveis saem sem `name`; no cadastro, na edição que acrescenta responsável e na reativação, a resposta é 503, e nada é gravado (SPEC-013) |
+| Serviço de Usuários | `GET /users/link-counts` (`countPropertyUserLinks`), com o access token recebido, para contar os colaboradores de até 100 propriedades por chamada (ADR-016), `GET /users/sector-link-counts` (`countSectorUserLinks`), para a retirada de setor do tipo (TASK-USER-012) e o `collaboratorsCount` dos setores (TASK-ORG-026), `GET /users/property-job-titles` (`listPropertyJobTitles`), para o `jobTitlesCount` (TASK-ORG-010), e `GET /users/links` (`listPropertyUserLinks`), para os colaboradores vinculados (TASK-ORG-056), `GET /users/structure-link-counts` (`countStructureUserLinks`) e `POST /users/invitations/pending-cancellations` (`cancelPendingInvitations`), para os bloqueios e o cancelamento de convites (SPEC-010), `GET /users/property-manager-candidates` (`listPropertyManagerCandidates`), sem o access token, para a busca de responsáveis (TASK-ORG-020), `GET /users/lookup` (`lookupUsersByIds`), sem o access token e em lotes de 100 identificadores, para conferir os responsáveis da propriedade no cadastro, na edição e na reativação e para os nomes de `managers` na leitura (SPEC-013), e `PUT /permission-catalogs/structures` (`registerPermissionCatalog`), no comando de registro do catálogo. Variáveis `USERS_API_*` | Implementadas no `users-api` (TASK-USER-003, TASK-USER-004, TASK-USER-011 e TASK-USER-012). Indisponível, a listagem e o detalhe da propriedade saem sem `collaboratorsCount` e sem `jobTitlesCount`, os setores saem com `collaboratorsCount: null` (TASK-ORG-026), e a inativação, a retirada de setor do tipo e a busca de responsáveis e os colaboradores vinculados respondem HTTP 503 com `SERVICE_UNAVAILABLE`. Na leitura, os responsáveis saem sem `name`; no cadastro, na edição que acrescenta responsável e na reativação, a resposta é 503, e nada é gravado (SPEC-013) |
 | Serviço de Arquivos | `GET /files/{fileId}/read-url` (`issueFileReadUrl`), com o access token recebido, para resolver `photoUrl` a partir de `photoFileId`, uma chamada por arquivo (ADR-015). Variáveis `FILES_API_*` | Implementada no `files-api` pela TASK-ARQ-001. Indisponível, as respostas saem sem `photoUrl` |
 | Serviço de Arquivos | `PUT` e `DELETE /files/{fileId}/links/property/{propertyId}` (`linkFile` e `unlinkFile`), com o access token recebido, ao salvar, trocar ou retirar a foto (TASK-ORG-022). Mesmas variáveis `FILES_API_*` e mesmo circuito | Implementadas no `files-api`. Indisponível, a propriedade é salva e a falha vai para o log e a auditoria |
 | BrasilAPI (externa) | `GET /cnpj/v1/{cnpj}`, sem credencial nem identificador de correlação e enviando só o CNPJ, para sugerir o nome da propriedade em `lookupCompanyByDocument` (TASK-ORG-054, [ADR-033](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md)). Chamada real em todos os ambientes, inclusive o local; os testes usam um dublê do transporte HTTP. Variáveis `BRASILAPI_*` | Sem cache e sem limite próprio. CNPJ não encontrado, recusa da BrasilAPI, tempo limite, falha, falta de internet ou circuito aberto respondem HTTP 404 com `COMPANY_NOT_FOUND`, e o colaborador preenche o nome manualmente. O log de falha não leva o CNPJ |
@@ -330,7 +389,6 @@ Este serviço só consulta: nenhuma rota altera lotação ou situação de usuá
 - `photoFileId` e `photoDescription` são guardados como recebidos: o contrato de Estrutura Organizacional não tem código de erro para `photoFileId` de arquivo inexistente.
 - Um vínculo que falhou não é refeito automaticamente: a foto fica sem vínculo até a próxima edição que troque o `photoFileId`, e a rotina de órfãos pode removê-la. A falha fica registrada no log e na auditoria.
 - A inativação da propriedade ainda não desfaz o vínculo da foto: o contrato não trata o caso (pendência da TASK-ORG-022).
-- A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - No Docker Compose local, o serviço sobe com PostgreSQL e os serviços reais de Autenticação e Acessos, Usuários e Arquivos (TASK-INFRA-019), com a volta ao mock por variável, e é acessado pelo ponto de entrada único (TASK-INFRA-015); veja a seção "Ponto de entrada único" do [`README.md`](../../README.md#ponto-de-entrada-único) da raiz.
 - **Cargos nos setores:** o cadastro de setor não recebe cargos ([TASK-ORG-021](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-021-retirar-cargos-do-cadastro-de-setor.md)). `createSector` aceita só `name` e `type`, e `jobTitleIds`, mesmo vazio, responde HTTP 400 com `VALIDATION_ERROR` no campo `jobTitleIds`, como qualquer campo desconhecido. As respostas de setor (`createSector`, `getSector`, `listSectors`, `updateSector` e `inactivateSector`) não trazem `jobTitles`. A lista de cargos do setor é consultada em `GET /sectors/{id}/job-titles` e mantida por `PUT /sectors/{id}/job-titles` (TASK-ORG-010), sem mudança.
@@ -342,8 +400,7 @@ O contrato marca estes pontos como provisórios ou PENDENTES, e esta versão nã
 
 - **Filtro `sectorType`** ([TASK-ORG-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-017-filtro-sectortype-pelos-setores-do-cargo.md)): o cargo não tem tipo próprio. O filtro devolve os cargos listados por pelo menos um setor **ativo** do tipo, lidos das listas de cargos dos setores (`sector_job_titles`, TASK-ORG-010), antes da paginação, então `totalItems` e `totalPages` acompanham o resultado filtrado. Um cargo em setores de dois tipos aparece nos dois filtros; um cargo que nenhum setor ativo lista não aparece em nenhum. O registro dessa base no contrato de Estrutura Organizacional segue no pull request irmão da Task, no `docs-sura`.
 - **Formato do código:** `CAR-NNNN` segue o exemplo do contrato, que marca o formato como PENDENTE.
-- **Uso do cargo:** a exclusão conta os setores que listam o cargo (`SectorListJobTitleUsageInspector`, TASK-ORG-010). Os ocupantes e convites pendentes pertencem ao Serviço de Usuários, e o contrato de Usuários ainda não os conta por cargo: até a TASK-ORG-005, **a inativação não é bloqueada por ocupantes**, e a retirada de um cargo da lista do setor não é recusada com `JOB_TITLE_HAS_LINKED_USERS`.
-- **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional (ADR-029) não faz parte desta versão.
+- **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated` e grava um item no histórico do cargo (SPEC-012).
 - **Permissão de ativar e inativar:** usa `structures.jobTitles.update`, o desenho provisório do contrato; a Matriz de permissões (em revisão) diferencia essas ações da edição.
 - **Migrations:** a `20261014_org004a` parte da `20261014_org002b`, no fim da cadeia `20261005_org008a → 20261005_org009a → 20261013_org009b → 20261014_org002a → 20261014_org002b`, e o Alembic tem uma só head.
 

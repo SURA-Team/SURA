@@ -1,11 +1,14 @@
 // Modelo do formulário "Nova tarefa" (SPEC-035, T042; D8 e D15).
 import * as Crypto from "expo-crypto";
 import {
+  buildTaskChanges,
   buildTaskInput,
   chatSourceOf,
+  createEditTaskForm,
   createInitialTaskForm,
   fieldErrorOf,
   isPastDue,
+  isUnassigned,
   maskDate,
   maskTime,
   singleLineTitle,
@@ -240,5 +243,85 @@ describe("texto da mensagem do Chat", () => {
     expect(chatSourceOf({ conversationId: "", messageId: "msg-1" })).toBeNull();
     expect(chatSourceOf({ conversationId: "c".repeat(65), messageId: "msg-1" })).toBeNull();
     expect(chatSourceOf()).toBeNull();
+  });
+});
+
+// SPEC-036, T050: a edição parte da tarefa e manda só o que mudou (D6).
+describe("edição", () => {
+  const TASK = Object.freeze({
+    id: "task-1",
+    title: "Levar berço",
+    description: "Quarto 304",
+    createdById: "user-2",
+    assigneeId: "user-3",
+    assignee: { id: "user-3", name: "Fernanda" },
+    reminder: false,
+    returned: false,
+    dueDate: "2026-12-04",
+    dueTime: "14:00",
+    version: 3,
+  });
+  const { description, dueDate, dueTime, ...BARE } = TASK;
+  const REMINDER = { ...BARE, assigneeId: "user-2", assignee: { id: "user-2" }, reminder: true };
+  const RETURNED = { ...BARE, assigneeId: undefined, assignee: undefined, returned: true };
+  const changesOf = (task, changes = {}) =>
+    buildTaskChanges(task, { ...createEditTaskForm(task), ...changes });
+
+  it("começa com os dados da tarefa", () => {
+    expect(createEditTaskForm(TASK)).toEqual({
+      title: "Levar berço",
+      description: "Quarto 304",
+      assignee: { id: "user-3", name: "Fernanda" },
+      dueDate: "04/12/2026",
+      dueTime: "14:00",
+      source: null,
+    });
+    expect(createEditTaskForm(BARE)).toMatchObject({ description: "", dueDate: "", dueTime: "" });
+  });
+
+  it("o lembrete começa em Eu; a devolvida, sem responsável; e a pessoa sem nome, com o id", () => {
+    expect(createEditTaskForm(REMINDER).assignee).toBeNull();
+    expect(isUnassigned(createEditTaskForm(REMINDER).assignee)).toBe(false);
+    expect(isUnassigned(createEditTaskForm(RETURNED).assignee)).toBe(true);
+    expect(createEditTaskForm({ ...TASK, assignee: undefined }).assignee).toEqual({ id: "user-3" });
+  });
+
+  it.each([
+    ["a tarefa", TASK],
+    ["a tarefa sem os opcionais", BARE],
+    ["o lembrete", REMINDER],
+    ["a devolvida", RETURNED],
+  ])("sem mudança, o corpo é vazio: %s", (_, task) => {
+    expect(changesOf(task)).toEqual({});
+  });
+
+  it("leva só os campos alterados", () => {
+    expect(changesOf(TASK, { title: " Levar dois berços " })).toEqual({ title: "Levar dois berços" });
+    expect(changesOf(TASK, { dueTime: "15:30" })).toEqual({ dueTime: "15:30" });
+    expect(changesOf(TASK, { dueDate: "05/12/2026" })).toEqual({ dueDate: "2026-12-05" });
+    expect(changesOf(BARE, { description: "Novo", dueDate: "05/12/2026", dueTime: "08:00" })).toEqual(
+      { description: "Novo", dueDate: "2026-12-05", dueTime: "08:00" },
+    );
+  });
+
+  it("limpa com null, e limpar a data não manda a hora", () => {
+    expect(changesOf(TASK, { description: "  " })).toEqual({ description: null });
+    expect(changesOf(TASK, { dueTime: "" })).toEqual({ dueTime: null });
+    expect(changesOf(TASK, { dueDate: "", dueTime: "" })).toEqual({ dueDate: null });
+  });
+
+  it("troca o responsável, e Eu (lembrete) manda o id de quem criou", () => {
+    expect(changesOf(TASK, { assignee: { id: "user-6", name: "Caio" } })).toEqual({
+      assigneeId: "user-6",
+    });
+    expect(changesOf(TASK, { assignee: null })).toEqual({ assigneeId: "user-2" });
+    expect(changesOf(REMINDER, { assignee: { id: "user-3", name: "Fernanda" } })).toEqual({
+      assigneeId: "user-3",
+    });
+  });
+
+  it("a devolvida só manda responsável quando alguém é escolhido", () => {
+    expect(changesOf(RETURNED, { title: "Outro título" })).toEqual({ title: "Outro título" });
+    expect(changesOf(RETURNED, { assignee: null })).toEqual({ assigneeId: "user-2" });
   });
 });

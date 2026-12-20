@@ -1,73 +1,89 @@
-import { StyleSheet, Text, View } from "react-native";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { formatLinkedCount } from "@/features/job-titles/job-title-counts";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
+import { JOB_TITLE_STATUS } from "@/services/job-titles/job-titles-service";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * Card do catálogo de cargos (CARG 01). O frame mostra o setor e os
- * colaboradores do cargo: o cargo do catálogo não tem setor (RN-ORG-201), e o
- * Serviço de Usuários ainda não tem a contagem. O código interno não aparece
- * (RN-ORG-88).
+ * Linha do catálogo de cargos (CARG 07.01 e 11.01): ícone de pessoa, nome com a
+ * situação, "N vinculados" embaixo e seta; o nome do cargo inativo fica em
+ * cinza. Tocar na linha abre o detalhe. O cargo do catálogo não tem setor
+ * (RN-ORG-201). O código interno não aparece (RN-ORG-88).
+ *
+ * As linhas ficam num cartão único, com divisórias, como no frame (resposta da
+ * UX/UI de 2026-12-10): o cartão e as divisórias são da lista.
  */
 export default function JobTitleCard({ jobTitle, onPress }) {
   const status = getJobTitleStatusPresentation(jobTitle.status);
+  const isInactive = jobTitle.status !== JOB_TITLE_STATUS.ACTIVE;
+  const linked = formatLinkedCount(jobTitle.collaboratorsCount);
 
   return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text numberOfLines={2} style={styles.name}>
-          {jobTitle.name}
-        </Text>
-        <StatusBadge background={status.background} color={status.color} label={status.label} />
+    <Pressable
+      accessibilityHint="Abre os detalhes do cargo"
+      accessibilityLabel={[jobTitle.name, status.label, linked].filter(Boolean).join(", ")}
+      accessibilityRole="button"
+      onPress={() => onPress?.(jobTitle)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <View style={styles.iconBox}>
+        <Icon color={colors.brand.primary} name="user" size={20} />
       </View>
-
-      {jobTitle.description ? (
-        <Text numberOfLines={2} style={styles.description}>
-          {jobTitle.description}
-        </Text>
-      ) : null}
-
-      {onPress ? (
-        <Button
-          accessibilityLabel={`Ver detalhes de ${jobTitle.name}`}
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          label="Ver detalhes"
-          onPress={() => onPress(jobTitle)}
-          size={BUTTON_SIZES.MEDIUM}
-          style={styles.detailsButton}
-        />
-      ) : null}
-    </View>
+      <View style={styles.texts}>
+        <View style={styles.titleLine}>
+          <Text numberOfLines={2} style={[styles.name, isInactive && styles.nameInactive]}>
+            {jobTitle.name}
+          </Text>
+          <StatusBadge
+            background={status.background}
+            color={status.color}
+            label={status.label}
+            style={jobTitleTagStyles.badge}
+            textStyle={jobTitleTagStyles.badgeText}
+          />
+        </View>
+        {linked ? <Text style={styles.linked}>{linked}</Text> : null}
+      </View>
+      <Icon color={colors.palette.grey[400]} name="chevron-right" size={16} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 15,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 17,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
-  },
-  headerRow: {
+  // Linha de 64 com o ícone de 40, como no frame (CARG 07.01).
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    gap: 12,
+    paddingVertical: 12,
   },
-  name: {
-    ...typography.h6,
-    ...fontVariants.inter.bold,
-    flex: 1,
-    color: colors.text.primary,
+  rowPressed: { opacity: 0.7 },
+  iconBox: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: colors.palette.primary[50],
   },
-  description: {
-    ...typography.p,
+  texts: { flex: 1, minWidth: 0, gap: 4 },
+  titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+  linked: {
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
-  detailsButton: { borderRadius: 12 },
+  // CARG 07.01: Inter SemiBold 16, como o nome nas linhas do frame.
+  name: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 23,
+    flex: 1,
+    color: colors.palette.grey[900],
+  },
+  nameInactive: { color: colors.palette.grey[500] },
 });

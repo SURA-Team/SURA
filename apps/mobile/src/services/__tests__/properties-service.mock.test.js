@@ -108,6 +108,24 @@ describe("listProperties", () => {
     expect(items.every((item) => item.status === "inactive")).toBe(true);
   });
 
+  // SPEC-019, história 1 (FR-012; D3).
+  it("`status: all` traz ativas e inativas, com o total real; `active` só as ativas", async () => {
+    const all = await listProperties({ pageSize: 100, filters: { status: "all" } });
+    const active = await listProperties({ pageSize: 100, filters: { status: "active" } });
+    const inactive = await listProperties({ pageSize: 100, filters: { status: "inactive" } });
+
+    expect(all.items.some((item) => item.status === "inactive")).toBe(true);
+    expect(all.items.some((item) => item.status === "active")).toBe(true);
+    expect(all.pagination.totalItems).toBe(active.items.length + inactive.items.length);
+    expect(active.items.every((item) => item.status === "active")).toBe(true);
+  });
+
+  it("recusa outra situação com `VALIDATION_ERROR` em `status`", async () => {
+    await expect(
+      listProperties({ pageSize: 10, filters: { status: "archived" } }),
+    ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR", details: { field: "status" } });
+  });
+
   it("busca pelo CNPJ com ou sem máscara", async () => {
     const target = MOCK_PROPERTIES[0];
     const masked = "46.905.193/0001-20";
@@ -168,7 +186,16 @@ describe("getProperty", () => {
         jobTitlesCount: expect.any(Number),
       }),
     );
-    expect(property.history[0].occurredAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    // SPEC-012, FR-006: os 5 itens mais recentes, no formato `HistoryEntry`.
+    expect(property.history).toHaveLength(5);
+    expect(property.history[0]).toEqual(
+      expect.objectContaining({
+        id: expect.any(String),
+        occurredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        action: expect.any(String),
+        changes: expect.any(Array),
+      }),
+    );
   });
 
   it("recusa id inexistente com `PROPERTY_NOT_FOUND`", async () => {

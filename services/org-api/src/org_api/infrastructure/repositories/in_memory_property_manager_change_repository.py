@@ -7,9 +7,13 @@ from collections.abc import Sequence
 from contextlib import nullcontext
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.property_manager_change_repository import (
     AppliedManagerChange,
     OperationAlreadyRecordedError,
+)
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
 )
 from org_api.domain.property import Property
 from org_api.domain.property_sector_managers import PropertySectorManagers
@@ -36,6 +40,7 @@ class InMemoryPropertyManagerChangeRepository:
         self,
         record: AppliedManagerChange,
         properties: Sequence[Property],
+        history: HistoryWriter,
         sector_lists: Sequence[PropertySectorManagers] = (),
     ) -> None:
         sector_managers = self._properties.sector_managers
@@ -55,8 +60,26 @@ class InMemoryPropertyManagerChangeRepository:
                 if sector_managers.get(item.property_id, item.sector_id).version != item.version - 1:
                     raise PreconditionFailedError
 
-            for prop in properties:
-                self._properties.save(prop)
-            if sector_lists and sector_managers is not None:
+            changed = [(self._properties.write(prop), prop) for prop in properties]
+            previous_lists = (
                 sector_managers.write_lists(sector_lists)
+                if sector_lists and sector_managers is not None
+                else ()
+            )
             self._records[record.operation_id] = record
+            self._properties.history.append(
+                None,
+                history(
+                    changed,
+                    [
+                        EndedSectorManagers(
+                            item.property_id,
+                            item.sector_id,
+                            before.managers,
+                            item.managers,
+                            item.version,
+                        )
+                        for before, item in zip(previous_lists, sector_lists, strict=True)
+                    ],
+                ),
+            )

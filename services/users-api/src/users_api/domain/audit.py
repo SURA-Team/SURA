@@ -20,6 +20,9 @@ class AuditAction(StrEnum):
     PERMISSION_CATALOG_REGISTERED = "PermissionCatalogRegistered"
     USER_INACTIVATED = "UserInactivated"
     USER_SESSIONS_REVOKED = "UserSessionsRevoked"
+    # Reativacao (SPEC-016, ADR-056): o pedido pendente e o resultado.
+    USER_REACTIVATION_REQUESTED = "UserReactivationRequested"
+    USER_REACTIVATED = "UserReactivated"
     JOB_TITLE_ROLES_REPLACED = "JobTitleRolesReplaced"
     ROLE_PERMISSIONS_REPLACED = "RolePermissionsReplaced"
     # Cadastro, edicao e exclusao de perfis (TASK-USER-032).
@@ -36,6 +39,8 @@ class AuditAction(StrEnum):
     INVITATION_SENT = "InvitationSent"
     INVITATION_EXPIRED = "InvitationExpired"
     INVITATION_RESENT = "InvitationResent"
+    # No cancelamento em lote (SPEC-010, D13), os dois eventos levam `reason`, `origin` e
+    # `operationKey` em `metadata`, e o autor e quem fez a operacao em Estrutura Organizacional.
     INVITATION_CANCELLED = "InvitationCancelled"
     TEMPORARY_PASSWORD_REVOKED = "TemporaryPasswordRevoked"
     # Transferencia de propriedade ou de setor (TASK-USER-017).
@@ -47,6 +52,9 @@ class AuditAction(StrEnum):
     # Primeiro acesso (TASK-USER-021): passagem a cadastro pendente e autocadastro.
     USER_REGISTRATION_STARTED = "UserRegistrationStarted"
     USER_REGISTRATION_COMPLETED = "UserRegistrationCompleted"
+    # Limite de recusas por CPF em uso (ADR-057, item 4), sem o CPF.
+    USER_REGISTRATION_CPF_REFUSED = "UserRegistrationCpfRefused"
+    USER_REGISTRATION_ATTEMPTS_EXCEEDED = "UserRegistrationAttemptsExceeded"
 
 
 @dataclass(frozen=True, slots=True)

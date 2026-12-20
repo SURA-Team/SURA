@@ -6,6 +6,11 @@ import { toQueryString } from "../http/query-string";
 // papéis do usuário não vão para o servidor: ele os deriva do access token. Por
 // isso `context` é ignorado aqui e só existe na assinatura para o mock.
 
+/**
+ * Filtros de `listSectors` e de `exportSectorsReport`: `status` só quando quem
+ * chama o informa (a lista de setores sempre informa; Vínculos não), e `search`
+ * só quando não vazio (SPEC-006, D2).
+ */
 function sectorFilterParams({ search = "", filters = {} } = {}) {
   return {
     status: filters.status,
@@ -15,7 +20,10 @@ function sectorFilterParams({ search = "", filters = {} } = {}) {
   };
 }
 
-/** `listSectors`: sem `status`, o servidor não devolve os inativos. */
+/**
+ * `listSectors`: sem `status`, o servidor não devolve os inativos. Com
+ * `sortOrder`, ordena pelo nome (`sortBy=name`).
+ */
 export async function listSectors({
   page = 1,
   pageSize,
@@ -27,6 +35,7 @@ export async function listSectors({
     `/sectors${toQueryString({
       page,
       pageSize,
+      sortBy: sortOrder ? "name" : undefined,
       sortOrder,
       ...sectorFilterParams({ search, filters }),
     })}`,
@@ -61,6 +70,28 @@ export async function exportSectorsReport({ search = "", filters = {} } = {}) {
   );
 }
 
+/** `listSectorPropertyManagement` (SPEC-011). */
+export async function listSectorPropertyManagement(
+  sectorId,
+  { page = 1, pageSize, search = "", filters = {} } = {},
+) {
+  return apiRequest(
+    `/sectors/${encodeURIComponent(sectorId)}/property-management${toQueryString({
+      page,
+      pageSize,
+      search: search || undefined,
+      status: filters.status || undefined,
+      region: filters.region || undefined,
+    })}`,
+    { authenticated: true },
+  );
+}
+
+/** `?nome=a&nome=b`: o contrato repete o parâmetro nas consultas de retirada. */
+function repeatedParam(name, values) {
+  return `?${values.map((value) => `${name}=${encodeURIComponent(value)}`).join("&")}`;
+}
+
 /** `getPropertyTypeSectors`, com o `ETag` dos setores do tipo (ADR-017). */
 export async function getPropertyTypeSectors(type) {
   const { data, etag } = await apiRequest(
@@ -68,7 +99,13 @@ export async function getPropertyTypeSectors(type) {
     { authenticated: true, withEtag: true },
   );
 
-  return { type: data?.type ?? type, sectors: data?.sectors ?? [], etag };
+  return {
+    type: data?.type ?? type,
+    sectors: data?.sectors ?? [],
+    // Só na consulta; ausente para quem não vê o número (SPEC-011).
+    propertiesCount: data?.propertiesCount,
+    etag,
+  };
 }
 
 /**
@@ -76,7 +113,7 @@ export async function getPropertyTypeSectors(type) {
  * a diferença, com `If-Match` (ADR-017).
  */
 export async function replacePropertyTypeSectors(type, { sectorIds }, { etag } = {}) {
-  const { data, etag: nextEtag } = await apiRequest(
+  const { data, etag: nextEtag, effects } = await apiRequest(
     `/property-types/${encodeURIComponent(type)}/sectors`,
     {
       method: "PUT",
@@ -84,10 +121,22 @@ export async function replacePropertyTypeSectors(type, { sectorIds }, { etag } =
       body: { sectorIds },
       headers: etag ? { "If-Match": etag } : undefined,
       withEtag: true,
+      withEffects: true,
     },
   );
 
-  return { type: data?.type ?? type, sectors: data?.sectors ?? [], etag: nextEtag };
+  return { type: data?.type ?? type, sectors: data?.sectors ?? [], etag: nextEtag, effects };
+}
+
+/**
+ * `getPropertyTypeSectorsRemovalImpact`: `sectorIds` são os setores que sairiam
+ * da lista, de 1 a 100; devolve `{ blocked, code, details }` (SPEC-010, FR-017).
+ */
+export async function getPropertyTypeSectorsRemovalImpact(type, { sectorIds }) {
+  return apiRequest(
+    `/property-types/${encodeURIComponent(type)}/sectors/removal-impact${repeatedParam("sectorId", sectorIds)}`,
+    { authenticated: true },
+  );
 }
 
 /** `getSectorFormOptions`: `{ types }`. */
@@ -127,19 +176,30 @@ export async function updateSector(id, input, { etag } = {}) {
   return { sector: data, etag: nextEtag };
 }
 
-/** `inactivateSector`: sem corpo, com `If-Match`. */
+/**
+ * `inactivateSector`: sem corpo, com `If-Match`. `effects` traz os convites
+ * cancelados (SPEC-010, D19).
+ */
 export async function inactivateSector(id, { etag } = {}) {
-  const { data, etag: nextEtag } = await apiRequest(
+  const { data, etag: nextEtag, effects } = await apiRequest(
     `/sectors/${encodeURIComponent(id)}/inactivate`,
     {
       method: "POST",
       authenticated: true,
       headers: etag ? { "If-Match": etag } : undefined,
       withEtag: true,
+      withEffects: true,
     },
   );
 
-  return { sector: data, etag: nextEtag };
+  return { sector: data, etag: nextEtag, effects };
+}
+
+/** `getSectorInactivationImpact`: `{ blocked, code, details }` (SPEC-010, FR-017). */
+export async function getSectorInactivationImpact(id) {
+  return apiRequest(`/sectors/${encodeURIComponent(id)}/inactivation-impact`, {
+    authenticated: true,
+  });
 }
 
 /** `activateSector`: sem corpo, com `If-Match`. */
@@ -172,7 +232,7 @@ export async function getSectorJobTitles(id) {
  * `If-Match` (ADR-017).
  */
 export async function replaceSectorJobTitles(id, { jobTitleIds }, { etag } = {}) {
-  const { data, etag: nextEtag } = await apiRequest(
+  const { data, etag: nextEtag, effects } = await apiRequest(
     `/sectors/${encodeURIComponent(id)}/job-titles`,
     {
       method: "PUT",
@@ -180,8 +240,25 @@ export async function replaceSectorJobTitles(id, { jobTitleIds }, { etag } = {})
       body: { jobTitleIds },
       headers: etag ? { "If-Match": etag } : undefined,
       withEtag: true,
+      withEffects: true,
     },
   );
 
-  return { sectorId: data?.sectorId ?? id, jobTitles: data?.jobTitles ?? [], etag: nextEtag };
+  return {
+    sectorId: data?.sectorId ?? id,
+    jobTitles: data?.jobTitles ?? [],
+    etag: nextEtag,
+    effects,
+  };
+}
+
+/**
+ * `getSectorJobTitlesRemovalImpact`: `jobTitleIds` são os cargos que sairiam da
+ * lista, de 1 a 100; devolve `{ blocked, code, details }` (SPEC-010, FR-017).
+ */
+export async function getSectorJobTitlesRemovalImpact(id, { jobTitleIds }) {
+  return apiRequest(
+    `/sectors/${encodeURIComponent(id)}/job-titles/removal-impact${repeatedParam("jobTitleId", jobTitleIds)}`,
+    { authenticated: true },
+  );
 }

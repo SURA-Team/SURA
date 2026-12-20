@@ -58,6 +58,7 @@ def _call(
         "issueFileReadUrl": ("GET", f"/api/v1/files/{file_id}/read-url"),
         "linkFile": ("PUT", f"/api/v1/files/{file_id}/links/property/prop-1"),
         "unlinkFile": ("DELETE", f"/api/v1/files/{file_id}/links/property/prop-1"),
+        "getFileSummary": ("GET", f"/api/v1/files/{file_id}/summary"),
     }[operation]
     headers = {}
     if service_token is not None:
@@ -73,15 +74,21 @@ def _error_code(response: Any) -> str:
 
 
 OPERATIONS = sorted(INTERNAL_OPERATION_CONSUMERS)
-SUCCESS_STATUS = {"issueFileReadUrl": 409, "linkFile": 204, "unlinkFile": 204}
+SUCCESS_STATUS = {
+    "issueFileReadUrl": 409,
+    "linkFile": 204,
+    "unlinkFile": 204,
+    "getFileSummary": 200,
+}
 
 
 def test_ListaDeConsumidoresEAMesmaDoContratoDeArquivos() -> None:
     # `x-sura-consumidor` das operacoes com a tag `Interno` do contrato de Arquivos.
     assert INTERNAL_OPERATION_CONSUMERS == {
-        "issueFileReadUrl": {STRUCTURE, CHAT, TASKS},
-        "linkFile": {STRUCTURE, USERS},
-        "unlinkFile": {STRUCTURE, USERS},
+        "issueFileReadUrl": {STRUCTURE, CHAT, TASKS, USERS},
+        "linkFile": {STRUCTURE, USERS, CHAT},
+        "unlinkFile": {STRUCTURE, USERS, CHAT},
+        "getFileSummary": {CHAT},
     }
 
 
@@ -141,14 +148,15 @@ def test_CredencialDeServicoInvalidaRetorna401(
 @pytest.mark.parametrize(
     ("operation", "caller"),
     [
-        ("issueFileReadUrl", USERS),
         ("issueFileReadUrl", AUTH),
         ("linkFile", AUTH),
-        ("linkFile", CHAT),
         ("linkFile", TASKS),
         ("unlinkFile", AUTH),
-        ("unlinkFile", CHAT),
         ("unlinkFile", TASKS),
+        ("getFileSummary", AUTH),
+        ("getFileSummary", STRUCTURE),
+        ("getFileSummary", USERS),
+        ("getFileSummary", TASKS),
     ],
 )
 def test_ServicoForaDaListaDeConsumidoresRetorna403(
@@ -171,10 +179,14 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
         ("issueFileReadUrl", STRUCTURE),
         ("issueFileReadUrl", CHAT),
         ("issueFileReadUrl", TASKS),
+        ("issueFileReadUrl", USERS),
         ("linkFile", STRUCTURE),
         ("linkFile", USERS),
+        ("linkFile", CHAT),
         ("unlinkFile", STRUCTURE),
         ("unlinkFile", USERS),
+        ("unlinkFile", CHAT),
+        ("getFileSummary", CHAT),
     ],
 )
 def test_ComCredencialValidaRespondeEmTodosOsAmbientes(
@@ -265,6 +277,18 @@ def test_EmLocalETestOTokenDeServicoNaoEExigido(api: ContractContext, env: str) 
     # Chamador novo: access token do usuario em `X-Forwarded-Authorization`.
     assert _call(api, "unlinkFile", file_id, user_token=READER_TOKEN).status_code == 204
     assert _call(api, "linkFile", file_id, user_token=INVALID_TOKEN).status_code == 401
+
+
+@pytest.mark.parametrize("env", ["local", "test"])
+def test_EmLocalETestAChamadaInternaSemUsuarioPassa(api: ContractContext, env: str) -> None:
+    # Rotina de fundo (verificacao e expurgo dos anexos do Chat, SPEC-029): sem nenhum
+    # token, como fora desses ambientes ela vem so com o token de servico.
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment(env)
+
+    assert _call(api, "issueFileReadUrl", file_id).status_code == 409
+    assert _call(api, "getFileSummary", file_id).status_code == 200
+    assert _call(api, "unlinkFile", file_id).status_code == 204
 
 
 def test_CriacaoDoRegistroNaoDependeDoAmbiente(api: ContractContext) -> None:

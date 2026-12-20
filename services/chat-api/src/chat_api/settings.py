@@ -26,6 +26,8 @@ DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000/api/v1"
 DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
 DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_ORG_API_BASE_URL = "http://localhost:8010/api/v1"
+# SPEC-030: conferencia da tarefa do aviso "criou a tarefa" (`getTaskSummary`).
+DEFAULT_TASKS_API_BASE_URL = "http://localhost:8050/api/v1"
 # Intervalo da rotina `chat-member-reconciliation` (pesquisa da SPEC-022, R3): 15 minutos.
 DEFAULT_RECONCILIATION_INTERVAL_SECONDS = 900
 # Conexao em tempo real (SPEC-024, ADR-043). O endereco publico e o `wss://` devolvido no
@@ -36,6 +38,21 @@ DEFAULT_REALTIME_PUBLIC_URL = ""
 DEFAULT_REALTIME_FANOUT_CONCURRENCY = 50
 DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS = 2.0
 DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
+# Presenca (SPEC-027, pesquisa R2 e R3; decisao D3): batimento, validade da linha aberta,
+# carencia depois do fechamento e varredura das linhas vencidas.
+DEFAULT_PRESENCE_HEARTBEAT_SECONDS = 10.0
+DEFAULT_PRESENCE_TTL_SECONDS = 30.0
+DEFAULT_PRESENCE_GRACE_SECONDS = 15.0
+DEFAULT_PRESENCE_SWEEP_SECONDS = 5.0
+# Expurgo das mensagens (SPEC-026, pesquisa R7; ADR-059, itens 1 e 2): prazo de guarda em
+# meses, contado do envio, e tamanho de cada lote apagado numa transacao.
+DEFAULT_MESSAGE_RETENTION_MONTHS = 60
+DEFAULT_MESSAGE_PURGE_BATCH_SIZE = 500
+# Verificacao dos anexos (SPEC-029, pesquisa R4): intervalo da rotina, prazo sem resposta
+# ate a reprovacao e tamanho do lote de cada transacao.
+DEFAULT_ATTACHMENT_VERIFY_INTERVAL_SECONDS = 5
+DEFAULT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS = 1800
+DEFAULT_ATTACHMENT_VERIFY_BATCH_SIZE = 50
 # Previa de links (SPEC-032, ADR-051; pesquisa R6 e R9). Os padroes sao os do modelo de
 # dados da spec. `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` libera nomes internos para a busca
 # nos testes de integracao e so e aceita nos mesmos ambientes sem token de servico (N14).
@@ -53,6 +70,11 @@ ENVS_WITH_LINK_PREVIEW_TEST_HOSTS = ENVS_WITHOUT_SERVICE_TOKEN
 # Prazo para editar e excluir a propria mensagem, contado do envio (SPEC-031, pesquisa R3,
 # DEC-004 q1): 15 minutos.
 DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS = 900
+# Servico de Notificacoes (SPEC-028, pesquisa R4): recebe os avisos do Chat por
+# `publishNotifications`, com o token de servico (ADR-031) e tempo limite de 3 s, como o
+# files-api (SPEC-040). A repeticao e da rotina `publish_notifications`.
+DEFAULT_NOTIFICATIONS_API_URL = "http://localhost:8060/api/v1"
+DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS = 3.0
 
 
 @dataclass(frozen=True)
@@ -98,6 +120,7 @@ class ChatSettings:
     users_api: DependencySettings = DependencySettings(DEFAULT_USERS_API_BASE_URL)
     org_api: DependencySettings = DependencySettings(DEFAULT_ORG_API_BASE_URL)
     files_api: DependencySettings = DependencySettings(DEFAULT_FILES_API_BASE_URL)
+    tasks_api: DependencySettings = DependencySettings(DEFAULT_TASKS_API_BASE_URL)
     reconciliation_interval_seconds: int = DEFAULT_RECONCILIATION_INTERVAL_SECONDS
     # Segredo do Chat para pedir o token de servico a Auth API (ADR-031). Vazio, o Chat
     # nao envia o token, o que so `local` e `test` aceitam; fora deles, a carga recusa.
@@ -106,8 +129,19 @@ class ChatSettings:
     realtime_fanout_concurrency: int = DEFAULT_REALTIME_FANOUT_CONCURRENCY
     realtime_fanout_timeout_seconds: float = DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS
     realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+    presence_heartbeat_seconds: float = DEFAULT_PRESENCE_HEARTBEAT_SECONDS
+    presence_ttl_seconds: float = DEFAULT_PRESENCE_TTL_SECONDS
+    presence_grace_seconds: float = DEFAULT_PRESENCE_GRACE_SECONDS
+    presence_sweep_seconds: float = DEFAULT_PRESENCE_SWEEP_SECONDS
+    message_retention_months: int = DEFAULT_MESSAGE_RETENTION_MONTHS
+    message_purge_batch_size: int = DEFAULT_MESSAGE_PURGE_BATCH_SIZE
+    attachment_verify_interval_seconds: int = DEFAULT_ATTACHMENT_VERIFY_INTERVAL_SECONDS
+    attachment_verify_timeout_seconds: int = DEFAULT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS
+    attachment_verify_batch_size: int = DEFAULT_ATTACHMENT_VERIFY_BATCH_SIZE
     link_preview: LinkPreviewSettings = LinkPreviewSettings()
     message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
+    notifications_api_url: str = DEFAULT_NOTIFICATIONS_API_URL
+    notifications_api_timeout_seconds: float = DEFAULT_NOTIFICATIONS_API_TIMEOUT_SECONDS
 
 
 def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
@@ -117,8 +151,21 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
     sura_env = _read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower()
     service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
     if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
-        raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
+        raise ValueError(
+            "SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031)."
+        )
     link_preview = _read_link_preview(source, sura_env)
+    presence_heartbeat = _read_positive_float(
+        source, "CHAT_PRESENCE_HEARTBEAT_SECONDS", DEFAULT_PRESENCE_HEARTBEAT_SECONDS
+    )
+    presence_ttl = _read_positive_float(
+        source, "CHAT_PRESENCE_TTL_SECONDS", DEFAULT_PRESENCE_TTL_SECONDS
+    )
+    if presence_ttl <= presence_heartbeat:
+        # A linha aberta venceria entre dois batimentos e o colega piscaria (pesquisa R2).
+        raise ValueError(
+            "CHAT_PRESENCE_TTL_SECONDS deve ser maior que CHAT_PRESENCE_HEARTBEAT_SECONDS."
+        )
 
     return ChatSettings(
         database_url=_normalize_database_url(
@@ -130,6 +177,7 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         users_api=_read_dependency(source, "USERS_API", DEFAULT_USERS_API_BASE_URL),
         org_api=_read_dependency(source, "ORG_API", DEFAULT_ORG_API_BASE_URL),
         files_api=_read_dependency(source, "FILES_API", DEFAULT_FILES_API_BASE_URL),
+        tasks_api=_read_dependency(source, "TASKS_API", DEFAULT_TASKS_API_BASE_URL),
         reconciliation_interval_seconds=_read_positive_int(
             source,
             "CHAT_RECONCILIATION_INTERVAL_SECONDS",
@@ -140,7 +188,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             source, "CHAT_REALTIME_PUBLIC_URL", DEFAULT_REALTIME_PUBLIC_URL
         ),
         realtime_fanout_concurrency=_read_positive_int(
-            source, "CHAT_REALTIME_FANOUT_CONCURRENCY", DEFAULT_REALTIME_FANOUT_CONCURRENCY
+            source,
+            "CHAT_REALTIME_FANOUT_CONCURRENCY",
+            DEFAULT_REALTIME_FANOUT_CONCURRENCY,
         ),
         realtime_fanout_timeout_seconds=_read_positive_float(
             source,
@@ -148,12 +198,50 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS,
         ),
         realtime_expiry_check_seconds=_read_positive_int(
-            source, "CHAT_REALTIME_EXPIRY_CHECK_SECONDS", DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+            source,
+            "CHAT_REALTIME_EXPIRY_CHECK_SECONDS",
+            DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS,
+        ),
+        presence_heartbeat_seconds=presence_heartbeat,
+        presence_ttl_seconds=presence_ttl,
+        presence_grace_seconds=_read_positive_float(
+            source, "CHAT_PRESENCE_GRACE_SECONDS", DEFAULT_PRESENCE_GRACE_SECONDS
+        ),
+        presence_sweep_seconds=_read_positive_float(
+            source, "CHAT_PRESENCE_SWEEP_SECONDS", DEFAULT_PRESENCE_SWEEP_SECONDS
+        ),
+        # Valor invalido (zero, negativo ou texto) impede a carga e, com ela, a rotina de
+        # expurgo de comecar, sem apagar nada (pesquisa R7).
+        message_retention_months=_read_positive_int(
+            source, "CHAT_MESSAGE_RETENTION_MONTHS", DEFAULT_MESSAGE_RETENTION_MONTHS
+        ),
+        message_purge_batch_size=_read_positive_int(
+            source, "CHAT_MESSAGE_PURGE_BATCH_SIZE", DEFAULT_MESSAGE_PURGE_BATCH_SIZE
+        ),
+        attachment_verify_interval_seconds=_read_positive_int(
+            source,
+            "CHAT_ATTACHMENT_VERIFY_INTERVAL_SECONDS",
+            DEFAULT_ATTACHMENT_VERIFY_INTERVAL_SECONDS,
+        ),
+        attachment_verify_timeout_seconds=_read_positive_int(
+            source,
+            "CHAT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS",
+            DEFAULT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS,
+        ),
+        attachment_verify_batch_size=_read_positive_int(
+            source,
+            "CHAT_ATTACHMENT_VERIFY_BATCH_SIZE",
+            DEFAULT_ATTACHMENT_VERIFY_BATCH_SIZE,
         ),
         message_edit_window_seconds=_read_positive_int(
-            source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
+            source,
+            "CHAT_MESSAGE_EDIT_WINDOW_SECONDS",
+            DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
         ),
         link_preview=link_preview,
+        notifications_api_url=_read_string(
+            source, "CHAT_NOTIFICATIONS_API_URL", DEFAULT_NOTIFICATIONS_API_URL
+        ),
     )
 
 
@@ -166,12 +254,16 @@ def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewS
             "CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS so e aceita em local e test (SPEC-032, N14)."
         )
     return LinkPreviewSettings(
-        enabled=_read_bool(source, "CHAT_LINK_PREVIEW_ENABLED", DEFAULT_LINK_PREVIEW_ENABLED),
+        enabled=_read_bool(
+            source, "CHAT_LINK_PREVIEW_ENABLED", DEFAULT_LINK_PREVIEW_ENABLED
+        ),
         ttl_seconds=_read_positive_int(
             source, "CHAT_LINK_PREVIEW_TTL_SECONDS", DEFAULT_LINK_PREVIEW_TTL_SECONDS
         ),
         max_per_minute=_read_positive_int(
-            source, "CHAT_LINK_PREVIEW_MAX_PER_MINUTE", DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE
+            source,
+            "CHAT_LINK_PREVIEW_MAX_PER_MINUTE",
+            DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE,
         ),
         image_max_per_minute=_read_positive_int(
             source,
@@ -184,7 +276,9 @@ def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewS
             DEFAULT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS,
         ),
         page_max_bytes=_read_positive_int(
-            source, "CHAT_LINK_PREVIEW_PAGE_MAX_BYTES", DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES
+            source,
+            "CHAT_LINK_PREVIEW_PAGE_MAX_BYTES",
+            DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES,
         ),
         image_timeout_seconds=_read_positive_float(
             source,
@@ -192,10 +286,14 @@ def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewS
             DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS,
         ),
         image_max_bytes=_read_positive_int(
-            source, "CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES", DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES
+            source,
+            "CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES",
+            DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES,
         ),
         max_redirects=_read_non_negative_int(
-            source, "CHAT_LINK_PREVIEW_MAX_REDIRECTS", DEFAULT_LINK_PREVIEW_MAX_REDIRECTS
+            source,
+            "CHAT_LINK_PREVIEW_MAX_REDIRECTS",
+            DEFAULT_LINK_PREVIEW_MAX_REDIRECTS,
         ),
         blocked_hosts=_read_host_list(source, "CHAT_LINK_PREVIEW_BLOCKED_HOSTS"),
         test_allowed_hosts=test_allowed_hosts,
@@ -212,9 +310,13 @@ def _read_dependency(
         timeout_seconds=_read_positive_float(
             source, f"{prefix}_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS
         ),
-        max_retries=_read_non_negative_int(source, f"{prefix}_MAX_RETRIES", DEFAULT_MAX_RETRIES),
+        max_retries=_read_non_negative_int(
+            source, f"{prefix}_MAX_RETRIES", DEFAULT_MAX_RETRIES
+        ),
         circuit_failure_threshold=_read_positive_int(
-            source, f"{prefix}_CIRCUIT_FAILURE_THRESHOLD", DEFAULT_CIRCUIT_FAILURE_THRESHOLD
+            source,
+            f"{prefix}_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_CIRCUIT_FAILURE_THRESHOLD,
         ),
         circuit_reset_seconds=_read_positive_float(
             source, f"{prefix}_CIRCUIT_RESET_SECONDS", DEFAULT_CIRCUIT_RESET_SECONDS

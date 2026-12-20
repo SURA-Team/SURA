@@ -8,7 +8,13 @@ import Avatar from "@/components/ui/Avatar";
  * @param {{ id?: string, name?: string, uri?: string }[]} people quem aparece.
  * @param {number} [max] quantos avatares mostrar.
  */
-export default function AvatarStack({ people = [], max = 2, size = 24, style }) {
+export default function AvatarStack({
+  people = [],
+  max = 2,
+  size = 24,
+  colored = false,
+  style,
+}) {
   const visible = people.slice(0, max);
   if (visible.length === 0) return null;
 
@@ -17,6 +23,7 @@ export default function AvatarStack({ people = [], max = 2, size = 24, style }) 
       {visible.map((person, index) => (
         <Avatar
           borderWidth={1.5}
+          colored={colored}
           key={person.id ?? index}
           name={person.name}
           size={size}

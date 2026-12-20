@@ -343,9 +343,17 @@ describe("queda e reconexão", () => {
     lastSocket().open();
     expect(resyncs).toHaveBeenCalledTimes(1);
 
-    setAppState("background");
+    // `inactive` (iOS) não fecha a conexão; a volta ao primeiro plano recupera.
+    setAppState("inactive");
     setAppState("active");
     expect(resyncs).toHaveBeenCalledTimes(2);
+
+    // SPEC-027: no segundo plano a conexão fecha; ao voltar, reabre e recupera.
+    setAppState("background");
+    setAppState("active");
+    await settle();
+    lastSocket().open();
+    expect(resyncs).toHaveBeenCalledTimes(3);
     client.stop();
   });
 });
@@ -510,6 +518,164 @@ describe("regra de interação (ADR-043, item 4)", () => {
     await jest.advanceTimersByTimeAsync(5 * 60 * 1000);
 
     expect(deps.requestTicket).toHaveBeenCalledTimes(1);
+    expect(client.getSnapshot().status).toBe(REALTIME_STATUS.OFFLINE);
+    client.stop();
+  });
+});
+
+// SPEC-034 (T014): `conversation.pinnedMessagesUpdated` entregue a quem assinou
+// as fixadas da conversa.
+describe("fixadas da conversa (SPEC-034)", () => {
+  const pinnedEvent = (conversationId, pinnedMessages) => ({
+    type: "conversation.pinnedMessagesUpdated",
+    eventId: "00000000-0000-4000-8000-000000000034",
+    occurredAt: "2026-12-14T12:00:00Z",
+    data: { conversationId, pinnedMessages },
+  });
+  const pinned = {
+    message: { id: "msg-1", conversationId: "conv-1", seq: 1 },
+    duration: "always",
+    pinnedAt: "2026-12-14T12:00:00Z",
+  };
+
+  it("entrega a lista só a quem assinou aquela conversa, e para depois de cancelar", async () => {
+    const { client } = buildClient();
+    const fromConv1 = [];
+    const fromConv2 = [];
+    const unsubscribe = client.subscribePinnedMessages("conv-1", (items) => fromConv1.push(items));
+    client.subscribePinnedMessages("conv-2", (items) => fromConv2.push(items));
+    client.start(CONTEXT);
+    await settle();
+    lastSocket().open();
+
+    lastSocket().receive(pinnedEvent("conv-1", [pinned]));
+    lastSocket().receive(pinnedEvent("conv-1", []));
+    expect(fromConv1).toEqual([[pinned], []]);
+    expect(fromConv2).toEqual([]);
+
+    unsubscribe();
+    lastSocket().receive(pinnedEvent("conv-1", [pinned]));
+    expect(fromConv1).toHaveLength(2);
+    client.stop();
+  });
+
+  it("ignora outros eventos e o evento sem a lista, e segue entregando o evento às telas", async () => {
+    const { client } = buildClient();
+    const lists = [];
+    const events = [];
+    client.subscribePinnedMessages("conv-1", (items) => lists.push(items));
+    client.subscribeEvents((event) => events.push(event.type));
+    client.start(CONTEXT);
+    await settle();
+    lastSocket().open();
+
+    lastSocket().receive({
+      type: "message.created",
+      eventId: "00000000-0000-4000-8000-000000000001",
+      occurredAt: "2026-12-14T12:00:00Z",
+      data: { message: { id: "msg-2", conversationId: "conv-1", seq: 2 } },
+    });
+    lastSocket().receive({ ...pinnedEvent("conv-1", null) });
+
+    expect(lists).toEqual([]);
+    expect(events).toEqual(["message.created", "conversation.pinnedMessagesUpdated"]);
+    client.stop();
+  });
+});
+
+describe("presença (SPEC-027, T018 e T031)", () => {
+  const presenceUpdated = (presences) => ({
+    type: "presence.updated",
+    eventId: "00000000-0000-4000-8000-000000000027",
+    occurredAt: new Date().toISOString(),
+    data: { presences },
+  });
+  const subscriptions = (socket) => socket.sent.filter((message) => message.action === "presence.subscribe");
+
+  it("guarda a assinatura, manda com a conexão aberta e de novo a cada abertura", async () => {
+    const { client } = buildClient();
+    client.subscribePresence(["u-2", "u-3", "u-2", ""]);
+    client.start(CONTEXT);
+    await settle();
+    lastSocket().open();
+
+    expect(subscriptions(lastSocket())).toEqual([{ action: "presence.subscribe", userIds: ["u-2", "u-3"] }]);
+
+    client.subscribePresence(["u-4"]);
+    client.subscribePresence(["u-4"]);
+    expect(subscriptions(lastSocket())).toHaveLength(2);
+
+    lastSocket().drop();
+    await jest.advanceTimersByTimeAsync(1000);
+    lastSocket().open();
+    expect(subscriptions(lastSocket())).toEqual([{ action: "presence.subscribe", userIds: ["u-4"] }]);
+    client.stop();
+  });
+
+  it("manda no máximo 100 colegas e a lista vazia cancela", async () => {
+    const { client } = buildClient();
+    client.start(CONTEXT);
+    await settle();
+    lastSocket().open();
+
+    client.subscribePresence(Array.from({ length: 120 }, (_, index) => `u-${index}`));
+    client.subscribePresence([]);
+    const [first, second] = subscriptions(lastSocket());
+    expect(first.userIds).toHaveLength(100);
+    expect(second).toEqual({ action: "presence.subscribe", userIds: [] });
+    client.stop();
+  });
+
+  it("entrega presence.updated a quem ouve a presença", async () => {
+    const { client } = buildClient();
+    const received = [];
+    client.subscribePresenceUpdated((presences) => received.push(presences));
+    client.start(CONTEXT);
+    await settle();
+    lastSocket().open();
+
+    lastSocket().receive(presenceUpdated([{ userId: "u-2", status: "online" }]));
+    lastSocket().receive({ type: "message.created", data: {} });
+
+    expect(received).toEqual([[{ userId: "u-2", status: "online" }]]);
+    client.stop();
+  });
+
+  it("no segundo plano fecha a conexão sem reconectar nem avisar; ao voltar, reconecta", async () => {
+    const { client, deps, setAppState, setNetwork } = buildClient();
+    client.subscribePresence(["u-2"]);
+    client.start(CONTEXT);
+    await settle();
+    const first = lastSocket();
+    first.open();
+
+    setAppState("background");
+    expect(first.closedByClient).toBe(1000);
+    expect(client.getSnapshot()).toMatchObject({ status: REALTIME_STATUS.OFFLINE, isOffline: false });
+
+    // Nem a espera, nem a rede de volta, nem o aviso de sem conexão.
+    setNetwork(false);
+    setNetwork(true);
+    await jest.advanceTimersByTimeAsync(60 * 1000);
+    expect(deps.requestTicket).toHaveBeenCalledTimes(1);
+    expect(FakeSocket.instances).toHaveLength(1);
+    expect(client.getSnapshot().isOffline).toBe(false);
+
+    setAppState("active");
+    await settle();
+    lastSocket().open();
+    expect(deps.requestTicket).toHaveBeenCalledTimes(2);
+    expect(subscriptions(lastSocket())).toEqual([{ action: "presence.subscribe", userIds: ["u-2"] }]);
+    client.stop();
+  });
+
+  it("o ticket que chega já no segundo plano não abre a conexão", async () => {
+    const { client, setAppState } = buildClient();
+    client.start(CONTEXT);
+    setAppState("background");
+    await settle();
+
+    expect(FakeSocket.instances).toHaveLength(0);
     expect(client.getSnapshot().status).toBe(REALTIME_STATUS.OFFLINE);
     client.stop();
   });

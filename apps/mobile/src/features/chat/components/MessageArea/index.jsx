@@ -1,8 +1,9 @@
-import { useRef } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useRef } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import MessageBubble from "@/features/chat/components/MessageBubble";
-import { buildTimeline } from "@/features/chat/message-model";
+import { newMessagesLabelOf, unreadLabelOf } from "@/features/chat/history-presentation";
+import { buildTimeline, withUnreadDivider } from "@/features/chat/message-model";
 import { colors, fontVariants, typography } from "@/theme";
 
 // Esqueleto dos balões enquanto as mensagens carregam (CHAT 24.02): larguras
@@ -11,6 +12,13 @@ const SKELETON_WIDTHS = Object.freeze([220, 180, 250, 140, 200]);
 
 // Distância do fim da rolagem em que a área ainda acompanha a mensagem nova.
 const STICK_TO_END_DISTANCE = 80;
+
+// Distância do topo (e do fim) em que o próximo trecho já é pedido (SPEC-026).
+const EDGE_DISTANCE = 200;
+
+// Um trecho tem até 50 mensagens (D8 do plano), mais as divisões: a abertura
+// desenha a janela inteira, para posicionar na primeira não lida.
+const INITIAL_ROWS = 100;
 
 /**
  * Área das mensagens da conversa. Aparece para todo participante, publique ele
@@ -34,11 +42,45 @@ const STICK_TO_END_DISTANCE = 80;
  * CHAT 32.08).
  * O toque longo na mensagem já confirmada chama `onLongPressMessage`, que abre
  * as ações dela (SPEC-031, T022; o mesmo da SPEC-034); a pendente não tem ações.
+ * `pinnedMessageIds` (`Set`) marca as fixadas da conversa no balão (SPEC-034).
  * A mensagem de `expiredEditMessageId` mostra abaixo do balão a recusa da
  * edição pelo prazo e "Enviar como nova mensagem" (`onSendAsNew`; CHAT 31.07),
  * com o "x" que chama `onDismissExpiredEdit`. `deletionRefusal` (`{ messageId,
  * text, onDismiss }`) põe a recusa da exclusão ou da remoção abaixo do balão
  * da mensagem (CHAT 31.12 e 31.13).
+ * Com `onOpenMessageInfo` (SPEC-025, T053; CHAT 25.04), o resumo de leitura
+ * abaixo da mensagem própria no grupo abre "Informações da mensagem".
+ * `endNotice` (`{ icon, text }`) é o aviso do sistema depois da última
+ * mensagem: na conversa 1 pra 1 que o colega ainda não aceitou, "A leitura
+ * aparece depois que <nome> aceitar a conversa" (SPEC-025, T061; CHAT 25.09).
+ * Com `showDeliveryStatus` falso (canal, CHAT 25.08), os balões ficam sem o
+ * indicador de entrega e leitura, mesmo que a mensagem traga o status.
+ * SPEC-030 (T026; CHAT 30.05): `onToggleReaction(message, emoji)` e
+ * `onOpenReactions(message, emoji)` ligam as reações abaixo da mensagem
+ * confirmada; a pendente não tem reações.
+ * SPEC-030 (T054; CHAT 30.11 e 30.15): `onJumpToReply(seq)` leva até a
+ * mensagem citada, e `onOpenThread(message)` abre a thread pelo selo da
+ * contagem de respostas.
+ *
+ * SPEC-026 (T029; pesquisa, R6): a lista é uma `FlatList` com
+ * `maintainVisibleContentPosition`, para o trecho antigo entrar acima sem mover
+ * a leitura (FR-007). As propriedades da janela são opcionais; sem elas, a área
+ * se comporta como na SPEC-024.
+ * - `unreadDivider` (`unreadDividerOf`): a divisão "N mensagens não lidas" e,
+ *   na primeira abertura, a posição nela (CHAT 26.01).
+ * - `hasMoreBefore`, `olderStatus` e `onLoadOlder`: perto do topo, pede o
+ *   trecho anterior; enquanto carrega, "Carregando mensagens anteriores…"
+ *   (CHAT 26.03); na falha, o aviso com "Tentar novamente" (`onRetryOlder`,
+ *   CHAT 26.13); sem mais nada antes, `historyStart` (CHAT 26.04).
+ * - `hasMoreAfter`, `newerStatus` e `onLoadNewer`: perto do fim de uma janela
+ *   longe do fim, pede o trecho seguinte.
+ * - `newCount` e `onGoToEnd`: o botão "N mensagens novas" (CHAT 26.05).
+ * - `onFollowingChange(isAtEnd)`: se a pessoa está vendo o fim.
+ * - `anchorSeq` (SPEC-034, T036 e T051): depois de cada carga, a posição na
+ *   mensagem desse `seq`, quando ela veio; senão, a posição de sempre.
+ *
+ * SPEC-029 (T029): `onOpenImage({ message, attachment, url })` abre a imagem
+ * em tela cheia (CHAT 29.08); `isOffline` deixa de pedir as URLs dos anexos.
  */
 export default function MessageArea({
   notices = [],
@@ -50,102 +92,362 @@ export default function MessageArea({
   linkPreviewUnavailable = [],
   onRetry,
   empty,
+  unreadDivider = null,
+  hasMoreBefore,
+  olderStatus = "idle",
+  onLoadOlder,
+  onRetryOlder,
+  historyStart = null,
+  hasMoreAfter = false,
+  newerStatus = "idle",
+  onLoadNewer,
+  newCount = 0,
+  onGoToEnd,
+  onFollowingChange,
+  anchorSeq,
   context,
   onLongPressMessage,
+  pinnedMessageIds,
   expiredEditMessageId,
   onSendAsNew,
   onDismissExpiredEdit,
   deletionRefusal,
+  onOpenMessageInfo,
+  endNotice = null,
+  showDeliveryStatus = true,
+  onToggleReaction,
+  onOpenReactions,
+  onJumpToReply,
+  onOpenThread,
+  onOpenImage,
+  isOffline = false,
 }) {
-  const scrollRef = useRef(null);
+  const listRef = useRef(null);
   const nearEndRef = useRef(true);
-  const groups = isLoading ? [] : buildTimeline({ notices, messages, pending });
-  const hasContent = groups.length > 0;
+  // A abertura já foi posicionada (no fim ou na primeira não lida).
+  const positionedRef = useRef(false);
+  // A divisão de não lidas posiciona só a primeira abertura; depois de uma
+  // nova carga (ida ao fim), a área abre no fim.
+  const openedRef = useRef(false);
+  const metricsRef = useRef(null);
+  const rows = useMemo(
+    () =>
+      isLoading
+        ? []
+        : rowsOf(withUnreadDivider(buildTimeline({ notices, messages, pending }), unreadDivider)),
+    [isLoading, notices, messages, pending, unreadDivider],
+  );
+  const hasContent = rows.length > 0;
+  const rowExtras = useMemo(
+    () => ({
+      expiredEditMessageId,
+      deletionRefusal,
+      linkPreviewUnavailable,
+      onLongPressMessage,
+      onOpenMessageInfo,
+      pinnedMessageIds,
+      onToggleReaction,
+      onOpenReactions,
+    }),
+    [
+      expiredEditMessageId,
+      deletionRefusal,
+      linkPreviewUnavailable,
+      onLongPressMessage,
+      onOpenMessageInfo,
+      pinnedMessageIds,
+      onToggleReaction,
+      onOpenReactions,
+    ],
+  );
+
+  useEffect(() => {
+    if (isLoading) positionedRef.current = false;
+  }, [isLoading]);
+
+  function setNearEnd(isNearEnd) {
+    if (nearEndRef.current === isNearEnd) return;
+
+    nearEndRef.current = isNearEnd;
+    onFollowingChange?.(isNearEnd);
+  }
+
+  /** Pede o trecho de cada lado quando a vista chega perto da borda do que está carregado. */
+  function loadEdges() {
+    const metrics = metricsRef.current;
+    if (!positionedRef.current || !metrics) return;
+
+    const { offset, contentHeight, viewportHeight } = metrics;
+    if (hasMoreBefore && olderStatus === "idle" && offset < EDGE_DISTANCE) onLoadOlder?.();
+    if (
+      hasMoreAfter &&
+      newerStatus === "idle" &&
+      contentHeight - (offset + viewportHeight) < EDGE_DISTANCE
+    ) {
+      onLoadNewer?.();
+    }
+  }
 
   function handleScroll({ nativeEvent }) {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-    nearEndRef.current =
-      contentSize.height - (contentOffset.y + layoutMeasurement.height) < STICK_TO_END_DISTANCE;
+    metricsRef.current = {
+      offset: contentOffset.y,
+      contentHeight: contentSize.height,
+      viewportHeight: layoutMeasurement.height,
+    };
+    setNearEnd(contentSize.height - (contentOffset.y + layoutMeasurement.height) < STICK_TO_END_DISTANCE);
+    loadEdges();
   }
 
-  function stickToEnd() {
-    if (nearEndRef.current) scrollRef.current?.scrollToEnd?.({ animated: false });
+  function position() {
+    const anchorIndex = anchorSeq
+      ? rows.findIndex((row) => row.kind === "message" && !row.entry.pending && row.entry.message?.seq === anchorSeq)
+      : -1;
+    const dividerIndex =
+      anchorIndex >= 0 ? anchorIndex : openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
+    positionedRef.current = true;
+    openedRef.current = true;
+
+    if (dividerIndex >= 0) {
+      setNearEnd(false);
+      listRef.current?.scrollToIndex?.({ index: dividerIndex, viewPosition: 0, animated: false });
+    } else {
+      listRef.current?.scrollToEnd?.({ animated: false });
+    }
   }
 
-  let content;
-  if (isLoading) {
-    content = <LoadingBubbles />;
-  } else if (hasContent) {
-    content = (
-      <View style={styles.timeline}>
-        {groups.map((group) => (
-          <View key={`${group.day}-${keyOf(group.entries[0])}`} style={styles.group}>
-            {group.day ? (
-              <View style={styles.dayChip}>
-                <Text style={styles.dayText}>{group.day}</Text>
-              </View>
-            ) : null}
-            {group.entries.map((entry) =>
-              entry.kind === "notice" ? (
-                <Notice key={keyOf(entry)} notice={entry.notice} />
-              ) : (
-                <MessageBubble
-                  canRetry={Boolean(entry.pending?.canRetry)}
-                  context={context}
-                  day={group.day}
-                  deletionRefusal={
-                    deletionRefusal && !entry.pending && entry.message?.id === deletionRefusal.messageId
-                      ? deletionRefusal
-                      : undefined
-                  }
-                  editExpired={Boolean(expiredEditMessageId) && entry.message?.id === expiredEditMessageId && !entry.pending}
-                  isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
-                  key={keyOf(entry)}
-                  linkPreviewUnavailable={
-                    !entry.pending &&
-                    !entry.message.linkPreview &&
-                    linkPreviewUnavailable.includes(entry.message.clientMessageId)
-                  }
-                  message={entry.message}
-                  onLongPress={
-                    !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined
-                  }
-                  onDismissEditExpired={onDismissExpiredEdit}
-                  onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
-                  onSendAsNew={onSendAsNew}
-                  showAuthor={showAuthors}
-                  status={entry.status}
-                />
-              ),
-            )}
+  function handleContentSizeChange(width, height) {
+    if (metricsRef.current) metricsRef.current = { ...metricsRef.current, contentHeight: height };
+    if (!hasContent) return;
+
+    if (!positionedRef.current) {
+      position();
+      return;
+    }
+    // Com a janela no fim e a pessoa vendo o fim, acompanha a mensagem nova.
+    if (nearEndRef.current && !hasMoreAfter) listRef.current?.scrollToEnd?.({ animated: false });
+    // A janela não enche a tela: o trecho seguinte não esperaria uma rolagem.
+    loadEdges();
+  }
+
+  function handleLayout({ nativeEvent }) {
+    const viewportHeight = nativeEvent?.layout?.height ?? 0;
+    metricsRef.current = { offset: 0, contentHeight: 0, ...metricsRef.current, viewportHeight };
+  }
+
+  // A primeira não lida ainda não foi desenhada: chega perto pela altura média
+  // e tenta de novo.
+  function handleScrollToIndexFailed({ index, averageItemLength }) {
+    listRef.current?.scrollToOffset?.({ offset: averageItemLength * index, animated: false });
+    setTimeout(() => {
+      listRef.current?.scrollToIndex?.({ index, viewPosition: 0, animated: false });
+    }, 50);
+  }
+
+  function goToEnd() {
+    setNearEnd(true);
+    onGoToEnd?.();
+    listRef.current?.scrollToEnd?.({ animated: true });
+  }
+
+  function renderItem({ item }) {
+    switch (item.kind) {
+      case "day":
+        return (
+          <View style={styles.dayRow}>
+            <View style={styles.dayChip}>
+              <Text style={styles.dayText}>{item.day}</Text>
+            </View>
           </View>
-        ))}
-      </View>
-    );
-  } else {
-    content = empty ?? <DefaultEmpty />;
+        );
+      case "unread":
+        return <UnreadDivider count={item.count} />;
+      case "notice":
+        return <Notice notice={item.entry.notice} />;
+      default: {
+        const { entry, day } = item;
+        return (
+          <MessageBubble
+            canRetry={Boolean(entry.pending?.canRetry)}
+            context={context}
+            day={day}
+            deletionRefusal={
+              deletionRefusal && !entry.pending && entry.message?.id === deletionRefusal.messageId
+                ? deletionRefusal
+                : undefined
+            }
+            editExpired={Boolean(expiredEditMessageId) && entry.message?.id === expiredEditMessageId && !entry.pending}
+            isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
+            linkPreviewUnavailable={
+              !entry.pending &&
+              !entry.message.linkPreview &&
+              linkPreviewUnavailable.includes(entry.message.clientMessageId)
+            }
+            message={entry.message}
+            onLongPress={
+              !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined
+            }
+            onDismissEditExpired={onDismissExpiredEdit}
+            onOpenInfo={
+              !entry.pending && onOpenMessageInfo ? () => onOpenMessageInfo(entry.message) : undefined
+            }
+            onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
+            isPinned={!entry.pending && Boolean(pinnedMessageIds?.has(entry.message.id))}
+            onOpenReactions={
+              !entry.pending && onOpenReactions ? (emoji) => onOpenReactions(entry.message, emoji) : undefined
+            }
+            onToggleReaction={
+              !entry.pending && onToggleReaction ? (emoji) => onToggleReaction(entry.message, emoji) : undefined
+            }
+            onSendAsNew={onSendAsNew}
+            onJumpToReply={onJumpToReply}
+            onOpenThread={!entry.pending && onOpenThread ? () => onOpenThread(entry.message) : undefined}
+            onOpenImage={!entry.pending ? onOpenImage : undefined}
+            isOffline={isOffline}
+            showAuthor={showAuthors}
+            showDelivery={showDeliveryStatus}
+            status={entry.status}
+          />
+        );
+      }
+    }
   }
+
+  let header = null;
+  if (hasContent && olderStatus === "loading") header = <OlderLoading />;
+  else if (hasContent && olderStatus === "error") header = <OlderFailure onRetry={onRetryOlder} />;
+  else if (hasContent && hasMoreBefore === false) header = historyStart;
 
   return (
-    <ScrollView
-      accessibilityLabel="Mensagens da conversa"
-      contentContainerStyle={[styles.content, hasContent || isLoading ? styles.toBottom : styles.centered]}
-      keyboardShouldPersistTaps="handled"
-      onContentSizeChange={stickToEnd}
-      onLayout={stickToEnd}
-      onScroll={handleScroll}
-      ref={scrollRef}
-      scrollEventThrottle={16}
-      showsVerticalScrollIndicator={false}
-      style={styles.area}
-    >
-      {content}
-    </ScrollView>
+    <View style={styles.area}>
+      <FlatList
+        ListFooterComponent={
+          hasContent && endNotice ? (
+            <View style={styles.endNotice}>
+              <Notice notice={endNotice} />
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={isLoading ? <LoadingBubbles /> : (empty ?? <DefaultEmpty />)}
+        ListHeaderComponent={header}
+        ItemSeparatorComponent={RowSeparator}
+        accessibilityLabel="Mensagens da conversa"
+        contentContainerStyle={[styles.content, hasContent || isLoading ? styles.toBottom : styles.centered]}
+        data={rows}
+        // As recusas e a nota "Sem prévia" mudam o balão sem mudar as linhas
+        // (SPEC-031 e SPEC-032).
+        extraData={rowExtras}
+        initialNumToRender={INITIAL_ROWS}
+        keyExtractor={(row) => row.key}
+        keyboardShouldPersistTaps="handled"
+        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        onContentSizeChange={handleContentSizeChange}
+        onLayout={handleLayout}
+        onScroll={handleScroll}
+        onScrollToIndexFailed={handleScrollToIndexFailed}
+        ref={listRef}
+        renderItem={renderItem}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        style={styles.list}
+      />
+      {newCount > 0 && !isLoading ? <NewMessagesButton count={newCount} onPress={goToEnd} /> : null}
+    </View>
   );
 }
 
+/**
+ * As linhas da `FlatList` a partir da linha do tempo agrupada por data: a
+ * divisão de data e, depois dela, as entradas do grupo (mensagem, aviso ou a
+ * divisão de não lidas).
+ */
+function rowsOf(groups) {
+  const rows = [];
+  for (const group of groups) {
+    if (group.day) {
+      rows.push({ kind: "day", key: `day-${group.day}-${keyOf(group.entries[0])}`, day: group.day });
+    }
+    for (const entry of group.entries) {
+      rows.push({ kind: entry.kind, key: keyOf(entry), entry, day: group.day, count: entry.count });
+    }
+  }
+
+  return rows;
+}
+
+function RowSeparator() {
+  return <View style={styles.separator} />;
+}
+
+/** Divisão de onde começam as não lidas (CHAT 26.01). */
+function UnreadDivider({ count }) {
+  const label = unreadLabelOf(count);
+
+  return (
+    <View accessibilityLabel={label} accessible style={styles.unread}>
+      <View style={styles.unreadLine} />
+      <View style={styles.unreadChip}>
+        <Text style={styles.unreadText}>{label}</Text>
+      </View>
+      <View style={styles.unreadLine} />
+    </View>
+  );
+}
+
+/** Carregando o trecho anterior (CHAT 26.03). */
+function OlderLoading() {
+  return (
+    <View accessibilityLabel="Carregando mensagens anteriores…" accessible style={styles.older}>
+      <Icon color={colors.palette.primary[600]} name="loader" size={20} />
+      <Text style={styles.olderText}>Carregando mensagens anteriores…</Text>
+    </View>
+  );
+}
+
+/** Falha do trecho anterior, com "Tentar novamente" (CHAT 26.13). */
+function OlderFailure({ onRetry }) {
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.olderFailure}>
+      <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+      <Text style={styles.olderFailureText}>Não foi possível carregar as mensagens anteriores.</Text>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+        onPress={onRetry}
+      >
+        <Text style={styles.olderRetry}>Tentar novamente</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Ida ao fim com a contagem das mensagens novas (CHAT 26.05). */
+function NewMessagesButton({ count, onPress }) {
+  const label = newMessagesLabelOf(count);
+
+  return (
+    <View pointerEvents="box-none" style={styles.newWrap}>
+      <Pressable
+        accessibilityHint="Vai para as mensagens mais recentes"
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        onPress={onPress}
+        style={styles.newButton}
+      >
+        <Text style={styles.newText}>{label}</Text>
+        <Icon color={colors.brand.onPrimary} name="sort-down" size={16} />
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * Toque longo e alfinete da mensagem já confirmada (SPEC-034, CHAT 34.01 e
+ * 34.05); a pendente não tem ações.
+ */
 function keyOf(entry) {
   if (entry.kind === "notice") return `notice-${entry.notice.id}`;
+  if (entry.kind === "unread") return "unread";
 
   return entry.pending ? `pending-${entry.pending.clientMessageId}` : `message-${entry.message.id}`;
 }
@@ -163,7 +465,8 @@ function Notice({ notice }) {
   );
 }
 
-function LoadingBubbles() {
+/** Esqueleto dos balões (CHAT 24.02), também enquanto a conversa carrega. */
+export function LoadingBubbles() {
   return (
     <View accessibilityLabel="Carregando mensagens…" accessible style={styles.loading}>
       {SKELETON_WIDTHS.map((width, index) => (
@@ -191,6 +494,7 @@ function DefaultEmpty() {
 
 const styles = StyleSheet.create({
   area: { flex: 1, backgroundColor: colors.background.default },
+  list: { flex: 1 },
   content: {
     flexGrow: 1,
     width: "100%",
@@ -200,8 +504,11 @@ const styles = StyleSheet.create({
   },
   centered: { justifyContent: "center" },
   toBottom: { justifyContent: "flex-end" },
-  timeline: { gap: 12 },
-  group: { gap: 8 },
+  // Espaço entre as linhas e a divisão de data (CHAT 26.01 a 26.05).
+  separator: { height: 10 },
+  // Aviso do sistema depois da última mensagem (CHAT 25.09).
+  endNotice: { marginTop: 10 },
+  dayRow: { alignItems: "center", paddingVertical: 4 },
   dayChip: {
     alignSelf: "center",
     paddingHorizontal: 12,
@@ -268,5 +575,81 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.text.secondary,
     textAlign: "center",
+  },
+  // Divisão de não lidas (CHAT 26.01).
+  unread: { flexDirection: "row", alignItems: "center", gap: 10 },
+  unreadLine: { flex: 1, height: 1, backgroundColor: colors.palette.primary[400] },
+  unreadChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.palette.primary[50],
+  },
+  unreadText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.primary[600],
+  },
+  // Carregando mensagens anteriores (CHAT 26.03).
+  older: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 4,
+    marginBottom: 10,
+  },
+  olderText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[500],
+  },
+  // Falha ao carregar anteriores (CHAT 26.13).
+  olderFailure: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+    borderRadius: 12,
+    backgroundColor: colors.palette.red[50],
+  },
+  olderFailureText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
+  },
+  olderRetry: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.bold,
+    color: colors.palette.primary[600],
+  },
+  // Mensagem nova — ir ao fim (CHAT 26.05): centralizado, 12 acima do rodapé.
+  newWrap: { position: "absolute", left: 0, right: 0, bottom: 12, alignItems: "center" },
+  newButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.palette.primary[600],
+    shadowColor: colors.palette.primary[900],
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  newText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.onPrimary,
   },
 });

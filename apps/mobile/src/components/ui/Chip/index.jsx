@@ -10,21 +10,35 @@ import { colors, fontVariants } from "@/theme";
  *
  * Com `onPress`, a etiqueta é tocável (o "+5 setores" do PROP 03).
  *
- * @param {object} [textStyle] estilo do texto da etiqueta, para quem segue um
- *   frame com outra tipografia, como os setores do PROP 09.01.
+ * @param {object} [textStyle] estilo do rótulo, por cima do padrão, para a tela
+ *   que segue outro frame (como os perfis do cargo, CARG 07.16 e 07.27, e os
+ *   setores do PROP 05.12 e do PROP 09.01).
+ * @param {string} [removeIconName] ícone do "x" do filtro aplicado.
+ * @param {string} [removeIconColor] cor do "x" do filtro aplicado.
+ * @param {number} [removeIconSize] tamanho do "x" do filtro aplicado.
  */
-export default function Chip({ label, onPress, onRemove, removeLabel, style, textStyle }) {
+export default function Chip({
+  label,
+  onPress,
+  onRemove,
+  removeLabel,
+  removeIconName = "close",
+  removeIconColor = colors.brand.deep,
+  removeIconSize = 12,
+  style,
+  textStyle,
+}) {
   if (onRemove) {
     return (
       <View style={[styles.filter, style]}>
-        <Text style={styles.filterText}>{label}</Text>
+        <Text style={[styles.filterText, textStyle]}>{label}</Text>
         <Pressable
           accessibilityLabel={removeLabel ?? `Remover ${label}`}
           accessibilityRole="button"
           hitSlop={10}
           onPress={onRemove}
         >
-          <Icon color={colors.brand.deep} name="close" size={12} />
+          <Icon color={removeIconColor} name={removeIconName} size={removeIconSize} />
         </Pressable>
       </View>
     );

@@ -11,23 +11,33 @@ de `countSectorUserLinks`, do Servico de Usuarios, e e None quando ele nao respo
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
     SectorAlreadyExistsError,
     SectorHasLinkedUsersError,
     SectorNotFoundError,
+    raise_forbidden_from,
+)
+from org_api.application.history_recorder import HistoryRecorder
+from org_api.application.invitation_cancellation import (
+    INACTIVATE_SECTOR,
+    InvitationCancellations,
 )
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.history_repository import HistoryWriter
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_type_sector_repository import (
@@ -37,13 +47,19 @@ from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCounter,
     SectorCollaboratorCountUnavailableError,
 )
-from org_api.application.ports.sector_link_inspector import (
-    SectorBlockingLinks,
-    SectorLinkInspector,
-)
+from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCountUnavailableError,
+)
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
+from org_api.domain.history import (
+    HistoryEntry,
+    sector_entries,
+    sector_inactivation_entries,
+)
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
@@ -53,23 +69,21 @@ from org_api.domain.permissions import (
 from org_api.domain.property import PropertyType
 from org_api.domain.search_text import normalize_search_text
 from org_api.domain.sector import (
+    SECTOR_TYPE_LABELS,
     Sector,
+    SectorAlreadyInactiveError,
     SectorPresence,
     SectorStatus,
     SectorType,
     format_sector_code,
 )
 from org_api.domain.sector_name import normalize_sector_name
+from org_api.domain.status_filter import StatusFilter, sector_statuses
 
 SECTOR_RESOURCE_TYPE = "sector"
 SECTORS_REPORT_RESOURCE_ID = "sectors-report"
 REPORT_BLOCK_SIZE = 500
 REPORT_HEADER = ("Setor", "Tipo", "Presença", "Propriedades", "Colaboradores", "Status")
-SECTOR_TYPE_LABELS = {
-    SectorType.OPERATIONAL: "Operacional",
-    SectorType.ADMINISTRATIVE: "Administrativo",
-    SectorType.SUPPORT: "Suporte",
-}
 SECTOR_STATUS_LABELS = {SectorStatus.ACTIVE: "Ativo", SectorStatus.INACTIVE: "Inativo"}
 SECTOR_PRESENCE_LABELS = {
     SectorPresence.HOTELS: "Hotéis",
@@ -98,12 +112,14 @@ class SectorView:
 
     A `presence` do setor e o `properties_count` vem dos vinculos de setores por tipo de
     propriedade (ADR-017, TASK-ORG-015). `collaborators_count` vem do Servico de Usuarios
-    (ADR-016, TASK-ORG-026) e e None quando ele nao responde.
+    (ADR-016, TASK-ORG-026) e e None quando ele nao responde. `cancelled_invitations_count` so
+    e preenchido pela inativacao (SPEC-010, D19).
     """
 
     sector: Sector
     properties_count: int = 0
     collaborators_count: int | None = None
+    cancelled_invitations_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +174,8 @@ class SectorService:
         property_counter: PropertyCounter,
         code_sequence: CodeSequence,
         collaborator_counter: SectorCollaboratorCounter,
+        cancellations: InvitationCancellations,
+        history_recorder: HistoryRecorder,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -165,10 +183,12 @@ class SectorService:
         self._repository = repository
         self._audit_trail = audit_trail
         self._link_inspector = link_inspector
+        self._cancellations = cancellations
         self._property_type_sectors = property_type_sectors
         self._property_counter = property_counter
         self._code_sequence = code_sequence
         self._collaborator_counter = collaborator_counter
+        self._history_recorder = history_recorder
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -201,7 +221,7 @@ class SectorService:
             # (`RN-ORG-66`): se a gravacao falhar, ele fica sem uso.
             code=format_sector_code(self._code_sequence.next_value()),
         )
-        self._repository.save(sector)
+        self._repository.save(sector, self._history_of(principal, sector))
         self._audit(AuditAction.SECTOR_CREATED, sector, principal, correlation_id)
 
         # O setor acabou de ser cadastrado: ninguem tem vinculo com ele ainda.
@@ -251,7 +271,7 @@ class SectorService:
             raise SectorAlreadyExistsError
 
         updated = current.edited(name, sector_type, self._clock())
-        self._repository.save(updated)
+        self._repository.save(updated, self._history_of(principal, updated))
         self._audit(AuditAction.SECTOR_UPDATED, updated, principal, correlation_id)
 
         return self._view(updated)
@@ -265,11 +285,12 @@ class SectorService:
     ) -> SectorView:
         """Inativa o setor (`inactivateSector`).
 
-        Recusa a inativacao enquanto houver vinculos ativos (`RN-ORG-61` a
-        `RN-ORG-64`). A conferencia roda dentro da gravacao, com o setor bloqueado
-        contra o vinculo por tipo simultaneo (TASK-ORG-015). A inativacao nao altera os
-        cargos do catalogo nem a lista de cargos do setor: a `RN-ORG-94`, que os inativava
-        junto, foi descontinuada (TASK-ORG-015).
+        Recusa a inativacao enquanto o setor estiver vinculado a tipo de propriedade
+        (`RN-ORG-61` e ADR-052). A conferencia roda dentro da gravacao, com o setor bloqueado
+        contra o vinculo por tipo simultaneo (TASK-ORG-015), e, sem impedimento, os convites
+        pendentes do setor sao cancelados antes da confirmacao (SPEC-010, D1). A lista de
+        cargos do setor fica vazia, e os cargos continuam ativos e nas listas dos demais
+        setores (SPEC-010, D8): a `RN-ORG-94`, que os inativava junto, foi descontinuada.
         """
 
         _require(principal, SECTORS_UPDATE)
@@ -277,12 +298,33 @@ class SectorService:
 
         inactive = current.inactivated(self._clock())
 
-        self._repository.save(inactive, check=lambda: self._ensure_unlinked(sector_id))
-        self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
+        cancellation = self._cancellations.start(
+            INACTIVATE_SECTOR, sector_id, principal, correlation_id
+        )
+
+        def before_commit() -> None:
+            self._ensure_can_inactivate(sector_id)
+            cancellation.cancel((CancellationTarget(sector_id=sector_id),))
+
+        with cancellation.guard():
+            removed_job_titles = self._repository.inactivate(
+                inactive,
+                self._history_of(principal, inactive, sector_inactivation_entries),
+                before_commit,
+            )
+        self._audit(
+            AuditAction.SECTOR_INACTIVATED,
+            inactive,
+            principal,
+            correlation_id,
+            metadata={"removedJobTitlesCount": removed_job_titles}
+            | cancellation.audit_metadata(),
+        )
 
         return SectorView(
             sector=inactive,
             collaborators_count=self._collaborators_or_none([sector_id]).get(sector_id),
+            cancelled_invitations_count=cancellation.cancelled_count,
         )
 
     def activate(
@@ -303,24 +345,77 @@ class SectorService:
         current = self._get_for_write(sector_id, expected_version)
 
         active = current.activated(self._clock())
-        self._repository.save(active)
+        self._repository.save(active, self._history_of(principal, active))
         self._audit(AuditAction.SECTOR_ACTIVATED, active, principal, correlation_id)
 
         return self._view(active)
 
-    def _ensure_unlinked(self, sector_id: str) -> None:
-        """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando ha vinculo ativo; unico ponto do erro."""
+    def _history_of(
+        self,
+        principal: Principal,
+        changed: Sector,
+        entries: Callable[..., Iterable[HistoryEntry]] = sector_entries,
+    ) -> HistoryWriter:
+        """Historico da gravacao do setor, com o instante gravado nela (SPEC-012, D3 e D5)."""
 
-        links = self._link_inspector.find_blocking_links(sector_id)
-        if links.any:
-            raise SectorHasLinkedUsersError(_blocking_details(links))
+        return self._history_recorder.prepare(
+            entries,
+            actor_id=principal.user_id or "",
+            occurred_at=changed.updated_at,
+        )
+
+    def _ensure_can_inactivate(self, sector_id: str) -> None:
+        """Lanca o 409 `SECTOR_HAS_LINKED_USERS`; unico ponto do erro."""
+
+        impact = self.assess_inactivation(sector_id)
+        if impact.blocked:
+            raise SectorHasLinkedUsersError(impact.details)
+
+    def preview_inactivation(self, principal: Principal, sector_id: str) -> OperationImpact:
+        """Consulta previa de `inactivate` (`getSectorInactivationImpact`, SPEC-010, D6).
+
+        So leitura, sem trava e sem `If-Match`: a mesma permissao, as mesmas recusas do
+        registro e a mesma avaliacao da inativacao, sem cancelar convites nem auditar.
+        """
+
+        _require(principal, SECTORS_UPDATE)
+
+        if not self._get_existing(sector_id).is_active:
+            raise SectorAlreadyInactiveError
+
+        return self.assess_inactivation(sector_id)
+
+    def assess_inactivation(self, sector_id: str) -> OperationImpact:
+        """O que impede a inativacao e o que ela cancelaria ou retiraria (SPEC-010, D6).
+
+        So o vinculo com tipo de propriedade impede; usuarios, convites, responsabilidades e
+        cargos da lista do setor nao (ADR-052). Usada pela recusa e pela consulta previa, que
+        conferem antes a permissao, o registro e a situacao dele. Sem resposta do Servico de
+        Usuarios, lanca DependencyUnavailableError.
+        """
+
+        try:
+            links = self._link_inspector.find_blocking_links(sector_id)
+        except StructureLinkCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
+
+        return OperationImpact.assess(
+            code=SectorHasLinkedUsersError.code,
+            blocked=links.blocks_inactivation,
+            blocking={"propertyTypes": list(links.property_types)},
+            effects={
+                "pendingInvitationsCount": links.pending_invitations_count,
+                "removedJobTitlesCount": links.job_titles_count,
+            },
+        )
 
     def list(
         self,
         principal: Principal,
         page: int,
         page_size: int,
-        status: SectorStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         presence: SectorPresence | None = None,
         sector_type: SectorType | None = None,
@@ -329,8 +424,8 @@ class SectorService:
     ) -> SectorListResult:
         """Lista os setores paginados, ordenados por nome e ascendentes por padrao.
 
-        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos
-        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca procura o nome sem
+        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos; com `all`,
+        ativos e inativos (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`; DEC-012). A busca procura o nome sem
         diferenciar caixa e acento. `presence` seleciona os setores vinculados ao tipo de
         propriedade correspondente (`hotels` e `headquarters`, ADR-017). Quando a pagina pedida passa da ultima e ha
         resultados, devolve a ultima pagina e o numero dela, como descreve o parametro
@@ -342,10 +437,12 @@ class SectorService:
         search_text = normalize_search_text(search) if search else ""
         presence_ids = self._sector_ids_of(presence) if presence is not None else None
 
+        statuses = sector_statuses(status)
+
         def fetch(offset: int, limit: int) -> Slice[Sector]:
             result = self._repository.list_page(
                 SectorQuery(
-                    status=status,
+                    statuses=statuses,
                     search_text=search_text or None,
                     sector_type=sector_type,
                     sector_ids=presence_ids,
@@ -432,7 +529,7 @@ class SectorService:
 
         _require(principal, SECTORS_READ)
 
-        sectors = self._all_sectors(status=SectorStatus.ACTIVE)
+        sectors = self._all_sectors(statuses=frozenset({SectorStatus.ACTIVE}))
         types_by_sector = self._types_by_sector() if sectors else {}
         linked = any(sector.sector_id in types_by_sector for sector in sectors)
         counts = self._property_counter.count_by_type() if linked else {}
@@ -487,7 +584,7 @@ class SectorService:
 
     def _all_sectors(
         self,
-        status: SectorStatus | None = None,
+        statuses: frozenset[SectorStatus],
         search_text: str | None = None,
         sector_type: SectorType | None = None,
         sector_ids: tuple[str, ...] | None = None,
@@ -500,7 +597,7 @@ class SectorService:
         while True:
             result = self._repository.list_page(
                 SectorQuery(
-                    status=status,
+                    statuses=statuses,
                     search_text=search_text,
                     sector_type=sector_type,
                     sector_ids=sector_ids,
@@ -531,7 +628,7 @@ class SectorService:
         self,
         principal: Principal,
         correlation_id: str | None = None,
-        status: SectorStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         presence: SectorPresence | None = None,
         sector_type: SectorType | None = None,
@@ -553,7 +650,7 @@ class SectorService:
         search_text = normalize_search_text(search) if search else ""
         presence_ids = self._sector_ids_of(presence) if presence is not None else None
         sectors = self._all_sectors(
-            status=status,
+            statuses=sector_statuses(status),
             search_text=search_text or None,
             sector_type=sector_type,
             sector_ids=presence_ids,
@@ -644,10 +741,13 @@ class SectorService:
         sector: Sector,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
-        self._audit_trail.record(self._audit_event(action, sector, principal, correlation_id))
+        self._audit_trail.record(
+            self._audit_event(action, sector, principal, correlation_id, metadata)
+        )
 
     def _audit_event(
         self,
@@ -655,6 +755,7 @@ class SectorService:
         sector: Sector,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditEvent:
         return AuditEvent(
             event_id=self._audit_event_id_factory(),
@@ -663,6 +764,7 @@ class SectorService:
             resource_id=sector.sector_id,
             user_id=principal.user_id,
             correlation_id=correlation_id,
+            metadata=metadata or {},
             created_at=self._clock(),
         )
 
@@ -693,22 +795,6 @@ def _count_cell(value: int | None) -> str:
     """Celula de contagem do CSV: vazia quando a contagem falta."""
 
     return "" if value is None else str(value)
-
-
-def _blocking_details(links: SectorBlockingLinks) -> dict[str, object]:
-    """Monta `details` do `SECTOR_HAS_LINKED_USERS` so com o que bloqueou."""
-
-    details: dict[str, object] = {}
-    if links.property_types:
-        details["propertyTypes"] = list(links.property_types)
-    if links.linked_users_count:
-        details["linkedUsersCount"] = links.linked_users_count
-    if links.pending_invitations_count:
-        details["pendingInvitationsCount"] = links.pending_invitations_count
-    if links.active_responsibilities_count:
-        details["activeResponsibilitiesCount"] = links.active_responsibilities_count
-
-    return details
 
 
 def _require(principal: Principal, permission: str) -> None:

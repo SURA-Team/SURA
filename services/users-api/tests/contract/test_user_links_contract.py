@@ -135,6 +135,14 @@ def _link(user_id: str, sector_id: str, job_title_id: str, name: str | None = No
     }
 
 
+def _count(property_id: str, collaborators: int, pending: int) -> dict:
+    return {
+        "propertyId": property_id,
+        "collaboratorsCount": collaborators,
+        "pendingInvitationsCount": pending,
+    }
+
+
 def _error(code: str, message: str, details: dict | None = None) -> dict:
     return {
         "success": False,
@@ -170,12 +178,24 @@ def test_contagem_um_item_por_propriedade_distinta_na_ordem_recebida(api) -> Non
         "success": True,
         "data": {
             "items": [
-                {"propertyId": "property-2", "collaboratorsCount": 0},
-                {"propertyId": "property-1", "collaboratorsCount": 3},
-                {"propertyId": "desconhecida", "collaboratorsCount": 0},
+                # So o convite expirado: convite pendente nao e colaborador (FR-010).
+                _count("property-2", 0, 1),
+                _count("property-1", 3, 1),
+                _count("desconhecida", 0, 0),
             ]
         },
     }
+
+
+def test_PropriedadeSemConvitesContaZeroConvitesPendentes(api) -> None:
+    with api.factory.begin() as session:
+        session.get(UserModel, "user-3").status = "invitation_cancelled"
+
+    response = api.client.get(
+        COUNTS_PATH, params={"propertyId": "property-1"}, headers=AUTHORIZED
+    )
+
+    assert response.json()["data"]["items"] == [_count("property-1", 3, 0)]
 
 
 @pytest.mark.parametrize("property_id", ["property-1", "property-2", "desconhecida"])

@@ -4,6 +4,8 @@
 com 409. O detalhe, a lista e os participantes precisam dizer o mesmo: `readOnly`
 verdadeiro e `canPublish` falso, para o aplicativo nao oferecer um envio que o servidor
 recusa. Defeito achado na revisao de codigo da SPEC-034 (correcao 19a5448d, na #171).
+`pinMessage` (SPEC-034) segue a mesma regra: sem o colega vigente, `canPinMessages` falso,
+para o aplicativo nao oferecer uma fixacao que o servidor recusa com 409.
 """
 
 from __future__ import annotations
@@ -58,11 +60,16 @@ def _deps(current: list[Participation]) -> tuple[Any, Any]:
         conversations=SimpleNamespace(
             get=lambda cid: conversation,
             get_current_participation=lambda cid, uid: mine if uid == ME else None,
+            # SPEC-026: os periodos de quem consulta.
+            list_user_participations=lambda cid, uid: [mine] if uid == ME else [],
             list_current_participations=lambda cid: list(current),
             count_current=lambda cid: len(current),
             get_current_owner=lambda cid: None,
         ),
         messages=SimpleNamespace(facts_for=lambda user_id, rows: {}),
+        pinned_messages=SimpleNamespace(list_current=lambda cid: []),
+        # SPEC-028: sem silencio.
+        mutes=SimpleNamespace(current_for=lambda uid, cids: {}, unread_counts=lambda uid, cids: {}),
     )
 
     @contextmanager
@@ -99,6 +106,7 @@ def test_sem_o_colega_vigente_fica_so_leitura_e_nao_publica() -> None:
 
     assert view.read_only is True
     assert view.viewer.can_publish is False
+    assert view.viewer.can_pin_messages is False
 
 
 def test_com_o_colega_ativo_publica() -> None:
@@ -106,6 +114,7 @@ def test_com_o_colega_ativo_publica() -> None:
 
     assert view.read_only is False
     assert view.viewer.can_publish is True
+    assert view.viewer.can_pin_messages is True
 
 
 def test_participantes_sem_o_colega_vigente_nao_publicam() -> None:

@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-038
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/usuarios
 ---
 
 # TASK-USER-038 — Integrar a edição e a reativação de usuário
+
+Substituída pela spec specs/016-edicao-e-reativacao-de-usuario/ (ADR-039).
 
 ## Objetivo
 

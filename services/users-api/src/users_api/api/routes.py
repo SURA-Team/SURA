@@ -32,12 +32,15 @@ from users_api.api.dependencies import (
     get_chat_directory_queries,
     get_correlation_id,
     get_identity_queries,
+    get_invitation_batch_cancellation_service,
     get_invitation_service,
+    get_job_title_link_count_queries,
     get_job_title_roles_service,
     get_official_link_queries,
     get_permission_catalog_service,
     get_principal,
     get_property_manager_candidate_queries,
+    get_property_user_preview_queries,
     get_role_service,
     get_user_inactivation_service,
     get_user_link_queries,
@@ -50,6 +53,7 @@ from users_api.api.internal_auth import (
     require_internal_consumer,
 )
 from users_api.api.schemas import (
+    DEFAULT_PREVIEW_LIMIT,
     ROLE_CODE_PATTERN,
     SERVICE_PREFIX_PATTERN,
     AddressLookupQuery,
@@ -57,18 +61,23 @@ from users_api.api.schemas import (
     InactivationInput,
     InvitationInput,
     InvitationListQuery,
+    JobTitleLinkCountsQuery,
+    JobTitleUserPreviewsQuery,
     NoQuery,
+    PendingInvitationCancellationInput,
     PermissionCatalogInput,
     PermissionListQuery,
     PrimaryManagerReplacementInput,
     PropertyJobTitlesQuery,
     PropertyManagerCandidatesQuery,
+    PropertyUserPreviewsQuery,
     RoleCodesInput,
     RoleInput,
     RoleListQuery,
     RolePermissionsInput,
     RoleUpdateInput,
     SectorLinkCountsQuery,
+    StructureLinkCountsQuery,
     UserDirectoryLookupQuery,
     UserDirectoryQuery,
     UserLinkCountsQuery,
@@ -80,12 +89,21 @@ from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.invitation_batch_cancellation import (
+    InvitationBatchCancellationService,
+)
 from users_api.application.invitation_service import InvitationService, InvitedUser
+from users_api.application.job_title_link_count_queries import (
+    JobTitleLinkCountQueries,
+)
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
+)
+from users_api.application.property_user_preview_queries import (
+    PropertyUserPreviewQueries,
 )
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
@@ -102,7 +120,13 @@ from users_api.domain.authorization import (
     UserAuthorization,
 )
 from users_api.domain.inactivation import InactivatedUser
-from users_api.domain.invitation import InvitationRequest, Inviter
+from users_api.domain.invitation import (
+    BatchCancellation,
+    CancellationOrigin,
+    InvitationRequest,
+    Inviter,
+)
+from users_api.domain.invitation_target import InvitationTarget
 from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
 from users_api.domain.personal_data import (
@@ -140,6 +164,12 @@ QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
 AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorization_queries)]
 CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_catalog_service)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
+JobTitleLinkCountQueriesDep = Annotated[
+    JobTitleLinkCountQueries, Depends(get_job_title_link_count_queries)
+]
+PropertyUserPreviewQueriesDep = Annotated[
+    PropertyUserPreviewQueries, Depends(get_property_user_preview_queries)
+]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
 OfficialLinkQueriesDep = Annotated[OfficialLinkQueries, Depends(get_official_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
@@ -149,6 +179,9 @@ InactivationServiceDep = Annotated[
 ]
 JobTitleRolesServiceDep = Annotated[JobTitleRolesService, Depends(get_job_title_roles_service)]
 InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
+InvitationBatchCancellationDep = Annotated[
+    InvitationBatchCancellationService, Depends(get_invitation_batch_cancellation_service)
+]
 UserQueriesDep = Annotated[UserQueries, Depends(get_user_queries)]
 CandidateQueriesDep = Annotated[
     PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
@@ -181,6 +214,31 @@ def list_roles(
                 "totalItems": result.total_items,
                 "totalPages": result.total_pages,
             },
+        }
+    )
+
+
+# Antes de `/{code}`, para `directory` nao virar codigo de perfil.
+@roles_router.get(
+    "/directory",
+    operation_id="listRoleDirectory",
+    tags=["Interno"],
+    dependencies=[Depends(require_internal_consumer("listRoleDirectory"))],
+)
+def list_role_directory(request: Request, service: RoleServiceDep) -> SuccessResponse:
+    """Perfis sem o `admin`, pelo nome, so com codigo e nome, para o Servico de Arquivos.
+
+    Interna, com o token de servico do ADR-031 e sem credencial de usuario (SPEC-002, D1
+    do plano; ADR-054, item 5). Somente leitura e idempotente.
+    """
+
+    _validate_query(NoQuery, request)
+
+    return build_success_response(
+        {
+            "items": [
+                {"code": role.code, "name": role.name} for role in service.list_role_directory()
+            ]
         }
     )
 
@@ -304,15 +362,19 @@ def _present_role(role: Role) -> dict[str, Any]:
 
 
 def _present_catalog_permission(permission: CatalogPermission) -> dict[str, Any]:
-    """`CatalogPermission` do contrato."""
+    """`CatalogPermission` do contrato; `includedInAdmin` so aparece quando e falso."""
 
-    return {
+    item: dict[str, Any] = {
         "code": permission.code,
         "service": permission.service,
         "description": permission.description,
         "allowedScopes": [scope.value for scope in permission.allowed_scopes],
         "status": "discontinued" if permission.discontinued else "active",
     }
+    if not permission.included_in_admin:
+        item["includedInAdmin"] = False
+
+    return item
 
 
 @job_title_roles_router.get("/{jobTitleId}", operation_id="getJobTitleRoles")
@@ -507,8 +569,12 @@ def count_property_user_links(
     return build_success_response(
         {
             "items": [
-                {"propertyId": property_id, "collaboratorsCount": count}
-                for property_id, count in counts.items()
+                {
+                    "propertyId": count.property_id,
+                    "collaboratorsCount": count.collaborators_count,
+                    "pendingInvitationsCount": count.pending_invitations_count,
+                }
+                for count in counts
             ]
         }
     )
@@ -535,6 +601,40 @@ def count_sector_user_links(
                 {
                     "sectorId": count.sector_id,
                     "propertyId": count.property_id,
+                    "linkedUsersCount": count.linked_users_count,
+                    "pendingInvitationsCount": count.pending_invitations_count,
+                }
+                for count in counts
+            ]
+        }
+    )
+
+
+@router.get(
+    "/structure-link-counts",
+    operation_id="countStructureUserLinks",
+    dependencies=[Depends(require_internal_consumer("countStructureUserLinks"))],
+)
+def count_structure_user_links(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    """Colaboradores e convites pendentes por setor, por cargo ou por ambos (SPEC-010)."""
+
+    query = _validate_list_query(StructureLinkCountsQuery, request)
+    counts = queries.count_structure_links(
+        principal,
+        query.sectorId[0] if query.sectorId else None,
+        query.jobTitleId or [],
+    )
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "sectorId": count.sector_id,
+                    "jobTitleId": count.job_title_id,
                     "linkedUsersCount": count.linked_users_count,
                     "pendingInvitationsCount": count.pending_invitations_count,
                 }
@@ -625,15 +725,23 @@ def lookup_users_by_ids(
 )
 def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
     """Colaboradores ativos para o Chat e para Tarefas, pelo nome, sem contato (SPEC-022,
-    DEC-003 q3, SPEC-035), com as permissoes `chat.*` de cada um (SPEC-023, ADR-045)."""
+    DEC-003 q3, SPEC-035), com as permissoes `chat.*` de cada um (SPEC-023, ADR-045). Com
+    `sectorId`, so os dos setores informados da propriedade, para a equipe do gestor
+    (SPEC-038, D3)."""
 
-    query = _validate_query(UserDirectoryQuery, request)
+    query = _validate_list_query(UserDirectoryQuery, request)
+    if query.sectorId is not None and query.propertyId is None:
+        # O setor so tem sentido dentro da propriedade (SPEC-038, D3).
+        raise RequestValidationError(
+            [{"loc": ("query", "propertyId"), "msg": "Obrigatorio com sectorId.", "type": "missing"}]
+        )
     result = queries.list_active(
         query.search,
         query.page,
         query.pageSize,
         property_id=query.propertyId,
         exclude_chat_permission=query.excludeChatPermission,
+        sector_ids=tuple(query.sectorId) if query.sectorId is not None else None,
     )
 
     return build_success_response(
@@ -800,6 +908,52 @@ def cancel_invitation(
     return build_success_response(_present_invited(user))
 
 
+@router.post(
+    "/invitations/pending-cancellations",
+    operation_id="cancelPendingInvitations",
+    dependencies=[Depends(require_internal_consumer("cancelPendingInvitations"))],
+)
+def cancel_pending_invitations(
+    request: Request,
+    body: Annotated[PendingInvitationCancellationInput, Body()],
+    principal: InternalPrincipalDep,
+    service: InvitationBatchCancellationDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Cancela os convites pendentes afetados por uma operacao de Estrutura Organizacional.
+
+    Nao confere permissao de usuario: Estrutura ja conferiu a da operacao dela, e o usuario do
+    token encaminhado e so o autor registrado (SPEC-010, D14; ADR-026).
+    """
+
+    _validate_query(NoQuery, request)
+    cancelled_count = service.cancel(
+        BatchCancellation(
+            operation_key=body.operationKey,
+            reason=body.reason,
+            origin=CancellationOrigin(
+                operation=body.origin.operation,
+                resource_type=body.origin.resourceType,
+                resource_id=body.origin.resourceId,
+            ),
+        ),
+        [
+            InvitationTarget(
+                property_ids=frozenset(target.propertyIds) if target.propertyIds else None,
+                sector_id=target.sectorId,
+                job_title_id=target.jobTitleId,
+            )
+            for target in body.targets
+        ],
+        principal.user_id,
+        correlation_id,
+    )
+
+    return build_success_response(
+        {"operationKey": body.operationKey, "cancelledCount": cancelled_count}
+    )
+
+
 @router.post("/{id}/inactivate", operation_id="inactivateUser")
 def inactivate_user(
     request: Request,
@@ -886,9 +1040,95 @@ def list_users(
     )
 
 
+@router.get(
+    "/job-title-link-counts",
+    operation_id="countJobTitleUserLinks",
+    dependencies=[Depends(require_internal_consumer("countJobTitleUserLinks"))],
+)
+def count_job_title_user_links(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: JobTitleLinkCountQueriesDep,
+) -> SuccessResponse:
+    """Colaboradores e propriedades por cargo (SPEC-011, D1)."""
+
+    query = _validate_list_query(JobTitleLinkCountsQuery, request)
+    counts = queries.count(principal, query.jobTitleId, next(iter(query.sectorId), None))
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "jobTitleId": job_title_id,
+                    "linkedUsersCount": count.linked_users_count,
+                    "propertiesCount": count.properties_count,
+                }
+                for job_title_id, count in counts.items()
+            ]
+        }
+    )
+
+
+@router.get(
+    "/job-title-user-previews",
+    operation_id="listJobTitleUserPreviews",
+    dependencies=[Depends(require_internal_consumer("listJobTitleUserPreviews"))],
+)
+def list_job_title_user_previews(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: JobTitleLinkCountQueriesDep,
+) -> SuccessResponse:
+    """Previa dos colaboradores de um cargo e o total (SPEC-011, D6)."""
+
+    query = _validate_query(JobTitleUserPreviewsQuery, request)
+    result = queries.previews(principal, query.jobTitleId, query.limit)
+    data: dict[str, object] = {
+        "items": [
+            {"id": user.user_id, "name": user.name, "propertyId": user.property_id}
+            for user in result.items
+        ]
+    }
+    if result.total_count is not None:
+        data["totalCount"] = result.total_count
+
+    return build_success_response(data)
+
+
+@router.get(
+    "/property-user-previews",
+    operation_id="listPropertyUserPreviews",
+    dependencies=[Depends(require_internal_consumer("listPropertyUserPreviews"))],
+)
+def list_property_user_previews(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: PropertyUserPreviewQueriesDep,
+) -> SuccessResponse:
+    """Ate `limit` colaboradores de cada propriedade no alcance (SPEC-011, D5)."""
+
+    query = _validate_list_query(PropertyUserPreviewsQuery, request)
+    previews = queries.previews(
+        principal, query.propertyId, next(iter(query.limit), DEFAULT_PREVIEW_LIMIT)
+    )
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "propertyId": property_id,
+                    "users": [{"id": user.user_id, "name": user.name} for user in users],
+                }
+                for property_id, users in previews.items()
+            ]
+        }
+    )
+
+
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
-# `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles`,
-# `property-manager-candidates`, `lookup` e `directory`.
+# `identity`, `links`, `link-counts`, `sector-link-counts`, `structure-link-counts`,
+# `property-job-titles`, `property-manager-candidates`, `lookup`, `directory` e as da
+# SPEC-011.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,
@@ -926,7 +1166,12 @@ def register_permission_catalog(
     change = catalog_service.register(
         service,
         [
-            PermissionDefinition(item.code, item.description, tuple(item.allowedScopes))
+            PermissionDefinition(
+                item.code,
+                item.description,
+                tuple(item.allowedScopes),
+                included_in_admin=item.includedInAdmin,
+            )
             for item in catalog.permissions
         ],
         correlation_id,

@@ -2,8 +2,15 @@
 #
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-16
-# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-031, SPEC-032
+# atualizado_em: 2026-12-19
+# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-026, SPEC-028, SPEC-029, SPEC-030, SPEC-031, SPEC-032, SPEC-033, SPEC-034
+# Origem da alteração: SPEC-029 — Envio de arquivos, conforme o plano da spec (`specs/029-envio-de-arquivos/plan.md`) e o `contracts/README.md` dela: os tipos de mensagem `image`, `document` e `audio`, o campo `attachments` em `Message` e em `SendMessageInput`, o esquema `MessageAttachment`, o campo `attachmentCount` em `MessagePreview` (texto da última mensagem de anexo na lista) e a operação `getMessageAttachmentUrl` (`APROVADO_NAO_IMPLEMENTADO`). Versão 0.9.0, a seguinte à da SPEC-030 (junção com a `dev` em 2026-12-19: `image`, `document` e `audio` se somam a `sticker` e `taskCreated` em `MessageKind`, e `attachments` aos campos da SPEC-030 em `Message` e `SendMessageInput`).
+# Origem da alteração: SPEC-030 — Menções, reações, citações, threads, figurinhas e criar tarefa pelo Chat: reagir (`setMessageReaction`, `removeMessageReaction` e `listMessageReactions`), responder em thread (`listThreadMessages`), abrir a mensagem de origem de uma tarefa (`getMessageReference`) e publicar o aviso de tarefa criada (`publishTaskNotice`); os valores `sticker` e `taskCreated` de `MessageKind`; os campos opcionais `Message.reactions`, `mentions`, `replyTo`, `threadRootId`, `thread`, `sticker` e `task`, e `SendMessageInput.mentions`, `replyToMessageId`, `threadRootId` e `stickerId`, e `EditMessageInput.mentions`; e os códigos `MENTION_NOT_ALLOWED`, `KIND_NOT_EDITABLE` e `TASK_NOT_FOUND`, conforme o plano da spec (`specs/030-mencoes-e-reacoes/plan.md`), a DEC-003 q2, a DEC-006 q3, a DEC-008 q1 e q3, a DEC-034 e a DEC-089 q2. Só acréscimos. Versão 0.8.0, a seguinte à da SPEC-033 e da SPEC-028 (no merge da `dev` de 2026-12-19; a SPEC-030 tinha subido para 0.6.0 em paralelo).
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa, conforme o plano da spec (`specs/028-notificacoes/plan.md`) e o `contracts/README.md` dela: os campos opcionais `unreadCount` e `mute` em `ConversationSummary` e `Conversation`, o total de não lidas (`getChatUnreadSummary`) e o silêncio das conversas (`muteConversation` e `unmuteConversation`, DEC-006 q3). Só acréscimos; `listConversations` passa a `AJUSTE_APROVADO` até a implementação. Com o código do bloco A da spec (2026-12-18), `listConversations`, `getChatUnreadSummary`, `muteConversation` e `unmuteConversation` passam a `IMPLEMENTADO`. O registro do aparelho e o envio do push são do Serviço de Notificações (SPEC-040; DEC-113). Versão 0.7.0.
+# Origem da alteração: SPEC-033 — Busca no histórico, conforme o plano da spec (`specs/033-busca-no-historico/plan.md`) e o `contracts/README.md` dela: a busca de mensagens (`searchMessages`) e a lista de pessoas do filtro (`listSearchPeople`), as duas já `IMPLEMENTADO`.
+# Origem da alteração: SPEC-034 — Mensagens fixadas, favoritas e categorias: fixar e desafixar (`pinMessage` e `unpinMessage`), favoritar (`favoriteMessage`, `unfavoriteMessage` e `listFavoriteMessages`) e as categorias pessoais (`listMessageCategories`, `createMessageCategory`, `renameMessageCategory`, `deleteMessageCategory`, `listCategoryMessages` e `setMessageCategories`); os campos opcionais `Conversation.pinnedMessages`, `ConversationViewer.canPinMessages` e `Message.viewerMarks`; os códigos `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NOT_FOUND`, `MESSAGE_CATEGORY_NAME_TAKEN` e `MESSAGE_CATEGORY_LIMIT_REACHED`; e o uso de `chat.channels.manage` para fixar em canais, conforme o plano da spec (`specs/034-mensagens-categorizadas/plan.md`), a DEC-008 q2 e a DEC-018 q3. Todas as alterações são acréscimos. O parâmetro `MessageId`, a resposta `ConversationOrMessageNotFound` e o código `MESSAGE_NOT_FOUND` são da SPEC-031, e ficou uma cópia só deles no merge; `viewerMarks` entra ao lado dos campos da SPEC-031 e da SPEC-032 em `Message`, fora da lista fechada da mensagem excluída, e fixar, favoritar e categorizar mensagem excluída respondem HTTP 404 `MESSAGE_NOT_FOUND`. Versão 0.5.0, a seguinte à da SPEC-032. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-025 e SPEC-026: só acréscimos dos dois lados.
+# Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: `getMessageInfo` ("Informações da mensagem", só para o autor), `Message.deliveryStatus` e `ConversationViewer.awaitingCounterpartAcceptance` opcionais, o parâmetro `MessageId` e a resposta `ConversationOrMessageNotFound` (`MESSAGE_NOT_FOUND`), já criados pela SPEC-031 e reaproveitados, a gravação dos recibos de entrega e leitura em `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead` e `sendMessage`, e os campos opcionais `Message.readCount` e `Message.recipientsCount` ("Lida por X de Y", só para o autor e só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`), a DEC-006 q1, a DEC-015 q6, a DEC-053 q1 e a DEC-085 q1; só acréscimos. Versão 0.5.0, a seguinte à da SPEC-032. Junção com a `dev` em 2026-12-17, depois da SPEC-023 e da SPEC-026: `awaitingCounterpartAcceptance` se soma aos campos das duas em `ConversationViewer`, e quem não participa mais lê a conversa sem gravar entrega.
+# Origem da alteração: SPEC-026 — Histórico persistente e rolagem, conforme o plano da spec (`specs/026-historico-de-mensagens/plan.md`) e o `contracts/README.md` dela: `beforeSeq` e `aroundSeq` em `listConversationMessages`, com `hasMoreBefore` e `hasMoreAfter` na resposta (T6 do mapa de contrato do Chat); leitura de `getConversation`, `listConversationMessages` e `listConversationHistory` por quem participou da conversa, limitada aos períodos de participação (ADR-042, item 6; DEC-017 q2), com `joinedAt`, `lastReadSeq`, `leftAt` e `leftReason` em `ConversationViewer`, este com o valor `inactivated` pela decisão da Tech Lead de 2026-12-14; a ação `propertyInactivated` em `HistoryAction` (DEC-036 q2 e DEC-038 q1) e `toProperty` em `HistoryItem` (CHAT 26.10); e, pela DEC-086 q1, as conversas de que o colaborador saiu, foi removido ou foi transferido em `listConversations`, só para leitura, sem campo novo. Só acréscimos; as quatro operações voltam a `IMPLEMENTADO` com o código da spec. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-031 e SPEC-032: os campos da SPEC-026 em `ConversationViewer` se somam a `requestStatus`, `publishRestriction`, `canAuthorizeContinuation` e `canModerateMessages`, e a leitura por quem saiu vale também para a mensagem apagada, que continua só com o aviso.
 # Origem da alteração: SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos. Com a implementação na mesma branch (T070, conferida contra o código em 2026-12-13), as seis operações novas e as sete alteradas, inclusive `sendMessage`, passam a `IMPLEMENTADO`. Versão 0.5.0, a seguinte à da SPEC-032. Em 2026-12-16, `createChannel` e `addConversationParticipants` documentam o 403 do perfil restrito também no canal manual (DEC-121, ADR-064), sem mudar o formato.
 # Origem da alteração: SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput` e em `EditMessageInput` (este aceita `null`), com a regra da prévia na edição em `editMessage`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
 
@@ -11,22 +18,27 @@ openapi: 3.0.3
 
 info:
   title: SURA — Chat
-  version: 0.5.0
+  version: 0.9.0
   description: |
     Contrato REST do Serviço de Chat do SURA — Sistema Unificado Rede Andrade: conversas
     1 pra 1, grupos, canal geral, canais das propriedades e canais com participantes
     selecionados, com os participantes de cada conversa, o diretório de colegas, o
     histórico das conversas e as mensagens de texto, com a edição e a exclusão delas, a
-    formatação em markdown e a prévia de links.
+    formatação em markdown, a prévia de links e as mensagens fixadas, favoritas e
+    categorizadas.
 
     Elaborado pela SPEC-022 (`specs/022-conversas/`), a partir das decisões DEC-003,
     DEC-007 q2 e DEC-017 q2 e q3 da aba Decisões do Suricato e do ADR-042, e ampliado
     pela SPEC-024 (`specs/024-mensagens-em-tempo-real/`) com as mensagens e o ticket da
     conexão em tempo real (ADR-043), pela SPEC-031
     (`specs/031-edicao-e-exclusao-de-mensagens/`) com a edição e a exclusão das
-    mensagens (DEC-004 e ADR-059), e pela SPEC-032
+    mensagens (DEC-004 e ADR-059), pela SPEC-032
     (`specs/032-formatacao-e-previa-de-links/`) com a formatação e a prévia de links
-    (ADR-051). A entrega das mensagens novas em tempo real está no
+    (ADR-051), e pela SPEC-034 (`specs/034-mensagens-categorizadas/`) com as mensagens
+    fixadas, as favoritas e as categorias pessoais, e pela SPEC-033
+    (`specs/033-busca-no-historico/`) com a busca no histórico, e pela SPEC-029
+    (`specs/029-envio-de-arquivos/`) com o envio de imagens, documentos e áudio. A entrega das mensagens novas em
+    tempo real está no
     Contrato WebSocket do Chat (`docs/04-contratos/websocket/chat.asyncapi.yaml`), que
     usa o esquema `Message` deste contrato. A SPEC-023
     (`specs/023-solicitacoes-e-perfil-restrito/`) acrescenta Solicitações e o perfil
@@ -54,7 +66,8 @@ info:
       - `chat.generalChannel.publish` — publicar no canal geral (DEC-003 q2);
       - `chat.channels.create` — criar canal com participantes selecionados (DEC-003 q4);
       - `chat.channels.manage` — gerenciar participantes e quem publica em qualquer canal
-        criado manualmente, mesmo sem ser o dono;
+        criado manualmente, mesmo sem ser o dono; e fixar e desafixar mensagens em
+        qualquer canal (DEC-008 q2, SPEC-034, ADR-063);
       - `chat.restrictedProfile.apply` — marca o perfil como restrito: quem a tem só
         recebe conversa nova de quem tem `chat.restrictedProfiles.contact` (DEC-015 q1 e
         q2). O `admin`, que recebe todas as permissões registradas (ADR-030), também a tem;
@@ -67,6 +80,8 @@ info:
 
     O uso comum do Chat — ver as conversas, conversar 1 pra 1 e criar grupos — exige só
     autenticação (DEC-003 q3 e q4), salvo com quem tem perfil restrito (DEC-015).
+    Favoritar e categorizar também: as favoritas e as categorias são pessoais, e
+    ninguém mais as vê.
 
     **Solicitações.** A conversa 1 pra 1 nova chega a quem recebe em Solicitações, e não
     na lista principal, inclusive quando quem envia tem `chat.restrictedProfiles.contact`
@@ -117,6 +132,26 @@ tags:
       Envio, leitura, edição, exclusão e marcação de leitura das mensagens, a prévia de
       links e o ticket da conexão em tempo real. A entrega das mensagens novas está no
       Contrato WebSocket do Chat.
+  - name: Busca
+    description: |
+      Busca de mensagens no histórico das conversas do colaborador, com os filtros por
+      pessoa, período, conversa e categoria, e a lista de pessoas do filtro (SPEC-033).
+  - name: Reações, respostas e tarefas
+    description: |
+      Reações com emoji, respostas em thread, a referência a uma mensagem para quem a
+      abre pelo link de uma tarefa e o aviso de tarefa criada pelo Chat (SPEC-030). A
+      reação chega aos participantes pelo evento `message.reactionsUpdated` do Contrato
+      WebSocket do Chat.
+  - name: Mensagens fixadas e salvas
+    description: |
+      Mensagens fixadas no topo da conversa, visíveis a todos os participantes, e as
+      favoritas e categorias pessoais de cada colaborador (SPEC-034). A mudança das
+      fixadas chega aos participantes pelo evento `conversation.pinnedMessagesUpdated` do
+      Contrato WebSocket do Chat.
+  - name: Não lidas e silêncio
+    description: |
+      Contador de não lidas e silêncio das conversas (SPEC-028; DEC-006 q3). O registro do
+      aparelho e o envio do push são do Serviço de Notificações (SPEC-040; DEC-113).
   - name: Interno
     description: |
       Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
@@ -163,10 +198,23 @@ paths:
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Lista as conversas de que o colaborador autenticado participa hoje — conversas 1
-        pra 1, grupos e canais —, da atividade mais recente para a mais antiga
-        (`lastActivityAt`). As conversas de que ele saiu ou foi retirado não aparecem.
-        Cada item traz a prévia da última mensagem (`lastMessage`) e se há mensagem não
-        lida (`hasUnread`).
+        pra 1, grupos e canais — e as de que ele saiu, foi removido ou foi transferido,
+        da atividade mais recente para a mais antiga (`lastActivityAt`). Cada item traz a
+        prévia da última mensagem (`lastMessage`) e se há mensagem não lida (`hasUnread`).
+
+        **Conversa de que ele não participa mais** (SPEC-026; DEC-086 q1; ADR-042, item
+        6). A conversa cujo último período de participação está encerrado continua na
+        lista, só para leitura, com o mesmo recorte de `getConversation`:
+        `viewer.canPublish`, `canManageParticipants` e `canLeave` falsos, `viewer.leftAt`
+        e `viewer.leftReason` do último período, `lastSeq` e `lastMessage` limitados ao
+        que ele viu até a saída e `hasUnread` falso. `lastActivityAt` é a data dessa
+        `lastMessage` ou, sem nenhuma mensagem visível, `viewer.leftAt`; a ordem e o
+        cursor usam esse valor, e nada do que acontece depois da saída muda a posição da
+        conversa. Se ele entrar de novo, a conversa volta à regra de quem participa.
+
+        **Não lidas e silêncio (SPEC-028).** Cada item traz também a quantidade de não
+        lidas (`unreadCount`) e, se a conversa está silenciada para o colaborador, até
+        quando (`mute`). O total do Chat vem de `getChatUnreadSummary`.
 
         **Canais automáticos.** O colaborador ativo sempre vê o canal geral e, quando
         lotado numa propriedade, o canal dela (DEC-003 q1). Por isso a lista do
@@ -188,6 +236,11 @@ paths:
 
         **Paginação.** Por cursor. `nextCursor` volta nulo na última página; o cursor é
         opaco e só vale com o mesmo `limit`.
+
+        **Entrega implícita (SPEC-025).** Nas conversas 1 pra 1 e nos grupos devolvidos, as
+        mensagens de outros autores até `lastSeq` passam a entregues para quem consulta,
+        e o autor delas recebe `receipt.updated` no Contrato WebSocket do Chat. Uma falha
+        nessa gravação não muda a resposta.
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -267,15 +320,30 @@ paths:
       summary: Consultar uma conversa
       operationId: getConversation
       x-sura-status: IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação, vigente ou encerrada, na conversa
       description: |
-        Detalhe da conversa, com o dono, a quantidade de participantes e o que o
-        colaborador autenticado pode fazer nela (`viewer`). O aplicativo usa `viewer`
+        Detalhe da conversa, com o dono, a quantidade de participantes, as mensagens
+        fixadas (`pinnedMessages`, SPEC-034) e o que o colaborador autenticado pode fazer
+        nela (`viewer`). O aplicativo usa `viewer`
         para mostrar ou esconder o campo de escrever, as ações de dono e a saída; o
         servidor aplica as mesmas regras nas operações.
 
-        Só quem participa da conversa hoje a consulta. Para os demais, HTTP 404
-        `CONVERSATION_NOT_FOUND`, a mesma resposta da conversa inexistente.
+        **Quem consulta.** Quem participa da conversa hoje e quem já participou dela e
+        saiu, foi removido ou foi transferido (SPEC-026; ADR-042, item 6; DEC-017 q2).
+        Para quem nunca participou, HTTP 404 `CONVERSATION_NOT_FOUND`, a mesma resposta
+        da conversa inexistente.
+
+        **Quem não participa mais** recebe a conversa só para leitura: `viewer.canPublish`,
+        `canManageParticipants` e `canLeave` falsos, `viewer.leftAt` e `viewer.leftReason`
+        do último período, `lastSeq` e `lastMessage` limitados ao que ele viu até a saída
+        e `hasUnread` falso. `lastActivityAt` também é recortado, pela mesma regra de
+        `listConversations`: a data dessa `lastMessage` ou, sem nenhuma mensagem visível,
+        `viewer.leftAt`. Nome, dono, `readOnly`, `property` e `participantsCount` são os
+        de hoje.
+
+        **Entrega implícita (SPEC-025).** Como em `listConversations`: na conversa 1 pra 1
+        e no grupo, as mensagens de outros autores até `lastSeq` passam a entregues para
+        quem consulta. Quem não participa mais só lê e não grava entrega.
       responses:
         '200':
           description: Conversa encontrada.
@@ -701,15 +769,20 @@ paths:
       summary: Listar o histórico da conversa
       operationId: listConversationHistory
       x-sura-status: IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação, vigente ou encerrada, na conversa
       description: |
         Histórico funcional da conversa (ADR-029): criação, entradas, saídas, remoções,
-        troca de dono e liberação para publicar, do mais recente para o mais antigo. Não
-        é a trilha de auditoria do ADR-008.
+        troca de dono, liberação para publicar e inativação da propriedade do canal, do
+        mais recente para o mais antigo. Não é a trilha de auditoria do ADR-008.
 
         Quem consulta vê só os itens ocorridos dentro dos próprios períodos de
-        participação: quem entrou não vê o que aconteceu antes (DEC-017 q3). Paginação
-        por cursor, como em `listConversations`.
+        participação: quem entrou não vê o que aconteceu antes (DEC-017 q3), e quem saiu,
+        foi removido ou foi transferido vê até a saída (DEC-017 q2). A exceção é
+        `propertyInactivated`, visível a quem participou do canal em qualquer período,
+        porque a propriedade só é inativada sem colaboradores lotados (SPEC-026).
+        Paginação por cursor, como em `listConversations`.
+
+        Para quem nunca participou, HTTP 404 `CONVERSATION_NOT_FOUND`.
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -808,6 +881,24 @@ paths:
         dele, HTTP 503, e nada é gravado. A conversa só leitura prevalece sobre o perfil
         restrito: com o colega inativo, a resposta é 409.
 
+        **Figurinha, menção, citação e thread (SPEC-030).**
+
+        - `kind: sticker` leva só `stickerId`, da lista fechada, e nenhum `body`; `kind:
+          taskCreated` não se envia (HTTP 400, é de `publishTaskNotice`);
+        - `mentions` só em `kind: text`. Em cada item, o trecho de `body` em `offset` e
+          `length` começa com `@`. `type: user` exige `userId` de participante vigente da
+          conversa, que não seja o autor; senão, HTTP 400 `VALIDATION_ERROR` com
+          `details.reason = mention_not_participant`. `type: everyone` (`@todos`) só em
+          grupo e canal, nunca na conversa 1 pra 1, e em canal só de quem publica (a
+          regra de `canPublish` acima); senão, HTTP 403 `MENTION_NOT_ALLOWED` com
+          `details.reason = everyone_not_allowed`, e nada é gravado. Texto com `@` sem
+          item em `mentions` é texto comum;
+        - `replyToMessageId` ou `threadRootId`, um só dos dois, com a regra de cada campo
+          em `SendMessageInput`. A resposta em thread é gravada com o `seq` da conversa
+          e entregue por `message.created`; a mensagem que abre a thread é reenviada por
+          `message.updated`, com `thread.replyCount` novo. Quem só lê o canal geral não
+          responde em thread: HTTP 403 `FORBIDDEN`, como no envio comum.
+
         **Efeitos sobre Solicitações (DEC-015 q3).** Só na conversa 1 pra 1, na mesma
         gravação da mensagem:
 
@@ -855,6 +946,11 @@ paths:
         exigem são acrescentados pelas specs donas deles (SPEC-031, plano). O mesmo
         `clientMessageId` com outro `kind` também recebe HTTP 409
         `MESSAGE_CLIENT_ID_CONFLICT`.
+
+        **Status (SPEC-025).** Na conversa 1 pra 1 e no grupo, a resposta traz
+        `deliveryStatus: sent`. Enviar avança a marca de leitura do autor até a própria
+        mensagem, e as mensagens de outros autores acima da marca anterior passam a lidas
+        para ele, como em `markConversationRead`.
       requestBody:
         required: true
         content:
@@ -901,6 +997,7 @@ paths:
                   createdAt: '2026-12-04T12:00:00Z'
                   clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
                   editableUntil: '2026-12-04T12:15:00Z'
+                  deliveryStatus: sent
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -918,37 +1015,93 @@ paths:
       summary: Listar as mensagens de uma conversa
       operationId: listConversationMessages
       x-sura-status: IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação, vigente ou encerrada, na conversa
       description: |
-        Mensagens da conversa, sempre em ordem crescente de `seq`. Só as do período de
-        participação vigente, a partir da entrada (`joinedAt`), porque quem entra só vê
-        o que aconteceu dali em diante (DEC-017 q3).
+        Mensagens da conversa, sempre em ordem crescente de `seq`.
 
-        - Sem `afterSeq`: as `limit` mensagens mais recentes. `hasMore` diz se há
-          mensagens antes da primeira devolvida.
-        - Com `afterSeq`: as primeiras `limit` mensagens depois dele, usado pelo aparelho
-          para recuperar o que chegou enquanto estava sem conexão. `hasMore` diz se há
-          mensagens depois da última devolvida.
+        **O que a pessoa vê.** Só as mensagens dos próprios períodos de participação: quem
+        entra só vê o que aconteceu dali em diante (DEC-017 q3), e quem saiu, foi
+        removido ou foi transferido vê até a saída, em cada período em que participou
+        (DEC-017 q2; ADR-042, item 6). O limite de cada período é a posição (`seq`) da
+        última mensagem anterior à entrada e à saída. Quem nunca participou recebe HTTP
+        404 `CONVERSATION_NOT_FOUND`. As mensagens com mais de 5 anos são apagadas por
+        uma rotina diária e deixam de aparecer (DEC-007 q1; ADR-059, PR #206).
 
-        A leitura das conversas de que a pessoa saiu e a carga das mensagens mais antigas
-        ao rolar ficam com a SPEC-026, que acrescenta `beforeSeq`.
+        **Threads (SPEC-030).** A resposta em thread (`threadRootId`) não vem nesta lista
+        nem conta na prévia da última mensagem, no `lastSeq` de leitura e na indicação de
+        não lida; quem a vê é `listThreadMessages`, e a mensagem que abre a thread traz
+        `thread.replyCount`.
+
+        **Modos.** No máximo um entre `afterSeq`, `beforeSeq` e `aroundSeq`; dois ou mais
+        respondem HTTP 400 `VALIDATION_ERROR`, com `details.field` igual ao segundo na
+        ordem `afterSeq`, `beforeSeq`, `aroundSeq`.
+
+        - Sem os três: as `limit` mensagens mais recentes.
+        - `afterSeq` (exclusivo): as primeiras `limit` mensagens com `seq` maior que ele.
+          Usado para recuperar o que chegou sem conexão e para descer numa janela.
+        - `beforeSeq` (exclusivo): as `limit` mensagens com `seq` menor que ele, as mais
+          próximas dele. Usado para carregar as mais antigas ao rolar, com o `seq` da
+          primeira mensagem já carregada (SPEC-026).
+        - `aroundSeq` (inclusivo): uma janela com até `floor(limit / 2)` mensagens de
+          `seq` menor que ele e até `limit - floor(limit / 2)` de `seq` maior ou igual a
+          ele, a começar por ele. Um lado com menos mensagens não é completado pelo
+          outro. Usado para abrir na primeira não lida e para ir até uma mensagem
+          (busca, menção, resposta, fixada, push).
+
+        Não há cursor opaco: para continuar, o aparelho usa o `seq` da primeira
+        mensagem devolvida como `beforeSeq` e o da última como `afterSeq`. Um `seq` que
+        a pessoa não vê (antes da entrada, depois da saída, apagado ou além do último)
+        não é erro: vale como posição, e só voltam mensagens visíveis. Se a mensagem
+        pedida em `aroundSeq` não está em `items`, ela não está disponível para a pessoa.
+
+        **Mais mensagens.** `hasMoreBefore` e `hasMoreAfter` dizem se há mensagem visível
+        antes da primeira e depois da última devolvida; com `items` vazio, antes e depois
+        do ponto pedido. `hasMore` continua por compatibilidade: igual a `hasMoreBefore`
+        sem parâmetro e com `beforeSeq`, igual a `hasMoreAfter` com `afterSeq`, e
+        verdadeiro com `aroundSeq` quando um dos dois é verdadeiro.
+
+        **Status e entrega implícita (SPEC-025).** Na conversa 1 pra 1 e no grupo, cada
+        mensagem do próprio colaborador traz `deliveryStatus`. As mensagens de outros
+        autores devolvidas passam a entregues para quem consulta, e o autor delas recebe
+        `receipt.updated` no Contrato WebSocket do Chat. Uma falha nessa gravação não muda
+        a resposta.
 
         A mensagem apagada pelo autor ou removida pela moderação continua na lista, no
         mesmo `seq`, só com o aviso (`deletion`), sem `body` nem outro conteúdo (DEC-004
         q2 e q4, ADR-059, itens 5 e 6). A mensagem editada vem com o texto atual e
         `editedAt`; as versões anteriores nunca são devolvidas (DEC-004 q3).
 
-        Só quem participa da conversa hoje a consulta; para os demais, HTTP 404
-        `CONVERSATION_NOT_FOUND`.
+        Cada mensagem não excluída traz `viewerMarks`, com a favorita e as categorias do
+        colaborador autenticado (SPEC-034).
       parameters:
         - name: afterSeq
           in: query
           required: false
-          description: Devolve as mensagens com `seq` maior que este valor.
+          description: Devolve as mensagens com `seq` maior que este valor (exclusivo).
           schema:
             type: integer
             format: int64
             minimum: 0
+        - name: beforeSeq
+          in: query
+          required: false
+          description: |
+            Devolve as mensagens com `seq` menor que este valor (exclusivo), as mais
+            próximas dele. Não combina com `afterSeq` nem com `aroundSeq`.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: aroundSeq
+          in: query
+          required: false
+          description: |
+            Devolve uma janela em volta deste `seq`, que entra nela se a pessoa o vê
+            (inclusivo). Não combina com `afterSeq` nem com `beforeSeq`.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
         - name: limit
           in: query
           required: false
@@ -983,6 +1136,43 @@ paths:
                           $ref: '#/components/schemas/Message'
                       hasMore:
                         type: boolean
+                      hasMoreBefore:
+                        type: boolean
+                        description: |
+                          Há mensagem visível com `seq` menor que a primeira de `items` (ou
+                          que o ponto pedido, com `items` vazio). Enviado em todos os modos
+                          a partir da SPEC-026.
+                      hasMoreAfter:
+                        type: boolean
+                        description: |
+                          Há mensagem visível com `seq` maior que a última de `items` (ou
+                          maior ou igual ao ponto pedido, com `items` vazio). Enviado em
+                          todos os modos a partir da SPEC-026.
+              example:
+                success: true
+                data:
+                  items:
+                    - id: msg-40
+                      conversationId: conv-1
+                      seq: 40
+                      author:
+                        id: user-2
+                        name: Bruno Costa
+                        status: active
+                      body: Pode subir.
+                      createdAt: '2026-12-04T11:58:00Z'
+                    - id: msg-41
+                      conversationId: conv-1
+                      seq: 41
+                      author:
+                        id: user-2
+                        name: Bruno Costa
+                        status: active
+                      body: O 204 já está pronto?
+                      createdAt: '2026-12-04T11:59:00Z'
+                  hasMore: true
+                  hasMoreBefore: true
+                  hasMoreAfter: true
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -991,6 +1181,609 @@ paths:
           $ref: '#/components/responses/PasswordChangeRequired'
         '404':
           $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/reaction:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [Reações, respostas e tarefas]
+      summary: Reagir a uma mensagem ou trocar a reação
+      operationId: setMessageReaction
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Participação vigente na conversa; vale também para quem só lê o canal geral
+        (DEC-003 q2). Não vale na conversa só leitura nem na 1 pra 1 com a restrição de
+        `viewer.publishRestriction`.
+      description: |
+        Grava a reação do colaborador à mensagem: cada pessoa tem uma só por mensagem,
+        e a nova troca a anterior (CHAT 30.04). O mesmo emoji de novo não muda nada (HTTP
+        200). A resposta traz a mensagem como o colaborador a vê, e os participantes
+        conectados recebem o evento `message.reactionsUpdated`.
+
+        - conversa inexistente ou de que o colaborador não participa hoje: HTTP 404
+          `CONVERSATION_NOT_FOUND`;
+        - mensagem inexistente, de antes da entrada dele (DEC-017 q3) ou excluída: HTTP 404
+          `MESSAGE_NOT_FOUND`;
+        - conversa só leitura ou 1 pra 1 com a restrição: HTTP 409
+          `CONVERSATION_ACTION_NOT_ALLOWED`;
+        - emoji inválido: HTTP 400 `VALIDATION_ERROR`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetReactionInput'
+            example:
+              emoji: "\U0001F44D"
+      responses:
+        '200':
+          description: Reação gravada. Traz a mensagem com `reactions`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Reações, respostas e tarefas]
+      summary: Retirar a própria reação
+      operationId: removeMessageReaction
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: A mesma de `setMessageReaction`.
+      description: |
+        Retira a reação do colaborador (CHAT 30.04). Sem reação dele, HTTP 204 sem mudança
+        e sem evento. As respostas de autorização são as de `setMessageReaction`.
+      responses:
+        '204':
+          description: Reação retirada, ou não havia. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/reactions:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    get:
+      tags: [Reações, respostas e tarefas]
+      summary: Listar quem reagiu a uma mensagem
+      operationId: listMessageReactions
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Quem reagiu, com o emoji de cada um (CHAT 30.04), da reação mais recente para a
+        mais antiga, e o total por emoji em `summary`. Com `emoji`, só quem reagiu com ele.
+        Os participantes veem as reações de quem saiu da conversa depois de reagir. Por
+        cursor, como `listFavoriteMessages`. Mensagem excluída ou invisível: HTTP 404
+        `MESSAGE_NOT_FOUND`.
+      parameters:
+        - name: emoji
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 32
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de quem reagiu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageReactionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/thread:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    get:
+      tags: [Reações, respostas e tarefas]
+      summary: Abrir a thread de uma mensagem
+      operationId: listThreadMessages
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        A mensagem que abre a thread (`root`) e as respostas dela, da mais antiga para a
+        mais recente (CHAT 30.12 a 30.14), só as visíveis ao colaborador, a partir da
+        entrada dele (DEC-017 q3). Por cursor, com `limit` padrão 30. Mensagem sem
+        resposta devolve `items` vazio. A mensagem excluída abre a thread como o aviso de
+        exclusão, com as respostas que ela já tinha. Mensagem inexistente, invisível ou
+        que é ela própria uma resposta em thread: HTTP 404 `MESSAGE_NOT_FOUND`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A mensagem de origem e uma página de respostas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/reference:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    get:
+      tags: [Reações, respostas e tarefas]
+      summary: Conferir se o colaborador abre uma mensagem (origem de uma tarefa)
+      operationId: getMessageReference
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Responde só se a mensagem existe e em que situação está, sem o conteúdo (SPEC-030,
+        DEC-034). O aplicativo usa para abrir a origem de uma tarefa (`TaskSource`): com
+        HTTP 200, mostra o link (e, em `deleted` ou `removed`, o aviso da SPEC-031); com
+        HTTP 404, mostra só "Mensagem do Chat", sem link (TAR 35.17). O 404 é o mesmo para
+        a conversa que o colaborador não integra, a mensagem de antes da entrada dele e a
+        que não existe, para não revelar o que não é dele (ADR-019). Quem saiu da conversa
+        recebe 200 só para o que viu enquanto participava (ADR-042, item 6).
+      responses:
+        '200':
+          description: A mensagem é visível ao colaborador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageReference'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/task-notices:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Reações, respostas e tarefas]
+      summary: Publicar na conversa o aviso de tarefa criada
+      operationId: publishTaskNotice
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: Participação vigente na conversa; quem criou a tarefa.
+      description: |
+        Depois de criar a tarefa (`createTask`, com ou sem `source`), o aplicativo pede o
+        aviso "Fulano criou a tarefa X" para todos os participantes (SPEC-030, DEC-034).
+        O Chat confere a tarefa no Gerenciamento de Tarefas (`getTaskSummary`, token de
+        serviço, ADR-031): ela precisa existir, ter sido criada pelo colaborador há no
+        máximo 10 minutos e, havendo `source`, apontar para esta conversa; senão, HTTP 404
+        `TASK_NOT_FOUND`. Grava uma mensagem `kind: taskCreated`, de autoria do colaborador,
+        com o título da tarefa nesse momento, e a entrega por `message.created`. A
+        repetição para a mesma tarefa devolve o aviso já gravado (HTTP 200), sem criar
+        outro. Conversa só leitura, ou canal em que o colaborador não publica: HTTP 409
+        `CONVERSATION_ACTION_NOT_ALLOWED`. Sem resposta do Gerenciamento de Tarefas: HTTP
+        503, e nada é gravado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishTaskNoticeInput'
+      responses:
+        '200':
+          description: Aviso já publicado antes para a mesma tarefa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+        '201':
+          description: Aviso publicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          description: |
+            `CONVERSATION_NOT_FOUND` (conversa inexistente ou de que o colaborador não
+            participa hoje) ou `TASK_NOT_FOUND` (tarefa que não confere).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/url:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+      - name: attachmentId
+        in: path
+        required: true
+        description: Identificador do anexo (`MessageAttachment.id`).
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Mensagens]
+      summary: Obter o acesso temporário ao conteúdo de um anexo
+      operationId: getMessageAttachmentUrl
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e poder ler a mensagem
+      description: |
+        Devolve uma URL assinada de leitura do anexo, válida por 15 minutos (ADR-015), a
+        quem pode ler a mensagem: os mesmos períodos de participação de
+        `listConversationMessages` (ADR-042, item 6; SPEC-026). O aplicativo mostra o
+        conteúdo com a URL e pede outra quando ela vence, sem guardá-la além de `expiresAt`
+        (ADR-003). O arquivo é lido por esta operação, e não por `getFilePreviewUrl`, que
+        só o autor usaria (Arquivos, ADR-054, item 6).
+
+        Mensagem inexistente, de outra conversa, fora dos períodos de quem pede, excluída
+        pelo autor ou pela moderação, ou anexo que não é da mensagem: HTTP 404
+        `MESSAGE_NOT_FOUND`. O anexo `rejected` só é devolvido ao autor; para os demais, 404
+        `MESSAGE_NOT_FOUND`. Anexo em `verifying`: HTTP 409 `FILE_IN_QUARANTINE`. Sem o
+        Serviço de Arquivos: HTTP 503 `SERVICE_UNAVAILABLE`.
+      responses:
+        '200':
+          description: Acesso emitido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [url, expiresAt]
+                    additionalProperties: false
+                    properties:
+                      url:
+                        type: string
+                        format: uri
+                      expiresAt:
+                        type: string
+                        format: date-time
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          description: |
+            `FILE_IN_QUARANTINE` — o anexo ainda está em verificação (ADR-023). O aplicativo
+            mostra a indicação de processamento e espera o `message.updated`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FILE_IN_QUARANTINE
+                  message: O arquivo ainda está em verificação.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [Mensagens fixadas e salvas]
+      summary: Fixar uma mensagem no topo da conversa
+      operationId: pinMessage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Participação vigente e `viewer.canPinMessages`: o dono do grupo; no canal manual, o
+        dono ou quem tem `chat.channels.manage`; no canal geral e no da propriedade, quem
+        tem `chat.channels.manage`; na conversa 1 pra 1, qualquer um dos dois (DEC-008 q2,
+        ADR-063).
+      description: |
+        Fixa a mensagem no topo da conversa, para todos os participantes, pelo tempo
+        escolhido: 24 horas (`oneDay`), 7 dias (`sevenDays`) ou sempre (`always`)
+        (DEC-018 q3). A resposta traz as fixadas da conversa como o colaborador as vê, e
+        os participantes conectados recebem o evento `conversation.pinnedMessagesUpdated`
+        do Contrato WebSocket do Chat.
+
+        **Quem fixa.** A regra de `ConversationViewer.canPinMessages`, aplicada no
+        servidor:
+
+        - conversa inexistente ou de que o colaborador não participa hoje: HTTP 404
+          `CONVERSATION_NOT_FOUND`;
+        - canal sem `chat.channels.manage`, sem ser o dono do canal manual: HTTP 403
+          `FORBIDDEN`, com `details.requiredPermission` (ADR-019, ADR-063);
+        - grupo sem ser o dono, ou conversa só leitura (`readOnly`): HTTP 409
+          `CONVERSATION_ACTION_NOT_ALLOWED`.
+
+        **Qual mensagem.** A mensagem precisa existir na conversa e ser visível ao
+        colaborador, a partir da entrada dele (DEC-017 q3); senão, HTTP 404
+        `MESSAGE_NOT_FOUND`. Mensagem excluída (SPEC-031) também responde HTTP 404
+        `MESSAGE_NOT_FOUND` (ADR-019).
+
+        **Limite de 3.** A conversa tem no máximo 3 mensagens fixadas e não vencidas,
+        contadas para todos, inclusive as que o colaborador não vê por terem sido enviadas
+        antes da entrada dele (DEC-017 q3, DEC-018 q3). Com 3 fixadas:
+
+        - se o colaborador não vê ao menos uma delas, a nova fixação substitui a mais
+          antiga, pela hora da fixação, entre as que ele não vê, na mesma operação; a
+          resposta é HTTP 200 e sai um só `conversation.pinnedMessagesUpdated`, com a
+          lista nova. Nada da fixada substituída é mostrado a ele;
+        - se ele vê as 3, recebe HTTP 409 `PINNED_MESSAGES_LIMIT_REACHED`, sem mudar
+          nada: é preciso desafixar uma antes.
+
+        **Fixar de novo.** A mensagem já fixada recebe o tempo novo, contado de agora, sem
+        ocupar outra vaga. A resposta é a mesma, HTTP 200.
+
+        **Prazo.** `expiresAt` é calculado pelo relógio do servidor. A fixada vencida sai
+        das respostas sozinha, sem evento; o aparelho a tira do topo em `expiresAt`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PinMessageInput'
+            example:
+              duration: sevenDays
+      responses:
+        '200':
+          description: Mensagem fixada. Traz as fixadas da conversa, da mais recente para a mais antiga.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PinnedMessagesEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/PinConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Mensagens fixadas e salvas]
+      summary: Desafixar uma mensagem
+      operationId: unpinMessage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: A mesma de `pinMessage`.
+      description: |
+        Tira a mensagem do topo da conversa, para todos os participantes, que recebem o
+        evento `conversation.pinnedMessagesUpdated`. Quem desafixa não precisa ser quem
+        fixou: vale a mesma regra de `pinMessage`, inclusive para o novo dono do grupo.
+
+        A mensagem que não está fixada, ou cuja fixação já venceu, responde HTTP 204 sem
+        mudança e sem evento. As respostas de autorização são as de `pinMessage`.
+      responses:
+        '204':
+          description: Mensagem desafixada, ou já não estava fixada. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/favorite:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [Mensagens fixadas e salvas]
+      summary: Favoritar uma mensagem
+      operationId: favoriteMessage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e que o colaborador possa ler a mensagem
+      description: |
+        Marca a mensagem como favorita do colaborador autenticado. A marcação é pessoal:
+        nenhum outro participante a vê, e nenhum evento é enviado aos outros.
+
+        - Conversa inexistente ou de que o colaborador não participa hoje, inclusive a de
+          que ele saiu: HTTP 404 `CONVERSATION_NOT_FOUND` (ADR-019). A favorita feita
+          antes da saída continua em `listFavoriteMessages`.
+        - Mensagem inexistente na conversa, anterior à entrada dele (DEC-017 q3),
+          excluída (SPEC-031) ou expurgada: HTTP 404 `MESSAGE_NOT_FOUND` (ADR-019).
+
+        Favoritar de novo responde HTTP 204, sem mudança.
+      responses:
+        '204':
+          description: Mensagem favorita. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Mensagens fixadas e salvas]
+      summary: Tirar uma mensagem das favoritas
+      operationId: unfavoriteMessage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Tira a mensagem das favoritas do colaborador autenticado. Só mexe na marcação dele:
+        responde HTTP 204 também quando a mensagem não era favorita, inclusive numa
+        conversa de que ele saiu, sem revelar se a conversa ou a mensagem existem.
+      responses:
+        '204':
+          description: Marcação removida, ou já não existia. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/categories:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [Mensagens fixadas e salvas]
+      summary: Definir as categorias pessoais de uma mensagem
+      operationId: setMessageCategories
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e que o colaborador possa ler a mensagem
+      description: |
+        Substitui as categorias do colaborador autenticado na mensagem pelas de
+        `categoryIds`, como na tela de categorizar (CHAT 34.15). Lista vazia tira a
+        mensagem de todas as categorias dele. As categorias e as marcações são pessoais.
+
+        - As respostas de conversa e de mensagem são as de `favoriteMessage`.
+        - Categoria que não existe ou que não é do colaborador: HTTP 404
+          `MESSAGE_CATEGORY_NOT_FOUND`, sem mudar nada. A categoria de outra pessoa tem a
+          mesma resposta da inexistente.
+        - Identificador repetido ou mais de 20: HTTP 400 `VALIDATION_ERROR`, com
+          `details.field` igual a `categoryIds`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetMessageCategoriesInput'
+            example:
+              categoryIds: [cat-1, cat-3]
+      responses:
+        '204':
+          description: Categorias definidas. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/MessageOrCategoryNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/info:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    get:
+      tags: [Mensagens]
+      summary: Ver quem recebeu e quem leu uma mensagem
+      operationId: getMessageInfo
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        nenhuma; exige autenticação, participação vigente na conversa e ser o autor da
+        mensagem (SPEC-025, FR-007)
+      description: |
+        "Informações da mensagem" (SPEC-025, DEC-006 q1): para cada participante do
+        momento do envio, quando a mensagem foi entregue e quando foi lida. Só o autor
+        consulta.
+
+        **Quem aparece.** Os participantes da conversa no momento do envio, menos o
+        autor. Quem entrou depois não aparece. Quem saiu depois do envio aparece com
+        `leftAt` e não conta para `deliveryStatus` (DEC-053 q1). O participante sem
+        `deliveredAt` ainda não recebeu a mensagem.
+
+        **Ordem.** Primeiro os que leram, da leitura mais recente para a mais antiga;
+        depois os que só receberam, da entrega mais recente para a mais antiga; por fim os
+        que ainda não receberam, por nome.
+
+        **Recusas.**
+
+        - conversa inexistente ou de que o colaborador não participa hoje: HTTP 404
+          `CONVERSATION_NOT_FOUND`;
+        - mensagem inexistente, de outra conversa ou anterior à entrada do colaborador:
+          HTTP 404 `MESSAGE_NOT_FOUND`;
+        - mensagem de outro autor (FR-007) ou de canal, que não tem indicador de leitura
+          (DEC-006 q1): HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+
+        Na conversa 1 pra 1 que o colega ainda não aceitou, `readAt` fica ausente até o
+        aceite (DEC-015 q6). Sem resposta do Serviço de Usuários para os perfis, HTTP 503.
+      responses:
+        '200':
+          description: Informações da mensagem.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageInfoEnvelope'
+              example:
+                success: true
+                data:
+                  messageId: msg-7
+                  conversationId: conv-2
+                  seq: 42
+                  deliveryStatus: delivered
+                  recipients:
+                    - profile:
+                        id: user-3
+                        name: Carlos Pereira
+                        status: active
+                      deliveredAt: '2026-12-10T14:12:05Z'
+                      readAt: '2026-12-10T14:13:40Z'
+                    - profile:
+                        id: user-4
+                        name: Bruno Alves
+                        status: active
+                      deliveredAt: '2026-12-10T14:12:30Z'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1008,7 +1801,9 @@ paths:
         no canal geral, também `chat.generalChannel.publish` (DEC-003 q2). Só até
         `editableUntil` (DEC-004 q1).
       description: |
-        Troca o texto (`body`) da própria mensagem e a marca como editada (`editedAt`).
+        Troca o texto (`body`) da própria mensagem e a marca como editada (`editedAt`). Só
+        se edita mensagem `kind: text`; figurinha e aviso de tarefa respondem HTTP 409
+        `KIND_NOT_EDITABLE` (SPEC-030).
         O texto anterior fica guardado no banco do Chat, como versão anterior, até o
         expurgo da mensagem (ADR-059, itens 1 e 5), e nunca é devolvido por nenhuma
         operação (DEC-004 q3, ADR-059, item 6). Depois da gravação, os participantes
@@ -1227,8 +2022,16 @@ paths:
         da sessão. A própria mensagem enviada já conta como lida.
 
         A marca só avança: valor menor que o gravado responde HTTP 204 sem mudança, e
-        valor maior que o último `seq` da conversa é limitado a ele. O recibo de leitura
-        por destinatário é da SPEC-025, e o contador de não lidas, da SPEC-028.
+        valor maior que o último `seq` da conversa é limitado a ele. O contador de não
+        lidas é da SPEC-028.
+
+        **Leitura (SPEC-025).** Na conversa 1 pra 1 e no grupo, quando a marca avança, as
+        mensagens de outros autores entre a marca anterior e a nova passam a lidas para
+        quem marca, todas de uma vez, e o autor delas recebe `receipt.updated` no Contrato
+        WebSocket do Chat. O aplicativo manda o maior `seq` visível na conversa aberta. No
+        canal, nenhuma leitura é registrada (DEC-006 q1). Na conversa 1 pra 1 que quem
+        marca ainda não aceitou (`viewer.requestStatus`), as mensagens passam só a
+        entregues, e a leitura é registrada no aceite (DEC-015 q6).
 
         Só quem participa da conversa hoje a marca; para os demais, HTTP 404
         `CONVERSATION_NOT_FOUND`.
@@ -1458,6 +2261,404 @@ paths:
           $ref: '#/components/responses/PasswordChangeRequired'
         '409':
           $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/favorites:
+    get:
+      tags: [Mensagens fixadas e salvas]
+      summary: Listar as mensagens favoritas do colaborador
+      operationId: listFavoriteMessages
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        As favoritas do colaborador autenticado, de todas as conversas, da mensagem mais
+        recente para a mais antiga (`message.createdAt`), com a conversa de cada uma
+        (CHAT 34.08). `totalCount` é o total de favoritas, para o "3 favoritas · de todas
+        as conversas".
+
+        A favorita de uma conversa de que o colaborador saiu continua na lista, porque foi
+        feita num período em que ele participava; favoritar de novo, depois da saída, não
+        é possível (`favoriteMessage`). A mensagem excluída (SPEC-031) ou
+        expurgada pelo prazo (ADR-059) sai da lista.
+
+        **Paginação.** Por cursor, como `listConversations`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de favoritas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedMessagePage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/categories:
+    get:
+      tags: [Mensagens fixadas e salvas]
+      summary: Listar as categorias pessoais do colaborador
+      operationId: listMessageCategories
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        As categorias do colaborador autenticado, da mais antiga para a mais nova, com a
+        quantidade de mensagens de cada uma (CHAT 34.11). `maxCategories` é o limite de
+        categorias por pessoa, para o "4 de 20 categorias". Sem paginação: são no máximo
+        20.
+      responses:
+        '200':
+          description: Categorias do colaborador.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, maxCategories]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 20
+                        items:
+                          $ref: '#/components/schemas/MessageCategory'
+                      maxCategories:
+                        type: integer
+                        format: int32
+                        enum: [20]
+              example:
+                success: true
+                data:
+                  items:
+                    - id: cat-1
+                      name: Hóspedes VIP
+                      messagesCount: 8
+                      createdAt: '2026-12-01T12:00:00Z'
+                  maxCategories: 20
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [Mensagens fixadas e salvas]
+      summary: Criar uma categoria pessoal
+      operationId: createMessageCategory
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Cria uma categoria visível só ao colaborador autenticado.
+
+        - `name` de 1 a 40 caracteres, contados por ponto de código Unicode, depois de
+          tirar os espaços do começo e do fim, sem caractere de controle: senão, HTTP 400
+          `VALIDATION_ERROR`, com `details.field` igual a `name`.
+        - Nome igual ao de outra categoria dele, sem diferenciar maiúsculas de minúsculas:
+          HTTP 409 `MESSAGE_CATEGORY_NAME_TAKEN` (CHAT 34.13).
+        - Colaborador que já tem 20 categorias: HTTP 409 `MESSAGE_CATEGORY_LIMIT_REACHED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCategoryInput'
+            example:
+              name: Escalas
+      responses:
+        '201':
+          description: Categoria criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageCategoryEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/CategoryConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/categories/{categoryId}:
+    parameters:
+      - $ref: '#/components/parameters/CategoryId'
+    patch:
+      tags: [Mensagens fixadas e salvas]
+      summary: Renomear uma categoria pessoal
+      operationId: renameMessageCategory
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e ser o dono da categoria
+      description: |
+        Troca o nome da categoria. As mensagens continuam marcadas, com o nome novo. As
+        regras do nome são as de `createMessageCategory`; renomear para o mesmo nome, ou
+        só mudar maiúsculas e minúsculas, é aceito.
+
+        Categoria inexistente ou de outra pessoa: HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCategoryInput'
+            example:
+              name: Escalas da semana
+      responses:
+        '200':
+          description: Categoria renomeada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageCategoryEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/CategoryNotFound'
+        '409':
+          $ref: '#/components/responses/CategoryConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Mensagens fixadas e salvas]
+      summary: Excluir uma categoria pessoal
+      operationId: deleteMessageCategory
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e ser o dono da categoria
+      description: |
+        Exclui a categoria e as marcações dela. As mensagens não são apagadas e continuam
+        nas conversas e nas outras categorias (CHAT 34.14). A confirmação é do aplicativo.
+
+        Categoria inexistente ou de outra pessoa: HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`.
+      responses:
+        '204':
+          description: Categoria excluída. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/CategoryNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/categories/{categoryId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/CategoryId'
+    get:
+      tags: [Mensagens fixadas e salvas]
+      summary: Listar as mensagens de uma categoria pessoal
+      operationId: listCategoryMessages
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e ser o dono da categoria
+      description: |
+        As mensagens marcadas com a categoria, de todas as conversas, da mais recente
+        para a mais antiga (`message.createdAt`), com a conversa de cada uma (CHAT 34.16).
+        As regras de quem saiu e de mensagem excluída ou expurgada são as de
+        `listFavoriteMessages`. `totalCount` é o total de mensagens da categoria.
+
+        Categoria inexistente ou de outra pessoa: HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de mensagens da categoria.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedMessagePage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/CategoryNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/search/messages:
+    get:
+      tags: [Busca]
+      summary: Buscar mensagens no histórico
+      operationId: searchMessages
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Busca mensagens de texto nas conversas em que o colaborador autenticado participa
+        ou participou, da mais recente para a mais antiga (`message.createdAt`), com a
+        conversa e o trecho de cada uma (CHAT 33.02 e 33.03). Os filtros se combinam entre
+        si e com o texto (DEC-017 q2; SPEC-033).
+
+        **Texto.** `q` é comparado sem diferença de maiúsculas, minúsculas e acentos, e
+        com o texto da mensagem sem os símbolos de formatação (SPEC-032); cada palavra de
+        `q` casa com o começo de uma palavra da mensagem, na mesma ordem ("depo" acha
+        "Depósito"; "posito", não). Qualquer espaço, inclusive a quebra de linha,
+        vale como um espaço. `q` tem de 2 a 100 caracteres. Sem `q`, é preciso ao menos um
+        filtro (CHAT 33.01); sem `q` nem filtro, `VALIDATION_ERROR`.
+
+        **O que a busca alcança.** Só o que `listConversationMessages` devolveria ao
+        mesmo colaborador: as mensagens dentro dos períodos em que ele participou, e das
+        conversas de que saiu, só até a saída (ADR-042, item 6). Ficam de fora a mensagem
+        excluída pelo autor ou pela moderação, a versão anterior de mensagem editada, a
+        mensagem expurgada pelo prazo (ADR-059), a mensagem sem texto e a
+        conversa 1 pra 1 que o colaborador excluiu de Solicitações (DEC-015 q3). A
+        solicitação ainda não aceita entra, com `requestStatus`; abrir o resultado leva à
+        solicitação, sem aceitá-la.
+
+        **Filtros.** `senderId`: quem enviou. `createdFrom` e `createdTo`: o período, com
+        `createdTo` exclusivo; o aplicativo envia os limites do dia local. `conversationId`:
+        uma conversa; se o colaborador não pode ler essa conversa, a página vem vazia, sem
+        revelar que ela existe. `categoryId`: uma categoria pessoal do colaborador
+        (SPEC-034); de outra pessoa ou inexistente, HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`.
+
+        **Paginação.** Por cursor `(createdAt, id)`, como `listFavoriteMessages`, sem
+        `totalCount`. O cursor é opaco e só vale com os mesmos filtros e o mesmo `limit`.
+
+        O texto buscado e o trecho não vão a log (SPEC-033, plano).
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Texto buscado, de 2 a 100 caracteres.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: senderId
+          in: query
+          required: false
+          description: Identificador de quem enviou a mensagem.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: createdFrom
+          in: query
+          required: false
+          description: Início do período, inclusive, em UTC.
+          schema:
+            type: string
+            format: date-time
+        - name: createdTo
+          in: query
+          required: false
+          description: Fim do período, exclusivo, em UTC. Tem de ser depois de `createdFrom`.
+          schema:
+            type: string
+            format: date-time
+        - name: conversationId
+          in: query
+          required: false
+          description: Restringe a busca a uma conversa.
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          required: false
+          description: Restringe a busca às mensagens marcadas com a categoria pessoal.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de resultados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageSearchPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/CategoryNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/search/people:
+    get:
+      tags: [Busca]
+      summary: Listar as pessoas do filtro da busca
+      operationId: listSearchPeople
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        As pessoas que o colaborador pode escolher no filtro "Pessoa" da busca (CHAT
+        33.05): quem estava na conversa enquanto ele a podia ler, em qualquer conversa
+        dele, inclusive o próprio colaborador. Quem esteve só depois da saída dele, ou só
+        em conversa que ele nunca leu, não aparece (DEC-017 q2; cenário 3.6). Ordenada pelo
+        nome.
+
+        Os nomes vêm do Serviço de Usuários (`lookupUserDirectory`); sem ele, HTTP 503.
+        Sem `search`, lista todas.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome, de 2 a 100 caracteres, sem diferença de maiúsculas e acentos.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de pessoas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, nextCursor]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ChatProfile'
+                      nextCursor:
+                        type: string
+                        nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1822,6 +3023,140 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /chat/unread-summary:
+    get:
+      tags: [Não lidas e silêncio]
+      summary: Total de não lidas do Chat
+      operationId: getChatUnreadSummary
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Soma das mensagens não lidas (`unreadCount`) das conversas de que o colaborador
+        participa hoje, mostrada no número da aba de conversas (CHAT 28.01). Não entram:
+
+        - as conversas silenciadas, cujo contador aparece só na linha delas (decisão da PO
+          de 2026-11-26, SPEC-028, história de usuário 1, cenário 3);
+        - as conversas em Solicitações e em Solicitações Arquivadas, contadas à parte em
+          `getConversationRequestsSummary` (SPEC-023; DEC-015 q3 e q6).
+
+        Os aparelhos do colaborador recebem o total novo pelo evento
+        `notificationState.updated` do Contrato WebSocket do Chat quando ele lê ou
+        silencia uma conversa; a mensagem nova chega pelo `message.created`. Ao
+        reconectar, o aparelho busca o total de novo.
+      responses:
+        '200':
+          description: Total de não lidas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/UnreadSummary'
+              example:
+                success: true
+                data:
+                  unreadTotal: 3
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/mute:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    put:
+      tags: [Não lidas e silêncio]
+      summary: Silenciar uma conversa
+      operationId: muteConversation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Silencia a conversa para o colaborador autenticado por 8 horas, 1 semana ou
+        sempre (DEC-006 q3; CHAT 28.05 e 28.06). Enquanto silenciada, a conversa não
+        notifica, exceto por menção direta (@pessoa) ou @todos (DEC-006 q3, DEC-018 q1;
+        ADR-050, item 4), e não entra no total de `getChatUnreadSummary`; o contador da
+        própria conversa continua.
+
+        O prazo é contado do momento do pedido, pelo relógio do servidor, e devolvido em
+        `until`. Silenciar de novo substitui o silêncio anterior. Quando o prazo acaba, a
+        conversa volta a notificar sem ação do colaborador. O silêncio vale em todos os
+        aparelhos dele, que recebem o evento `notificationState.updated` do Contrato
+        WebSocket do Chat, e termina com o período de participação: quem sai e volta à
+        conversa volta sem silêncio.
+
+        Só quem participa da conversa hoje a silencia; para os demais, HTTP 404
+        `CONVERSATION_NOT_FOUND`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MuteConversationInput'
+            example:
+              duration: eightHours
+      responses:
+        '200':
+          description: Conversa silenciada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ConversationMute'
+              example:
+                success: true
+                data:
+                  duration: eightHours
+                  until: '2026-12-10T21:31:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Não lidas e silêncio]
+      summary: Tirar o silêncio de uma conversa
+      operationId: unmuteConversation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        "Ativar avisos" (CHAT 28.07): a conversa volta a notificar na hora, em todos os
+        aparelhos do colaborador, que recebem o evento `notificationState.updated`. A
+        conversa que não estava silenciada responde HTTP 204, sem mudança.
+
+        Só quem participa da conversa hoje tira o silêncio; para os demais, HTTP 404
+        `CONVERSATION_NOT_FOUND`.
+      responses:
+        '204':
+          description: Silêncio retirado, ou a conversa já não estava silenciada. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /chat/members/{userId}:
     parameters:
       - $ref: '#/components/parameters/UserId'
@@ -1955,6 +3290,16 @@ components:
       in: path
       required: true
       description: Identificador opaco da mensagem (`Message.id`).
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      description: Identificador opaco da categoria pessoal (`MessageCategory.id`).
       schema:
         type: string
         minLength: 1
@@ -2173,7 +3518,35 @@ components:
           description: Dono do grupo ou do canal manual, ou `chat.channels.manage` no canal manual.
         canLeave:
           type: boolean
-          description: Verdadeiro só em grupos e canais manuais.
+          description: Verdadeiro só em grupos e canais manuais. Falso para quem não participa mais.
+        joinedAt:
+          type: string
+          format: date-time
+          description: |
+            Entrada no período vigente, ou no último período para quem não participa mais.
+            O aplicativo avisa que a pessoa vê as mensagens a partir dela (CHAT 26.07).
+            Enviado a partir da SPEC-026.
+        lastReadSeq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: |
+            Último `seq` que o colaborador viu (`markConversationRead`). Com `hasUnread`, o
+            aplicativo abre a conversa com `aroundSeq = lastReadSeq + 1` (SPEC-026).
+            Ausente para quem não participa mais.
+        leftAt:
+          type: string
+          format: date-time
+          description: Fim do último período. Presente só para quem não participa mais da conversa (SPEC-026).
+        leftReason:
+          type: string
+          enum: [left, removed, transferred, inactivated]
+          description: |
+            Como terminou o último período: `left` — saiu (CHAT 26.08); `removed` — foi
+            removido (CHAT 26.09); `transferred` — saiu do canal da propriedade antiga na
+            transferência (CHAT 26.10); `inactivated` — o período terminou pela inativação
+            do colaborador (decisão da Tech Lead de 2026-12-14). Presente só junto com
+            `leftAt`.
         requestStatus:
           allOf:
             - $ref: '#/components/schemas/RequestStatus'
@@ -2195,6 +3568,14 @@ components:
             Verdadeiro quando o colaborador tem perfil restrito, o colega não tem
             `chat.restrictedProfiles.contact` e a continuação ainda não foi autorizada
             (`authorizeConversationContinuation`, DEC-015 q5). Ausente nos demais casos.
+        awaitingCounterpartAcceptance:
+          type: boolean
+          description: |
+            Só na conversa 1 pra 1: verdadeiro quando o colega ainda não aceitou a
+            conversa, e por isso o colaborador vê só "entregue" nas mensagens dele, sem
+            leitura, até o aceite (DEC-015 q6; SPEC-025, CHAT 25.09). Não distingue se o
+            colega deixou a conversa em Solicitações, arquivou ou excluiu (DEC-015 q3).
+            Ausente nos demais casos.
         canModerateMessages:
           type: boolean
           description: |
@@ -2203,6 +3584,14 @@ components:
             grupo ou do canal manual e quem tem `chat.messages.moderate`; falso na
             conversa 1 pra 1. Aplicada no servidor por `deleteMessage`. Sempre presente a
             partir da SPEC-031.
+        canPinMessages:
+          type: boolean
+          description: |
+            Se fixa e desafixa mensagens na conversa (DEC-008 q2, ADR-063): o dono do
+            grupo; no canal manual, o dono ou quem tem `chat.channels.manage`; no canal geral
+            e no da propriedade, quem tem `chat.channels.manage`; na conversa 1 pra 1, os
+            dois participantes. Sempre falso na conversa só leitura (`readOnly`). Aplicada no
+            servidor por `pinMessage` e `unpinMessage` (SPEC-034).
 
     ConversationSummary:
       type: object
@@ -2239,7 +3628,7 @@ components:
         lastActivityAt:
           type: string
           format: date-time
-          description: Última atividade, base da ordem da lista. Começa na criação e é atualizada a cada mensagem.
+          description: Última atividade, base da ordem da lista. Começa na criação e é atualizada a cada mensagem. Na conversa de que o colaborador não participa mais, o valor é recortado pela saída, como descreve `listConversations`.
         viewer:
           $ref: '#/components/schemas/ConversationViewer'
         lastMessage:
@@ -2256,13 +3645,28 @@ components:
           description: |
             Verdadeiro quando há mensagem de outro autor com `seq` acima do último que o
             colaborador viu (`markConversationRead`).
+        unreadCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: |
+            Quantidade de mensagens não lidas: `lastSeq` menos o último `seq` que o
+            colaborador viu (`markConversationRead`), que já avança com a própria
+            mensagem enviada. Continua contando na conversa silenciada, que só não entra no
+            total de `getChatUnreadSummary` (SPEC-028). Zero para quem não participa mais. Enviado a partir da SPEC-028.
+        mute:
+          allOf:
+            - $ref: '#/components/schemas/ConversationMute'
+          description: |
+            Presente só enquanto a conversa está silenciada para o colaborador
+            (`muteConversation`); o silêncio vencido não aparece (SPEC-028).
 
     Conversation:
       type: object
       description: |
         Detalhe da conversa: os campos de `ConversationSummary`, com o mesmo significado,
         inclusive `lastMessage`, `lastSeq` e `hasUnread`, mais `createdAt`,
-        `participantsCount` e `owner`.
+        `participantsCount`, `owner` e `pinnedMessages`.
       required: [id, type, readOnly, lastActivityAt, viewer, createdAt, participantsCount]
       additionalProperties: false
       properties:
@@ -2307,6 +3711,26 @@ components:
           minimum: 0
         hasUnread:
           type: boolean
+        pinnedMessages:
+          type: array
+          maxItems: 3
+          description: |
+            Mensagens fixadas e não vencidas da conversa, da fixada mais recentemente para
+            a mais antiga, para o topo da conversa e a lista de fixadas (CHAT 34.05 e
+            34.06). Só as que o colaborador pode ler, a partir da entrada dele (DEC-017
+            q3). Vazia sem fixadas; ausente para quem não participa mais da conversa
+            (SPEC-034).
+          items:
+            $ref: '#/components/schemas/PinnedMessage'
+        unreadCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Como em `ConversationSummary` (SPEC-028).
+        mute:
+          allOf:
+            - $ref: '#/components/schemas/ConversationMute'
+          description: Como em `ConversationSummary`; o aplicativo mostra "Silenciada até …" (CHAT 28.07).
 
     ConversationEnvelope:
       type: object
@@ -2439,6 +3863,7 @@ components:
         | `ownerChanged` | `subject` passou a dono, pelo motivo em `reason` |
         | `publisherGranted` | `subject` liberado para publicar por `actor` |
         | `publisherRevoked` | `subject` deixou de publicar, por `actor` |
+        | `propertyInactivated` | A propriedade do canal foi inativada; o histórico continua disponível (CHAT 22.19; DEC-036 q2 e DEC-038 q1). Sem `actor`, `subject` nem `reason`. `occurredAt` é quando o Chat percebeu a inativação (SPEC-026) |
       enum:
         - conversationCreated
         - participantAdded
@@ -2449,6 +3874,7 @@ components:
         - ownerChanged
         - publisherGranted
         - publisherRevoked
+        - propertyInactivated
 
     HistoryItem:
       type: object
@@ -2477,6 +3903,13 @@ components:
             `inactivation` ou `reactivation`. Em `ownerChanged`: `ownerLeft` ou
             `ownerInactivated`.
           enum: [activation, transfer, inactivation, reactivation, ownerLeft, ownerInactivated]
+        toProperty:
+          allOf:
+            - $ref: '#/components/schemas/PropertyRef'
+          description: |
+            Propriedade de destino, em `participantDeparted` com `reason: transfer`, só
+            quando quem consulta é o próprio `subject` (CHAT 26.10, SPEC-026). Ausente nos
+            itens gravados antes da SPEC-026.
 
     MemberSyncInput:
       type: object
@@ -2503,13 +3936,60 @@ components:
 
     MessageKind:
       type: string
-      enum: [text]
+      enum: [text, sticker, taskCreated, image, document, audio]
       description: |
-        Tipo da mensagem. A SPEC-031 cria o discriminador com o valor `text`; as specs do
+        Tipo da mensagem. A SPEC-031 cria o discriminador com o valor `text`; a SPEC-030
+        acrescenta `sticker` (figurinha do pacote fixo do SURA, sem `body`) e
+        `taskCreated` (aviso "Fulano criou a tarefa X", sem `body`, publicado só pelo
+        servidor por `publishTaskNotice`: `sendMessage` com ele responde HTTP 400). As specs do
         Chat que trazem outros tipos (anexo, figurinha, aviso de sistema) acrescentam
-        valores a esta lista, nunca os trocam. O aplicativo mostra o `kind` que não
+        valores a esta lista, nunca os trocam. A SPEC-029 acrescenta `image` (uma imagem
+        ou um álbum de até 10), `document` e `audio` (um arquivo cada), todos com
+        `attachments`; só `image` aceita legenda em `body`. O aplicativo mostra o `kind` que não
         conhece como "mensagem não suportada nesta versão", e ignora os campos que não
         conhece em qualquer esquema de resposta.
+
+    MessageAttachment:
+      type: object
+      description: |
+        Anexo de uma mensagem (SPEC-029). Não leva a URL do arquivo: o aplicativo a pede
+        por `getMessageAttachmentUrl` quando precisa mostrar o conteúdo. O nome do arquivo
+        não vai ao push (SPEC-028) nem à busca (SPEC-033).
+      required: [id, type, status, contentType, sizeBytes]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador do anexo dentro do Chat; não é o `fileId` do Serviço de Arquivos.
+        type:
+          type: string
+          enum: [image, document, audio]
+        status:
+          type: string
+          description: |
+            `verifying`: em verificação (ADR-023); o conteúdo ainda não está disponível
+            (CHAT 29.05). `available`: aprovado e disponível. `rejected`: reprovado; só o
+            autor o recebe.
+          enum: [verifying, available, rejected]
+        contentType:
+          type: string
+          description: Tipo do conteúdo, conferido pelo Serviço de Arquivos.
+          example: image/jpeg
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          description: Nome do arquivo. Só em `document`; ausente nos demais.
+          maxLength: 255
+        durationSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 300
+          description: Duração do áudio, em segundos. Só em `audio`.
 
     MessageDeletion:
       type: object
@@ -2538,8 +4018,8 @@ components:
         `message.updated` do Contrato WebSocket do Chat.
 
         **Mensagem excluída.** Com `deletion` presente, a mensagem traz só `id`,
-        `conversationId`, `seq`, `author`, `kind`, `createdAt`, `deletion` e, para o
-        autor, `clientMessageId`. Nenhum outro campo de conteúdo, presente ou futuro
+        `conversationId`, `seq`, `author`, `kind`, `createdAt`, `deletion`, `threadRootId`
+        (SPEC-030, só estrutura, sem conteúdo) e, para o autor, `clientMessageId`. Nenhum outro campo de conteúdo, presente ou futuro
         (`body`, anexos, prévia de link, reações), é devolvido (ADR-059, itens 5 e 6).
 
         **Extensão.** As specs do Chat acrescentam valores a `kind` e campos opcionais a
@@ -2578,6 +4058,17 @@ components:
             foram escritas. Nada no texto é executado. Sempre presente em `kind: text` sem
             `deletion`; ausente na mensagem excluída. Nos outros valores de `kind`, a spec
             dona diz se existe (por exemplo, a legenda de um anexo).
+        attachments:
+          type: array
+          description: |
+            Anexos da mensagem de `kind` `image`, `document` ou `audio` (SPEC-029), na ordem
+            do envio. Ausente nos demais tipos e na mensagem excluída. Quem não é o autor
+            não recebe o anexo reprovado na verificação; o autor o recebe com `status`
+            `rejected`, para ver o aviso (CHAT 29.07).
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/MessageAttachment'
         createdAt:
           type: string
           format: date-time
@@ -2604,6 +4095,126 @@ components:
             aparelho.
         linkPreview:
           $ref: '#/components/schemas/LinkPreview'
+        viewerMarks:
+          $ref: '#/components/schemas/MessageViewerMarks'
+        reactions:
+          type: array
+          description: |
+            Reações da mensagem (SPEC-030), por emoji, da mais usada para a menos usada e,
+            em empate, da mais antiga. Ausente quando não há reação e na mensagem excluída.
+            `reactedByMe` é a reação do colaborador autenticado. Quem reagiu vem de
+            `listMessageReactions`.
+          items:
+            $ref: '#/components/schemas/MessageReactionSummary'
+        mentions:
+          type: array
+          description: |
+            Menções do texto (SPEC-030): onde cada `@pessoa` ou `@todos` está em `body`, para
+            o aplicativo destacar. Ausente quando não há menção e na mensagem excluída.
+          items:
+            $ref: '#/components/schemas/MessageMention'
+        replyTo:
+          $ref: '#/components/schemas/MessageReplyTo'
+        threadRootId:
+          type: string
+          description: |
+            Presente só na resposta em thread (SPEC-030): o `id` da mensagem que abre a
+            thread. A resposta em thread não vem em `listConversationMessages`; vem em
+            `listThreadMessages`.
+        thread:
+          $ref: '#/components/schemas/MessageThread'
+        sticker:
+          $ref: '#/components/schemas/MessageSticker'
+        task:
+          $ref: '#/components/schemas/MessageTaskNotice'
+        deliveryStatus:
+          allOf:
+            - $ref: '#/components/schemas/MessageDeliveryStatus'
+          description: |
+            Status da mensagem para o autor (SPEC-025). Presente só para o autor, na
+            conversa 1 pra 1 e no grupo; ausente para os demais participantes, nos canais
+            (DEC-006 q1) e na mensagem excluída (SPEC-031).
+        readCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Quantos participantes do envio que continuam no grupo já leram a mensagem: o
+            X de "Lida por X de Y" (SPEC-025, DEC-085 q1). Presente só para o autor, só no
+            grupo e junto com `deliveryStatus`; ausente na conversa 1 pra 1, nos canais e
+            na mensagem excluída.
+        recipientsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Quantos participantes do envio continuam no grupo: o Y de "Lida por X de Y"
+            (SPEC-025, DEC-085 q1). Quem saiu depois do envio deixa de contar, e quem
+            entrou depois não conta (DEC-053 q1). Presente nos mesmos casos de `readCount`.
+
+    MessageDeliveryStatus:
+      type: string
+      description: |
+        Status resumido de uma mensagem para o autor (SPEC-025):
+        `sent` — o servidor gravou a mensagem;
+        `delivered` — chegou ao aparelho de todos os participantes do envio que continuam
+        na conversa;
+        `read` — todos eles a leram. Quem saiu da conversa depois do envio deixa de contar
+        (DEC-053 q1). Na conversa 1 pra 1 que o colega ainda não aceitou, não passa de
+        `delivered` (DEC-015 q6).
+      enum: [sent, delivered, read]
+
+    MessageRecipient:
+      type: object
+      description: Um participante do momento do envio, em "Informações da mensagem" (SPEC-025).
+      required: [profile]
+      additionalProperties: false
+      properties:
+        profile:
+          $ref: '#/components/schemas/ChatProfile'
+        deliveredAt:
+          type: string
+          format: date-time
+          description: Quando a mensagem chegou ao primeiro aparelho dele. Ausente se ainda não chegou.
+        readAt:
+          type: string
+          format: date-time
+          description: Quando ele leu. Ausente se ainda não leu ou se a conversa 1 pra 1 ainda não foi aceita.
+        leftAt:
+          type: string
+          format: date-time
+          description: Quando saiu da conversa, se saiu depois do envio. Quem saiu não conta para o status resumido.
+
+    MessageInfo:
+      type: object
+      required: [messageId, conversationId, seq, deliveryStatus, recipients]
+      additionalProperties: false
+      properties:
+        messageId:
+          type: string
+        conversationId:
+          type: string
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+        deliveryStatus:
+          $ref: '#/components/schemas/MessageDeliveryStatus'
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageRecipient'
+
+    MessageInfoEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/MessageInfo'
 
     MessagePreview:
       type: object
@@ -2632,6 +4243,14 @@ components:
             na mensagem excluída e nos tipos sem texto.
         kind:
           $ref: '#/components/schemas/MessageKind'
+        attachmentCount:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: |
+            Quantos anexos de `image`, `document` ou `audio` quem consulta recebe; o
+            reprovado na verificação conta só para o autor (SPEC-029). Ausente nos outros
+            tipos e na mensagem excluída.
         deletion:
           $ref: '#/components/schemas/MessageDeletion'
         createdAt:
@@ -2670,9 +4289,21 @@ components:
           minLength: 1
           maxLength: 4000
           description: |
-            Obrigatório em `kind: text`. De 1 a 4.000 caracteres, contados por ponto de
+            Obrigatório em `kind: text`. Em `kind: image`, a legenda, opcional. Ausente em
+            `document` e `audio`. De 1 a 4.000 caracteres, contados por ponto de
             código Unicode. Não pode ser só espaços em branco nem ter caractere de
             controle além de quebra de linha e tabulação.
+        attachments:
+          type: array
+          description: |
+            Obrigatório em `kind` `image`, `document` e `audio`; proibido em `text`. De 1 a
+            10 em `image` (álbum, numa única mensagem); exatamente 1 em `document` e em
+            `audio`. Cada item é um arquivo já enviado ao Serviço de Arquivos com
+            `purpose: chatAttachment`, pela própria pessoa (SPEC-029).
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/SendMessageAttachmentInput'
         linkPreviewId:
           type: string
           format: uuid
@@ -2680,7 +4311,49 @@ components:
             Opcional. Identificador devolvido por `createLinkPreview` para o primeiro link
             do texto. A prévia que não confere é ignorada, e a mensagem sai sem ela
             (SPEC-032, ADR-051).
+        stickerId:
+          $ref: '#/components/schemas/StickerId'
+        mentions:
+          type: array
+          maxItems: 50
+          description: |
+            Opcional (SPEC-030). As menções que `body` contém, com o lugar de cada uma. Só
+            em `kind: text`. Regras em `sendMessage`.
+          items:
+            $ref: '#/components/schemas/MessageMentionInput'
+        replyToMessageId:
+          type: string
+          description: |
+            Opcional (SPEC-030). Responde citando a mensagem. Não vale junto com
+            `threadRootId`; a mensagem citada precisa ser visível ao autor e não estar
+            excluída, senão HTTP 404 `MESSAGE_NOT_FOUND`.
+        threadRootId:
+          type: string
+          description: |
+            Opcional (SPEC-030). Responde em thread da mensagem indicada, que não pode ser
+            ela mesma uma resposta em thread, estar excluída nem ser invisível ao autor
+            (HTTP 404 `MESSAGE_NOT_FOUND`). Quem só lê o canal geral não responde em thread.
 
+
+    SendMessageAttachmentInput:
+      type: object
+      required: [fileId]
+      additionalProperties: false
+      properties:
+        fileId:
+          type: string
+          description: |
+            `fileId` devolvido por `createFile`. Arquivo inexistente, de outra pessoa, com
+            outra finalidade, já recusado ou de tipo que não confere com o `kind`: HTTP 400
+            `VALIDATION_ERROR` em `attachments`, sem dizer qual dos casos.
+          minLength: 1
+          maxLength: 64
+        durationSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 300
+          description: Duração do áudio gravado, em segundos; obrigatória em `audio`, proibida nos demais.
 
     EditMessageInput:
       type: object
@@ -2703,6 +4376,14 @@ components:
             texto não mudou; `null`, tira a prévia; um identificador devolvido por
             `createLinkPreview`, troca pela prévia nova, se ela confere (regra em
             `editMessage`).
+        mentions:
+          type: array
+          maxItems: 50
+          description: |
+            Opcional (SPEC-030). As menções do texto novo, com a regra de `sendMessage`.
+            Ausente, as menções saem da mensagem. A edição não notifica ninguém.
+          items:
+            $ref: '#/components/schemas/MessageMentionInput'
 
     LinkPreview:
       type: object
@@ -2800,6 +4481,591 @@ components:
           type: string
           format: date-time
           description: Vencimento do access token usado no pedido, em que a conexão é encerrada.
+
+    PinDuration:
+      type: string
+      description: |
+        Por quanto tempo a mensagem fica fixada (DEC-018 q3): `oneDay` — 24 horas;
+        `sevenDays` — 7 dias; `always` — até alguém desafixar.
+      enum: [oneDay, sevenDays, always]
+
+    PinMessageInput:
+      type: object
+      required: [duration]
+      additionalProperties: false
+      properties:
+        duration:
+          $ref: '#/components/schemas/PinDuration'
+
+    PinnedMessage:
+      type: object
+      description: |
+        Mensagem fixada no topo da conversa, igual para todos os participantes que podem
+        lê-la. A mensagem vem sem os campos que só o autor recebe e sem `viewerMarks`.
+        Ao receber `message.updated` (SPEC-031), o aparelho troca a mensagem fixada pelo
+        `id`, para mostrar o texto editado.
+      required: [message, duration, pinnedAt]
+      additionalProperties: false
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        duration:
+          $ref: '#/components/schemas/PinDuration'
+        pinnedAt:
+          type: string
+          format: date-time
+          description: Data e hora do servidor em que a mensagem foi fixada pela última vez.
+        expiresAt:
+          type: string
+          format: date-time
+          description: |
+            Quando a fixação vence, pelo relógio do servidor. Ausente em `always`. Depois
+            dele, a mensagem sai do topo sozinha (CHAT 34.03).
+
+    PinnedMessagesEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [items]
+          additionalProperties: false
+          properties:
+            items:
+              type: array
+              maxItems: 3
+              description: As fixadas da conversa, como em `Conversation.pinnedMessages`.
+              items:
+                $ref: '#/components/schemas/PinnedMessage'
+
+    MessageCategoryRef:
+      type: object
+      description: Categoria pessoal, só com o identificador e o nome.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: cat-1
+        name:
+          type: string
+          example: Hóspedes VIP
+
+    MessageViewerMarks:
+      type: object
+      description: |
+        As marcações pessoais do colaborador autenticado na mensagem: favorita e
+        categorias. Ninguém mais as vê. Vem só nas respostas REST feitas para ele
+        (`listConversationMessages`, `listFavoriteMessages` e `listCategoryMessages`);
+        fica ausente nas outras respostas, nas fixadas e nos eventos do Contrato WebSocket
+        do Chat, e o aparelho mantém a marcação que já conhece ao trocar a mensagem pelo
+        `id` (SPEC-034).
+      required: [favorite, categories]
+      additionalProperties: false
+      properties:
+        favorite:
+          type: boolean
+        categories:
+          type: array
+          maxItems: 20
+          description: Categorias do colaborador em que a mensagem está, da mais antiga para a mais nova.
+          items:
+            $ref: '#/components/schemas/MessageCategoryRef'
+
+    MessageCategory:
+      type: object
+      description: Categoria pessoal de mensagens, visível só ao dono (SPEC-034).
+      required: [id, name, messagesCount, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: cat-1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          example: Hóspedes VIP
+        messagesCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Mensagens marcadas com a categoria, sem as excluídas e as expurgadas.
+        createdAt:
+          type: string
+          format: date-time
+
+    MessageCategoryEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/MessageCategory'
+
+    MessageCategoryInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: |
+            De 1 a 40 caracteres, contados por ponto de código Unicode, depois de tirar os
+            espaços do começo e do fim. Sem caractere de controle.
+
+    SetMessageCategoriesInput:
+      type: object
+      required: [categoryIds]
+      additionalProperties: false
+      properties:
+        categoryIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          description: Todas as categorias do colaborador em que a mensagem deve ficar. Vazia tira de todas.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+
+    SavedMessageConversation:
+      type: object
+      description: |
+        A conversa de uma mensagem salva, para o aplicativo mostrar de onde ela veio, com
+        os mesmos campos e significados de `ConversationSummary`.
+      required: [id, type]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: conv-2
+        type:
+          $ref: '#/components/schemas/ConversationType'
+        channelKind:
+          allOf:
+            - $ref: '#/components/schemas/ChannelKind'
+          description: Presente só quando `type` é `channel`.
+        name:
+          type: string
+          description: Nome do grupo ou do canal manual. Ausente nos demais.
+          example: Recepção — Turno da noite
+        counterpart:
+          allOf:
+            - $ref: '#/components/schemas/ChatProfile'
+          description: O colega da conversa 1 pra 1. Ausente nos demais tipos.
+        property:
+          allOf:
+            - $ref: '#/components/schemas/PropertyRef'
+          description: A propriedade do canal da propriedade. Ausente nos demais.
+
+    SavedMessage:
+      type: object
+      description: Mensagem favorita ou de uma categoria, com a conversa dela.
+      required: [message, conversation]
+      additionalProperties: false
+      properties:
+        message:
+          allOf:
+            - $ref: '#/components/schemas/Message'
+          description: A mensagem, sempre com `viewerMarks`.
+        conversation:
+          $ref: '#/components/schemas/SavedMessageConversation'
+
+    MessageSearchResult:
+      type: object
+      description: Mensagem encontrada pela busca, com a conversa e o trecho (SPEC-033).
+      required: [message, conversation, excerpt]
+      additionalProperties: false
+      properties:
+        message:
+          allOf:
+            - $ref: '#/components/schemas/Message'
+          description: A mensagem, sempre com `viewerMarks`. `seq` leva à janela da conversa (`aroundSeq`).
+        conversation:
+          $ref: '#/components/schemas/SavedMessageConversation'
+        excerpt:
+          type: string
+          description: |
+            Trecho do texto sem os símbolos de formatação, de até 160 caracteres, em torno
+            da primeira ocorrência de `q`; sem `q`, o começo da mensagem. Não destaca a
+            ocorrência.
+          maxLength: 160
+        requestStatus:
+          type: string
+          description: |
+            Presente só quando a mensagem é de uma solicitação ainda não aceita: `pending`
+            (Solicitações) ou `archived` (Solicitações Arquivadas). A excluída não aparece.
+          enum: [pending, archived]
+
+    MessageSearchPage:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [items, nextCursor]
+          additionalProperties: false
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/MessageSearchResult'
+            nextCursor:
+              type: string
+              nullable: true
+
+    SavedMessagePage:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [items, nextCursor, totalCount]
+          additionalProperties: false
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/SavedMessage'
+            nextCursor:
+              type: string
+              nullable: true
+            totalCount:
+              type: integer
+              format: int32
+              minimum: 0
+              description: Total de mensagens da lista, em todas as páginas.
+      example:
+        success: true
+        data:
+          items:
+            - message:
+                id: msg-7
+                conversationId: conv-2
+                seq: 42
+                author:
+                  id: user-3
+                  name: Carlos Pereira
+                  status: active
+                kind: text
+                body: Check-in do grupo da excursão às 15h. Usar a entrada principal.
+                createdAt: '2026-12-10T10:20:00Z'
+                viewerMarks:
+                  favorite: true
+                  categories:
+                    - id: cat-1
+                      name: Hóspedes VIP
+              conversation:
+                id: conv-2
+                type: group
+                name: Recepção — Turno da noite
+          nextCursor: null
+          totalCount: 1
+
+    StickerId:
+      type: string
+      enum: [sura-01, sura-02, sura-03, sura-04, sura-05, sura-06, sura-07, sura-08]
+      description: |
+        Figurinha do pacote fixo do SURA (SPEC-030, DEC-008 q3 e DEC-089 q2): 8 figurinhas
+        num grupo só. Os identificadores são provisórios até a UX/UI exportar os PNG; a
+        lista é fechada no servidor, e id fora dela é HTTP 400. Os arquivos ficam no
+        aplicativo, e o servidor não os serve.
+
+    MessageSticker:
+      type: object
+      required: [id]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/StickerId'
+
+    MessageReactionSummary:
+      type: object
+      required: [emoji, count, reactedByMe]
+      additionalProperties: false
+      properties:
+        emoji:
+          type: string
+          minLength: 1
+          maxLength: 32
+          example: "\U0001F44D"
+        count:
+          type: integer
+          format: int32
+          minimum: 1
+        reactedByMe:
+          type: boolean
+
+    MessageMentionInput:
+      type: object
+      required: [type, offset, length]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum: [user, everyone]
+        userId:
+          type: string
+          description: "Obrigatório quando type é user; proibido quando é everyone."
+        offset:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Posição em `body`, em pontos de código Unicode, do `@`.
+        length:
+          type: integer
+          format: int32
+          minimum: 2
+          description: Tamanho do trecho, com o `@`.
+
+    MessageMention:
+      type: object
+      required: [type, offset, length]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum: [user, everyone]
+        userId:
+          type: string
+        offset:
+          type: integer
+          format: int32
+        length:
+          type: integer
+          format: int32
+
+    MessageReplyTo:
+      type: object
+      description: |
+        Mensagem citada por uma resposta (SPEC-030), lida na hora, de modo que a edição e a
+        exclusão da original aparecem na citação. Com `deletion`, só `messageId`, `seq` e
+        `deletion`. `unavailable: true` quando a original é de antes da entrada do
+        colaborador na conversa (DEC-017 q3) ou foi expurgada: só `messageId` e
+        `unavailable`, sem autor nem trecho.
+      required: [messageId]
+      additionalProperties: false
+      properties:
+        messageId:
+          type: string
+        seq:
+          type: integer
+          format: int64
+          description: Para o aparelho ir até a mensagem original (`aroundSeq`).
+        author:
+          $ref: '#/components/schemas/ChatProfile'
+        kind:
+          $ref: '#/components/schemas/MessageKind'
+        excerpt:
+          type: string
+          maxLength: 120
+          description: Começo do texto, sem marcação de formatação. Ausente em figurinha e aviso.
+        deletion:
+          $ref: '#/components/schemas/MessageDeletion'
+        unavailable:
+          type: boolean
+
+    MessageThread:
+      type: object
+      description: Resumo da thread, presente na mensagem que a abre (SPEC-030).
+      required: [replyCount]
+      additionalProperties: false
+      properties:
+        replyCount:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Respostas não excluídas visíveis ao colaborador.
+        lastReplyAt:
+          type: string
+          format: date-time
+
+    MessageTaskNotice:
+      type: object
+      description: |
+        Tarefa do aviso `kind: taskCreated` (SPEC-030). `title` é o título que a tarefa tinha
+        na criação, guardado no Chat, e não muda depois.
+      required: [taskId, title]
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+          maxLength: 200
+
+    ReactionPerson:
+      type: object
+      required: [emoji, user, reactedAt]
+      additionalProperties: false
+      properties:
+        emoji:
+          type: string
+        user:
+          $ref: '#/components/schemas/ChatProfile'
+        reactedAt:
+          type: string
+          format: date-time
+
+    MessageReactionList:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [summary, items, nextCursor]
+          additionalProperties: false
+          properties:
+            summary:
+              type: array
+              description: Todos os emojis da mensagem, com a contagem, para as abas de CHAT 30.04.
+              items:
+                $ref: '#/components/schemas/MessageReactionSummary'
+            items:
+              type: array
+              description: Quem reagiu, da reação mais recente para a mais antiga.
+              items:
+                $ref: '#/components/schemas/ReactionPerson'
+            nextCursor:
+              type: string
+              nullable: true
+
+    SetReactionInput:
+      type: object
+      required: [emoji]
+      additionalProperties: false
+      properties:
+        emoji:
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: |
+            Um só emoji: um agrupamento de até 16 pontos de código, só de símbolos e
+            emoji (com variação, tom de pele, junção e teclado). Texto, número isolado ou
+            mais de um emoji: HTTP 400.
+
+    ThreadPage:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [root, items, nextCursor]
+          additionalProperties: false
+          properties:
+            root:
+              $ref: '#/components/schemas/Message'
+            items:
+              type: array
+              description: Respostas da thread, da mais antiga para a mais recente.
+              items:
+                $ref: '#/components/schemas/Message'
+            nextCursor:
+              type: string
+              nullable: true
+
+    MessageReference:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [conversationId, messageId, seq, state]
+          additionalProperties: false
+          properties:
+            conversationId:
+              type: string
+            messageId:
+              type: string
+            seq:
+              type: integer
+              format: int64
+            state:
+              type: string
+              enum: [available, deleted, removed]
+              description: |
+                `available`: a mensagem existe. `deleted`: o autor a apagou. `removed`: a
+                moderação a removeu (SPEC-031).
+
+    PublishTaskNoticeInput:
+      type: object
+      required: [taskId]
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          minLength: 1
+          maxLength: 64
+    MuteDuration:
+      type: string
+      description: |
+        Período do silêncio (DEC-006 q3; CHAT 28.05): `eightHours` — 8 horas; `oneWeek` —
+        7 dias; `always` — até o colaborador tirar o silêncio.
+      enum: [eightHours, oneWeek, always]
+
+    MuteConversationInput:
+      type: object
+      required: [duration]
+      additionalProperties: false
+      properties:
+        duration:
+          $ref: '#/components/schemas/MuteDuration'
+
+    ConversationMute:
+      type: object
+      description: Silêncio vigente da conversa para o colaborador autenticado (SPEC-028).
+      required: [duration]
+      additionalProperties: false
+      properties:
+        duration:
+          $ref: '#/components/schemas/MuteDuration'
+        until:
+          type: string
+          format: date-time
+          description: Fim do silêncio, pelo relógio do servidor. Ausente em `always`.
+
+    UnreadSummary:
+      type: object
+      required: [unreadTotal]
+      additionalProperties: false
+      properties:
+        unreadTotal:
+          type: integer
+          format: int64
+          minimum: 0
+          description: |
+            Soma de `unreadCount` das conversas de que o colaborador participa hoje, sem as
+            silenciadas e sem as que estão em Solicitações ou em Solicitações Arquivadas.
 
     Pagination:
       type: object
@@ -2957,7 +5223,10 @@ components:
       description: |
         `CONVERSATION_NOT_FOUND` — conversa inexistente ou de que o colaborador não
         participa hoje. As duas situações têm a mesma resposta, para não revelar que um
-        grupo existe (revisão de 2026-12-01 do ADR-019).
+        grupo existe (revisão de 2026-12-01 do ADR-019). Nas três leituras que aceitam
+        quem já participou (`getConversation`, `listConversationMessages` e
+        `listConversationHistory`, SPEC-026), o 404 fica para a conversa inexistente e
+        para quem nunca participou dela (ADR-042, item 6).
       content:
         application/json:
           schema:
@@ -2998,6 +5267,102 @@ components:
                   code: MESSAGE_NOT_FOUND
                   message: Mensagem não encontrada.
 
+    MessageOrCategoryNotFound:
+      description: |
+        Um dos códigos de `ConversationOrMessageNotFound`, ou
+        `MESSAGE_CATEGORY_NOT_FOUND` — categoria inexistente ou de outra pessoa, com a
+        mesma resposta nos dois casos (SPEC-034).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            mensagemNaoEncontrada:
+              summary: Mensagem inexistente na conversa
+              value:
+                success: false
+                error:
+                  code: MESSAGE_NOT_FOUND
+                  message: Mensagem não encontrada.
+            categoriaNaoEncontrada:
+              summary: Categoria de outra pessoa
+              value:
+                success: false
+                error:
+                  code: MESSAGE_CATEGORY_NOT_FOUND
+                  message: Categoria não encontrada.
+
+    CategoryNotFound:
+      description: |
+        `MESSAGE_CATEGORY_NOT_FOUND` — categoria inexistente ou de outra pessoa. As duas
+        situações têm a mesma resposta, porque as categorias são pessoais (SPEC-034).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: MESSAGE_CATEGORY_NOT_FOUND
+              message: Categoria não encontrada.
+
+    CategoryConflict:
+      description: |
+        Um destes códigos (SPEC-034):
+
+        - `MESSAGE_CATEGORY_NAME_TAKEN` — o colaborador já tem uma categoria com esse
+          nome, sem diferenciar maiúsculas de minúsculas (CHAT 34.13);
+        - `MESSAGE_CATEGORY_LIMIT_REACHED` — o colaborador já tem 20 categorias.
+
+        Nada é gravado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            nomeRepetido:
+              summary: Nome já usado pelo colaborador
+              value:
+                success: false
+                error:
+                  code: MESSAGE_CATEGORY_NAME_TAKEN
+                  message: Já existe uma categoria com esse nome.
+            limite:
+              summary: 21ª categoria
+              value:
+                success: false
+                error:
+                  code: MESSAGE_CATEGORY_LIMIT_REACHED
+                  message: Você já tem 20 categorias.
+
+    PinConflict:
+      description: |
+        Um dos códigos de `ConversationConflict` (`CONVERSATION_ACTION_NOT_ALLOWED`: grupo
+        sem ser o dono ou conversa só leitura), ou
+        `PINNED_MESSAGES_LIMIT_REACHED` — a conversa já tem 3 mensagens fixadas e não
+        vencidas, e o colaborador vê as 3 (DEC-018 q3, CHAT 34.04). Nada muda. Se ele não
+        vê ao menos uma delas, não há 409: a nova substitui a mais antiga das que ele não
+        vê (`pinMessage`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            acaoNaoPermitida:
+              summary: Participante comum de grupo
+              value:
+                success: false
+                error:
+                  code: CONVERSATION_ACTION_NOT_ALLOWED
+                  message: Esta ação não está disponível nesta conversa.
+            limiteDeFixadas:
+              summary: Quarta mensagem fixada
+              value:
+                success: false
+                error:
+                  code: PINNED_MESSAGES_LIMIT_REACHED
+                  message: Já há 3 mensagens fixadas.
+
     ConversationConflict:
       description: |
         Um destes códigos:
@@ -3006,7 +5371,8 @@ components:
           pediu: sair do canal geral, do canal da propriedade ou da conversa 1 pra 1;
           gerenciar participantes de conversa 1 pra 1 ou canal automático; gerenciar um
           grupo sem ser o dono; remover o dono; escrever numa conversa só leitura ou num
-          canal manual sem liberação para publicar (`sendMessage`); aceitar, arquivar ou
+          canal manual sem liberação para publicar (`sendMessage`); ver as informações de
+          uma mensagem de outro autor ou de canal (`getMessageInfo`); aceitar, arquivar ou
           excluir uma solicitação num grupo ou canal; arquivar ou excluir uma conversa já
           aceita; autorizar a continuação num grupo ou canal; ou o colaborador autenticado
           ainda não está ativo;

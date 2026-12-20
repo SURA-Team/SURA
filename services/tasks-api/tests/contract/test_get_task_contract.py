@@ -1,4 +1,4 @@
-"""Contrato de `getTask` (`GET /api/v1/tasks/{taskId}`; T033).
+"""Contrato de `getTask` (`GET /api/v1/tasks/{taskId}`; T033; SPEC-036, T021).
 
 Cenario 1.4 da historia de usuario 1 e D4: a tarefa e vista so por quem criou e pelo
 responsavel; para os demais, a resposta e igual a da tarefa inexistente. Rodam com
@@ -62,6 +62,10 @@ def test_cenario_1_4_quem_criou_ve_o_lembrete(tasks_app: TasksTestApp) -> None:
     assert response.status_code == 200
     assert_matches(response.json(), "TaskEnvelope")
     assert response.json()["data"] == created
+    assert created["version"] == 1
+    assert created["returned"] is False
+    assert "returnInfo" not in created
+    assert response.headers["ETag"] == '"v1"'
 
 
 def test_cenario_1_4_outra_pessoa_recebe_o_mesmo_404_da_inexistente(
@@ -90,6 +94,34 @@ def test_o_responsavel_ve_a_tarefa_atribuida(tasks_app: TasksTestApp) -> None:
     assert by_assignee.status_code == by_creator.status_code == 200
     assert_matches(by_assignee.json(), "TaskEnvelope")
     assert by_assignee.json()["data"]["reminder"] is False
+
+
+def test_devolvida_traz_a_devolucao_so_para_quem_criou(tasks_app: TasksTestApp) -> None:
+    returned_at = datetime(2026, 12, 8, 15, 0, tzinfo=UTC)
+    task_id = _store(
+        tasks_app,
+        assignee_id=None,
+        returned_by="u-2",
+        returned_at=returned_at,
+        return_reason="Estou de folga",
+        version=4,
+    )
+
+    response = _get(tasks_app, task_id, "u-1")
+
+    assert response.status_code == 200
+    assert_matches(response.json(), "TaskEnvelope")
+    data = response.json()["data"]
+    assert (data["returned"], data["reminder"], data["version"]) == (True, False, 4)
+    assert "assigneeId" not in data
+    assert data["returnInfo"] == {
+        "returnedById": "u-2",
+        "returnedAt": "2026-12-08T15:00:00Z",
+        "reason": "Estou de folga",
+    }
+    assert response.headers["ETag"] == '"v4"'
+    # Quem devolveu deixa de ver a tarefa.
+    assert _get(tasks_app, task_id, "u-2").status_code == 404
 
 
 def test_lembrete_excluido_da_404_ate_para_quem_criou(tasks_app: TasksTestApp) -> None:

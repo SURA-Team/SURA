@@ -114,19 +114,30 @@ export async function updateProperty(id, input, { etag } = {}) {
   return { property: data, etag: nextEtag };
 }
 
-/** `inactivateProperty`: sem corpo, com `If-Match`. */
+/**
+ * `inactivateProperty`: sem corpo, com `If-Match`. `effects` traz os convites
+ * cancelados (SPEC-010, D19).
+ */
 export async function inactivateProperty(id, { etag } = {}) {
-  const { data, etag: nextEtag } = await apiRequest(
+  const { data, etag: nextEtag, effects } = await apiRequest(
     `/properties/${encodeURIComponent(id)}/inactivate`,
     {
       method: "POST",
       authenticated: true,
       headers: etag ? { "If-Match": etag } : undefined,
       withEtag: true,
+      withEffects: true,
     },
   );
 
-  return { property: data, etag: nextEtag };
+  return { property: data, etag: nextEtag, effects };
+}
+
+/** `getPropertyInactivationImpact`: `{ blocked, code, details }` (SPEC-010, FR-017). */
+export async function getPropertyInactivationImpact(id) {
+  return apiRequest(`/properties/${encodeURIComponent(id)}/inactivation-impact`, {
+    authenticated: true,
+  });
 }
 
 /**

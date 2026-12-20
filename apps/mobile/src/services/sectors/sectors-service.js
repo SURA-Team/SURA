@@ -40,10 +40,20 @@ export async function getPropertyTypeSectors(type) {
 
 /**
  * Substitui a lista completa de setores do tipo (ADR-017). `etag` é o da
- * leitura; devolve `{ type, sectors, etag }`.
+ * leitura; devolve `{ type, sectors, etag, effects }`, com os convites
+ * cancelados em `effects.cancelledInvitationsCount` (SPEC-010, D19).
  */
 export async function replacePropertyTypeSectors(type, { sectorIds }, { etag, roles } = {}) {
   return implementation().replacePropertyTypeSectors(type, { sectorIds }, { etag, roles });
+}
+
+/**
+ * Consulta prévia da retirada (SPEC-010, FR-017). `sectorIds` são os setores que
+ * sairiam da lista, e não a lista pretendida; devolve `{ blocked, code, details }`,
+ * com o mesmo `details` da recusa, inclusive sem bloqueio.
+ */
+export async function getPropertyTypeSectorsRemovalImpact(type, { sectorIds }, context = {}) {
+  return implementation().getPropertyTypeSectorsRemovalImpact(type, { sectorIds }, context);
 }
 
 /** `{ types }`, cada um com `{ label, value }`. */
@@ -66,14 +76,34 @@ export async function updateSector(id, input, { etag, roles } = {}) {
   return implementation().updateSector(id, input, { etag, roles });
 }
 
-/** Devolve `{ sector, etag }`. */
+/**
+ * Devolve `{ sector, etag, effects }`, com os convites cancelados em
+ * `effects.cancelledInvitationsCount` (SPEC-010, D19).
+ */
 export async function inactivateSector(id, { etag, roles } = {}) {
   return implementation().inactivateSector(id, { etag, roles });
+}
+
+/**
+ * Consulta prévia da inativação (SPEC-010, FR-017): `{ blocked, code, details }`,
+ * com o mesmo `details` da recusa, inclusive sem bloqueio.
+ */
+export async function getSectorInactivationImpact(id, context = {}) {
+  return implementation().getSectorInactivationImpact(id, context);
 }
 
 /** Reativa o setor inativo (TASK-ORG-024); devolve `{ sector, etag }`. */
 export async function activateSector(id, { etag, roles } = {}) {
   return implementation().activateSector(id, { etag, roles });
+}
+
+/**
+ * "Gestão por unidade" (SPEC-011): `{ items, pagination }`, cada item com
+ * `property`, `primaryManager` (só com principal) e `teamCount` (nulo quando o
+ * Serviço de Usuários não responde). `filters`: `status` e `region`.
+ */
+export async function listSectorPropertyManagement(sectorId, query = {}, context = {}) {
+  return implementation().listSectorPropertyManagement(sectorId, query, context);
 }
 
 /**
@@ -86,10 +116,20 @@ export async function getSectorJobTitles(id) {
 
 /**
  * Substitui a lista completa de cargos do setor (RN-ORG-201). `etag` é o de
- * `getSectorJobTitles`; devolve `{ sectorId, jobTitles, etag }`.
+ * `getSectorJobTitles`; devolve `{ sectorId, jobTitles, etag, effects }`, com os
+ * convites cancelados em `effects.cancelledInvitationsCount` (SPEC-010, D19).
  */
 export async function replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles } = {}) {
   return implementation().replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles });
+}
+
+/**
+ * Consulta prévia da retirada (SPEC-010, FR-017). `jobTitleIds` são os cargos que
+ * sairiam da lista, e não a lista pretendida; devolve `{ blocked, code, details }`,
+ * com o mesmo `details` da recusa, inclusive sem bloqueio.
+ */
+export async function getSectorJobTitlesRemovalImpact(id, { jobTitleIds }, context = {}) {
+  return implementation().getSectorJobTitlesRemovalImpact(id, { jobTitleIds }, context);
 }
 
 export { SECTOR_PRESENCE_METRICS } from "./sectors-service.mock";

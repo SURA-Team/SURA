@@ -97,7 +97,7 @@ def test_ListagemSemServicoDeUsuariosRespondeSemAContagem(api: ContractContext) 
 
     assert response.status_code == 200
     [item] = response.json()["data"]["items"]
-    assert "collaboratorsCount" not in item
+    assert item["collaboratorsCount"] is None
 
 
 def test_ListagemSemFiltroDeSituacaoNaoDevolveInativas(api: ContractContext) -> None:
@@ -239,7 +239,7 @@ def test_InativacaoComUsuariosDeVinculoAtivoRetorna409ComAQuantidade(
         "error": {
             "code": "PROPERTY_HAS_LINKED_USERS",
             "message": "A propriedade possui colaboradores vinculados.",
-            "details": {"linkedUsersCount": 120},
+            "details": {"linkedUsersCount": 120, "effects": {"pendingInvitationsCount": 0}},
         },
     }
 

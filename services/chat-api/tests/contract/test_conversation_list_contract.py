@@ -32,9 +32,22 @@ SUMMARY_KEYS = {
     "lastActivityAt", "viewer",
     # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
     "lastMessage", "lastSeq", "hasUnread",
+    # SPEC-028: contador de nao lidas e silencio.
+    "unreadCount", "mute",
 }
-DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner"}
-VIEWER_KEYS = {"role", "canPublish", "canManageParticipants", "canLeave", "canModerateMessages"}
+# SPEC-034: `pinnedMessages` no detalhe e `canPinMessages` no viewer.
+DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner", "pinnedMessages"}
+# `joinedAt` e `lastReadSeq` desde a SPEC-026 (T026); `canModerateMessages` desde a SPEC-031.
+VIEWER_KEYS = {
+    "role",
+    "canPublish",
+    "canManageParticipants",
+    "canLeave",
+    "canModerateMessages",
+    "canPinMessages",
+    "joinedAt",
+    "lastReadSeq",
+}
 ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
 
@@ -55,7 +68,8 @@ def _list(chat_app: ChatTestApp, user_id: str, *permissions: str, **params: Any)
     assert set(body["data"]) == {"items", "nextCursor"}
     for item in body["data"]["items"]:
         assert set(item) <= SUMMARY_KEYS
-        assert set(item["viewer"]) == VIEWER_KEYS
+        # SPEC-025 (decisao D10): o aviso de quem enviou, so quando o colega nao aceitou.
+        assert set(item["viewer"]) - {"awaitingCounterpartAcceptance"} == VIEWER_KEYS
         assert ISO_UTC.match(item["lastActivityAt"])
     return body["data"]
 
@@ -81,13 +95,14 @@ def test_cenario_2_1_geral_e_canal_da_propriedade_na_lista(chat_app: ChatTestApp
 def test_cenario_2_6_geral_sem_permissao_nao_publica(chat_app: ChatTestApp) -> None:
     _sync(chat_app, "u-1", None)
     general = _by_kind(_list(chat_app, "u-1")["items"])["general"]
-    assert general["viewer"] == {
+    assert general["viewer"].items() >= {
         "role": "member",
         "canPublish": False,
         "canManageParticipants": False,
         "canLeave": False,
         "canModerateMessages": False,
-    }
+        "canPinMessages": False,
+    }.items()
     assert general["readOnly"] is False
 
 

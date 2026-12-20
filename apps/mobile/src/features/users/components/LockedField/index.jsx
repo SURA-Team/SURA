@@ -17,7 +17,7 @@ export default function LockedField({ label, value, note, error }) {
     <View style={styles.container}>
       <FieldLabel label={label} />
       <View
-        accessibilityLabel={`${label}: ${value}. Não pode ser mudado. ${note}`}
+        accessibilityLabel={[`${label}: ${value}`, "Não pode ser mudado", note].filter(Boolean).join(". ")}
         accessibilityState={{ disabled: true }}
         accessible
         style={[fieldStyles.input, fieldStyles.locked, error && fieldStyles.inputError]}
@@ -28,7 +28,7 @@ export default function LockedField({ label, value, note, error }) {
         <Icon color={colors.palette.grey[900]} name="lock" size={20} />
       </View>
       <FieldError message={error} />
-      <Text style={styles.note}>{note}</Text>
+      {note ? <Text style={styles.note}>{note}</Text> : null}
     </View>
   );
 }

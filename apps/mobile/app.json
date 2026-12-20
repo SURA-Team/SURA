@@ -50,7 +50,22 @@
           "cameraPermission": "O S.U.R.A. acessa sua câmera para você fotografar a propriedade e tirar fotos para enviar em Arquivos."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "color": "#1A1265",
+          "defaultChannel": "avisos",
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O S.U.R.A. acessa seu microfone para você gravar áudios no Chat.",
+          "recordAudioAndroid": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

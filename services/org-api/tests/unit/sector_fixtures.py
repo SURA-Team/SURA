@@ -4,6 +4,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from history_support import HistoryNames, history_recorder
+from invitation_cancellation_support import (
+    FakeInvitationCanceller,
+    RecordingCancellationFailureLog,
+    build_cancellations,
+)
+
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
 )
@@ -19,6 +26,7 @@ from org_api.domain.permissions import (
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryHistoryRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
@@ -62,6 +70,10 @@ class SectorContext:
     type_sectors: InMemoryPropertyTypeSectorRepository
     properties: InMemoryPropertyRepository
     collaborators: FakeSectorCollaboratorCounter
+    canceller: FakeInvitationCanceller
+    failure_log: RecordingCancellationFailureLog
+    history: InMemoryHistoryRepository
+    history_names: HistoryNames
 
 
 def sector_principal(*codes: str, user_id: str = "user-1") -> Principal:
@@ -76,7 +88,11 @@ SECTOR_ADMIN = sector_principal(SECTORS_READ, SECTORS_CREATE, SECTORS_UPDATE)
 
 def build_sector_context() -> SectorContext:
     audit = InMemoryAuditTrail()
-    repository = InMemorySectorRepository()
+    canceller = FakeInvitationCanceller()
+    failure_log = RecordingCancellationFailureLog()
+    history = InMemoryHistoryRepository()
+    history_names = HistoryNames()
+    repository = InMemorySectorRepository(history=history)
     links = FakeSectorLinkInspector()
     type_sectors = InMemoryPropertyTypeSectorRepository(repository)
     properties = InMemoryPropertyRepository()
@@ -85,11 +101,13 @@ def build_sector_context() -> SectorContext:
     service = SectorService(
         repository=repository,
         audit_trail=audit,
+        history_recorder=history_recorder(history_names),
         link_inspector=links,
         property_type_sectors=type_sectors,
         property_counter=properties,
         code_sequence=InMemoryCodeSequence(),
         collaborator_counter=collaborators,
+        cancellations=build_cancellations(audit, canceller, failure_log),
         sector_id_factory=lambda: f"sector-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -102,4 +120,8 @@ def build_sector_context() -> SectorContext:
         type_sectors=type_sectors,
         properties=properties,
         collaborators=collaborators,
+        canceller=canceller,
+        failure_log=failure_log,
+        history=history,
+        history_names=history_names,
     )

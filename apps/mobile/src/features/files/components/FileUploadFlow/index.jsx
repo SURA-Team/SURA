@@ -1,3 +1,4 @@
+import * as Crypto from "expo-crypto";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -92,6 +93,9 @@ export default function FileUploadFlow({
   onViewFiles,
   onViewFile,
   title = "Enviar arquivo",
+  // Pasta de destino (`{ id, name }`) quando o envio começa dentro de uma pasta;
+  // sem ela, o arquivo vai para "Arquivos fora de pastas" (SPEC-002, FR-021).
+  folder = null,
 }) {
   const [policy, setPolicy] = useState(null);
   const [step, setStep] = useState(UPLOAD_STEP.FILE);
@@ -111,6 +115,9 @@ export default function FileUploadFlow({
   const isMountedRef = useRef(true);
   const abortRef = useRef(null);
   const scrollRef = useRef(null);
+  // Um envio, um identificador: as novas tentativas mantêm o mesmo, e o
+  // servidor junta os avisos dos arquivos num cartão só (SPEC-040, D5).
+  const uploadBatchIdRef = useRef(null);
 
   const isSending = phase === REVIEW_PHASES.SENDING;
   const formatGroups = policy ? acceptedFormatGroups(policy, FILE_PURPOSES.GENERAL) : [];
@@ -147,6 +154,7 @@ export default function FileUploadFlow({
     setPhase(REVIEW_PHASES.REVIEW);
     setIsDone(false);
     setVerifications({});
+    uploadBatchIdRef.current = null;
   }
 
   const goBack = useCallback(() => {
@@ -315,6 +323,8 @@ export default function FileUploadFlow({
     setPhase(REVIEW_PHASES.SENDING);
     const controller = new AbortController();
     abortRef.current = controller;
+    uploadBatchIdRef.current ??= Crypto.randomUUID();
+    const uploadBatchId = uploadBatchIdRef.current;
 
     let latest = items;
     await sendUploadItems(items, {
@@ -326,6 +336,8 @@ export default function FileUploadFlow({
             contentType: item.file.contentType,
             sizeBytes: item.file.sizeBytes,
             purpose: FILE_PURPOSES.GENERAL,
+            folderId: folder?.id,
+            uploadBatchId,
           },
           context,
           { ...options, signal: controller.signal },
@@ -509,6 +521,7 @@ export default function FileUploadFlow({
           />
         ) : step === UPLOAD_STEP.DETAILS ? (
           <FileDetailsStep
+            folderName={folder?.name}
             items={items}
             nameErrors={nameErrors}
             onNameChange={handleNameChange}

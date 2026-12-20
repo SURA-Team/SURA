@@ -15,8 +15,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.sector_service import PresenceRankingMetric
-from org_api.domain.sector import SectorPresence, SectorStatus, SectorType
+from org_api.domain.brazilian_states import PropertyRegion
+from org_api.domain.sector import SectorPresence, SectorType
 from org_api.domain.sector_name import normalize_sector_name
+from org_api.domain.status_filter import StatusFilter
 
 SECTOR_NAME_MAX_LENGTH = 255
 
@@ -65,10 +67,24 @@ class SectorUpdateInput(BaseModel):
         return _normalize_name(value)
 
 
+class SectorPropertyManagementQuery(BaseModel):
+    """Parametros de `listSectorPropertyManagement` (SPEC-011); os desconhecidos sao
+    recusados (ADR-011). Sem `status`, todas as unidades (DEC-012)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+    search: str | None = Field(default=None, max_length=255)
+    status: StatusFilter = StatusFilter.ALL
+    region: PropertyRegion | None = None
+
+
 class SectorListQuery(BaseModel):
     """Parametros da listagem de setores; os desconhecidos sao recusados (ADR-011).
 
-    Sem `status`, os setores inativos nao sao devolvidos (`RN-ORG-170`). `search` procura o
+    Sem `status`, os setores inativos nao sao devolvidos (`RN-ORG-170`); `all` devolve ativos
+    e inativos (DEC-012; SPEC-006, D1). `search` procura o
     nome sem diferenciar caixa e acento, e `presence` seleciona os setores vinculados ao tipo
     de propriedade correspondente. `pageSize` tem padrao 20 e maximo 100, como o
     parametro `PageSize` do contrato.
@@ -80,7 +96,7 @@ class SectorListQuery(BaseModel):
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
     sortBy: ListSortBy = ListSortBy.NAME
     sortOrder: SortOrder = SortOrder.ASC
-    status: SectorStatus | None = None
+    status: StatusFilter | None = None
     search: str | None = Field(default=None, max_length=SECTOR_NAME_MAX_LENGTH)
     presence: SectorPresence | None = None
     type: SectorType | None = None
@@ -97,7 +113,7 @@ class SectorReportQuery(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    status: SectorStatus | None = None
+    status: StatusFilter | None = None
     search: str | None = Field(default=None, max_length=SECTOR_NAME_MAX_LENGTH)
     presence: SectorPresence | None = None
     type: SectorType | None = None

@@ -4,8 +4,8 @@ Operacao interna do Servico de Gerenciamento de Tarefas, com o token de servico 
 ADR-031. Os campos e os consumidores sao copias do contrato de Estrutura Organizacional
 (`OrganizationalManagerResolution` e `x-sura-consumidor`), conferidas aqui.
 
-A SPEC-009 (responsaveis especificos do setor) ainda nao esta na `dev`: so a fonte
-`property` existe, e o `sectorId` informado nao muda a resposta.
+Sem responsavel especifico do setor (SPEC-009), o `sectorId` informado resolve pela
+propriedade; com ele, pelo setor (SPEC-038, T003; `test_organizational_manager_units_contract.py`).
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from org_api.api.internal_auth import (
     SERVICE_IDENTIFIER,
     get_service_token_verifier,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.main import app
@@ -44,8 +45,8 @@ NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 def seeded(api: ContractContext) -> ContractContext:
     """Uma propriedade ativa com responsavel e uma inativa."""
 
-    api.repository.save(_property("property-1"))
-    api.repository.save(_property("property-2").inactivate(NOW))
+    api.repository.save(_property("property-1"), NO_HISTORY)
+    api.repository.save(_property("property-2").inactivate(NOW), NO_HISTORY)
 
     return api
 
@@ -165,7 +166,8 @@ def test_ForaDosLimitesRetorna400SemEcoarOValor(
 
 
 def _use_environment(env: str) -> None:
-    settings = load_org_settings({"SURA_ENV": env})
+    # Fora de `local` e `test`, o org-api exige o segredo do token de servico (TASK-USER-034).
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

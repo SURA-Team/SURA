@@ -57,6 +57,7 @@ Remocao pela moderacao (T069; pesquisa R4 e R7; ADR-063, itens 2, 3, 5 e 6):
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Final
@@ -65,6 +66,7 @@ from uuid import uuid4
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
     ConversationNotFoundError,
+    KindNotEditableError,
     MessageNotFoundError,
     MessageWindowExpiredError,
     PermissionDeniedError,
@@ -73,6 +75,7 @@ from chat_api.application.message_service import (
     MessageService,
     MessageView,
     profile_or_unavailable,
+    with_reply_fields,
 )
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
@@ -83,6 +86,7 @@ from chat_api.domain.conversation import Conversation, ConversationType, ViewerC
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
+from chat_api.domain.mention import MentionInput
 from chat_api.domain.message import (
     DeleteRefusal,
     DeletionReason,
@@ -93,6 +97,7 @@ from chat_api.domain.message import (
     moderation_delete_refusal,
     validate_body,
 )
+from chat_api.domain.message_search import search_document
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
@@ -155,6 +160,7 @@ class MessageChangeService:
         access_token: str | None,
         correlation_id: str | None,
         link_preview_id: LinkPreviewChoice = KEEP_LINK_PREVIEW,
+        mentions: Sequence[MentionInput] = (),
     ) -> MessageView:
         user_id = _user_id(principal)
         # Vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
@@ -193,13 +199,34 @@ class MessageChangeService:
                     publish_refusal=publish_refusal,
                 )
             )
-            current_preview = repos.link_previews.for_messages([message.id]).get(message.id)
+            current_preview = repos.link_previews.for_messages([message.id]).get(
+                message.id
+            )
             if message.body == body:
                 # Repeticao sem mudanca (N8): nada gravado, nem aviso, nem auditoria; a
-                # previa fica como esta, sem olhar `linkPreviewId`.
-                return self._view(message, author, current_preview)
+                # previa e as mencoes (SPEC-030) ficam como estao, sem olhar
+                # `linkPreviewId` nem `mentions`.
+                view = self._view(message, author, current_preview)
+                return self._with_reply(view, access_token, correlation_id)
 
-            edited = self._save_edit(repos, message, body, editor_user_id=user_id)
+            # SPEC-030 (T036, R3): as mencoes do texto novo, com a regra do envio; quem
+            # edita ja passou pela regra de quem escreve (`publish_refusal`). Ausentes, as
+            # mencoes saem. A edicao nao gera aviso a ninguem (N3).
+            mention_facts = self._sending.check_mentions(
+                repos,
+                facts.conversation,
+                user_id,
+                body,
+                mentions,
+                author_can_publish=True,
+            )
+            edited = self._save_edit(
+                repos,
+                message,
+                body,
+                editor_user_id=user_id,
+                mentions=mention_facts.stored,
+            )
             link_preview = self._apply_link_preview(
                 repos,
                 edited,
@@ -210,12 +237,33 @@ class MessageChangeService:
             self._notify_updated(repos, edited, correlation_id)
 
         self._audit_edit(edited, user_id, correlation_id)
-        return self._view(edited, author, link_preview)
+        return self._with_reply(
+            self._view(edited, author, link_preview), access_token, correlation_id
+        )
+
+    def _with_reply(
+        self, view: MessageView, access_token: str | None, correlation_id: str | None
+    ) -> MessageView:
+        # SPEC-030 (T051): a resposta da edicao leva a citacao e a thread, como a lista.
+        return with_reply_fields(
+            self._unit_of_work,
+            self._profiles,
+            view,
+            view.message.author_user_id,
+            access_token=access_token,
+            correlation_id=correlation_id,
+        )
 
     # --- Passos nomeados da edicao -------------------------------------------------------
 
     def _save_edit(
-        self, repos: Repositories, message: Message, body: str, *, editor_user_id: str
+        self,
+        repos: Repositories,
+        message: Message,
+        body: str,
+        *,
+        editor_user_id: str,
+        mentions: tuple[dict[str, object], ...] | None = None,
     ) -> Message:
         """Guarda o texto substituido como versao e grava o novo com `edited_at`.
 
@@ -224,15 +272,24 @@ class MessageChangeService:
         """
 
         edited_at = repos.messages.database_now()
-        assert message.body is not None  # `kind: text`, o unico editavel, sempre tem texto
+        assert (
+            message.body is not None
+        )  # `kind: text`, o unico editavel, sempre tem texto
         repos.message_versions.append(
             message.id,
             message.body,
             replaced_at=edited_at,
             edited_by_user_id=editor_user_id,
         )
-        repos.messages.save_edit(message.id, body, edited_at)
-        return replace(message, body=body, edited_at=edited_at)
+        # SPEC-033 (T009): o texto buscavel do novo texto, na mesma transacao.
+        repos.messages.save_edit(
+            message.id,
+            body,
+            edited_at,
+            mentions=mentions,
+            search_text=search_document(body),
+        )
+        return replace(message, body=body, edited_at=edited_at, mentions=mentions)
 
     def _apply_link_preview(
         self,
@@ -346,12 +403,15 @@ class MessageChangeService:
                 else:
                     # Mensagem de outra pessoa: a moderacao, a qualquer tempo (T069).
                     _raise_delete_refusal(
-                        self._moderation_refusal(repos, principal, conversation_id, participation)
+                        self._moderation_refusal(
+                            repos, principal, conversation_id, participation
+                        )
                     )
                     reason = DeletionReason.MODERATION
                 deleted = self._save_deletion(
                     repos, message, deleted_by_user_id=user_id, reason=reason
                 )
+                self._remove_saved_entries(repos, deleted, correlation_id)
                 self._notify_updated(repos, deleted, correlation_id)
             # Ja excluida: a repeticao responde com o aviso como esta (D-031-1).
 
@@ -388,7 +448,9 @@ class MessageChangeService:
         context = ViewerContext(
             role=participation.role,
             participant_can_publish=participation.can_publish,
-            has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
+            has_general_channel_publish=principal.has_unrestricted(
+                GENERAL_CHANNEL_PUBLISH
+            ),
             has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
             has_messages_moderate=principal.has_unrestricted(MESSAGES_MODERATE),
         )
@@ -405,7 +467,7 @@ class MessageChangeService:
         """Exclusao logica: marca quem, quando e por que, sem apagar `body` nem as versoes
         (ADR-059, item 5). A hora e lida depois da trava, pelo relogio do banco.
 
-        SPEC-034 (T068): a remocao das marcacoes da mensagem entra aqui, na transacao.
+        As marcacoes da SPEC-034 saem em `_remove_saved_entries`, na mesma transacao.
         """
 
         deleted_at = repos.messages.database_now()
@@ -421,6 +483,20 @@ class MessageChangeService:
             deleted_by_user_id=deleted_by_user_id,
             deletion_reason=reason,
         )
+
+    def _remove_saved_entries(
+        self, repos: Repositories, message: Message, correlation_id: str | None
+    ) -> None:
+        """SPEC-034 (T068; pesquisa da SPEC-034, R9): a excluida sai das fixadas, das
+        favoritas e das categorias de todos, na transacao da exclusao. Se estava fixada e
+        vigente, a vaga fica livre e os participantes recebem as fixadas novas
+        (`pinnedMessages`, entregue depois do commit, como o `messageUpdated`)."""
+
+        if repos.pinned_messages.delete(message.conversation_id, message.id):
+            repos.notifier.notify_pinned_messages(
+                message.conversation_id, correlation_id
+            )
+        repos.saved_messages.delete_marks_for_message(message.id)
 
     def _audit_deletion(
         self, message: Message, deleter_user_id: str, correlation_id: str | None
@@ -509,7 +585,12 @@ def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
         raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
     if refusal is EditRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
-    # Outra pessoa, sem poder escrever ou `kind` nao editavel.
+    if refusal is EditRefusal.KIND_NOT_EDITABLE:
+        # SPEC-030 (T062): figurinha e aviso de tarefa nao tem texto a editar. SPEC-029
+        # (T054; A6): imagem, documento e audio tambem nao; a legenda da imagem nao e
+        # editavel no MVP, e o anexo nunca e trocado (`EDITABLE_KINDS`).
+        raise KindNotEditableError
+    # Outra pessoa ou sem poder escrever.
     raise ConversationActionNotAllowedError
 
 
@@ -528,4 +609,3 @@ def _user_id(principal: Principal) -> str:
     # `get_principal` ja recusa o token sem `sub` com 401.
     assert principal.user_id is not None
     return principal.user_id
-

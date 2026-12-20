@@ -44,14 +44,22 @@ class FilesApiReadUrlClient:
 
         headers: dict[str, str] = {}
         if access_token:
-            header = USER_TOKEN_HEADER if self._caller.sends_service_token else "Authorization"
+            header = (
+                USER_TOKEN_HEADER
+                if self._caller.sends_service_token
+                else "Authorization"
+            )
             headers[header] = f"Bearer {access_token}"
         response = self._caller.get(
             READ_URL_PATH.format(file_id=_encode_path_segment(file_id)),
             headers=headers,
             correlation_id=correlation_id,
             accepted_status_codes=frozenset(
-                {httpx.codes.OK, *NO_CONTENT_STATUS_CODES, *INVALID_FILE_ID_STATUS_CODES}
+                {
+                    httpx.codes.OK,
+                    *NO_CONTENT_STATUS_CODES,
+                    *INVALID_FILE_ID_STATUS_CODES,
+                }
             ),
         )
 
@@ -90,3 +98,16 @@ def _parse_read_url(body: Any) -> str:
     if not isinstance(url, str) or not url.startswith(("https://", "http://")):
         raise TypeError("url deve ser um endereco HTTP.")
     return url
+
+
+def forwarded_user_headers(
+    caller: InternalHttpCaller, access_token: str | None
+) -> dict[str, str]:
+    """O access token de quem pediu, quando ha: em `X-Forwarded-Authorization` com o
+    token de servico do Chat em `Authorization` (ADR-031), ou em `Authorization` sem ele,
+    o que so `local` e `test` aceitam. Usado tambem pelos clientes da SPEC-029."""
+
+    if not access_token:
+        return {}
+    header = USER_TOKEN_HEADER if caller.sends_service_token else "Authorization"
+    return {header: f"Bearer {access_token}"}

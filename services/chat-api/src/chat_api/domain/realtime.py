@@ -44,6 +44,9 @@ class TicketGrant:
     user_id: str
     session_id: str
     connection_expires_at: datetime
+    # SPEC-027 (ADR-062, item 2): se quem pediu o ticket tinha
+    # `chat.restrictedProfiles.contact`. Padrao `False`, o lado seguro.
+    can_contact_restricted: bool = False
 
 
 def hash_ticket(value: str) -> str:

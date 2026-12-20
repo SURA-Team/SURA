@@ -22,7 +22,9 @@ from sura_common.logging import build_log_record
 from sura_common.tracing import generate_correlation_id
 
 from tasks_api.api.dependencies import (
+    build_immediate_notifications,
     get_audit_trail,
+    get_notification_publisher,
     get_organizational_managers,
     get_session_factory,
     get_tasks_settings,
@@ -39,11 +41,17 @@ SERVICE_NAME = "tasks-api"
 
 
 def build_reconciliation() -> ReconcileAssignees:
+    settings = get_tasks_settings()
+    session_factory = get_session_factory()
     return ReconcileAssignees(
-        unit_of_work=PostgresUnitOfWork(get_session_factory()),
+        unit_of_work=PostgresUnitOfWork(session_factory),
         audit_trail=get_audit_trail(),
         users=get_user_directory(),
         managers=get_organizational_managers(),
+        # O aviso de atribuicao ao novo responsavel sai logo (SPEC-037, cenario 2.1).
+        notifications=build_immediate_notifications(
+            session_factory, get_notification_publisher(), settings.sura_env
+        ),
     )
 
 
@@ -81,7 +89,7 @@ def main(
     for task_id in report.without_active_owner:
         log(
             "WARNING",
-            "Tarefa sem dono ativo: responsavel e quem criou inativos, sem gestor ativo",
+            "Tarefa sem dono ativo: sem responsavel, quem criou nem gestor ativos",
             eventType=WITHOUT_ACTIVE_OWNER,
             taskId=task_id,
         )

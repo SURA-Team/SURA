@@ -94,6 +94,8 @@ class _Store:
                 get=lambda _id: self.conversation,
                 get_current_participation=lambda _c, _u: self.participation,
                 list_current_participations=lambda _c: [self.participation],
+                # SPEC-030 (T051): a resposta da edicao le a citacao e a thread.
+                list_user_participations=lambda _c, _u: [self.participation],
             ),
             members=SimpleNamespace(get=lambda _u: None),
             messages=SimpleNamespace(
@@ -101,10 +103,15 @@ class _Store:
                 lock_for_change=lambda _c, _m, since: self.message,
                 save_edit=self._save_edit,
                 save_deletion=self._save_deletion,
+                # SPEC-030: a mensagem deste teste nao cita nem abre thread.
+                thread_summaries=lambda _c, _ids, _r: {},
             ),
             message_versions=SimpleNamespace(append=self._append_version),
             # SPEC-032: a mensagem deste teste nao tem previa de link.
             link_previews=SimpleNamespace(for_messages=lambda _ids: {}),
+            # SPEC-034 (T068): a mensagem deste teste nao esta fixada nem marcada.
+            pinned_messages=SimpleNamespace(delete=lambda _c, _m: False),
+            saved_messages=SimpleNamespace(delete_marks_for_message=lambda _m: None),
             notifier=SimpleNamespace(
                 notify_message_updated=lambda c, m, _corr: self.notices.append((c, m))
             ),
@@ -112,7 +119,15 @@ class _Store:
         # Saiu sem erro: o commit. A auditoria precisa vir depois dele.
         self.committed += 1
 
-    def _save_edit(self, _id: str, body: str, edited_at: datetime) -> None:
+    def _save_edit(
+        self,
+        _id: str,
+        body: str,
+        edited_at: datetime,
+        mentions: object = None,
+        *,
+        search_text: str | None = None,
+    ) -> None:
         self.message = replace(self.message, body=body, edited_at=edited_at)
 
     def _save_deletion(

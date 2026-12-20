@@ -20,6 +20,25 @@ class TaskNotFoundError(Exception):
     """Tarefa inexistente, excluida ou que quem pede nao ve (HTTP 404 `TASK_NOT_FOUND`, D4)."""
 
 
+class TaskActionNotAllowedError(Exception):
+    """Quem pede ve a tarefa, mas a acao nao cabe ao papel dele ou ao estado dela
+    (HTTP 409 `TASK_ACTION_NOT_ALLOWED`, SPEC-036, D8)."""
+
+
+class TeamNotManagerError(Exception):
+    """Quem pede o painel, as tarefas de uma pessoa ou a busca com `scope = team` nao e
+    gestor organizacional de ninguem (HTTP 403 `TASK_TEAM_NOT_MANAGER`, ADR-061, item 4;
+    SPEC-038, D6; SPEC-039, D3)."""
+
+
+class PreconditionRequiredError(Exception):
+    """A operacao exige o header `If-Match` (HTTP 428 `PRECONDITION_REQUIRED`, ADR-017)."""
+
+
+class PreconditionFailedError(Exception):
+    """A versao informada nao e a atual (HTTP 412 `PRECONDITION_FAILED`, ADR-017)."""
+
+
 class PermissionDeniedError(Exception):
     """O usuario nao tem a permissao da operacao (HTTP 403 `FORBIDDEN`, ADR-019)."""
 

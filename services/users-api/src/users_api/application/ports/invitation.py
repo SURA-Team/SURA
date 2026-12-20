@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Protocol
 
 from users_api.domain.invitation import (
+    BatchCancellation,
+    BatchCancellationResult,
     ExpiredInvitation,
     InvitationEventType,
     InvitationPage,
@@ -16,8 +18,10 @@ from users_api.domain.invitation import (
     LinkNames,
     OfficialLinkNames,
     PreparedInvitation,
+    StartedBatchCancellation,
     StartedCancellation,
 )
+from users_api.domain.invitation_target import InvitationTarget
 from users_api.domain.scope import Reach
 from users_api.domain.user import UserStatus
 
@@ -105,9 +109,58 @@ class InvitationRepository(Protocol):
         ...
 
 
+class InvitationBatchRepository(Protocol):
+    """Cancelamento em lote pedido por Estrutura Organizacional (SPEC-010, D2 e D5)."""
+
+    def start_batch_cancellation(
+        self,
+        cancellation: BatchCancellation,
+        targets: Sequence[InvitationTarget],
+        requested_by: str | None,
+        now: datetime,
+    ) -> tuple[StartedBatchCancellation, ...]:
+        """Cria um registro pendente por convite dos alvos, ou retoma os da chave, sem mudar
+        nenhuma situacao.
+
+        Substitui o registro pendente de outra chave ou do cancelamento individual. Lanca
+        OperationKeyConflictError, sem alterar nada, quando a chave ja foi usada com outro
+        motivo ou outra origem.
+        """
+        ...
+
+    def is_unchanged(self, started: StartedBatchCancellation) -> bool:
+        """Se o convite continua pendente e sem reenvio, mesmo com o registro substituido."""
+        ...
+
+    def confirm_batch_cancellation(
+        self,
+        cancellation: BatchCancellation,
+        started: Sequence[StartedBatchCancellation],
+        now: datetime,
+    ) -> BatchCancellationResult:
+        """Numa so transacao, passa a `invitation_cancelled` os convites ainda pendentes,
+        confirma o registro, grava o evento `cancelled` e apaga os envios incompletos (D23).
+
+        O registro do convite aceito ou cancelado nesse meio-tempo e apagado, e ele nao entra
+        na quantidade. O registro substituido por outro lote e refeito: o convite continua no
+        alcance desta operacao. Lanca InvitationChangedDuringCancellationError, sem mudar
+        nada, se algum convite foi reenviado e continua pendente.
+        """
+        ...
+
+
 class TemporaryPasswordIssuer(Protocol):
-    def issue(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> datetime:
+    def issue(
+        self,
+        user_id: str,
+        idempotency_key: str,
+        correlation_id: str | None,
+        purpose: str | None = None,
+    ) -> datetime:
         """`issueTemporaryPassword` da Auth API; devolve `expiresAt`.
+
+        Sem `purpose`, e a emissao do convite; a reativacao informa `reactivation`
+        (ADR-056, item 3).
 
         Lanca TemporaryPasswordUnavailableError sem a confirmacao.
         """

@@ -9,6 +9,7 @@ from typing import Annotated, Any
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     Header,
     Path,
@@ -25,6 +26,7 @@ from sura_common.responses import (
     build_success_response,
 )
 
+from auth_api.api.client_origin import CLIENT_ORIGIN_STATE, UNKNOWN_CLIENT_IP
 from auth_api.api.dependencies import (
     get_auth_context_allowing_restricted_session,
     get_auth_service,
@@ -47,6 +49,7 @@ from auth_api.api.schemas import (
     RefreshTokenRequest,
     ResetPasswordRequest,
     ServiceTokenRequest,
+    TemporaryPasswordIssueRequest,
     VerifyPasswordCodeRequest,
 )
 from auth_api.api.validation import (
@@ -58,6 +61,8 @@ from auth_api.api.validation import (
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+    AUTH_RATE_LIMIT_EXCEEDED_CODE,
+    AUTH_RATE_LIMIT_EXCEEDED_MESSAGE,
     AuthenticatedContext,
     AuthService,
     CurrentUser,
@@ -73,6 +78,7 @@ from auth_api.application.ports.authorization import (
     Permission,
     UserNotAuthorizableError,
 )
+from auth_api.application.ports.login_lockout import LoginLockoutUnavailableError
 from auth_api.application.ports.password_code_failure_counter import (
     PasswordCodeFailureCounterUnavailableError,
 )
@@ -88,6 +94,7 @@ from auth_api.application.temporary_password_service import (
     TemporaryPasswordService,
     TemporaryPasswordUserNotFoundError,
 )
+from auth_api.domain.email_fingerprint import email_fingerprint
 from auth_api.domain.password_reset_request import CODE_RESEND_INTERVAL_SECONDS
 from auth_api.settings import AuthSettings
 
@@ -95,8 +102,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
 
-AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
-AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
 AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
 AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
@@ -106,6 +111,8 @@ USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
 USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
 PASSWORD_CHANGED_MESSAGE = "Senha alterada com sucesso."
+# Corpo ausente em `issueTemporaryPassword`: a finalidade e a do convite (ADR-056, item 3).
+DEFAULT_TEMPORARY_PASSWORD_ISSUE = TemporaryPasswordIssueRequest()
 # Recusa do pedido do token de servico, igual para segredo errado e servico nao cadastrado
 # (ADR-031, ADR-019, SPEC-004).
 AUTH_SERVICE_TOKEN_FAILED_CODE = "AUTH_SERVICE_TOKEN_FAILED"
@@ -116,6 +123,7 @@ AUTH_SERVICE_TOKEN_FAILED_MESSAGE = "Não foi possível autenticar o serviço."
 def login(
     request: LoginRequest,
     http_request: Request,
+    background_tasks: BackgroundTasks,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
@@ -134,7 +142,7 @@ def login(
         return rate_limit_response
 
     try:
-        response = auth_service.login(
+        outcome = auth_service.login_with_lockout(
             request.email,
             request.password,
             device_identifier=request.deviceIdentifier,
@@ -144,8 +152,19 @@ def login(
     # (ADR-025, ADR-007, TASK-AUTH-030, TASK-AUTH-018).
     except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
         return _service_unavailable_response()
+    # Sem o armazenamento do bloqueio, o login e recusado sem tentar a credencial (FR-006).
+    except LoginLockoutUnavailableError:
+        return _rate_limit_unavailable_response()
 
-    return _auth_http_response(response, _to_auth_token_payload)
+    # Bloqueio por identidade ou contagem no limite: 429 com o tempo que falta (R4).
+    if outcome.retry_after_seconds is not None:
+        return _rate_limit_exceeded_response(outcome.retry_after_seconds)
+
+    # O aviso sai depois da resposta, para nao atrasar nem mudar a quinta recusa (R7).
+    if outcome.lockout_notice is not None:
+        background_tasks.add_task(auth_service.deliver_login_lockout_notice, outcome.lockout_notice)
+
+    return _auth_http_response(outcome.response, _to_auth_token_payload)
 
 
 @router.post("/password/forgot", response_model=None)
@@ -217,7 +236,7 @@ def verify_password_code(
     if rate_limit_response is None:
         rate_limit_response = _enforce_rate_limit(
             rate_limiter,
-            key=f"password_verify_code_email:{_safe_email_fingerprint(request.email)}",
+            key=f"password_verify_code_email:{email_fingerprint(request.email)}",
             max_requests=settings.password_verify_code_rate_limit_max_requests,
             window_seconds=settings.password_verify_code_rate_limit_window_seconds,
         )
@@ -549,17 +568,20 @@ def issue_temporary_password(
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
     service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
     correlation_id: Annotated[str, Depends(get_correlation_id)],
+    request: TemporaryPasswordIssueRequest = DEFAULT_TEMPORARY_PASSWORD_ISSUE,
 ) -> SuccessResponse | JSONResponse:
-    """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026).
+    """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026, ADR-056).
 
-    Chamada apenas pelo Servico de Usuarios no envio e no reenvio do convite. Devolve a
-    validade em `expiresAt`, nunca a senha.
+    Chamada apenas pelo Servico de Usuarios no envio e no reenvio do convite e na
+    reativacao. Sem corpo, a finalidade e a do convite. Devolve a validade em `expiresAt`,
+    nunca a senha.
     """
 
     try:
         issued = service.issue(
             user_id,
             idempotency_key=idempotency_key,
+            purpose=request.purpose,
             correlation_id=correlation_id,
         )
     except TemporaryPasswordUserNotFoundError:
@@ -568,7 +590,10 @@ def issue_temporary_password(
         return _error_response(
             status.HTTP_409_CONFLICT, USER_INVALID_STATE_CODE, USER_INVALID_STATE_MESSAGE
         )
-    # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida.
+    # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida. Na
+    # reativacao, a revogacao das sessoes vem depois do commit: se so ela falhar, a senha
+    # definitiva ja foi apagada e a temporaria nova ja vale, com o usuario ainda inativo
+    # no Servico de Usuarios. Repetir a mesma chave conclui a revogacao.
     except Exception:
         logger.warning("Falha ao emitir a senha temporaria.", exc_info=True)
         return _service_unavailable_response()
@@ -708,6 +733,10 @@ def _enforce_rate_limit(
     if result.allowed:
         return None
 
+    return _rate_limit_exceeded_response(result.retry_after_seconds)
+
+
+def _rate_limit_exceeded_response(retry_after_seconds: int) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         content=jsonable_encoder(
@@ -716,7 +745,7 @@ def _enforce_rate_limit(
                 message=AUTH_RATE_LIMIT_EXCEEDED_MESSAGE,
             )
         ),
-        headers={"Retry-After": str(result.retry_after_seconds)},
+        headers={"Retry-After": str(retry_after_seconds)},
     )
 
 
@@ -836,11 +865,11 @@ def _enforce_password_change_rate_limits(
 
 
 def _login_rate_limit_key(http_request: Request, email: str) -> str:
-    """Monta chave de login sem incluir senha."""
+    """Monta a chave de login por origem e impressao digital do e-mail, sem PII (FR-007)."""
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"login:{_client_ip(http_request)}:{normalized_email}"
+    return f"login:{_client_ip(http_request)}:{email_fingerprint(normalized_email)}"
 
 
 def _password_forgot_ip_rate_limit_key(http_request: Request) -> str:
@@ -854,7 +883,7 @@ def _password_forgot_email_rate_limit_key(email: str) -> str:
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"password_forgot_email:{_safe_email_fingerprint(normalized_email)}"
+    return f"password_forgot_email:{email_fingerprint(normalized_email)}"
 
 
 def _password_forgot_resend_rate_limit_key(email: str) -> str:
@@ -862,13 +891,8 @@ def _password_forgot_resend_rate_limit_key(email: str) -> str:
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"password_forgot_resend:{_safe_email_fingerprint(normalized_email)}"
+    return f"password_forgot_resend:{email_fingerprint(normalized_email)}"
 
-
-def _safe_email_fingerprint(email: str) -> str:
-    """Gera fingerprint estavel do e-mail normalizado sem expor o valor em claro."""
-
-    return hashlib.sha256(email.encode("utf-8")).hexdigest()
 
 
 def _token_flow_ip_rate_limit_key(flow: str, http_request: Request) -> str:
@@ -884,12 +908,17 @@ def _token_flow_rate_limit_key(flow: str, http_request: Request, token: str) -> 
 
 
 def _client_ip(http_request: Request) -> str:
-    """Retorna IP observado diretamente pelo ASGI/TestClient."""
+    """Origem resolvida pelo middleware (SPEC-003, R8), a mesma gravada na auditoria."""
+
+    origin = getattr(http_request.state, CLIENT_ORIGIN_STATE, None)
+
+    if origin:
+        return origin
 
     if http_request.client is None:
-        return "unknown"
+        return UNKNOWN_CLIENT_IP
 
-    return http_request.client.host or "unknown"
+    return http_request.client.host or UNKNOWN_CLIENT_IP
 
 
 def _safe_token_fingerprint(token: str) -> str:

@@ -5,10 +5,13 @@ import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import {
   conversationAccessibilityLabel,
   describeConversation,
+  formatCount,
   formatLastActivity,
   listSubtitleOf,
   previewOf,
 } from "@/features/chat/conversation-presentation";
+import { isFormerParticipant } from "@/features/chat/history-access";
+import { readOnlyPreviewOf, unreadLabelOf } from "@/features/chat/history-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -21,15 +24,33 @@ import { colors, fontVariants, typography } from "@/theme";
  * conversa só leitura leva o cadeado. `isLast` tira a divisória da última
  * linha do cartão.
  *
+ * SPEC-026 (CHAT 26.14, `Estado=Só leitura`; DEC-086 q1): a conversa de que a
+ * pessoa não participa mais (`viewer.leftAt`) leva o nome e a prévia em
+ * cinza, o cadeado antes da prévia, sem ponto de não lida, e a prévia diz o
+ * motivo (`readOnlyPreviewOf`). A posição na lista vem do servidor.
+ *
+ * SPEC-028 (T014; CHAT 28.01): o ponto dá lugar ao número de não lidas
+ * (`unreadCount`). Na conversa silenciada (`mute`), o número fica cinza, a hora
+ * não leva o destaque e o sino cortado aparece no fim da prévia, também sem
+ * não lidas.
+ *
  * @param {string} [viewerId] quem vê a lista, para o "Você:" da prévia.
  */
 export default function ConversationRow({ conversation, onPress, isLast = false, viewerId }) {
   const presentation = describeConversation(conversation);
-  const subtitle = previewOf(conversation, viewerId) ?? listSubtitleOf(conversation);
-  const unread = Boolean(conversation.hasUnread);
+  const former = isFormerParticipant(conversation);
+  const subtitle =
+    (former ? readOnlyPreviewOf(conversation) : null) ??
+    previewOf(conversation, viewerId) ??
+    listSubtitleOf(conversation);
+  const unreadCount = former ? 0 : (conversation.unreadCount ?? 0);
+  const unread = !former && (Boolean(conversation.hasUnread) || unreadCount > 0);
+  const muted = !former && Boolean(conversation.mute);
   const accessibilityLabel = [
     conversationAccessibilityLabel(conversation),
-    unread ? "mensagem não lida" : null,
+    former && !conversation.readOnly ? "só leitura" : null,
+    unread ? (unreadCount > 0 ? unreadLabelOf(unreadCount) : "mensagem não lida") : null,
+    muted ? "silenciada" : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -45,20 +66,36 @@ export default function ConversationRow({ conversation, onPress, isLast = false,
       <ConversationIcon presentation={presentation} />
       <View style={styles.texts}>
         <View style={styles.titleLine}>
-          <Text numberOfLines={1} style={[styles.title, unread && styles.titleUnread]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.title, unread && styles.titleUnread, former && styles.muted]}
+          >
             {presentation.title}
           </Text>
           <TypeBadge label={presentation.badge} />
-          <Text style={[styles.time, unread && styles.timeUnread]}>
+          <Text style={[styles.time, unread && !muted && styles.timeUnread]}>
             {formatLastActivity(conversation.lastActivityAt)}
           </Text>
         </View>
         <View style={styles.subtitleLine}>
-          {conversation.readOnly ? <Icon color={colors.icon.muted} name="lock" size={14} /> : null}
-          <Text numberOfLines={1} style={[styles.subtitle, unread && styles.subtitleUnread]}>
+          {conversation.readOnly || former ? (
+            <Icon color={colors.icon.muted} name="lock" size={14} />
+          ) : null}
+          <Text
+            numberOfLines={1}
+            style={[styles.subtitle, unread && styles.subtitleUnread, former && styles.muted]}
+          >
             {subtitle}
           </Text>
-          {unread ? <View accessibilityLabel="Mensagem não lida" style={styles.unreadDot} /> : null}
+          {unread && unreadCount > 0 ? (
+            <View accessibilityLabel="Mensagem não lida" style={[styles.count, muted && styles.countMuted]}>
+              <Text style={[styles.countText, muted && styles.countTextMuted]}>{formatCount(unreadCount)}</Text>
+            </View>
+          ) : null}
+          {unread && unreadCount === 0 ? (
+            <View accessibilityLabel="Mensagem não lida" style={styles.unreadDot} />
+          ) : null}
+          {muted ? <Icon accessibilityLabel="Silenciada" color={colors.icon.muted} name="bell-off" size={16} /> : null}
         </View>
       </View>
     </Pressable>
@@ -104,7 +141,26 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.medium,
     color: colors.palette.grey[900],
   },
-  // Ponto de não lida (CHAT 24.11): a contagem é da SPEC-028.
+  // Nome e prévia da conversa só leitura (CHAT 26.14).
+  muted: { color: colors.text.muted },
+  // Número de não lidas (CHAT 28.01); cinza na silenciada.
+  count: {
+    minWidth: 20,
+    alignItems: "center",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: colors.palette.primary[600],
+  },
+  countMuted: { backgroundColor: colors.palette.grey[200] },
+  countText: {
+    fontSize: 11,
+    lineHeight: 16,
+    ...fontVariants.inter.bold,
+    color: colors.text.onBrand,
+  },
+  countTextMuted: { color: colors.palette.grey[600] },
+  // Ponto de não lida (CHAT 24.11), quando o servidor ainda não manda o número.
   unreadDot: {
     width: 10,
     height: 10,

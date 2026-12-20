@@ -1,4 +1,5 @@
 import {
+  JOB_TITLE_FORM_PERMISSIONS,
   LINK_MENU_PERMISSIONS,
   PERMISSIONS,
   isAdmin,
@@ -81,4 +82,16 @@ export function canSeeLinkType(permissions = [], type) {
 /** "Pode editar" com ao menos uma ação de edição do tipo; senão, "Só consulta". */
 export function canEditLinkType(permissions = [], type) {
   return hasAny(permissions, LINK_TYPE_RULES[type].edit);
+}
+
+/**
+ * Os botões de Vínculos que abrem o cadastro de cargo (D13 da SPEC-008): só
+ * com todas as permissões do formulário (`JOB_TITLE_FORM_PERMISSIONS`, da
+ * SPEC-020), como o "Cadastrar cargo" de `app/job-titles/index.jsx`. Recebe as
+ * permissões da sessão, e não a lista de `linkPermissionsOf`, que tira as de
+ * perfis de quem não é `admin` e esconderia o botão de quem consegue concluir
+ * o cadastro.
+ */
+export function canCreateJobTitle(sessionPermissions = []) {
+  return JOB_TITLE_FORM_PERMISSIONS.every((permission) => sessionPermissions.includes(permission));
 }

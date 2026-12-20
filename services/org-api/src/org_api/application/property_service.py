@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from org_api.application.aggregates import read_aggregate
 from org_api.application.errors import (
     DependencyUnavailableError,
     PermissionDeniedError,
@@ -19,6 +20,11 @@ from org_api.application.errors import (
     SectorNotFoundError,
     raise_forbidden_from,
 )
+from org_api.application.history_recorder import HistoryRecorder
+from org_api.application.invitation_cancellation import (
+    INACTIVATE_PROPERTY,
+    InvitationCancellations,
+)
 from org_api.application.official_link_names import (
     OfficialLinkNameResolver,
     OfficialLinkNames,
@@ -26,10 +32,15 @@ from org_api.application.official_link_names import (
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.collaborator_aggregates import (
+    CollaboratorAggregates,
+    UserPreview,
+)
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.official_link import OfficialLinkReader
@@ -48,6 +59,10 @@ from org_api.application.ports.property_job_titles import (
 from org_api.application.ports.property_repository import (
     PropertyQuery,
     PropertyRepository,
+)
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+    PropertySectorManagerRepository,
 )
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
@@ -71,7 +86,16 @@ from org_api.application.scope_checks import resolve_property_reach
 from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
+from org_api.domain.history import (
+    HistoryContext,
+    HistoryEntry,
+    HistoryOrigin,
+    ManagerRole,
+    ended_sector_managers_entries,
+    property_entries,
+)
 from org_api.domain.job_title import JobTitle
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -84,7 +108,6 @@ from org_api.domain.property import (
     PropertyAlreadyInactiveError,
     PropertyData,
     PropertyNotInactiveError,
-    PropertyStatus,
     PropertyType,
     PropertyUpdate,
     format_property_code,
@@ -102,6 +125,7 @@ from org_api.domain.property_sector_managers import (
     link_status,
 )
 from org_api.domain.search_text import document_digits, normalize_search_text
+from org_api.domain.status_filter import StatusFilter
 
 PROPERTY_RESOURCE_TYPE = "property"
 # Origem do evento `PropertyManagersChanged` (research D8).
@@ -120,6 +144,7 @@ class PropertyView:
     responsavel sem nome sai sem `name`, sem impedir a resposta (SPEC-013, research D4).
     `manager_links` traz o nome do cargo e da propriedade do vinculo oficial de cada
     responsavel, quando resolvidos (SPEC-013, research D10).
+    `cancelled_invitations_count` so e preenchido pela inativacao (SPEC-010, D19).
     """
 
     property: Property
@@ -131,6 +156,9 @@ class PropertyView:
     # `linkStatus` de cada setor, so em `getProperty`; vazio sem a contagem (SPEC-009, D6).
     sector_link_status: Mapping[str, str] = field(default_factory=dict)
     manager_links: Mapping[str, OfficialLinkNames] = field(default_factory=dict)
+    # Ate tres colaboradores para os avatares, so na listagem (SPEC-011, D5).
+    collaborator_previews: tuple[UserPreview, ...] = ()
+    cancelled_invitations_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,6 +218,8 @@ class PropertyService:
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
         photo_file_links: PhotoFileLinks,
+        cancellations: InvitationCancellations,
+        history_recorder: HistoryRecorder,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
         user_lookup: UserLookup | None = None,
@@ -198,6 +228,8 @@ class PropertyService:
         user_links: PropertyUserLinks | None = None,
         official_links: OfficialLinkReader | None = None,
         sector_link_counter: SectorLinkCounter | None = None,
+        sector_managers: PropertySectorManagerRepository | None = None,
+        aggregates: CollaboratorAggregates | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -208,6 +240,8 @@ class PropertyService:
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
         self._photo_file_links = photo_file_links
+        self._cancellations = cancellations
+        self._history_recorder = history_recorder
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
         self._user_lookup = user_lookup
@@ -216,6 +250,8 @@ class PropertyService:
         self._user_links = user_links
         self._official_links = official_links
         self._sector_link_counter = sector_link_counter
+        self._sector_managers = sector_managers
+        self._aggregates = aggregates
         self._link_names = OfficialLinkNameResolver(repository, job_titles)
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
@@ -249,7 +285,10 @@ class PropertyService:
             created_at=now,
             updated_at=now,
         )
-        self._repository.save(prop)
+        history = self._history_recorder.prepare(
+            property_entries, actor_id=principal.user_id or "", occurred_at=now
+        )
+        self._repository.save(prop, history)
         self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
         self._sync_photo_links(None, prop, principal, correlation_id)
 
@@ -299,7 +338,14 @@ class PropertyService:
         )
 
         updated = current.with_data(replace(data, managers=managers), updated_at=now)
-        self._repository.save(updated)
+        history = self._history_recorder.prepare(
+            property_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=now,
+            user_ids=_user_ids(current.data.managers, managers),
+            known_names=_known_names(known_users),
+        )
+        self._repository.save(updated, history)
         self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
         self._audit_managers_change(
             current, updated, MANAGERS_ORIGIN_UPDATE, principal, correlation_id
@@ -318,8 +364,9 @@ class PropertyService:
         """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
 
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
-        Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
-        Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
+        Os convites pendentes nao bloqueiam e vem em `details.effects` da recusa (ADR-052);
+        sem impedimento, sao cancelados antes da confirmacao (SPEC-010, D1). Exige o
+        `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
 
         Na mesma transacao, os responsaveis dos setores da propriedade sao encerrados, com
         o evento `PropertySectorManagersEnded` e o motivo `propertyInactivated`; a
@@ -332,28 +379,41 @@ class PropertyService:
         if current.is_inactive:
             raise PropertyAlreadyInactiveError
 
-        try:
-            # A inativacao decide uma escrita (RN-ORG-13), entao nao pode usar a contagem em cache.
-            counts = self._collaborator_counter.count_active_collaborators(
-                [property_id], use_cache=False
+        now = self._clock()
+        inactive = current.inactivate(updated_at=now)
+        cancellation = self._cancellations.start(
+            INACTIVATE_PROPERTY, property_id, principal, correlation_id
+        )
+        # As listas do setor sao lidas antes so para os nomes; valem as encerradas na
+        # transacao, e quem so aparece nela fica sem nome (SPEC-012, D3).
+        sector_lists = (
+            self._sector_managers.lists_of_property(property_id)
+            if self._sector_managers is not None
+            else ()
+        )
+        history = self._history_recorder.prepare(
+            _inactivation_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=now,
+            user_ids=_user_ids(current.data.managers, *(item.managers for item in sector_lists)),
+        )
+
+        def before_commit() -> None:
+            impact = self.assess_inactivation(property_id)
+            if impact.blocked:
+                raise PropertyHasLinkedUsersError(impact.details)
+            cancellation.cancel((CancellationTarget(property_ids=(property_id,)),))
+
+        with cancellation.guard():
+            ended_sector_managers = self._repository.inactivate(
+                inactive, history, before_commit=before_commit
             )
-        except CollaboratorCountUnavailableError as exc:
-            raise_forbidden_from(exc)
-            raise DependencyUnavailableError from exc
-
-        linked_users = counts[property_id]
-
-        if linked_users > 0:
-            raise PropertyHasLinkedUsersError(linked_users)
-
-        inactive = current.inactivate(updated_at=self._clock())
-        ended_sector_managers = self._repository.inactivate(inactive)
         self._audit(
             AuditAction.PROPERTY_INACTIVATED,
             inactive,
             principal,
             correlation_id,
-            metadata=_ended_manager_metadata(current, inactive),
+            metadata=_ended_manager_metadata(current, inactive) | cancellation.audit_metadata(),
         )
         record_ended_sector_managers(
             self._audit_trail,
@@ -373,6 +433,42 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
             sectors=self._type_sector_refs(inactive),
+            cancelled_invitations_count=cancellation.cancelled_count,
+        )
+
+    def preview_inactivation(self, principal: Principal, property_id: str) -> OperationImpact:
+        """Consulta previa de `inactivate` (`getPropertyInactivationImpact`, SPEC-010, D6).
+
+        So leitura, sem trava e sem `If-Match`: a mesma permissao, as mesmas recusas do
+        registro e a mesma avaliacao da inativacao, sem cancelar convites nem auditar.
+        """
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        if self._get_existing(property_id).is_inactive:
+            raise PropertyAlreadyInactiveError
+
+        return self.assess_inactivation(property_id)
+
+    def assess_inactivation(self, property_id: str) -> OperationImpact:
+        """O que impede a inativacao e o que ela cancelaria (SPEC-010, D6; ADR-052).
+
+        Usada pela recusa e pela consulta previa, que conferem antes a permissao, o registro
+        e a situacao dele. Le a contagem na hora, sem cache, porque ela decide uma escrita
+        (`RN-ORG-13`). Sem resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
+        try:
+            links = self._collaborator_counter.count_property_links([property_id])[property_id]
+        except CollaboratorCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
+
+        return OperationImpact.assess(
+            code=PropertyHasLinkedUsersError.code,
+            blocked=links.collaborators_count > 0,
+            blocking={"linkedUsersCount": links.collaborators_count},
+            effects={"pendingInvitationsCount": links.pending_invitations_count},
         )
 
     def activate(
@@ -405,7 +501,14 @@ class PropertyService:
         resolved = resolve_managers(managers, (), now)
         known_users = self._ensure_manager_candidates(managers, (), property_id)
         active = current.activate(resolved, updated_at=now)
-        self._repository.save(active)
+        history = self._history_recorder.prepare(
+            property_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=now,
+            user_ids=_user_ids(current.data.managers, resolved),
+            known_names=_known_names(known_users),
+        )
+        self._repository.save(active, history)
         self._audit(AuditAction.PROPERTY_ACTIVATED, active, principal, correlation_id)
         self._audit_managers_change(
             current, active, MANAGERS_ORIGIN_ACTIVATE, principal, correlation_id
@@ -431,7 +534,7 @@ class PropertyService:
         principal: Principal,
         page: int,
         page_size: int,
-        status: PropertyStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         property_type: PropertyType | None = None,
         region: str | None = None,
@@ -440,8 +543,9 @@ class PropertyService:
     ) -> PropertyListResult:
         """Lista as propriedades, paginadas, ordenadas por nome e ascendentes por padrao.
 
-        Sem `status`, as propriedades inativas nao aparecem; com `inactive`, so elas
-        aparecem (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`). A busca procura o nome ou o
+        Sem `status`, as propriedades inativas nao aparecem; com `active` ou `inactive`, so
+        essa situacao (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`); com `all`, todas, com o
+        total calculado com a mesma condicao (DEC-012, SPEC-019). A busca procura o nome ou o
         CNPJ, sem diferenciar caixa, acento e mascara. Pagina alem da ultima devolve a
         ultima, como o parametro `page` do contrato.
         """
@@ -475,6 +579,9 @@ class PropertyService:
         counts = self._count_collaborators_or_none(property_ids)
         job_titles_counts = self._count_job_titles_or_none(property_ids)
         photo_urls = self._resolve_photo_urls(paged.items)
+        previews = self._collaborator_previews(
+            [property_id for property_id in property_ids if counts.get(property_id)]
+        )
         # Os nomes dos responsaveis de toda a pagina numa so consulta (research D4), com o
         # cargo e a propriedade do vinculo (research D10).
         manager_names, manager_links = self._manager_people_or_empty(paged.items)
@@ -488,6 +595,7 @@ class PropertyService:
                     photo_url=photo_urls.get(prop.property_id),
                     manager_names=_names_of(prop, manager_names),
                     manager_links=_names_of(prop, manager_links),
+                    collaborator_previews=previews.get(prop.property_id, ()),
                 )
                 for prop in paged.items
             ),
@@ -798,6 +906,21 @@ class PropertyService:
         except CollaboratorCountUnavailableError:
             return {}
 
+    def _collaborator_previews(
+        self, property_ids: list[str]
+    ) -> Mapping[str, tuple[UserPreview, ...]]:
+        """Uma consulta por pagina, em nome de quem faz a requisicao (FR-017).
+
+        Sem `users.users.read`, fora do alcance ou sem resposta, os cards ficam sem avatar.
+        """
+
+        if not property_ids or self._aggregates is None:
+            return {}
+
+        previews = read_aggregate(lambda: self._aggregates.preview_properties(property_ids))
+
+        return previews if isinstance(previews, Mapping) else {}
+
     def _resolve_photo_urls(self, props: Sequence[Property]) -> dict[str, str]:
         """Resolve a `photoUrl` de cada propriedade com `photoFileId` (ADR-015).
 
@@ -968,6 +1091,31 @@ def _linked_user(
         email=link.email if with_personal_data else None,
         job_title=job_titles.get(link.job_title_id),
     )
+
+
+def _inactivation_entries(
+    context: HistoryContext,
+    previous: Property | None,
+    inactive: Property,
+    ended: Sequence[EndedSectorManagers],
+) -> tuple[HistoryEntry, ...]:
+    """Itens da inativacao: os da propriedade e o de cada setor encerrado nela (D5)."""
+
+    return (
+        *property_entries(context, previous, inactive),
+        *ended_sector_managers_entries(context, ended, HistoryOrigin.PROPERTY_INACTIVATED),
+    )
+
+
+def _user_ids(*managers: Iterable[ManagerRole]) -> list[str]:
+    return [manager.user_id for items in managers for manager in items]
+
+
+def _known_names(users: Mapping[str, UserLookupItem]) -> dict[str, str | None]:
+    """Nomes ja obtidos na conferencia dos responsaveis, para o historico nao consultar de
+    novo (SPEC-012, D3)."""
+
+    return {user_id: item.name for user_id, item in users.items()}
 
 
 def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]:

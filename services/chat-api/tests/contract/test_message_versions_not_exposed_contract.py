@@ -26,6 +26,12 @@ from sqlalchemy import Engine
 from chat_api.main import create_app
 
 BASE = "/api/v1/chat/conversations"
+# Marcacoes da mensagem da SPEC-034 (fixar, favoritar e categorizar): nao leem versoes.
+SAVED_MARKS = ("pin", "favorite", "categories")
+# SPEC-030: reacao, quem reagiu, thread e a referencia da origem de tarefa, sem texto antigo.
+SPEC030_RESOURCES = ("reaction", "reactions", "thread", "reference")
+# SPEC-029: o acesso ao conteudo de um anexo da mensagem, nao a versao dela.
+SPEC029_RESOURCES = ("attachments/{attachmentId}/url",)
 # Nomes que indicariam versao anterior, historico de texto ou texto original.
 FORBIDDEN_FIELD = re.compile(
     r"version|previous|original|history.*body|body.*history|oldBody|edits$", re.IGNORECASE
@@ -67,10 +73,15 @@ def test_nenhuma_rota_do_contrato_nem_do_servico_le_versoes() -> None:
 
     for path in contract_paths + app_paths:
         assert "version" not in path.lower(), path
-    # Sobre a mensagem, so o recurso dela (`editMessage` e `deleteMessage`), sem
-    # sub-recurso como `/versions` ou `/history`.
+    # Sobre a mensagem, so o recurso dela (`editMessage` e `deleteMessage`), as marcacoes
+    # da SPEC-034 (`/pin`, `/favorite` e `/categories`) e as informacoes de entrega e
+    # leitura (`getMessageInfo`, SPEC-025), sem sub-recurso como `/versions` ou `/history`.
+    message_path = "/chat/conversations/{conversationId}/messages/{messageId}"
     message_resources = [p for p in contract_paths if "{messageId}" in p]
-    assert message_resources == ["/chat/conversations/{conversationId}/messages/{messageId}"]
+    assert sorted(message_resources) == sorted(
+        [message_path, f"{message_path}/info"]
+        + [f"{message_path}/{mark}" for mark in SAVED_MARKS + SPEC030_RESOURCES + SPEC029_RESOURCES]
+    )
 
 
 def test_a_mensagem_do_contrato_so_tem_o_texto_atual() -> None:

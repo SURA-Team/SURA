@@ -49,11 +49,29 @@ export async function transferUser(id, input, context = {}) {
 }
 
 /**
- * Destinos da transferência, no formato das opções do convite. Fora do
- * contrato, como `getInvitationOptions`.
+ * Destinos da transferência de `userId` (`getUserTransferOptions`, SPEC-019):
+ * `{ scope, properties, current }`, com o vínculo atual em `current`.
  */
-export async function getTransferOptions(context = {}) {
-  return implementation().getTransferOptions(context);
+export async function getTransferOptions(userId, context = {}) {
+  return implementation().getTransferOptions(userId, context);
+}
+
+/**
+ * `reactivateUser` (SPEC-016, ADR-056): `input` é `{ officialLink }`, o vínculo
+ * novo. Repetir com a mesma `idempotencyKey` não reativa de novo. Devolve
+ * `{ id, name, status, officialLink, reactivatedAt }`, sem dados pessoais; sem o
+ * autocadastro concluído, o `status` é `registration_pending` e não há `name`.
+ */
+export async function reactivateUser(id, input, idempotencyKey, context = {}) {
+  return implementation().reactivateUser(id, input, idempotencyKey, context);
+}
+
+/**
+ * Vínculos da reativação, `{ properties }`, com a fonte de
+ * `getUserFilterOptions` (SPEC-016, research D10).
+ */
+export async function getReactivationOptions(context = {}) {
+  return implementation().getReactivationOptions(context);
 }
 
 /** `input` no formato de `InvitationInput`; devolve o convidado. */
@@ -75,19 +93,19 @@ export async function cancelInvitation(id, context = {}) {
 }
 
 /**
- * Escopo do convite e opções do vínculo. Fora do contrato: na API, montadas a
- * partir de Estrutura Organizacional, sem escopo.
+ * Opções do vínculo no convite (`getInvitationOptions`, SPEC-019):
+ * `{ scope, properties }`, com o que o escopo da permissão trava em `scope`.
  */
 export async function getInvitationOptions(context = {}) {
   return implementation().getInvitationOptions(context);
 }
 
 /**
- * Propriedades, setores e cargos dos filtros da lista. Fora do contrato. A chave
- * que faltar é a da listagem que quem pergunta não pode consultar.
+ * Propriedades, setores e cargos dos filtros da lista (`getUserFilterOptions`,
+ * SPEC-019), em listas planas e na árvore, já no escopo da permissão de leitura.
  */
-export async function getUserFilterOptions() {
-  return implementation().getUserFilterOptions();
+export async function getUserFilterOptions(context = {}) {
+  return implementation().getUserFilterOptions(context);
 }
 
 // Perfil próprio e autocadastro (TASK-USER-022). `context` é `{ userId, email }`
@@ -100,6 +118,14 @@ export async function getUserFilterOptions() {
  */
 export async function getMyProfile(context = {}) {
   return implementation().getMyProfile(context);
+}
+
+/**
+ * `updateMyProfile`: só os campos enviados mudam. Um `photoFileId` novo é
+ * vinculado ao perfil antes de gravar (SPEC-017, D5).
+ */
+export async function updateMyProfile(input, context = {}) {
+  return implementation().updateMyProfile(input, context);
 }
 
 /** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */

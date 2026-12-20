@@ -81,9 +81,22 @@ export async function updateProperty(id, input, { etag, roles } = {}) {
   return withManagersAndEtag(await implementation().updateProperty(id, input, { etag, roles }));
 }
 
-/** Devolve `{ property, etag }`. */
+/**
+ * Devolve `{ property, etag, effects }`, com os convites cancelados em
+ * `effects.cancelledInvitationsCount` (SPEC-010, D19).
+ */
 export async function inactivateProperty(id, { etag, roles } = {}) {
-  return withManagersAndEtag(await implementation().inactivateProperty(id, { etag, roles }));
+  const result = await implementation().inactivateProperty(id, { etag, roles });
+
+  return { ...withManagersAndEtag(result), effects: result.effects };
+}
+
+/**
+ * Consulta prévia da inativação (SPEC-010, FR-017): `{ blocked, code, details }`,
+ * com o mesmo `details` da recusa, inclusive sem bloqueio.
+ */
+export async function getPropertyInactivationImpact(id, context = {}) {
+  return implementation().getPropertyInactivationImpact(id, context);
 }
 
 /**

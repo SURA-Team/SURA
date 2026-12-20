@@ -43,6 +43,24 @@ notificações, lembretes e atividade recente são estáticos, sem integração.
 Use sempre a [documentação versionada do Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
 ao alterar dependências, configuração ou APIs do Expo.
 
+### Anexos do Chat (SPEC-029)
+
+- O "+" do campo de escrever abre a folha "Anexar" (câmera, galeria até 10
+  imagens, documento e áudio). Aparece para quem escreve na conversa e tem
+  `files.chatAttachments.create`.
+- As opções seguem a política de `getFileUploadPolicy` para `chatAttachment`:
+  o tipo que o ambiente ainda não aceita fica "Em breve". Documento e áudio
+  dependem do antivírus no Serviço de Arquivos de cada ambiente; sem ele, a
+  política só traz imagens.
+- Cada arquivo vai ao armazenamento pelo `sendFile` da SPEC-001, no máximo 3
+  ao mesmo tempo, e a mensagem vai depois, com os `fileId`. Tipo e tamanho são
+  recusados no aparelho antes do envio; a regra vale no servidor.
+- A gravação usa o `expo-audio` (AAC em MPEG-4), para sozinha em 5 minutos e
+  só existe no Android e no iOS; na web, o áudio recebido só toca. A permissão
+  do microfone está no plugin `expo-audio` do `app.json`.
+- As URLs dos anexos ficam só na memória (DEC-017 q4). Nos testes, o
+  `__mocks__/expo-audio.js` substitui o módulo nativo.
+
 ## Pré-requisitos
 
 - Node.js 22.13 ou superior;
@@ -133,10 +151,19 @@ src/
   hooks/        Hooks compartilhados
   providers/    Estado global, incluindo autenticação
   services/     Integrações HTTP, autenticação, mocks e armazenamento
+    history/    Histórico da estrutura: consultas e exportação em CSV
     mocks/      Fixtures e latência artificial do modo mock
 assets/         Ícones, splash e imagens do aplicativo
 docs/           Documentação técnica e operacional
 ```
+
+O serviço de histórico (`src/services/history/history-service.js`, SPEC-012)
+consulta o histórico da propriedade, do setor, do cargo e do setor na
+propriedade e exporta o último em CSV. As telas ficam em
+`src/features/history/`. As operações e os filtros estão em
+[`docs/api-contract.md`](docs/api-contract.md#histórico-da-estrutura-spec-012), e
+os dados simulados, em
+[`docs/mocks.md`](docs/mocks.md#histórico-da-estrutura-spec-012).
 
 ## Qualidade e validação
 

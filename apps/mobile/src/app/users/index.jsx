@@ -17,6 +17,7 @@ import UserFilterPanel from "@/features/users/components/UserFilterPanel";
 import UserListCard from "@/features/users/components/UserListCard";
 import UserSearchBar from "@/features/users/components/UserSearchBar";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
+import { getOptionsState } from "@/features/users/structure-options-state";
 import useServiceContext from "@/features/users/useServiceContext";
 import useUserList, { LOAD_MORE_STATUS } from "@/features/users/useUserList";
 import {
@@ -105,7 +106,8 @@ export default function UsersScreen() {
   // Sem ela, o servidor busca só pelo nome (ADR-055, item 5; DEC-105 q2).
   const canSearchByEmail = permissions.includes(PERMISSIONS.USERS_PERSONAL_DATA_READ);
 
-  // "Ver colaboradores" da propriedade abre a lista com `propertyId` na rota.
+  // "Ver colaboradores" da propriedade ou do cargo abre a lista com
+  // `propertyId` ou `jobTitleId` na rota.
   const params = useLocalSearchParams();
   const [initialFilters] = useState(() => initialUserFilters(params));
   const [search, setSearch] = useState("");
@@ -130,8 +132,17 @@ export default function UsersScreen() {
   const {
     data: filterOptions,
     error: optionsError,
+    isLoading: isLoadingOptions,
     reload: reloadOptions,
-  } = useServiceLoad(getUserFilterOptions, { enabled: canRead && optionsRequested });
+  } = useServiceLoad(
+    useCallback(() => getUserFilterOptions(context), [context]),
+    { enabled: canRead && optionsRequested },
+  );
+  const optionsState = getOptionsState({
+    data: filterOptions,
+    error: optionsError,
+    isLoading: isLoadingOptions,
+  });
 
   // Total que a lista terá com os filtros do painel, somados à busca atual.
   const countUsers = useCallback(
@@ -149,8 +160,8 @@ export default function UsersScreen() {
 
   function openFilters() {
     setOptionsRequested(true);
-    // Uma listagem que falhou é pedida de novo a cada abertura do painel.
-    if (optionsError || filterOptions?.isIncomplete) reloadOptions();
+    // Opções que falharam são pedidas de novo a cada abertura do painel.
+    if (optionsError) reloadOptions();
     setFiltersVisible(true);
   }
 
@@ -269,7 +280,9 @@ export default function UsersScreen() {
           countUsers={countUsers}
           onApply={applyFilters}
           onClose={() => setFiltersVisible(false)}
+          onRetryOptions={reloadOptions}
           options={filterOptions}
+          optionsState={optionsState}
           visible={filtersVisible}
         />
       }

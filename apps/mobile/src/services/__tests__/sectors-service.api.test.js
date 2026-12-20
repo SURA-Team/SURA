@@ -27,6 +27,33 @@ describe("sectors-service.api", () => {
     );
   });
 
+  it("a lista de setores envia `status`, `sortBy=name`, `sortOrder`, `page` e `pageSize` (SPEC-006, D2)", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listSectors({
+      page: 1,
+      pageSize: 10,
+      search: "  ",
+      filters: { status: "all", presence: "", type: "" },
+      sortOrder: "desc",
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/sectors?page=1&pageSize=10&sortBy=name&sortOrder=desc&status=all",
+      { authenticated: true },
+    );
+  });
+
+  it("sem `status` de quem chama, como em Vínculos, não envia `status`", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listSectors({ page: 1, pageSize: 10 });
+
+    expect(apiRequest).toHaveBeenCalledWith("/sectors?page=1&pageSize=10", {
+      authenticated: true,
+    });
+  });
+
   it("pede o ranking com a métrica e sem limite infinito", async () => {
     apiRequest.mockResolvedValue({ metric: "properties", items: [], max: 0 });
 
@@ -55,6 +82,23 @@ describe("sectors-service.api", () => {
     });
     // Nenhum token na URL.
     expect(path).not.toMatch(/token|authorization/i);
+  });
+
+  it("o relatório envia só `status`, `search`, `presence` e `type`, sem página nem ordem (SPEC-006, D2)", async () => {
+    apiRequest.mockResolvedValue({ bytes: new Uint8Array(), fileName: "r.csv" });
+
+    await api.exportSectorsReport({
+      search: " rece ",
+      filters: { status: "all", presence: "hotels", type: "support" },
+      page: 2,
+      pageSize: 10,
+      sortOrder: "desc",
+    });
+
+    const [path, options] = apiRequest.mock.calls[0];
+    expect(path).toBe("/sectors/report?status=all&search=rece&presence=hotels&type=support");
+    expect(options.authenticated).toBe(true);
+    expect(path).not.toMatch(/page|sort|token|authorization/i);
   });
 
   it("lê os setores do tipo com o ETag", async () => {
@@ -90,6 +134,7 @@ describe("sectors-service.api", () => {
       body: { sectorIds: ["s1", "s2"] },
       headers: { "If-Match": '"7"' },
       withEtag: true,
+      withEffects: true,
     });
   });
 
@@ -132,6 +177,7 @@ describe("sectors-service.api", () => {
           authenticated: true,
           headers: { "If-Match": '"4"' },
           withEtag: true,
+          withEffects: true,
         },
       ],
     ]);
@@ -156,6 +202,7 @@ describe("sectors-service.api", () => {
       body: { jobTitleIds: ["j1", "j2"] },
       headers: { "If-Match": '"5"' },
       withEtag: true,
+      withEffects: true,
     });
   });
 

@@ -139,6 +139,15 @@ async function readFileResponse(response) {
   };
 }
 
+// `Retry-After` em segundos inteiros, como os contratos o descrevem (ex.:
+// `USER_CPF_ATTEMPTS_EXCEEDED`, ADR-057). Ausente ou em outro formato fica de fora.
+function retryAfterSecondsOf(response) {
+  const value = response.headers?.get?.("Retry-After");
+  if (!value || !/^\d+$/.test(value.trim())) return undefined;
+
+  return Number(value.trim());
+}
+
 // `withEtag: true` devolve `{ data, etag }` em vez de só `data`, para as
 // operações com controle otimista de concorrência (ADR-017), que reenviam o
 // `ETag` da leitura em `If-Match`.
@@ -146,6 +155,12 @@ async function readFileResponse(response) {
 // `withWarnings: true` devolve `{ data, warnings }`, para as respostas com
 // avisos no nível de topo do envelope, como o `TransferEnvelope` do
 // `transferUser` (SPEC-013). Sem avisos, `warnings` é a lista vazia.
+//
+// `withEffects: true` acrescenta `effects`, dos envelopes das operações que
+// cancelam convites (`CompletedOperationEffects`; SPEC-010, D19 e D25). Sem o
+// campo na resposta, é `{ cancelledInvitationsCount: 0 }`.
+//
+// As três opções podem ser combinadas: cada uma acrescenta o seu campo a `data`.
 //
 // `responseType: "file"` devolve `{ bytes, contentType, fileName }` no sucesso,
 // para os downloads autenticados (ADR-018). O erro continua no envelope JSON.
@@ -158,6 +173,7 @@ async function sendRequest(
     timeoutMs = DEFAULT_TIMEOUT_MS,
     withEtag = false,
     withWarnings = false,
+    withEffects = false,
     responseType = "json",
     accept,
   } = {},
@@ -195,6 +211,7 @@ async function sendRequest(
           status: response.status,
           code: apiError?.code,
           details: apiError?.details,
+          retryAfterSeconds: retryAfterSecondsOf(response),
         },
       );
     }
@@ -202,16 +219,18 @@ async function sendRequest(
     const data =
       responseBody?.success === true ? responseBody.data : responseBody;
 
-    if (withWarnings) {
-      return {
-        data,
-        warnings: Array.isArray(responseBody?.warnings) ? responseBody.warnings : [],
-      };
-    }
+    if (!withEtag && !withWarnings && !withEffects) return data;
 
-    if (!withEtag) return data;
-
-    return { data, etag: response.headers?.get?.("ETag") ?? null };
+    return {
+      data,
+      ...(withEtag ? { etag: response.headers?.get?.("ETag") ?? null } : {}),
+      ...(withWarnings
+        ? { warnings: Array.isArray(responseBody?.warnings) ? responseBody.warnings : [] }
+        : {}),
+      ...(withEffects
+        ? { effects: { cancelledInvitationsCount: 0, ...responseBody?.effects } }
+        : {}),
+    };
   } catch (error) {
     if (error instanceof ApiRequestError) throw error;
 

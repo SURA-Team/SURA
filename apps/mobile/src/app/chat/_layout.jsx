@@ -58,6 +58,8 @@ export default function ChatLayout() {
           <Stack.Screen name="[id]/details" />
           <Stack.Screen name="[id]/add-participants" />
           <Stack.Screen name="[id]/new-owner" />
+          <Stack.Screen name="[id]/messages/[messageId]/info" />
+          <Stack.Screen name="[id]/messages/[messageId]/thread" />
         </Stack>
       </View>
     </View>

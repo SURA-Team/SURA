@@ -308,6 +308,8 @@ describe("critério 5 — desbloqueio recusado ou cancelado", () => {
       const result = await attemptSessionResume();
 
       expect(result.outcome).toBe(RESUME_OUTCOMES.LOGIN_REQUIRED);
+      // Desbloqueio cancelado não encerra a sessão (SPEC-014, D5).
+      expect(result.sessionEnded).toBeUndefined();
       expect(fetchSpy).not.toHaveBeenCalled();
     },
   );
@@ -428,6 +430,8 @@ describe("estados da retomada (Especificação de UX/UI — Retomada de Acesso)"
     const result = await attemptSessionResume();
 
     expect(result.outcome).toBe(RESUME_OUTCOMES.CONNECTION_LOST);
+    // Falha de rede não encerra a sessão para o rascunho (SPEC-014, D5).
+    expect(result.sessionEnded).toBeUndefined();
     expect(refreshCalls()).toHaveLength(1);
     expect(mockSecureStore.get(REFRESH_TOKEN_KEY)).toBeUndefined();
     expect(mockSecureStore.get(DEVICE_IDENTIFIER_KEY)).toBe(identifier);
@@ -446,6 +450,8 @@ describe("estados da retomada (Especificação de UX/UI — Retomada de Acesso)"
     const result = await attemptSessionResume();
 
     expect(result.outcome).toBe(RESUME_OUTCOMES.LOGIN_REQUIRED);
+    // A sessão terminou: os rascunhos dos formulários saem (SPEC-014, D5).
+    expect(result.sessionEnded).toBe(true);
     expect(mockSecureStore.get(REFRESH_TOKEN_KEY)).toBeUndefined();
     expect(mockSecureStore.get(DEVICE_IDENTIFIER_KEY)).toBe(identifier);
   });

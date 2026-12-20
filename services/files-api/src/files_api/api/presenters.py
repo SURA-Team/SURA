@@ -33,10 +33,34 @@ def present_file(record: FileRecord, uploaded_by_name: str | None = None) -> dic
     }
     if record.name is not None:
         file["name"] = record.name
+    # SPEC-002: so o arquivo de pasta traz a pasta e o modo de acesso.
+    if record.folder_id is not None:
+        file["folderId"] = record.folder_id
+        file["accessMode"] = record.access_mode.value
     if uploaded_by_name is not None:
         file["uploadedByName"] = uploaded_by_name
 
     return file
+
+
+def present_file_summary(record: FileRecord) -> dict[str, Any]:
+    """Monta o resumo de `getFileSummary`, sem conteudo nem URL (SPEC-029, R10).
+
+    `name` fica ausente quando nao informado.
+    """
+
+    summary: dict[str, Any] = {
+        "id": record.file_id,
+        "purpose": record.purpose.value,
+        "contentType": record.content_type.value,
+        "sizeBytes": record.size_bytes,
+        "status": record.status.value,
+        "uploadedById": record.uploaded_by_id,
+    }
+    if record.name is not None:
+        summary["name"] = record.name
+
+    return summary
 
 
 def present_file_view(view: FileView) -> dict[str, Any]:

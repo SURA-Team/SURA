@@ -6,11 +6,17 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.testclient import TestClient
+from history_support import HistoryNames, history_recorder
+from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
+    get_collaborator_aggregates,
     get_collaborator_counter,
+    get_history_reader,
+    get_history_recorder,
+    get_invitation_cancellations,
     get_job_title_repository,
     get_official_link_reader,
     get_permission_resolver,
@@ -28,11 +34,18 @@ from org_api.api.dependencies import (
     get_sector_link_counter,
     get_sector_link_inspector,
     get_sector_repository,
+    get_structure_link_counter,
     get_user_lookup,
 )
 from org_api.application.errors import DependencyForbiddenError
+from org_api.application.ports.collaborator_aggregates import (
+    JobTitleLinkCount,
+    JobTitlePreview,
+    UserPreview,
+)
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+    PropertyLinkCount,
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -65,6 +78,7 @@ from org_api.application.ports.sector_link_counter import (
     SectorLinkCountUnavailableError,
 )
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.application.ports.user_lookup import (
     UserLookupItem,
     UserLookupUnavailableError,
@@ -78,6 +92,7 @@ from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
+    USERS_LINKS_READ,
     USERS_PERSONAL_DATA_READ,
     GrantedPermission,
     Principal,
@@ -86,6 +101,7 @@ from org_api.domain.search_text import normalize_search_text
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryHistoryRepository,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertySectorManagerRepository,
@@ -134,6 +150,7 @@ class ContractPermissionResolver:
                 SECTORS_READ,
                 SECTORS_CREATE,
                 SECTORS_UPDATE,
+                USERS_LINKS_READ,
             )
         if access_token == SECTOR_MANAGERS_TOKEN:
             return _principal(
@@ -170,19 +187,73 @@ class ContractPermissionResolver:
 @dataclass
 class ContractCollaboratorCounter:
     counts: dict[str, int] = field(default_factory=dict)
+    pending_invitations: dict[str, int] = field(default_factory=dict)
     available: bool = True
     calls: list[list[str]] = field(default_factory=list)
-    cache_uses: list[bool] = field(default_factory=list)
+    link_calls: list[list[str]] = field(default_factory=list)
 
-    def count_active_collaborators(
-        self, property_ids: Sequence[str], use_cache: bool = True
-    ) -> dict[str, int]:
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
         self.calls.append(list(property_ids))
-        self.cache_uses.append(use_cache)
         if not self.available:
             raise CollaboratorCountUnavailableError
 
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+    def count_property_links(self, property_ids: Sequence[str]) -> dict[str, PropertyLinkCount]:
+        self.link_calls.append(list(property_ids))
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {
+            property_id: PropertyLinkCount(
+                self.counts.get(property_id, 0), self.pending_invitations.get(property_id, 0)
+            )
+            for property_id in property_ids
+        }
+
+
+@dataclass
+class ContractAggregates:
+    """Contagens por cargo e previas do Servico de Usuarios simulado (SPEC-011).
+
+    `failure` e a excecao levantada: indisponivel ou fora do alcance.
+    """
+
+    job_titles: dict[str, tuple[int, int]] = field(default_factory=dict)
+    previews: dict[str, tuple[UserPreview, ...]] = field(default_factory=dict)
+    failure: type[Exception] | None = None
+    calls: list[tuple[str, tuple[str, ...], str | None]] = field(default_factory=list)
+
+    def count_by_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> dict[str, JobTitleLinkCount]:
+        self._record("counts", job_title_ids, sector_id)
+
+        return {
+            job_title_id: JobTitleLinkCount(*self.job_titles.get(job_title_id, (0, 0)))
+            for job_title_id in job_title_ids
+        }
+
+    def preview_job_title(self, job_title_id: str) -> JobTitlePreview:
+        self._record("jobTitle", [job_title_id], None)
+
+        return JobTitlePreview(items=(), total_count=0)
+
+    def preview_properties(
+        self, property_ids: Sequence[str]
+    ) -> dict[str, tuple[UserPreview, ...]]:
+        self._record("properties", property_ids, None)
+
+        return {
+            property_id: self.previews[property_id]
+            for property_id in property_ids
+            if property_id in self.previews
+        }
+
+    def _record(self, kind: str, ids: Sequence[str], sector_id: str | None) -> None:
+        self.calls.append((kind, tuple(ids), sector_id))
+        if self.failure is not None:
+            raise self.failure
 
 
 @dataclass
@@ -390,6 +461,20 @@ class ContractManagerCandidates:
         )
 
 
+class ContractStructureLinkCounter:
+    """Setores e cargos sem usuarios nem convites: nada impede as operacoes da estrutura."""
+
+    def count_sector(self, sector_id: str) -> StructureLinkCount:
+        del sector_id
+        return StructureLinkCount(0, 0)
+
+    def count_job_titles(
+        self, job_title_ids: Sequence[str], sector_id: str | None = None
+    ) -> dict[str, StructureLinkCount]:
+        del sector_id
+        return {job_title_id: StructureLinkCount(0, 0) for job_title_id in job_title_ids}
+
+
 @dataclass
 class ContractSectorLinkCounter:
     """`countSectorUserLinks` do Servico de Usuarios simulado (SPEC-009, D6).
@@ -484,6 +569,7 @@ class ContractContext:
     property_job_titles: ContractPropertyJobTitles
     job_titles: InMemoryJobTitleRepository
     sector_collaborators: ContractSectorCollaboratorCounter
+    aggregates: ContractAggregates = field(default_factory=ContractAggregates)
     managers: ContractManagerCandidates = field(default_factory=ContractManagerCandidates)
     user_links: ContractPropertyUserLinks = field(default_factory=ContractPropertyUserLinks)
     sector_link_counts: ContractSectorLinkCounter = field(
@@ -495,6 +581,9 @@ class ContractContext:
     sector_job_titles: InMemorySectorJobTitleRepository = field(
         default_factory=InMemorySectorJobTitleRepository
     )
+    # Historico dividido pelos repositorios e os nomes gravados nele (SPEC-012).
+    history: InMemoryHistoryRepository = field(default_factory=InMemoryHistoryRepository)
+    history_names: HistoryNames = field(default_factory=HistoryNames)
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -547,20 +636,24 @@ def contract_context() -> Iterator[ContractContext]:
     files = ContractPhotoUrlResolver()
     links = ContractPhotoFileLinks()
     audit = InMemoryAuditTrail()
-    sector_managers = InMemoryPropertySectorManagerRepository()
-    repository = InMemoryPropertyRepository(sector_managers=sector_managers)
-    sector_repository = InMemorySectorRepository()
+    history = InMemoryHistoryRepository()
+    history_names = HistoryNames()
+    recorder = history_recorder(history_names)
+    sector_managers = InMemoryPropertySectorManagerRepository(history)
+    repository = InMemoryPropertyRepository(sector_managers=sector_managers, history=history)
+    sector_repository = InMemorySectorRepository(history=history)
     type_sectors = InMemoryPropertyTypeSectorRepository(
-        sector_repository, properties=repository, sector_managers=sector_managers
+        sector_repository, properties=repository, sector_managers=sector_managers, history=history
     )
     sector_links = ContractSectorLinkInspector()
     property_job_titles = ContractPropertyJobTitles()
-    job_titles = InMemoryJobTitleRepository()
+    job_titles = InMemoryJobTitleRepository(history=history)
     sector_collaborators = ContractSectorCollaboratorCounter()
     managers = ContractManagerCandidates()
+    aggregates = ContractAggregates()
     user_links = ContractPropertyUserLinks()
     sector_link_counts = ContractSectorLinkCounter()
-    sector_job_titles = InMemorySectorJobTitleRepository(sector_repository, job_titles)
+    sector_job_titles = InMemorySectorJobTitleRepository(sector_repository, job_titles, history)
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
@@ -583,8 +676,15 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_user_lookup] = lambda: managers
+    app.dependency_overrides[get_collaborator_aggregates] = lambda: aggregates
+    app.dependency_overrides[get_history_recorder] = lambda: recorder
+    app.dependency_overrides[get_history_reader] = lambda: history
     app.dependency_overrides[get_property_user_links] = lambda: user_links
+    # Cancelamento dos convites ao concluir (SPEC-010): sem convites e sem rede.
+    cancellations = build_cancellations(audit)
+    app.dependency_overrides[get_invitation_cancellations] = lambda: cancellations
     app.dependency_overrides[get_sector_link_counter] = lambda: sector_link_counts
+    app.dependency_overrides[get_structure_link_counter] = lambda: ContractStructureLinkCounter()
     app.dependency_overrides[get_property_sector_manager_repository] = lambda: sector_managers
     app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
 
@@ -608,10 +708,13 @@ def contract_context() -> Iterator[ContractContext]:
             job_titles=job_titles,
             sector_collaborators=sector_collaborators,
             managers=managers,
+            aggregates=aggregates,
             user_links=user_links,
             sector_link_counts=sector_link_counts,
             sector_managers=sector_managers,
             sector_job_titles=sector_job_titles,
+            history=history,
+            history_names=history_names,
         )
     finally:
         app.dependency_overrides.clear()

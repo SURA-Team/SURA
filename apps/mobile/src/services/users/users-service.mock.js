@@ -11,8 +11,14 @@ import {
   MOCK_CANCEL_FAILURE_EMAIL,
   MOCK_INACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_INVITATION_SCOPES,
+  MOCK_JOB_TITLE_PARENT_IDS,
+  MOCK_SCOPE_JOB_TITLE_IDS,
   MOCK_INVITE_FAILURE_PREFIX,
+  MOCK_JOB_TITLE_WITHOUT_ROLES_ID,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
+  MOCK_REACTIVATION_UNAVAILABLE_EMAIL,
+  MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN,
+  MOCK_PROFILE_PHOTO_VERIFYING_PATTERN,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
@@ -21,6 +27,11 @@ import {
   buildInitialUsers,
   inviterFor,
 } from "../mocks/fixtures/users-fixtures";
+import {
+  MOCK_FILE_REJECTED_PATTERN,
+  MOCK_FILE_UPLOAD_FAILURE_PATTERN,
+} from "../mocks/fixtures/files-fixtures";
+import { isAcceptedImageContentType } from "../files/file-rules";
 import {
   PENDING_INVITATION_FILTER,
   PENDING_INVITATION_STATUSES,
@@ -38,6 +49,7 @@ import {
 } from "./user-input";
 import { normalizePhone, normalizePostalCode } from "../validation/brazilian-formats";
 import { propertyManagerIdOf } from "../mocks/fixtures/property-form-fixtures";
+import { toFilterOptions, toInvitationOptions, toTransferOptions } from "./structure-options";
 import {
   applyUserPropertyManagerChange,
   checkUserPropertyManagerChange,
@@ -50,17 +62,34 @@ let users = buildInitialUsers();
 // E-mails cujo convite ou autocadastro já falhou uma vez nesta execução.
 const failedInviteEmails = new Set();
 const failedRegistrationEmails = new Set();
+// Última reativação de cada usuário, `{ key, link, response }`: sem `response`,
+// ela falhou no meio e espera a repetição com a mesma chave (ADR-056).
+const reactivations = new Map();
+// Reativados que ainda não trocaram a senha temporária.
+const temporaryPasswordUserIds = new Set();
+// Recusas por CPF em uso no autocadastro, por usuário (ADR-057):
+// `{ count, windowStartedAt }`, como as colunas `cpf_refusals_*` do servidor.
+const cpfRefusals = new Map();
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetUsersMock() {
   users = buildInitialUsers();
   failedInviteEmails.clear();
   failedRegistrationEmails.clear();
+  reactivations.clear();
+  temporaryPasswordUserIds.clear();
+  cpfRefusals.clear();
+  rejectedPhotoIds.clear();
+  lateRejectedPhotoIds.clear();
+  verifyingPhotoIds.clear();
+  failedPhotoUploads.clear();
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // `lookupAddressByPostalCode` (ADR-027): 8 dígitos, com ou sem hífen.
 const LOOKUP_POSTAL_CODE_PATTERN = /^\d{5}-?\d{3}$/;
+// CEP que simula o Serviço de Usuários fora do ar na consulta (USR 17.10).
+const MOCK_UNAVAILABLE_POSTAL_CODE = "99999503";
 
 function error(status, code, message, details) {
   return new ApiRequestError(message, { status, code, details });
@@ -270,6 +299,49 @@ export function listPropertyUserLinks(propertyId, { page, pageSize, search = "" 
       jobTitle: { ...user.officialLink.jobTitle },
     })),
   };
+}
+
+/** Até três colaboradores da propriedade, por nome, para os avatares (SPEC-011). */
+export function previewPropertyLinks(propertyId) {
+  return users
+    .filter(
+      (user) =>
+        user.officialLink?.property.id === propertyId &&
+        LINKED_STATUSES.includes(user.status) &&
+        user.name,
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    .slice(0, 3)
+    .map(({ id, name }) => ({ id, name }));
+}
+
+/** Colaboradores do cargo no setor, somados nas propriedades (SPEC-011). */
+export function countSectorJobTitleLinks(sectorId, jobTitleId) {
+  return users.filter(
+    (user) =>
+      user.officialLink?.sector.id === sectorId &&
+      user.officialLink?.jobTitle?.id === jobTitleId &&
+      LINKED_STATUSES.includes(user.status),
+  ).length;
+}
+
+/**
+ * Cancela os convites pendentes da propriedade inativada e devolve quantos eram
+ * (ADR-052; SPEC-010, D19). Só o mock de propriedades a usa: no servidor, é a
+ * operação interna `cancelPendingInvitations`.
+ */
+export function cancelPropertyPendingInvitations(propertyId) {
+  const pending = users.filter(
+    (user) =>
+      user.officialLink?.property.id === propertyId &&
+      PENDING_INVITATION_STATUSES.includes(user.status),
+  );
+
+  pending.forEach((user) => {
+    user.status = USER_STATUS.INVITATION_CANCELLED;
+  });
+
+  return pending.length;
 }
 
 /** O usuário pelo id, em qualquer situação, inclusive o convite cancelado. */
@@ -523,74 +595,185 @@ export async function transferUser(id, input = {}, context = {}) {
 }
 
 /**
- * Destinos da transferência. **Não existe no contrato**, como
- * `getInvitationOptions`: a estrutura inteira, sem escopo.
+ * Destinos da transferência (`getUserTransferOptions`), no formato do contrato e
+ * pelo adaptador (SPEC-019): o escopo de quem transfere, os cargos inferiores ao
+ * dele (ADR-030) e o vínculo atual do usuário em `currentLink`. Usuário que não
+ * existe é 404; inativo ou numa situação que não se transfere, 409, como no
+ * `transferUser`.
  */
-export async function getTransferOptions(context = {}) {
+export async function getTransferOptions(userId, context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_TRANSFER);
 
-  return { properties: structureOptions() };
+  const user = findVisibleUser(userId);
+  if (user.status === USER_STATUS.INACTIVE) {
+    throw error(409, "USER_ALREADY_INACTIVE", "O usuário está inativo.");
+  }
+  if (!TRANSFERABLE_USER_STATUSES.includes(user.status)) throw invalidState();
+
+  const link = user.officialLink;
+  const currentLink = link?.property
+    ? { property: { ...link.property }, sector: { ...link.sector }, jobTitle: { ...link.jobTitle } }
+    : null;
+
+  return toTransferOptions({ currentLink, ...contractOptions(context, true) });
 }
 
 /**
- * Escopo da permissão de convite e as opções do vínculo.
+ * `reactivateUser` (ADR-056): devolve o acesso ao inativo com um vínculo novo e
+ * uma senha temporária. A resposta não traz dados pessoais. Quem foi inativado
+ * antes de concluir o autocadastro, e por isso não tem nome, volta com o
+ * cadastro pendente.
  *
- * **Não existe no contrato.** A Especificação de UX/UI — Usuários (seção 5.1)
- * registra como pendente a operação que informe o escopo; as opções viriam de
- * Estrutura Organizacional (`listJobTitles` com `descendantOf`). O mock junta
- * as duas coisas para o formulário funcionar até as operações existirem.
- *
- * Devolve só propriedades e setores ativos dentro do escopo, e o que o escopo
- * fixa em `scope`.
+ * A chave vem antes da situação, como no servidor: repetir uma reativação
+ * concluída devolve a mesma resposta, embora o usuário já não esteja inativo, e a
+ * mesma chave com outro vínculo volta `IDEMPOTENCY_KEY_REUSED`. O campo recusado
+ * vem sem o prefixo `officialLink.`, como na resposta do serviço.
+ */
+export async function reactivateUser(id, input = {}, idempotencyKey, context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_REACTIVATE);
+
+  if (!idempotencyKey) throw validationError("Idempotency-Key");
+  if (!input.officialLink) throw validationError("officialLink");
+  for (const field of ["propertyId", "sectorId", "jobTitleId"]) {
+    if (!input.officialLink[field]) throw validationError(field);
+  }
+
+  const user = findVisibleUser(id);
+  const { propertyId, sectorId, jobTitleId } = input.officialLink;
+  const link = [propertyId, sectorId, jobTitleId].join("|");
+  const previous = reactivations.get(user.id);
+
+  if (previous?.key === idempotencyKey) {
+    if (previous.link !== link) {
+      throw error(409, "IDEMPOTENCY_KEY_REUSED", "Esta chave já foi usada com outros dados.");
+    }
+    if (previous.response) return { ...previous.response };
+  }
+  if (user.status !== USER_STATUS.INACTIVE) throw invalidState();
+
+  const { property, sector, jobTitle } = findLinkInStructure(input.officialLink);
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
+  if (jobTitle.id === MOCK_JOB_TITLE_WITHOUT_ROLES_ID) {
+    throw error(409, "JOB_TITLE_WITHOUT_ROLES", "O cargo escolhido ainda não tem perfil.");
+  }
+
+  reactivations.set(user.id, { key: idempotencyKey, link });
+  if (user.email === MOCK_REACTIVATION_UNAVAILABLE_EMAIL && !previous) throw serviceUnavailable();
+
+  user.status = user.name ? USER_STATUS.ACTIVE : USER_STATUS.REGISTRATION_PENDING;
+  user.officialLink = {
+    property: { id: property.id, name: property.name },
+    sector: { id: sector.id, name: sector.name },
+    jobTitle: { id: jobTitle.id, name: jobTitle.name },
+  };
+  delete user.inactivationReason;
+  temporaryPasswordUserIds.add(user.id);
+
+  const response = {
+    id: user.id,
+    ...(user.name ? { name: user.name } : {}),
+    status: user.status,
+    officialLink: user.officialLink,
+    reactivatedAt: new Date().toISOString(),
+  };
+  reactivations.set(user.id, { key: idempotencyKey, link, response });
+
+  return { ...response };
+}
+
+/**
+ * Vínculos da reativação, com a fonte de `getUserFilterOptions`: a estrutura
+ * inteira, porque `users.users.reactivate` não tem escopo (SPEC-016, research D10).
+ */
+export async function getReactivationOptions(context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_REACTIVATE);
+
+  return { properties: toFilterOptions(contractOptions({}, false)).tree };
+}
+
+/**
+ * Opções do convite (`getInvitationOptions`), no formato do contrato e pelo
+ * adaptador (SPEC-019): o que o escopo trava vem em `scope`, e só os cargos
+ * inferiores ao de quem convida (ADR-030).
  */
 export async function getInvitationOptions(context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
 
-  const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
-
-  return { scope: { ...scope }, properties: structureOptions(scope) };
+  return toInvitationOptions(contractOptions(context, true));
 }
 
-/** Propriedades, setores e cargos da estrutura, limitados ao escopo. */
-function structureOptions(scope = {}) {
-  return MOCK_STRUCTURE.filter(
-    (property) => !scope.propertyId || property.id === scope.propertyId,
-  ).map((property) => ({
-    id: property.id,
-    name: property.name,
-    sectors: property.sectors
-      .filter((sector) => !scope.sectorId || sector.id === scope.sectorId)
-      .map((sector) => ({
-        id: sector.id,
-        name: sector.name,
-        jobTitles: sector.jobTitles.map((jobTitle) => ({ ...jobTitle })),
-      })),
-  }));
-}
-
-/** Opções dos filtros da lista: propriedades, setores e cargos ativos. */
-export async function getUserFilterOptions() {
+/**
+ * Opções do filtro da lista (`getUserFilterOptions`), no formato do contrato e
+ * pelo adaptador (SPEC-019): todos os cargos dos setores no escopo. Sem
+ * `context`, como nas telas atuais, nada é cortado.
+ */
+export async function getUserFilterOptions(context = {}) {
   await mockLatency();
 
-  const sectors = new Map();
-  const jobTitles = new Map();
+  return toFilterOptions(contractOptions(context, false));
+}
 
-  for (const property of MOCK_STRUCTURE) {
-    for (const sector of property.sectors) {
-      sectors.set(sector.id, sector.name);
-      for (const jobTitle of sector.jobTitles) jobTitles.set(jobTitle.id, jobTitle.name);
+const byStructureName = (a, b) => collator.compare(a.name, b.name);
+
+/** Cargos com `ancestorId` na cadeia de superiores, sem o próprio. */
+function descendantJobTitleIds(ancestorId) {
+  const found = new Set();
+  for (const id of Object.keys(MOCK_JOB_TITLE_PARENT_IDS)) {
+    const visited = new Set([id]);
+    let current = MOCK_JOB_TITLE_PARENT_IDS[id];
+    while (current && !visited.has(current)) {
+      if (current === ancestorId) {
+        found.add(id);
+        break;
+      }
+      visited.add(current);
+      current = MOCK_JOB_TITLE_PARENT_IDS[current];
     }
   }
 
-  const byName = (a, b) => a.name.localeCompare(b.name, "pt-BR");
-  const toList = (map) => [...map].map(([id, name]) => ({ id, name })).sort(byName);
+  return found;
+}
+
+/**
+ * `StructureOptions` do contrato: a estrutura ativa cortada pelo escopo da
+ * conta e, com `restrictJobTitles`, pelos cargos inferiores ao dela. Ramos sem
+ * opção no alcance ficam com a lista vazia; tudo em ordem alfabética.
+ */
+function contractOptions(context, restrictJobTitles) {
+  const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
+  const restricted = Boolean(scope.propertyId);
+  const allowed =
+    restricted && restrictJobTitles
+      ? descendantJobTitleIds(MOCK_SCOPE_JOB_TITLE_IDS[context?.userId])
+      : null;
 
   return {
-    properties: MOCK_STRUCTURE.map(({ id, name }) => ({ id, name })).sort(byName),
-    sectors: toList(sectors),
-    jobTitles: toList(jobTitles),
+    fixed: { propertyId: scope.propertyId ?? null, sectorId: scope.sectorId ?? null },
+    properties: MOCK_STRUCTURE.filter(
+      (property) => !scope.propertyId || property.id === scope.propertyId,
+    )
+      .map((property) => ({
+        id: property.id,
+        name: property.name,
+        sectors: property.sectors
+          .filter((sector) => !scope.sectorId || sector.id === scope.sectorId)
+          .map((sector) => ({
+            id: sector.id,
+            name: sector.name,
+            jobTitles: sector.jobTitles
+              .filter((jobTitle) => !allowed || allowed.has(jobTitle.id))
+              .map(({ id, name }) => ({ id, name }))
+              .sort(byStructureName),
+          }))
+          .sort(byStructureName),
+      }))
+      .sort(byStructureName),
   };
 }
 
@@ -703,8 +886,11 @@ export async function inviteUser(input = {}, context = {}) {
 
   // O cargo escolhido ainda não tem perfil: o convidado não conseguiria
   // autenticar (ADR-030). O mock de convite não guarda os perfis do cargo, então
-  // o caso é simulado pelo prefixo do e-mail.
-  if (email.startsWith(MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX)) {
+  // o caso é simulado pelo cargo "Sem perfil" ou pelo prefixo do e-mail.
+  if (
+    jobTitle.id === MOCK_JOB_TITLE_WITHOUT_ROLES_ID ||
+    email.startsWith(MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX)
+  ) {
     throw error(
       409,
       "JOB_TITLE_WITHOUT_ROLES",
@@ -840,14 +1026,28 @@ function findSelf(context) {
   );
 }
 
-/** Cópia completa, como o próprio usuário a vê em `getMyProfile`. */
+/** Situação da foto (`photoStatus`, SPEC-017, data-model seção 2). */
+function photoStatusOf(photoFileId) {
+  if (rejectedPhotoIds.has(photoFileId) || lateRejectedPhotoIds.has(photoFileId)) {
+    return "rejected";
+  }
+  return verifyingPhotoIds.has(photoFileId) ? "verifying" : "approved";
+}
+
+/**
+ * Cópia completa, como o próprio usuário a vê em `getMyProfile`, com o
+ * `photoStatus` quando há foto.
+ */
 function selfView(user) {
-  return present(user, { roles: ["admin"] });
+  const view = present(user, { roles: ["admin"] });
+  if (!user.photoFileId) return view;
+  return { ...view, photoStatus: photoStatusOf(user.photoFileId) };
 }
 
 /**
  * Situação e identificador do usuário, pelo e-mail ou pelo id, para o mock de
- * autenticação. Não faz parte do contrato: a Auth API consulta o Serviço de
+ * autenticação, e se ele foi reativado e ainda não trocou a senha temporária
+ * (`hasTemporaryPassword`). Não faz parte do contrato: a Auth API consulta o Serviço de
  * Usuários por `findUserIdentityByEmail` e `getUserIdentity`, que o app não
  * chama.
  */
@@ -857,7 +1057,19 @@ export function findUserForLogin({ email, id } = {}) {
     id ? item.id === id : Boolean(normalizedEmail) && item.email === normalizedEmail,
   );
 
-  return user ? { id: user.id, email: user.email, status: user.status } : null;
+  return user
+    ? {
+        id: user.id,
+        email: user.email,
+        status: user.status,
+        hasTemporaryPassword: temporaryPasswordUserIds.has(user.id),
+      }
+    : null;
+}
+
+/** A senha temporária do reativado foi trocada. Só para o mock de autenticação. */
+export function clearTemporaryPassword(id) {
+  temporaryPasswordUserIds.delete(id);
 }
 
 /**
@@ -886,7 +1098,8 @@ export async function getMyProfile(context = {}) {
 
 /**
  * `lookupAddressByPostalCode`. CEP fora de `MOCK_ADDRESSES` responde
- * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027).
+ * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027);
+ * `99999-503` responde 503, como o próprio serviço fora do ar.
  */
 export async function lookupAddressByPostalCode(postalCode) {
   await mockLatency();
@@ -897,6 +1110,7 @@ export async function lookupAddressByPostalCode(postalCode) {
   }
 
   const digits = onlyDigits(postalCode);
+  if (digits === MOCK_UNAVAILABLE_POSTAL_CODE) throw serviceUnavailable();
   const address = MOCK_ADDRESSES[digits];
   if (!address) {
     throw error(
@@ -911,6 +1125,16 @@ export async function lookupAddressByPostalCode(postalCode) {
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
+// Fotos reprovadas na verificação simulada: o cadastro que as cita é recusado.
+const rejectedPhotoIds = new Set();
+// Fotos aceitas no autocadastro e reprovadas depois dele: o perfil passa a
+// trazer `photoStatus: rejected`, que abre o aviso do USR 17.21 (SPEC-017, US6).
+const lateRejectedPhotoIds = new Set();
+// Fotos que não saem da verificação: o perfil traz `photoStatus: verifying`.
+const verifyingPhotoIds = new Set();
+// Nomes de arquivo cujo envio já falhou uma vez nesta execução.
+const failedPhotoUploads = new Set();
+
 /**
  * Envio da foto de perfil. **Não é do contrato de Usuários:** no backend a
  * foto vai ao Serviço de Arquivos (ADR-015) e passa pela verificação do
@@ -923,50 +1147,144 @@ export async function uploadProfilePhoto(file = {}) {
 
   if (!file.uri) throw validationError("file");
   if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) throw validationError("file");
+  // Tipo fora do ADR-015, como a fachada real recusa antes do `createFile`.
+  if (file.mimeType && !isAcceptedImageContentType(file.mimeType)) {
+    throw validationError("contentType");
+  }
 
-  const rejected = /recusad/i.test(String(file.fileName ?? ""));
+  const fileName = String(file.fileName ?? "");
+  // Falha na primeira tentativa de cada nome, como a falta de conexão (USR 17.24).
+  if (MOCK_FILE_UPLOAD_FAILURE_PATTERN.test(fileName) && !failedPhotoUploads.has(fileName)) {
+    failedPhotoUploads.add(fileName);
+    throw serviceUnavailable();
+  }
+
+  const rejected = MOCK_FILE_REJECTED_PATTERN.test(fileName);
+  const fileId = `file-photo-${Date.now()}`;
+  if (rejected) rejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN.test(fileName)) lateRejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_VERIFYING_PATTERN.test(fileName)) verifyingPhotoIds.add(fileId);
 
   return {
-    fileId: `file-photo-${Date.now()}`,
+    fileId,
     verification: rejected ? "rejected" : "pending",
   };
 }
 
 const REQUIRED_ADDRESS_FIELDS = Object.freeze(["street", "district", "city"]);
 
+/**
+ * Como o servidor (SPEC-017, D3): `details.fields` traz todos os campos
+ * recusados, na ordem do corpo; `details.field` e `details.reason` se referem
+ * ao primeiro.
+ */
 function validateRegistration(input) {
-  if (!String(input.firstName ?? "").trim()) throw validationError("firstName");
-  if (!String(input.lastName ?? "").trim()) throw validationError("lastName");
-  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) {
-    throw validationError("cpf");
-  }
+  const refused = [];
+  const refuse = (field, reason) => refused.push({ field, reason });
+
+  if (!String(input.firstName ?? "").trim()) refuse("firstName");
+  if (!String(input.lastName ?? "").trim()) refuse("lastName");
+  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) refuse("cpf");
   const phone = normalizePhone(input.phone);
-  if (!phone.ok) throw validationError("phone", phone.reason);
+  if (!phone.ok) refuse("phone", phone.reason);
 
   const address = input.address ?? {};
   const postalCode = normalizePostalCode(address.postalCode);
-  if (!postalCode.ok) throw validationError("address.postalCode", postalCode.reason);
+  if (!postalCode.ok) refuse("address.postalCode", postalCode.reason);
   for (const field of REQUIRED_ADDRESS_FIELDS) {
-    if (!String(address[field] ?? "").trim()) throw validationError(`address.${field}`);
+    if (!String(address[field] ?? "").trim()) refuse(`address.${field}`);
   }
-  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) throw validationError("address.state");
+  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) refuse("address.state");
+
+  if (refused.length === 0) return;
+
+  const [first] = refused;
+  throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+    field: first.field,
+    ...(first.reason ? { reason: first.reason } : {}),
+    fields: refused.map((item) => item.field),
+  });
+}
+
+/**
+ * `updateMyProfile`, só com a foto: o mock troca o `photoFileId` (ou o remove
+ * com `null`). Exige `active`, como o servidor.
+ */
+export async function updateMyProfile(input = {}, context = {}) {
+  await mockLatency();
+
+  const user = findSelf(context);
+  if (!user || user.status !== USER_STATUS.ACTIVE) throw invalidState();
+
+  if ("photoFileId" in input) {
+    if (input.photoFileId === null) delete user.photoFileId;
+    else user.photoFileId = input.photoFileId;
+  }
+
+  return selfView(user);
+}
+
+const CPF_REFUSALS_LIMIT = 5;
+const CPF_REFUSALS_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Segundos até o fim do bloqueio por recusas de CPF em uso, ou 0 sem bloqueio:
+ * 5 recusas e menos de 24 horas desde a primeira contada (ADR-057).
+ */
+function cpfAttemptsRetryAfter(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || refusals.count < CPF_REFUSALS_LIMIT) return 0;
+
+  const remainingMs = refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS - now;
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+}
+
+/** Conta a recusa; janela vazia ou vencida começa outra (ADR-057). */
+function registerCpfRefusal(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || now >= refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS) {
+    cpfRefusals.set(userId, { count: 1, windowStartedAt: now });
+  } else {
+    refusals.count += 1;
+  }
 }
 
 /**
  * `completeMyRegistration`: dados obrigatórios do primeiro acesso. Exige
- * `registration_pending`; concluído, o usuário passa a `active`.
+ * `registration_pending`; concluído, o usuário passa a `active`. As
+ * verificações seguem a ordem do contrato: corpo, situação, limite de recusas,
+ * CPF em uso e vínculo da foto.
  */
 export async function completeMyRegistration(input = {}, context = {}) {
   await mockLatency();
 
+  validateRegistration(input);
+
   const user = findSelf(context);
   if (!user || user.status !== USER_STATUS.REGISTRATION_PENDING) throw invalidState();
 
-  validateRegistration(input);
+  const now = Date.now();
+  const retryAfterSeconds = cpfAttemptsRetryAfter(user.id, now);
+  if (retryAfterSeconds > 0) {
+    throw new ApiRequestError(
+      "Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde.",
+      { status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds },
+    );
+  }
 
   const cpfOwner = users.find((item) => item.cpf === input.cpf && item.id !== user.id);
   if (cpfOwner) {
+    registerCpfRefusal(user.id, now);
     throw error(409, "USER_CPF_ALREADY_IN_USE", "Este CPF já está cadastrado.");
+  }
+
+  // No servidor, o vínculo da foto reprovada falha depois das outras
+  // verificações, e só ela é recusada.
+  if (input.photoFileId && rejectedPhotoIds.has(input.photoFileId)) {
+    throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+      field: "photoFileId",
+      fields: ["photoFileId"],
+    });
   }
 
   // Falha na primeira tentativa do cenário. A repetição é segura: nada foi

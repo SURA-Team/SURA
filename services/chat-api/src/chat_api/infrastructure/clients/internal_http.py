@@ -1,7 +1,8 @@
-"""Chamada HTTP de leitura a outro servico, com timeout, retentativa e circuit breaker.
+"""Chamada HTTP a outro servico, com timeout, retentativa e circuit breaker.
 
-Base comum dos clientes do Chat (HLD geral, secao 5.4). So leituras idempotentes passam
-por aqui, entao a falha de rede e o 5xx sao repetidos ate `max_retries` vezes. O
+Base comum dos clientes do Chat (HLD geral, secao 5.4). So chamadas idempotentes passam
+por aqui (as leituras e, da SPEC-029, `linkFile` e `unlinkFile`), entao a falha de rede e
+o 5xx sao repetidos ate `max_retries` vezes. O
 identificador de correlacao segue em `X-Correlation-ID`. O motivo da falha vai para o log
 tecnico; quem chama recebe `DependencyUnavailableError` e decide a resposta.
 
@@ -39,7 +40,7 @@ AUTHORIZATION_HEADER = "Authorization"
 
 
 class InternalHttpCaller:
-    """Faz GETs a um servico, contando as falhas num circuit breaker unico."""
+    """Chama um servico, contando as falhas num circuit breaker unico."""
 
     def __init__(
         self,
@@ -52,7 +53,9 @@ class InternalHttpCaller:
         audience: str | None = None,
     ) -> None:
         if service_tokens is not None and not audience:
-            raise ValueError("O destino do token de servico e obrigatorio com o provedor.")
+            raise ValueError(
+                "O destino do token de servico e obrigatorio com o provedor."
+            )
 
         self.dependency = dependency
         self._client = client
@@ -83,13 +86,38 @@ class InternalHttpCaller:
         do circuito; 4xx nao, porque o servico respondeu.
         """
 
+        return self.request(
+            "GET",
+            path,
+            params=params,
+            headers=headers,
+            correlation_id=correlation_id,
+            accepted_status_codes=accepted_status_codes,
+        )
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: QueryParams | None = None,
+        headers: Mapping[str, str] | None = None,
+        correlation_id: str | None,
+        accepted_status_codes: frozenset[int] = frozenset({httpx.codes.OK}),
+    ) -> httpx.Response:
+        """Chamada com as protecoes, para os metodos idempotentes: `GET`, e o `PUT` e o
+        `DELETE` de `linkFile` e `unlinkFile` (SPEC-029), que o contrato de Arquivos
+        declara idempotentes; por isso a falha de rede e o 5xx tambem sao repetidos."""
+
         request_headers = dict(headers or {})
         if correlation_id:
             request_headers[CORRELATION_ID_HEADER] = correlation_id
         # Antes do circuit breaker: `before_call` reserva a chamada de teste do circuito
         # meio aberto, e so `record_success` ou `record_failure` a liberam.
         if self._service_tokens is not None:
-            request_headers[AUTHORIZATION_HEADER] = f"Bearer {self._service_token(correlation_id)}"
+            request_headers[AUTHORIZATION_HEADER] = (
+                f"Bearer {self._service_token(correlation_id)}"
+            )
 
         try:
             self._circuit_breaker.before_call()
@@ -100,7 +128,9 @@ class InternalHttpCaller:
         response: httpx.Response | None = None
         for attempt in range(self._max_retries + 1):
             try:
-                response = self._client.get(path, params=params, headers=request_headers)
+                response = self._client.request(
+                    method, path, params=params, headers=request_headers
+                )
             except httpx.TransportError as exc:
                 if attempt < self._max_retries:
                     continue
@@ -122,10 +152,15 @@ class InternalHttpCaller:
             self._circuit_breaker.record_failure()
         else:
             self._circuit_breaker.record_success()
-        if response.status_code == httpx.codes.UNAUTHORIZED and self._service_tokens is not None:
+        if (
+            response.status_code == httpx.codes.UNAUTHORIZED
+            and self._service_tokens is not None
+        ):
             assert self._audience is not None
             self._service_tokens.invalidate(self._audience)
-        self.failure_log.record(HTTP_STATUS, correlation_id, status_code=response.status_code)
+        self.failure_log.record(
+            HTTP_STATUS, correlation_id, status_code=response.status_code
+        )
         raise DependencyUnavailableError(self.dependency)
 
     def _service_token(self, correlation_id: str | None) -> str:
@@ -149,8 +184,12 @@ class InternalHttpCaller:
     def record_success(self) -> None:
         self._circuit_breaker.record_success()
 
-    def record_invalid_response(self, correlation_id: str | None, error: Exception) -> None:
+    def record_invalid_response(
+        self, correlation_id: str | None, error: Exception
+    ) -> None:
         """Resposta fora do contrato: conta como falha e vira indisponibilidade."""
 
         self._circuit_breaker.record_failure()
-        self.failure_log.record(INVALID_RESPONSE, correlation_id, error_type=type(error).__name__)
+        self.failure_log.record(
+            INVALID_RESPONSE, correlation_id, error_type=type(error).__name__
+        )

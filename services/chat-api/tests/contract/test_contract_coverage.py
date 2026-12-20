@@ -89,7 +89,13 @@ EXPECTED = {
         "/chat/conversations/{conversationId}/messages/{messageId}",
         {"200", "400", "401", "403", "404", "409", "503"},
     ),
-    "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-025: informacoes da mensagem (T035), sem corpo e sem 400 no contrato.
+    "getMessageInfo": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/info",
+        {"200", "401", "403", "404", "409", "503"},
+    ),
+        "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     # SPEC-023: Solicitacoes (historia 1, T032) e autorizacao de continuacao (historia 4,
     # T059).
     "authorizeConversationContinuation": (
@@ -128,7 +134,108 @@ EXPECTED = {
         {"200", "401", "403", "404", "503"},
     ),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
+    # SPEC-034: mensagens fixadas, favoritas e categorias (T012).
+    "pinMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "unpinMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "favoriteMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "404", "503"},
+    ),
+    "unfavoriteMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "503"},
+    ),
+    "setMessageCategories": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/categories",
+        {"204", "400", "401", "403", "404", "503"},
+    ),
+    "listFavoriteMessages": ("get", "/chat/favorites", {"200", "400", "401", "403", "503"}),
+    "listMessageCategories": ("get", "/chat/categories", {"200", "401", "403", "503"}),
+    "createMessageCategory": (
+        "post", "/chat/categories", {"201", "400", "401", "403", "409", "503"}
+    ),
+    "renameMessageCategory": (
+        "patch",
+        "/chat/categories/{categoryId}",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "deleteMessageCategory": (
+        "delete", "/chat/categories/{categoryId}", {"204", "401", "403", "404", "503"}
+    ),
+    "listCategoryMessages": (
+        "get",
+        "/chat/categories/{categoryId}/messages",
+        {"200", "400", "401", "403", "404", "503"},
+    ),    # SPEC-033: busca no historico.
+    "searchMessages": (
+        "get", "/chat/search/messages", {"200", "400", "401", "403", "404", "503"}
+    ),
+    "listSearchPeople": ("get", "/chat/search/people", {"200", "400", "401", "403", "503"}),
+    # SPEC-028: total de nao lidas e silencio das conversas (T006).
+    # SPEC-029: acesso ao conteudo do anexo (T025).
+    "getMessageAttachmentUrl": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/url",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "getChatUnreadSummary": ("get", "/chat/unread-summary", {"200", "401", "403", "503"}),
+    "muteConversation": (
+        "put",
+        "/chat/conversations/{conversationId}/mute",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "unmuteConversation": (
+        "delete",
+        "/chat/conversations/{conversationId}/mute",
+        {"204", "401", "403", "404", "503"},
+    ),
+    # SPEC-030: reacoes, thread, origem de tarefa e aviso de tarefa criada.
+    "setMessageReaction": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/reaction",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "removeMessageReaction": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/reaction",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "listMessageReactions": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/reactions",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "listThreadMessages": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/thread",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "getMessageReference": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/reference",
+        {"200", "401", "403", "404", "503"},
+    ),
+    "publishTaskNotice": (
+        "post",
+        "/chat/conversations/{conversationId}/task-notices",
+        {"200", "201", "400", "401", "403", "404", "409", "503"},
+    ),
 }
+
+# SPEC-030: operacoes do contrato que entram nas historias 3 (thread, T052) e 5 (aviso e
+# origem de tarefa, T076). Cada tarefa tira a sua desta lista ao criar a rota.
+NOT_YET_IMPLEMENTED: set[str] = set()
 
 
 def _contract_operations() -> dict[str, tuple[str, str, set[str], dict]]:
@@ -166,8 +273,9 @@ def test_o_contrato_tem_exatamente_as_operacoes_esperadas() -> None:
 
 def test_cada_operacao_do_contrato_tem_rota_no_servico() -> None:
     app = _app_operations()
-    assert set(app) == set(EXPECTED)
-    for operation_id, (method, path, _) in EXPECTED.items():
+    implemented = {k: v for k, v in EXPECTED.items() if k not in NOT_YET_IMPLEMENTED}
+    assert set(app) == set(implemented)
+    for operation_id, (method, path, _) in implemented.items():
         assert app[operation_id] == (method, path), operation_id
 
 

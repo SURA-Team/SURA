@@ -34,6 +34,11 @@ class ConversationActionNotAllowedError(Exception):
     """
 
 
+class KindNotEditableError(Exception):
+    """Figurinha ou aviso de tarefa: o `kind` nao tem texto a editar (HTTP 409
+    `KIND_NOT_EDITABLE`, SPEC-030, T062)."""
+
+
 class ConversationUserUnavailableError(Exception):
     """Colega inexistente, inativo ou ainda nao ativo (HTTP 409).
 
@@ -84,6 +89,11 @@ class InvalidFieldError(Exception):
         self.field = field
 
 
+class TaskNotFoundError(Exception):
+    """A tarefa do aviso nao confere: inexistente, de outra pessoa, antiga ou de outra
+    conversa (HTTP 404 `TASK_NOT_FOUND`; SPEC-030, N9). A resposta nao diz qual."""
+
+
 class InvalidCursorError(Exception):
     """Cursor malformado ou de outro `limit` (HTTP 400 `VALIDATION_ERROR` em `cursor`)."""
 
@@ -94,3 +104,30 @@ class DependencyUnavailableError(Exception):
     def __init__(self, dependency: str) -> None:
         super().__init__(dependency)
         self.dependency = dependency
+
+
+# SPEC-034: mensagens fixadas, favoritas e categorias. A mensagem que a pessoa nao ve, ou
+# excluida, usa o `MessageNotFoundError` da SPEC-031 (uma copia so depois do merge).
+
+
+class MessageCategoryNotFoundError(Exception):
+    """Categoria inexistente ou de outra pessoa, com a mesma resposta nos dois casos
+    (HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`)."""
+
+
+class PinnedMessagesLimitReachedError(Exception):
+    """A conversa ja tem 3 fixadas vigentes (HTTP 409 `PINNED_MESSAGES_LIMIT_REACHED`)."""
+
+
+class MessageCategoryNameTakenError(Exception):
+    """O colaborador ja tem uma categoria com esse nome (HTTP 409
+    `MESSAGE_CATEGORY_NAME_TAKEN`)."""
+
+
+class MessageCategoryLimitReachedError(Exception):
+    """O colaborador ja tem 20 categorias (HTTP 409 `MESSAGE_CATEGORY_LIMIT_REACHED`)."""
+
+
+class AttachmentInQuarantineError(Exception):
+    """O anexo ainda esta em verificacao (HTTP 409 `FILE_IN_QUARANTINE`; SPEC-029, R5;
+    ADR-023): nenhuma URL de leitura e emitida antes da liberacao."""

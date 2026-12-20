@@ -19,10 +19,17 @@ from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.invitation_batch_cancellation import (
+    InvitationBatchCancellationService,
+)
 from users_api.application.invitation_service import InvitationService
+from users_api.application.job_title_link_count_queries import (
+    JobTitleLinkCountQueries,
+)
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.official_link_queries import OfficialLinkQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.ports.active_structure import ActiveStructureReader
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
@@ -39,6 +46,7 @@ from users_api.application.ports.inactivation import (
     SessionRevoker,
 )
 from users_api.application.ports.invitation import (
+    InvitationBatchRepository,
     InvitationRepository,
     StructureDirectory,
     TemporaryPasswordIssuer,
@@ -54,6 +62,7 @@ from users_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.reactivation import ReactivationRepository
 from users_api.application.ports.structure_names import StructureNames
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
@@ -63,11 +72,15 @@ from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
 )
+from users_api.application.property_user_preview_queries import (
+    PropertyUserPreviewQueries,
+)
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_lookup_queries import UserLookupQueries
 from users_api.application.user_queries import UserQueries
+from users_api.application.user_reactivation_service import UserReactivationService
 from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.permissions import Principal
 from users_api.infrastructure.audit_trail import StructuredLogAuditTrail
@@ -88,6 +101,9 @@ from users_api.infrastructure.clients.auth_api_temporary_password_revoker import
 )
 from users_api.infrastructure.clients.chat_api_member_sync import ChatApiMemberSync
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
+from users_api.infrastructure.clients.org_api_active_structure import (
+    OrgApiActiveStructure,
+)
 from users_api.infrastructure.clients.org_api_job_title_directory import (
     OrgApiJobTitleDirectory,
 )
@@ -104,6 +120,7 @@ from users_api.infrastructure.clients.org_api_structure_names import (
     OrgApiStructureNames,
 )
 from users_api.infrastructure.clients.service_token import (
+    AUTH_AUDIENCE,
     ORG_AUDIENCE,
     build_service_token_provider,
     service_token_for,
@@ -130,6 +147,9 @@ from users_api.infrastructure.postgres_job_title_roles_repository import (
 )
 from users_api.infrastructure.postgres_official_link_repository import (
     PostgresOfficialLinkRepository,
+)
+from users_api.infrastructure.postgres_reactivation_repository import (
+    PostgresReactivationRepository,
 )
 from users_api.infrastructure.postgres_transfer_repository import (
     PostgresTransferRepository,
@@ -193,6 +213,20 @@ def get_user_link_queries(
     links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
 ) -> UserLinkQueries:
     return UserLinkQueries(repository, links)
+
+
+def get_job_title_link_count_queries(
+    repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+) -> JobTitleLinkCountQueries:
+    return JobTitleLinkCountQueries(repository, links)
+
+
+def get_property_user_preview_queries(
+    repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+    links: Annotated[OfficialLinkRepository, Depends(get_official_link_repository)],
+) -> PropertyUserPreviewQueries:
+    return PropertyUserPreviewQueries(repository, links)
 
 
 def get_authorization_repository() -> PostgresAuthorizationRepository:
@@ -421,6 +455,28 @@ def get_structure_names() -> StructureNames:
 
 
 @lru_cache
+def get_active_structure() -> ActiveStructureReader:
+    """Estrutura ativa no org-api, para as opcoes de propriedade, setor e cargo (SPEC-019),
+    com o token de servico para `estrutura-organizacional` (ADR-031)."""
+
+    settings = get_users_settings()
+
+    return OrgApiActiveStructure(
+        client=httpx.Client(
+            base_url=settings.org_api_base_url,
+            timeout=settings.org_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.org_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.org_api_max_retries,
+        env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), ORG_AUDIENCE),
+    )
+
+
+@lru_cache
 def get_job_title_directory() -> JobTitleDirectory:
     settings = get_users_settings()
 
@@ -479,6 +535,7 @@ def get_temporary_password_issuer() -> TemporaryPasswordIssuer:
         ),
         max_retries=settings.auth_api_max_retries,
         env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), AUTH_AUDIENCE),
     )
 
 
@@ -493,6 +550,7 @@ def get_temporary_password_revoker() -> TemporaryPasswordRevoker:
         ),
         max_retries=settings.auth_api_max_retries,
         env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), AUTH_AUDIENCE),
     )
 
 
@@ -510,8 +568,33 @@ def get_invitation_service(
     )
 
 
+def get_invitation_batch_cancellation_service(
+    repository: Annotated[InvitationBatchRepository, Depends(get_invitation_repository)],
+    revoker: Annotated[TemporaryPasswordRevoker, Depends(get_temporary_password_revoker)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> InvitationBatchCancellationService:
+    return InvitationBatchCancellationService(repository, revoker, audit_trail)
+
+
 def get_user_directory() -> UserDirectory:
     return PostgresUserDirectory(get_session_factory())
+
+
+def get_reactivation_repository() -> ReactivationRepository:
+    return PostgresReactivationRepository(get_session_factory())
+
+
+def get_user_reactivation_service(
+    repository: Annotated[ReactivationRepository, Depends(get_reactivation_repository)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
+    issuer: Annotated[TemporaryPasswordIssuer, Depends(get_temporary_password_issuer)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
+) -> UserReactivationService:
+    return UserReactivationService(
+        repository, users, structure, issuer, audit_trail, chat_members
+    )
 
 
 def get_chat_directory() -> ChatDirectory:

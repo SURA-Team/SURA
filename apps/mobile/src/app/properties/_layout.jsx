@@ -34,6 +34,7 @@ export default function PropertiesLayout() {
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="[id]/edit" />
           <Stack.Screen name="[id]/collaborators" />
+          <Stack.Screen name="[id]/history" />
           <Stack.Screen name="[id]/sectors/[sectorId]/index" />
           <Stack.Screen name="[id]/sectors/[sectorId]/edit" />
           <Stack.Screen name="[id]/sectors/[sectorId]/collaborators" />

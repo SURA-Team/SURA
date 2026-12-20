@@ -20,7 +20,8 @@ export function SectorInfoNote({ message, style }) {
 
 /**
  * Aviso flutuante do PROP 09.23 ("Aviso flutuante"), que some sozinho. Quem usa
- * guarda a mensagem e a apaga em `onHide`.
+ * guarda a mensagem e a apaga em `onHide`. `style` ajusta a posição, como acima da
+ * barra de exportação do histórico (PROP 09.34).
  */
 export function SectorSavedNotice({ message, onHide, style }) {
   useEffect(() => {

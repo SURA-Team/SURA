@@ -6,7 +6,7 @@ import LinkCard from "@/features/links/components/LinkCard";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, getPropertyTypeLinkLabel } from "@/features/links/link-messages";
 import { LINK_TYPES, canEditLinkType } from "@/features/links/link-permissions";
-import { editabilityBadge } from "@/features/links/link-presentation";
+import { propertyTypeEditabilityBadge } from "@/features/links/link-presentation";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -38,6 +38,7 @@ export default function LinkPropertyTypesScreen() {
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canEdit = canEditLinkType(permissions, LINK_TYPES.PROPERTIES);
   const [sectorCounts, setSectorCounts] = useState(null);
+  const [propertyCounts, setPropertyCounts] = useState({});
   const [loadState, setLoadState] = useState("loading");
 
   const load = useCallback(() => {
@@ -50,6 +51,9 @@ export default function LinkPropertyTypesScreen() {
       .then((results) => {
         if (!isMounted) return;
         setSectorCounts(Object.fromEntries(results.map((item) => [item.type, item.sectors.length])));
+        setPropertyCounts(
+          Object.fromEntries(results.map((item) => [item.type, item.propertiesCount])),
+        );
         setLoadState("ready");
       })
       .catch((error) => {
@@ -81,7 +85,7 @@ export default function LinkPropertyTypesScreen() {
     }
 
     if ((permissionsLoaded && !canRead) || loadState === "forbidden") {
-      return <LinkNoAccess access="a visualização de setores" />;
+      return <LinkNoAccess />;
     }
 
     if (!permissionsLoaded || loadState === "loading") {
@@ -91,10 +95,20 @@ export default function LinkPropertyTypesScreen() {
     return (
       <View style={styles.list}>
         {PROPERTY_TYPES.map((type) => (
+          // VINC 11.01: "N propriedades · N setores"; sem o número, só os
+          // setores (SPEC-011, DEC-067 q2).
           <LinkCard
-            badges={[editabilityBadge(canEdit)]}
+            badges={[propertyTypeEditabilityBadge(canEdit)]}
+            icon="building"
             key={type}
-            lines={[countLabel(sectorCounts[type], "setor", "setores")]}
+            meta={[
+              typeof propertyCounts[type] === "number"
+                ? countLabel(propertyCounts[type], "propriedade", "propriedades")
+                : null,
+              countLabel(sectorCounts[type], "setor", "setores"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             onPress={() => router.push(`/links/properties/${type}`)}
             title={getPropertyTypeLinkLabel(type)}
           />

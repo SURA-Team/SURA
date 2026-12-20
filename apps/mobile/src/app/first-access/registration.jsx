@@ -2,11 +2,10 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
-import Button, { BUTTON_SIZES } from "@/components/ui/Button";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import Stepper from "@/components/ui/Stepper";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import FirstAccessLayout from "@/features/first-access/components/FirstAccessLayout";
+import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
 import RegistrationAddressStep, {
   LOOKUP_STATE,
 } from "@/features/first-access/components/RegistrationAddressStep";
@@ -14,18 +13,21 @@ import RegistrationDataStep from "@/features/first-access/components/Registratio
 import RegistrationDone from "@/features/first-access/components/RegistrationDone";
 import RegistrationPhotoStep, {
   PHOTO_STATE,
+  getPhotoNextAction,
 } from "@/features/first-access/components/RegistrationPhotoStep";
+import RegistrationProgress from "@/features/first-access/components/RegistrationProgress";
 import RegistrationReview from "@/features/first-access/components/RegistrationReview";
 import {
   EMPTY_REGISTRATION,
   MESSAGES,
+  NEXT_LABELS,
   PHOTO_MAX_BYTES,
   REGISTRATION_FEEDBACK,
-  REGISTRATION_STEPS,
   STEP,
+  STEP_FIELDS,
+  STEP_HEADINGS,
   getRegistrationErrorFeedback,
   isPostalCodeComplete,
-  joinCityState,
   toRegistrationInput,
   validateAddressStep,
   validateDataStep,
@@ -33,20 +35,15 @@ import {
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { ACCESS_STAGE } from "@/services/auth/access-stage";
+import { isAcceptedImageContentType } from "@/services/files/file-rules";
+import { onlyDigits } from "@/services/users/user-input";
 import {
   completeMyRegistration,
   lookupAddressByPostalCode,
   uploadProfilePhoto,
 } from "@/services/users/users-service";
 
-const STEP_DESCRIPTIONS = Object.freeze({
-  [STEP.DATA]: "Preencha seus dados pessoais.",
-  [STEP.ADDRESS]: "Digite o CEP e completamos o endereço.",
-  [STEP.PHOTO]: "Adicione uma foto para a equipe te reconhecer.",
-  [STEP.REVIEW]: "Confira seus dados antes de criar a conta.",
-});
-
-const ADDRESS_FROM_LOOKUP = Object.freeze(["street", "district", "cityState"]);
+const ADDRESS_FROM_LOOKUP = Object.freeze(["state", "city", "street", "district"]);
 
 /**
  * Autocadastro do primeiro acesso (FEAT-USER-013, seção 8 da Especificação de
@@ -59,14 +56,19 @@ export default function RegistrationScreen() {
   const [furthestStep, setFurthestStep] = useState(STEP.DATA);
   const [values, setValues] = useState(EMPTY_REGISTRATION);
   const [errors, setErrors] = useState({});
-  const [cpfInUse, setCpfInUse] = useState(false);
+  // Aviso "A conta não foi criada" (USR 17.06): recusa do servidor com campos
+  // em mais de uma etapa.
+  const [showRejectedNotice, setShowRejectedNotice] = useState(false);
+  // Aviso do limite de recusas por CPF em uso (USR 17.22, FR-015). Os botões
+  // seguem disponíveis: um novo envio repete a recusa enquanto o servidor a
+  // mantiver.
+  const [cpfAttemptsExceeded, setCpfAttemptsExceeded] = useState(false);
   const [lookupState, setLookupState] = useState(LOOKUP_STATE.IDLE);
   // Campos que a consulta do CEP preencheu: só eles ficam travados.
   const [lockedAddressFields, setLockedAddressFields] = useState([]);
   const [photo, setPhoto] = useState(null);
   const [photoState, setPhotoState] = useState(PHOTO_STATE.EMPTY);
   const [photoFileId, setPhotoFileId] = useState(null);
-  const [photoPermissionDenied, setPhotoPermissionDenied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [isDone, setIsDone] = useState(false);
@@ -80,8 +82,8 @@ export default function RegistrationScreen() {
     if (isDone && accessStage === ACCESS_STAGE.READY) router.replace("/home");
   }, [accessStage, isDone]);
 
-  // PENDENTE na spec: o "Voltar" da etapa Dados e o destino de "Já tenho
-  // conta — Entrar". Os dois encerram a sessão e voltam ao login.
+  // "Cancelar" na etapa Dados: encerra a sessão e volta ao login, sem guardar o
+  // que foi preenchido (FR-017; DEC-084 q2 e DEC-074 q4).
   const leaveToLogin = useCallback(async () => {
     await signOut();
     router.replace("/");
@@ -122,9 +124,10 @@ export default function RegistrationScreen() {
       if (lookupId !== lookupIdRef.current) return;
 
       const found = {
+        state: address.state ?? "",
+        city: address.city ?? "",
         street: address.street ?? "",
         district: address.district ?? "",
-        cityState: joinCityState(address),
       };
       const filled = ADDRESS_FROM_LOOKUP.filter((key) => found[key].trim());
 
@@ -143,15 +146,18 @@ export default function RegistrationScreen() {
         return;
       }
 
-      // `ADDRESS_NOT_FOUND`, ViaCEP indisponível ou falha de conexão: o
-      // preenchimento manual fica livre, sem bloquear (ADR-027).
-      setLookupState(LOOKUP_STATE.NOT_FOUND);
+      // Nos dois casos, o preenchimento manual fica livre, sem bloquear
+      // (ADR-027): `ADDRESS_NOT_FOUND`, que cobre também o ViaCEP sem resposta,
+      // é o USR 17.09; o próprio Serviço de Usuários sem resposta (rede, 5xx,
+      // tempo esgotado) é o USR 17.10 (D7 do plano).
+      setLookupState(
+        error?.code === "ADDRESS_NOT_FOUND" ? LOOKUP_STATE.NOT_FOUND : LOOKUP_STATE.UNAVAILABLE,
+      );
     }
   }
 
   function handleChange(field, value) {
     clearError(field);
-    if (field === "cpf") setCpfInUse(false);
 
     if (field !== "postalCode") {
       setValues((current) => ({ ...current, [field]: value }));
@@ -171,24 +177,41 @@ export default function RegistrationScreen() {
     if (isPostalCodeComplete(value)) lookUpPostalCode(value);
   }
 
+  // CEP começado e incompleto: sem consulta, "Confira o CEP: são 8 números." ao
+  // sair do campo e "Continuar" desabilitado (USR 17.11; seção 8.1).
+  const postalCodeInvalid =
+    onlyDigits(values.postalCode).length > 0 && !isPostalCodeComplete(values.postalCode);
+
+  function handlePostalCodeBlur() {
+    if (postalCodeInvalid) {
+      setErrors((current) => ({ ...current, postalCode: MESSAGES.POSTAL_CODE_INVALID }));
+    }
+  }
+
   function continueFrom(currentStep) {
     const validate = currentStep === STEP.DATA ? validateDataStep : validateAddressStep;
     const nextErrors = validate(values);
 
-    setErrors(nextErrors);
+    // Os erros das outras etapas, vindos da recusa do servidor, continuam
+    // marcados até a pessoa chegar a eles (USR 17.06).
+    setErrors((current) => ({
+      ...Object.fromEntries(
+        Object.entries(current).filter(([field]) => !STEP_FIELDS[currentStep].includes(field)),
+      ),
+      ...nextErrors,
+    }));
+    setShowRejectedNotice(false);
     if (Object.keys(nextErrors).length === 0) goTo(currentStep + 1);
   }
 
   async function pickPhoto() {
-    setPhotoPermissionDenied(false);
     try {
       if (Platform.OS !== "web") {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        // A foto atual, se houver, continua; só o aviso aparece.
-        if (!permission.granted) {
-          setPhotoPermissionDenied(true);
-          return;
-        }
+        // Sem a permissão, a foto atual, se houver, continua. Até o frame deste
+        // estado (q1 do pedido à UX/UI), a tela não mostra texto próprio, e
+        // "Pular por agora" continua disponível (spec.md, casos de borda; FR-005).
+        if (!permission.granted) return;
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -209,10 +232,18 @@ export default function RegistrationScreen() {
         mimeType: asset.mimeType ?? null,
       };
 
+      // Só a resposta rápida do ADR-015 (tamanho e tipo); o servidor valida de novo.
       if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) {
         setPhoto(null);
         setPhotoFileId(null);
         setPhotoState(PHOTO_STATE.TOO_LARGE);
+        return;
+      }
+      // Sem o tipo informado pelo seletor, quem decide é o envio, pelo conteúdo lido.
+      if (file.mimeType && !isAcceptedImageContentType(file.mimeType)) {
+        setPhoto(null);
+        setPhotoFileId(null);
+        setPhotoState(PHOTO_STATE.UNSUPPORTED_TYPE);
         return;
       }
 
@@ -221,17 +252,21 @@ export default function RegistrationScreen() {
       setPhotoState(PHOTO_STATE.UPLOADING);
 
       // A foto vai ao serviço antes de concluir; o cadastro leva só a
-      // referência (ADR-015).
+      // referência (ADR-015). Enquanto a pessoa está na etapa Perfil, a foto
+      // segue "em verificação" (USR 17.15): a recusa só aparece no envio (D2).
       const uploaded = await uploadProfilePhoto(file);
       setPhotoFileId(uploaded.fileId);
-      setPhotoState(uploaded.verification === "rejected" ? PHOTO_STATE.REJECTED : PHOTO_STATE.VERIFYING);
-    } catch {
-      setPhotoState(PHOTO_STATE.UPLOAD_FAILED);
+      setPhotoState(PHOTO_STATE.VERIFYING);
+    } catch (error) {
+      // O tipo lido do conteúdo fora do ADR-015 não é falha de conexão (T058).
+      const unsupported =
+        error?.code === "VALIDATION_ERROR" && error?.details?.field === "contentType";
+      if (unsupported) setPhoto(null);
+      setPhotoState(unsupported ? PHOTO_STATE.UNSUPPORTED_TYPE : PHOTO_STATE.UPLOAD_FAILED);
     }
   }
 
   function removePhoto() {
-    setPhotoPermissionDenied(false);
     setPhoto(null);
     setPhotoFileId(null);
     setPhotoState(PHOTO_STATE.EMPTY);
@@ -247,6 +282,7 @@ export default function RegistrationScreen() {
 
     setIsSubmitting(true);
     setSubmitFailed(false);
+    setCpfAttemptsExceeded(false);
     try {
       // A foto recusada não é gravada; o cadastro segue sem ela (FEAT-USER-013).
       const fileId = photoState === PHOTO_STATE.VERIFYING ? photoFileId : null;
@@ -256,8 +292,18 @@ export default function RegistrationScreen() {
       const feedback = getRegistrationErrorFeedback(error);
 
       if (feedback.type === REGISTRATION_FEEDBACK.FIELD) {
-        setErrors({ [feedback.field]: feedback.message });
-        setCpfInUse(Boolean(feedback.showSignInLink));
+        if (feedback.photoRejected) {
+          // Foto reprovada na verificação: "Escolher outra foto" ou "Continuar
+          // sem foto" na etapa Perfil (USR 17.16, D2 do plano).
+          setPhotoFileId(null);
+          setPhotoState(PHOTO_STATE.REJECTED);
+        }
+        setErrors(feedback.errors);
+        setShowRejectedNotice(feedback.showNotice);
+        setStep(feedback.step);
+      } else if (feedback.type === REGISTRATION_FEEDBACK.CPF_ATTEMPTS) {
+        setShowRejectedNotice(false);
+        setCpfAttemptsExceeded(true);
         setStep(feedback.step);
       } else if (feedback.type === REGISTRATION_FEEDBACK.ALREADY_ACTIVE) {
         setIsDone(true);
@@ -273,8 +319,18 @@ export default function RegistrationScreen() {
 
   if (isDone) {
     return (
-      <FirstAccessLayout scrollKey="done">
-        <RegistrationDone onGoHome={finishRegistration} />
+      <FirstAccessLayout
+        footer={
+          <Button
+            label="Ir para o início"
+            onPress={finishRegistration}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.primaryAction}
+          />
+        }
+        scrollKey="done"
+      >
+        <RegistrationDone />
       </FirstAccessLayout>
     );
   }
@@ -283,73 +339,119 @@ export default function RegistrationScreen() {
     .map((part) => part.trim()[0] ?? "")
     .join("")
     .toUpperCase();
+  const heading = STEP_HEADINGS[step];
+  const nextAction = getNextAction();
+
+  // Botão principal da barra fixa de cada etapa (USR 17.01, 17.08, 17.12 a
+  // 17.19).
+  function getNextAction() {
+    if (step === STEP.DATA) {
+      return { label: NEXT_LABELS[STEP.DATA], onPress: () => continueFrom(STEP.DATA) };
+    }
+    if (step === STEP.ADDRESS) {
+      return {
+        label: NEXT_LABELS[STEP.ADDRESS],
+        disabled: lookupState === LOOKUP_STATE.LOADING || postalCodeInvalid,
+        onPress: () => continueFrom(STEP.ADDRESS),
+      };
+    }
+    if (step === STEP.PHOTO) {
+      const action = getPhotoNextAction(photoState);
+      // Com a foto recusada, "Continuar sem foto" segue sem ela (USR 17.16).
+      const onPress = photoState === PHOTO_STATE.REJECTED ? skipPhoto : () => goTo(STEP.REVIEW);
+      return { ...action, onPress };
+    }
+    return {
+      label: isSubmitting ? "Criando conta…" : submitFailed ? "Tentar novamente" : NEXT_LABELS[STEP.REVIEW],
+      disabled: isSubmitting,
+      busy: isSubmitting,
+      onPress: submit,
+    };
+  }
+
+  const footer = (
+    <>
+      <Button
+        buttonStyle={BUTTON_STYLES.CLEAR}
+        disabled={isSubmitting}
+        label={step === STEP.DATA ? "Cancelar" : "Voltar"}
+        onPress={step === STEP.DATA ? leaveToLogin : goBack}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.secondaryAction, isSubmitting && styles.dimmed]}
+      />
+      <Button
+        accessibilityState={{ busy: Boolean(nextAction.busy), disabled: Boolean(nextAction.disabled) }}
+        disabled={nextAction.disabled}
+        label={nextAction.label}
+        onPress={nextAction.onPress}
+        size={BUTTON_SIZES.LARGE}
+        style={styles.primaryAction}
+      />
+    </>
+  );
 
   return (
-    <FirstAccessLayout backDisabled={isSubmitting} onBack={goBack} scrollKey={String(step)}>
+    <FirstAccessLayout
+      backDisabled={isSubmitting}
+      footer={footer}
+      // A etapa Dados não tem "← Voltar" no topo: a saída é o "Cancelar".
+      onBack={step === STEP.DATA ? undefined : goBack}
+      scrollKey={String(step)}
+    >
       <View style={styles.container}>
-        <AuthScreenHeader
-          description={STEP_DESCRIPTIONS[step]}
-          eyebrow="Crie seu acesso"
-          title="Crie sua conta"
-        />
+        <AuthScreenHeader description={heading.description} eyebrow="Crie sua conta" title={heading.title} />
 
-        <Stepper
-          currentStep={step}
-          furthestStep={furthestStep}
-          onStepPress={(index) => {
-            if (!isSubmitting && index <= furthestStep) setStep(index);
-          }}
-          steps={REGISTRATION_STEPS}
-          style={styles.stepper}
-        />
+        <View style={styles.progress}>
+          <RegistrationProgress
+            currentStep={step}
+            furthestStep={furthestStep}
+            onStepPress={(index) => {
+              if (!isSubmitting && index <= furthestStep) setStep(index);
+            }}
+          />
+        </View>
+
+        {showRejectedNotice ? (
+          <RegistrationAlert
+            description={MESSAGES.REJECTED_DESCRIPTION}
+            title={MESSAGES.REJECTED_TITLE}
+            tone={ALERT_TONES.DANGER}
+          />
+        ) : null}
+
+        {step === STEP.DATA && cpfAttemptsExceeded ? (
+          <RegistrationAlert
+            description={MESSAGES.CPF_ATTEMPTS_DESCRIPTION}
+            title={MESSAGES.CPF_ATTEMPTS_TITLE}
+            tone={ALERT_TONES.DANGER}
+          />
+        ) : null}
 
         {step === STEP.DATA ? (
-          <>
-            <RegistrationDataStep
-              cpfInUse={cpfInUse}
-              errors={errors}
-              onChange={handleChange}
-              onSignIn={leaveToLogin}
-              values={values}
-            />
-            <Button
-              label="Continuar"
-              onPress={() => continueFrom(STEP.DATA)}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.button}
-            />
-          </>
+          <RegistrationDataStep errors={errors} onChange={handleChange} values={values} />
         ) : null}
 
         {step === STEP.ADDRESS ? (
-          <>
-            <RegistrationAddressStep
-              errors={errors}
-              lockedFields={lockedAddressFields}
-              lookupState={lookupState}
-              onChange={handleChange}
-              values={values}
-            />
-            <Button
-              disabled={lookupState === LOOKUP_STATE.LOADING}
-              label="Continuar"
-              onPress={() => continueFrom(STEP.ADDRESS)}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.button}
-            />
-          </>
+          <RegistrationAddressStep
+            errors={errors}
+            lockedFields={lockedAddressFields}
+            lookupState={lookupState}
+            onChange={handleChange}
+            onPostalCodeBlur={handlePostalCodeBlur}
+            postalCodeInvalid={postalCodeInvalid}
+            values={values}
+          />
         ) : null}
 
         {step === STEP.PHOTO ? (
           <RegistrationPhotoStep
             errorMessage={
-              photoPermissionDenied
-                ? MESSAGES.PHOTO_PERMISSION_DENIED
-                : photoState === PHOTO_STATE.TOO_LARGE
-                  ? MESSAGES.PHOTO_TOO_LARGE
+              photoState === PHOTO_STATE.TOO_LARGE
+                ? MESSAGES.PHOTO_TOO_LARGE
+                : photoState === PHOTO_STATE.UNSUPPORTED_TYPE
+                  ? MESSAGES.PHOTO_UNSUPPORTED_TYPE
                   : null
             }
-            onContinue={() => goTo(STEP.REVIEW)}
             onPick={pickPhoto}
             onRemove={removePhoto}
             onSkip={skipPhoto}
@@ -361,9 +463,9 @@ export default function RegistrationScreen() {
         {step === STEP.REVIEW ? (
           <>
             {submitFailed ? (
-              <InlineAlert
-                description="Verifique sua conexão e tente novamente. Seus dados foram mantidos."
-                title="Não foi possível criar sua conta"
+              <RegistrationAlert
+                description={MESSAGES.SUBMIT_FAILED_DESCRIPTION}
+                title={MESSAGES.SUBMIT_FAILED_TITLE}
                 tone={ALERT_TONES.DANGER}
               />
             ) : null}
@@ -375,14 +477,6 @@ export default function RegistrationScreen() {
               photo={photoState === PHOTO_STATE.VERIFYING ? photo : null}
               values={values}
             />
-            <Button
-              accessibilityState={{ busy: isSubmitting, disabled: isSubmitting }}
-              disabled={isSubmitting}
-              label={isSubmitting ? "Criando conta…" : submitFailed ? "Tentar novamente" : "Criar conta"}
-              onPress={submit}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.button}
-            />
           </>
         ) : null}
       </View>
@@ -392,6 +486,8 @@ export default function RegistrationScreen() {
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  stepper: { marginTop: -12 },
-  button: { borderRadius: 14 },
+  progress: { marginTop: -12 },
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
+  primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
+  dimmed: { opacity: 0.5 },
 });

@@ -29,6 +29,14 @@ class SectorType(str, Enum):
     SUPPORT = "support"
 
 
+# Rotulos do cadastro, usados nos arquivos CSV.
+SECTOR_TYPE_LABELS = {
+    SectorType.OPERATIONAL: "Operacional",
+    SectorType.ADMINISTRATIVE: "Administrativo",
+    SectorType.SUPPORT: "Suporte",
+}
+
+
 class SectorStatus(str, Enum):
     """Situacoes do setor no contrato (`Sector.status`)."""
 

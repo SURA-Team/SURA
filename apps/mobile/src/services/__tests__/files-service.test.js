@@ -405,9 +405,14 @@ describe("mock de Arquivos da SPEC-001", () => {
   });
 
   it("anexo do Chat exige a permissão própria", async () => {
-    await expect(sendFile({ ...PHOTO, purpose: "chatAttachment" }, ADMIN)).rejects.toMatchObject({
+    // SPEC-029: no mock, só o administrador a tem (ADR-054, item 4); o gerente
+    // não envia em Arquivos e também não anexa no Chat.
+    await expect(sendFile({ ...PHOTO, purpose: "chatAttachment" }, MANAGER)).rejects.toMatchObject({
       status: 403,
       details: { requiredPermission: "files.chatAttachments.create" },
+    });
+    await expect(sendFile({ ...PHOTO, purpose: "chatAttachment" }, ADMIN)).resolves.toMatchObject({
+      fileId: expect.any(String),
     });
   });
 

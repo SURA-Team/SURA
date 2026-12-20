@@ -115,6 +115,22 @@ def test_InativacaoEReativacaoAlternamASituacao(jt: JobTitleContractContext) -> 
     assert active.json()["data"]["status"] == "active"
 
 
+def test_UpdatedAtMudaNaInativacaoENaReativacao(jt: JobTitleContractContext) -> None:
+    """SPEC-007, D2."""
+
+    created = jt.create("Recepcionista")
+    before = jt.backdate(created["id"])
+
+    inactive = jt.client.post(
+        f"/api/v1/job-titles/{created['id']}/inactivate", headers=jt.headers()
+    )
+    assert inactive.json()["data"]["updatedAt"] > before
+
+    before = jt.backdate(created["id"])
+    active = jt.client.post(f"/api/v1/job-titles/{created['id']}/activate", headers=jt.headers())
+    assert active.json()["data"]["updatedAt"] > before
+
+
 def test_InativarCargoJaInativoRetorna409(jt: JobTitleContractContext) -> None:
     created = jt.create("Recepcionista")
     jt.client.post(f"/api/v1/job-titles/{created['id']}/inactivate", headers=jt.headers())
@@ -136,7 +152,7 @@ def test_AtivarCargoJaAtivoRetorna409(jt: JobTitleContractContext) -> None:
     assert response.json()["error"]["code"] == "JOB_TITLE_ALREADY_ACTIVE"
 
 
-def test_InativarComOcupantesOuConvitesRetorna409ComAsContagens(
+def test_InativarComOcupantesRetorna409ComAsContagens(
     jt: JobTitleContractContext,
 ) -> None:
     created = jt.create("Recepcionista")
@@ -150,7 +166,10 @@ def test_InativarComOcupantesOuConvitesRetorna409ComAsContagens(
     assert response.json()["error"] == {
         "code": "JOB_TITLE_HAS_LINKED_USERS",
         "message": "O cargo possui ocupantes ativos.",
-        "details": {"linkedUsersCount": 15, "pendingInvitationsCount": 1},
+        "details": {
+            "linkedUsersCount": 15,
+            "effects": {"pendingInvitationsCount": 1, "subordinatesCount": 0},
+        },
     }
     assert jt.repository.get_by_id(created["id"]).is_active
 
@@ -167,9 +186,17 @@ def test_ExclusaoDeCargoQueNuncaEntrouEmUsoRetorna204SemCorpo(
     assert jt.client.get(f"/api/v1/job-titles/{created['id']}", headers=jt.headers()).status_code == 404
 
 
-def test_ExclusaoDeCargoEmUsoRetorna409ComAsContagens(jt: JobTitleContractContext) -> None:
+@pytest.mark.parametrize(("sectors", "linked"), [(2, 15), (2, 0), (0, 15)])
+def test_ExclusaoDeCargoEmUsoRetorna409ComAsContagens(
+    jt: JobTitleContractContext, sectors: int, linked: int
+) -> None:
+    """SPEC-010, cenarios 1.4 e 1.8: a lista de um setor ou os ocupantes bastam, e a contagem
+    zerada aparece. Os convites nao bloqueiam nem aparecem na exclusao (D9)."""
+
     created = jt.create("Recepcionista")
-    jt.usage.usage = JobTitleUsage(sectors_count=2, linked_users_count=15)
+    jt.usage.usage = JobTitleUsage(
+        sectors_count=sectors, linked_users_count=linked, pending_invitations_count=2
+    )
 
     response = jt.client.delete(f"/api/v1/job-titles/{created['id']}", headers=jt.headers())
 
@@ -177,7 +204,7 @@ def test_ExclusaoDeCargoEmUsoRetorna409ComAsContagens(jt: JobTitleContractContex
     assert response.json()["error"] == {
         "code": "JOB_TITLE_IN_USE",
         "message": "O cargo está em uso e não pode ser excluído. Inative-o.",
-        "details": {"sectorsCount": 2, "linkedUsersCount": 15},
+        "details": {"sectorsCount": sectors, "linkedUsersCount": linked},
     }
     assert jt.repository.get_by_id(created["id"]) is not None
 
@@ -253,3 +280,40 @@ def test_CorrelacaoRecebidaChegaAAuditoria(jt: JobTitleContractContext) -> None:
 
     assert response.status_code == 201
     assert jt.audit.list_events()[0].correlation_id == "corr-abc-1"
+
+
+@pytest.mark.parametrize(
+    ("method", "suffix", "expected_status"),
+    [("POST", "/inactivate", 200), ("DELETE", "", 204)],
+    ids=["inativar", "excluir"],
+)
+@pytest.mark.parametrize("on_top", [False, True], ids=["com-superior", "no-topo"])
+def test_Cenarios32E33_OsCargosDeBaixoHerdamOSuperiorDoRemovido(
+    jt: JobTitleContractContext, method: str, suffix: str, expected_status: int, on_top: bool
+) -> None:
+    """SPEC-010: os inferiores ativos nao impedem a inativacao nem a exclusao."""
+
+    director, manager, analyst, trainee = (
+        jt.create(name)["id"] for name in ("Diretor", "Gerente", "Analista", "Estagiário")
+    )
+    links = [(analyst, manager), (trainee, analyst)] + ([] if on_top else [(manager, director)])
+    for job_title_id, parent_id in links:
+        placed = jt.client.put(
+            f"/api/v1/job-titles/{job_title_id}/parent",
+            json={"parentJobTitleId": parent_id},
+            headers=jt.headers(),
+        )
+        assert placed.status_code == 200, placed.text
+
+    response = jt.client.request(
+        method, f"/api/v1/job-titles/{manager}{suffix}", headers=jt.headers()
+    )
+
+    assert response.status_code == expected_status, response.text
+    parents = {
+        job_title_id: jt.client.get(
+            f"/api/v1/job-titles/{job_title_id}", headers=jt.headers()
+        ).json()["data"]["parentJobTitleId"]
+        for job_title_id in (analyst, trainee)
+    }
+    assert parents == {analyst: None if on_top else director, trainee: analyst}

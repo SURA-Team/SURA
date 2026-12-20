@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from threading import RLock
 from typing import TYPE_CHECKING
 
 from org_api.application.errors import PreconditionFailedError, UnknownSectorsError
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorsReplacement,
 )
+from org_api.domain.history import HistoryReference
 from org_api.domain.property import PropertyType
 from org_api.domain.property_type_sectors import PropertyTypeSectors
+from org_api.infrastructure.repositories.in_memory_history_repository import (
+    InMemoryHistoryRepository,
+)
 from org_api.infrastructure.repositories.in_memory_property_sector_manager_repository import (
     InMemoryPropertySectorManagerRepository,
 )
@@ -32,7 +38,8 @@ class InMemoryPropertyTypeSectorRepository:
     PostgreSQL: uma inativacao simultanea nao deixa setor inativo vinculado.
 
     Com `properties` e `sector_managers`, a retirada de um setor encerra os responsaveis
-    dele nas propriedades do tipo, sob as duas travas (SPEC-009, research D7).
+    dele nas propriedades do tipo, sob as duas travas (SPEC-009, research D7). `history` guarda
+    os itens do historico (SPEC-012).
     """
 
     def __init__(
@@ -40,11 +47,13 @@ class InMemoryPropertyTypeSectorRepository:
         sectors: InMemorySectorRepository | None = None,
         properties: InMemoryPropertyRepository | None = None,
         sector_managers: InMemoryPropertySectorManagerRepository | None = None,
+        history: InMemoryHistoryRepository | None = None,
     ) -> None:
         self._by_type: dict[PropertyType, PropertyTypeSectors] = {}
         self._sectors = sectors
         self._properties = properties
         self._sector_managers = sector_managers
+        self.history = history or InMemoryHistoryRepository()
         self._lock = sectors.lock if sectors is not None else RLock()
 
     def get(self, property_type: PropertyType) -> PropertyTypeSectors:
@@ -55,14 +64,20 @@ class InMemoryPropertyTypeSectorRepository:
         property_type: PropertyType,
         sector_ids: tuple[str, ...],
         expected_version: int,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectors:
-        return self.replace_with_ended_managers(property_type, sector_ids, expected_version).sectors
+        return self.replace_with_ended_managers(
+            property_type, sector_ids, expected_version, history, before_commit
+        ).sectors
 
     def replace_with_ended_managers(
         self,
         property_type: PropertyType,
         sector_ids: tuple[str, ...],
         expected_version: int,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectorsReplacement:
         with self._lock:
             current = self.get(property_type)
@@ -72,20 +87,74 @@ class InMemoryPropertyTypeSectorRepository:
             self._ensure_active(sector_ids)
             replaced = current.replaced_by(sector_ids)
             removed = current.removed_in(sector_ids)
-            if not removed or self._properties is None or self._sector_managers is None:
-                self._by_type[property_type] = replaced
-                return PropertyTypeSectorsReplacement(replaced)
+            changed = {*current.sector_ids} ^ {*sector_ids}
+            previous_types = {
+                sector_id: [
+                    listed_type
+                    for listed_type, item in self._by_type.items()
+                    if sector_id in item.sector_ids
+                ]
+                for sector_id in changed
+            }
+            property_ids = self._property_ids(property_type)
+            if before_commit is not None:
+                before_commit()
 
-            with self._sector_managers.lock:
-                self._by_type[property_type] = replaced
-                ended = self._sector_managers.end_where(
-                    sector_ids=removed,
-                    property_ids=[
-                        prop.property_id for prop in self._properties.list_by_type(property_type)
-                    ],
-                )
+            self._by_type[property_type] = replaced
+            ended = (
+                self._sector_managers.end_where(sector_ids=removed, property_ids=property_ids)
+                if removed and self._sector_managers is not None
+                else ()
+            )
+            self.history.append(
+                None,
+                history(
+                    property_type,
+                    property_ids,
+                    self._references(current.sector_ids),
+                    self._references(sector_ids),
+                    previous_types,
+                    ended,
+                ),
+            )
 
             return PropertyTypeSectorsReplacement(replaced, ended)
+
+    def managers_of_sectors(
+        self, property_type: PropertyType, sector_ids: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        if self._sector_managers is None:
+            return ()
+
+        return tuple(
+            sorted(
+                {
+                    manager.user_id
+                    for property_id in self._property_ids(property_type)
+                    for item in self._sector_managers.lists_of_property(property_id)
+                    if item.sector_id in sector_ids
+                    for manager in item.managers
+                }
+            )
+        )
+
+    def _property_ids(self, property_type: PropertyType) -> tuple[str, ...]:
+        if self._properties is None:
+            return ()
+
+        return tuple(
+            sorted(prop.property_id for prop in self._properties.list_by_type(property_type))
+        )
+
+    def _references(self, sector_ids: tuple[str, ...]) -> tuple[HistoryReference, ...]:
+        """Setores com o nome do momento; sem o repositorio de setores, o nome fica nulo."""
+
+        found = self._sectors.get_by_ids(sector_ids) if self._sectors is not None else {}
+
+        return tuple(
+            HistoryReference(sector_id, found[sector_id].name if sector_id in found else None)
+            for sector_id in sector_ids
+        )
 
     def types_of_sector(self, sector_id: str) -> tuple[PropertyType, ...]:
         return tuple(

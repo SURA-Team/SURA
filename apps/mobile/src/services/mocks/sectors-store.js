@@ -1,4 +1,4 @@
-import { MOCK_SECTORS } from "./fixtures/sectors-fixtures";
+import { MOCK_SECTOR_PENDING_INVITATIONS, MOCK_SECTORS } from "./fixtures/sectors-fixtures";
 
 // Setores vigentes no mock de cliente (ADR-021): os das fixtures, que são
 // congeladas e compartilhadas, mais os cadastrados e editados na execução atual,
@@ -9,6 +9,8 @@ import { MOCK_SECTORS } from "./fixtures/sectors-fixtures";
 const createdSectors = [];
 const sectorOverrides = new Map();
 const versions = new Map();
+// Convites já cancelados, por `<setor>:<propriedade>` (ADR-052).
+const cancelledInvitations = new Set();
 
 /** Setores vigentes, os cadastrados na execução primeiro. */
 export function allSectorRecords() {
@@ -66,9 +68,41 @@ export function saveSectorRecord(current, changes) {
   return sector;
 }
 
+/** `[propriedade, quantidade]` dos convites pendentes do setor nesse alcance. */
+function pendingInvitationsOf(sectorId, propertyIds) {
+  return Object.entries(MOCK_SECTOR_PENDING_INVITATIONS[sectorId] ?? {}).filter(
+    ([propertyId]) =>
+      (!propertyIds || propertyIds.includes(propertyId)) &&
+      !cancelledInvitations.has(`${sectorId}:${propertyId}`),
+  );
+}
+
+/**
+ * Convites pendentes do setor nas propriedades informadas ou, sem elas, em
+ * todas.
+ */
+export function countSectorInvitations(sectorId, propertyIds) {
+  return pendingInvitationsOf(sectorId, propertyIds).reduce(
+    (total, [, count]) => total + count,
+    0,
+  );
+}
+
+/** Cancela os convites do mesmo alcance e devolve quantos eram. */
+export function cancelSectorInvitations(sectorId, propertyIds) {
+  const count = countSectorInvitations(sectorId, propertyIds);
+
+  pendingInvitationsOf(sectorId, propertyIds).forEach(([propertyId]) =>
+    cancelledInvitations.add(`${sectorId}:${propertyId}`),
+  );
+
+  return count;
+}
+
 /** Volta ao estado das fixtures. Usado pelos testes. */
 export function resetSectors() {
   createdSectors.length = 0;
   sectorOverrides.clear();
   versions.clear();
+  cancelledInvitations.clear();
 }

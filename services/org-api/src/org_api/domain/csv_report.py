@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -51,6 +51,22 @@ def build_csv(header: Sequence[str], rows: Sequence[Sequence[str]]) -> bytes:
     aspas duplas internas sao duplicadas, para que a coluna nao quebre.
     """
 
+    return csv_head(header) + csv_rows(rows)
+
+
+def csv_head(header: Sequence[str]) -> bytes:
+    """Inicio do arquivo enviado em blocos: marca de ordem de byte e cabecalho."""
+
+    return UTF8_BOM + _encode([header])
+
+
+def csv_rows(rows: Iterable[Sequence[str]]) -> bytes:
+    """Linhas de um bloco, no formato de `build_csv`, para continuar o arquivo."""
+
+    return _encode([neutralize_formula(cell) for cell in row] for row in rows)
+
+
+def _encode(rows: Iterable[Sequence[str]]) -> bytes:
     buffer = io.StringIO()
     writer = csv.writer(
         buffer,
@@ -59,8 +75,6 @@ def build_csv(header: Sequence[str], rows: Sequence[Sequence[str]]) -> bytes:
         quoting=csv.QUOTE_MINIMAL,
         lineterminator=CSV_LINE_TERMINATOR,
     )
-    writer.writerow(header)
-    for row in rows:
-        writer.writerow([neutralize_formula(cell) for cell in row])
+    writer.writerows(rows)
 
-    return UTF8_BOM + buffer.getvalue().encode("utf-8")
+    return buffer.getvalue().encode("utf-8")

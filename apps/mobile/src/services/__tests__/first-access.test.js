@@ -8,11 +8,15 @@ const { ACCESS_STAGE, resolveAccessStage } = require("../auth/access-stage");
 const {
   completeMyRegistration,
   getMyProfile,
+  inactivateUser,
+  listUsers,
   lookupAddressByPostalCode,
+  reactivateUser,
   uploadProfilePhoto,
   USER_STATUS,
 } = require("../users/users-service");
 const { resetUsersMock } = require("../users/users-service.mock");
+const { ApiRequestError, getLoginErrorMessage } = require("../http/errors");
 const { MOCK_PASSWORD, MOCK_TEMPORARY_PASSWORD } = require("../mocks/fixtures/auth-fixtures");
 
 const INVITEE = "primeiro.acesso@gmail.com";
@@ -158,6 +162,11 @@ describe("autocadastro (FEAT-USER-013)", () => {
       status: 404,
       code: "ADDRESS_NOT_FOUND",
     });
+    // Serviço de Usuários fora do ar (USR 17.10).
+    await expect(lookupAddressByPostalCode("99999-503")).rejects.toMatchObject({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
   });
 
   it("conclui o cadastro e deixa o usuÃ¡rio ativo, com o acesso liberado", async () => {
@@ -222,6 +231,40 @@ describe("autocadastro (FEAT-USER-013)", () => {
     ).rejects.toMatchObject({ status: 400, details: { field } });
   });
 
+  // SPEC-017, D3 (T004): como o servidor, `details.fields` traz todos os
+  // recusados, na ordem do corpo, e `field` é o primeiro.
+  it("devolve todos os campos recusados em `details.fields`", async () => {
+    const session = await signInAndChangePassword();
+
+    await expect(
+      completeMyRegistration(
+        {
+          ...REGISTRATION,
+          firstName: " ",
+          phone: "+5520999998888",
+          address: { ...REGISTRATION.address, postalCode: "8001", city: "" },
+        },
+        contextOf(session),
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: {
+        field: "firstName",
+        fields: ["firstName", "phone", "address.postalCode", "address.city"],
+      },
+    });
+  });
+
+  it("recusa a foto reprovada na verificação simulada", async () => {
+    const session = await signInAndChangePassword();
+    const photo = await uploadProfilePhoto({ uri: "file:///foto-recusada.jpg", fileName: "foto-recusada.jpg" });
+
+    await expect(
+      completeMyRegistration({ ...REGISTRATION, photoFileId: photo.fileId }, contextOf(session)),
+    ).rejects.toMatchObject({ status: 400, details: { field: "photoFileId", fields: ["photoFileId"] } });
+  });
+
   it("recusa CPF de outro usuÃ¡rio", async () => {
     const session = await signInAndChangePassword();
     const first = await completeMyRegistration(REGISTRATION, contextOf(session));
@@ -231,6 +274,102 @@ describe("autocadastro (FEAT-USER-013)", () => {
     await expect(
       completeMyRegistration({ ...REGISTRATION, cpf: first.cpf }, contextOf(other)),
     ).rejects.toMatchObject({ status: 409, code: "USER_CPF_ALREADY_IN_USE" });
+  });
+
+  // SPEC-017, T004: `photoStatus` do data-model, seção 2.
+  it.each([
+    ["eu.jpg", "approved"],
+    ["eu-em-verificacao.jpg", "verifying"],
+    ["eu-recusa-depois.jpg", "rejected"],
+  ])("com a foto %p, o perfil traz `photoStatus: %s`", async (fileName, photoStatus) => {
+    const session = await signInAndChangePassword();
+    const photo = await uploadProfilePhoto({ uri: `file:///${fileName}`, fileName });
+
+    await completeMyRegistration({ ...REGISTRATION, photoFileId: photo.fileId }, contextOf(session));
+
+    await expect(getMyProfile(contextOf(session))).resolves.toMatchObject({ photoStatus });
+  });
+
+  it("sem foto, o perfil não traz `photoStatus`", async () => {
+    const session = await signInAndChangePassword();
+    await completeMyRegistration(REGISTRATION, contextOf(session));
+
+    expect(await getMyProfile(contextOf(session))).not.toHaveProperty("photoStatus");
+  });
+
+  // SPEC-017, T004: limite de recusas por CPF em uso, como o servidor (ADR-057).
+  describe("limite de recusas por CPF em uso", () => {
+    const HOUR_MS = 60 * 60 * 1000;
+    // Fora das fixtures de Usuários: o 111.444.777-35 passou a ser de uma usuária (SPEC-015).
+    const FREE_CPF = "39053344705";
+
+    async function refuseCpf(times, context, cpf) {
+      for (let attempt = 0; attempt < times; attempt += 1) {
+        await expect(
+          completeMyRegistration({ ...REGISTRATION, cpf }, context),
+        ).rejects.toMatchObject({ status: 409, code: "USER_CPF_ALREADY_IN_USE" });
+      }
+    }
+
+    async function pendingWithTakenCpf() {
+      const owner = await completeMyRegistration(
+        REGISTRATION,
+        contextOf(await signInAndChangePassword()),
+      );
+      resetAuthMock();
+      const other = await signInAndChangePassword("falha-cadastro@gmail.com");
+
+      return { context: contextOf(other), takenCpf: owner.cpf };
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("a 5ª recusa ainda é 409; a 6ª chamada é 429 com `Retry-After`, mesmo com CPF livre", async () => {
+      const { context, takenCpf } = await pendingWithTakenCpf();
+      const start = Date.now();
+      jest.spyOn(Date, "now").mockReturnValue(start);
+
+      await refuseCpf(5, context, takenCpf);
+
+      jest.spyOn(Date, "now").mockReturnValue(start + HOUR_MS + 500);
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, cpf: FREE_CPF }, context),
+      ).rejects.toMatchObject({
+        status: 429,
+        code: "USER_CPF_ATTEMPTS_EXCEEDED",
+        // 23 horas menos meio segundo, arredondado para cima.
+        retryAfterSeconds: 23 * 60 * 60,
+      });
+    });
+
+    it("corpo inválido continua 400 durante o bloqueio", async () => {
+      const { context, takenCpf } = await pendingWithTakenCpf();
+      await refuseCpf(5, context, takenCpf);
+
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, firstName: " " }, context),
+      ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
+    });
+
+    it("depois de 24 horas da primeira recusa, a janela recomeça", async () => {
+      const { context, takenCpf } = await pendingWithTakenCpf();
+      const start = Date.now();
+      jest.spyOn(Date, "now").mockReturnValue(start);
+      await refuseCpf(5, context, takenCpf);
+
+      jest.spyOn(Date, "now").mockReturnValue(start + 24 * HOUR_MS);
+      // Janela vencida: a recusa conta como a 1ª de outra janela.
+      await refuseCpf(4, context, takenCpf);
+      // 503 é a falha simulada da primeira tentativa de `falha-cadastro`.
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, cpf: FREE_CPF }, context),
+      ).rejects.toMatchObject({ status: 503 });
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, cpf: FREE_CPF }, context),
+      ).resolves.toMatchObject({ status: USER_STATUS.ACTIVE });
+    });
   });
 
   it("falha na primeira tentativa do cenÃ¡rio e conclui na repetiÃ§Ã£o", async () => {
@@ -259,5 +398,95 @@ describe("autocadastro (FEAT-USER-013)", () => {
     await expect(
       uploadProfilePhoto({ uri: "file://x.jpg", fileName: "foto-recusada.jpg" }),
     ).resolves.toMatchObject({ verification: "rejected" });
+  });
+
+  it("recusa o envio de tipo fora do ADR-015 em `contentType` (T058)", async () => {
+    await expect(
+      uploadProfilePhoto({ uri: "file://x.gif", fileName: "x.gif", mimeType: "image/gif" }),
+    ).rejects.toMatchObject({ status: 400, details: { field: "contentType" } });
+  });
+});
+
+describe("primeiro acesso do reativado (SPEC-016, cenário 1.4)", () => {
+  const ADMIN = { roles: ["admin"], userId: "admin" };
+  const EMAIL = "fabio.siqueira@redeandrade.com.br";
+  const OFFICIAL_LINK = {
+    propertyId: "property-4",
+    sectorId: "sector-governanca",
+    jobTitleId: "job-title-camareira",
+  };
+
+  async function reactivate(idempotencyKey = "k1") {
+    const { items } = await listUsers({ search: EMAIL, filters: { status: "inactive" } }, ADMIN);
+    await reactivateUser(items[0].id, { officialLink: OFFICIAL_LINK }, idempotencyKey, ADMIN);
+
+    return items[0].id;
+  }
+
+  it("troca a senha temporária e vai à tela inicial, sem o autocadastro", async () => {
+    await reactivate();
+
+    await expect(login({ email: EMAIL, password: MOCK_PASSWORD })).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+    const session = await login({ email: EMAIL, password: MOCK_TEMPORARY_PASSWORD });
+    expect(session.passwordChangeRequired).toBe(true);
+    await expect(resolveAccessStage(session)).resolves.toBe(ACCESS_STAGE.PASSWORD_CHANGE);
+
+    const unrestricted = await signInAndChangePassword(EMAIL);
+    await expect(resolveAccessStage(unrestricted)).resolves.toBe(ACCESS_STAGE.READY);
+    expect((await getMyProfile(contextOf(unrestricted))).status).toBe(USER_STATUS.ACTIVE);
+
+    await expect(login({ email: EMAIL, password: MOCK_TEMPORARY_PASSWORD })).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+    const again = await login({ email: EMAIL, password: NEW_PASSWORD });
+    expect(again).not.toHaveProperty("passwordChangeRequired");
+    await expect(resolveAccessStage(again)).resolves.toBe(ACCESS_STAGE.READY);
+  });
+
+  it("cenário 1.5: inativada antes do autocadastro, troca a senha e o conclui", async () => {
+    const email = "debora.campos@gmail.com";
+    const { items } = await listUsers({ search: email }, ADMIN);
+    await inactivateUser(items[0].id, { reason: "Desligamento" }, ADMIN);
+    await reactivateUser(items[0].id, { officialLink: OFFICIAL_LINK }, "k1", ADMIN);
+
+    const session = await login({ email, password: MOCK_TEMPORARY_PASSWORD });
+    expect(session.passwordChangeRequired).toBe(true);
+    await expect(resolveAccessStage(session)).resolves.toBe(ACCESS_STAGE.PASSWORD_CHANGE);
+
+    const unrestricted = await signInAndChangePassword(email);
+    await expect(resolveAccessStage(unrestricted)).resolves.toBe(ACCESS_STAGE.REGISTRATION);
+
+    const user = await completeMyRegistration(REGISTRATION, contextOf(unrestricted));
+    expect(user.status).toBe(USER_STATUS.ACTIVE);
+    await expect(resolveAccessStage(unrestricted)).resolves.toBe(ACCESS_STAGE.READY);
+  });
+
+  it("a senha definitiva de antes da inativação não volta a valer", async () => {
+    const id = await reactivate();
+    await signInAndChangePassword(EMAIL);
+    await inactivateUser(id, { reason: "Desligamento" }, ADMIN);
+    await reactivate("k2");
+
+    await expect(login({ email: EMAIL, password: NEW_PASSWORD })).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+    await expect(login({ email: EMAIL, password: MOCK_TEMPORARY_PASSWORD })).resolves.toMatchObject({
+      passwordChangeRequired: true,
+    });
+  });
+
+  it("a senha temporária vencida orienta o convidado e o reativado (DEC-108 q1)", () => {
+    expect(
+      getLoginErrorMessage(
+        new ApiRequestError("Texto do servidor.", {
+          status: 401,
+          code: "AUTH_TEMPORARY_PASSWORD_EXPIRED",
+        }),
+      ),
+    ).toBe(
+      'Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha".',
+    );
   });
 });

@@ -219,13 +219,54 @@ export async function authorizeConversationContinuation(conversationId) {
  * 401 (ADR-005); a repetição leva o mesmo `clientMessageId`, e o servidor não
  * grava duas vezes (ADR-043, item 1).
  */
-export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId } = {}) {
+export async function sendMessage(
+  conversationId,
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, stickerId, kind, attachments } = {},
+) {
+  // SPEC-029: o anexo vai com `kind` e os `fileId`; `body` só como legenda da imagem.
+  const withAttachments = Array.isArray(attachments) && attachments.length > 0;
+  let content = stickerId ? { kind: "sticker", stickerId } : { body };
+  if (withAttachments) content = { kind, attachments, ...(body ? { body } : {}) };
+
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
     // SPEC-032: `linkPreviewId` só vai quando há prévia pronta e não removida.
-    body: { clientMessageId, body, ...(linkPreviewId ? { linkPreviewId } : {}) },
+    // SPEC-030: `mentions` só quando o texto tem menção; a figurinha vai como
+    // `kind: sticker` com `stickerId`, sem `body`.
+    body: {
+      clientMessageId,
+      ...content,
+      ...(linkPreviewId ? { linkPreviewId } : {}),
+      ...(mentions?.length ? { mentions } : {}),
+      // SPEC-030 (R4 e R5): citação ou resposta em thread, uma só das duas.
+      ...(replyToMessageId ? { replyToMessageId } : {}),
+      ...(threadRootId ? { threadRootId } : {}),
+    },
   });
+}
+
+/**
+ * `getMessageAttachmentUrl` (SPEC-029): `{ url, expiresAt }`. 404
+ * `MESSAGE_NOT_FOUND` para quem não lê a mensagem; 409 `FILE_IN_QUARANTINE`
+ * com o anexo em verificação.
+ */
+export async function getMessageAttachmentUrl(conversationId, messageId, attachmentId) {
+  return apiRequest(
+    `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}/url`,
+    { authenticated: true },
+  );
+}
+
+/**
+ * `listThreadMessages` (SPEC-030): `{ root, items, nextCursor }`, as respostas
+ * da mais antiga para a mais recente.
+ */
+export async function listThreadMessages(conversationId, messageId, { cursor, limit } = {}) {
+  return apiRequest(
+    `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}/thread${toQueryString({ cursor, limit })}`,
+    { authenticated: true },
+  );
 }
 
 /**
@@ -245,13 +286,16 @@ export async function createLinkPreview({ url } = {}) {
  * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
  * crescente de `seq`. Sem `afterSeq`, as mais recentes; com ele, as que vieram
  * depois, para recuperar o que chegou sem conexão.
+ *
+ * SPEC-026: `beforeSeq` (as anteriores a ele) e `aroundSeq` (a janela em volta
+ * dele), um modo por chamada, e `hasMoreBefore` e `hasMoreAfter` na resposta.
  */
 export async function listConversationMessages(
   conversationId,
-  { afterSeq, limit = CHAT_MESSAGES_LIMIT } = {},
+  { afterSeq, beforeSeq, aroundSeq, limit = CHAT_MESSAGES_LIMIT } = {},
 ) {
   return apiRequest(
-    `${conversationPath(conversationId)}/messages${toQueryString({ afterSeq, limit })}`,
+    `${conversationPath(conversationId)}/messages${toQueryString({ afterSeq, beforeSeq, aroundSeq, limit })}`,
     { authenticated: true },
   );
 }
@@ -289,11 +333,14 @@ const messagePath = (conversationId, messageId) =>
  */
 export async function editMessage(conversationId, messageId, input = {}) {
   const { body } = input;
+  const payload = "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body };
+  // SPEC-030: as menções do texto novo; ausentes, a mensagem fica sem menção.
+  if (input.mentions?.length) payload.mentions = input.mentions;
 
   return apiRequest(messagePath(conversationId, messageId), {
     method: "PATCH",
     authenticated: true,
-    body: "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body },
+    body: payload,
   });
 }
 
@@ -304,6 +351,48 @@ export async function editMessage(conversationId, messageId, input = {}) {
  */
 export async function deleteMessage(conversationId, messageId) {
   return apiRequest(messagePath(conversationId, messageId), {
+    method: "DELETE",
+    authenticated: true,
+  });
+}
+
+// --- SPEC-025: status de entrega e leitura --------------------------------------
+
+/**
+ * `getMessageInfo` (SPEC-025, FR-007): quem recebeu e quem leu a mensagem, só
+ * para o autor. Devolve `MessageInfo` (`{ messageId, conversationId, seq,
+ * deliveryStatus, recipients }`); os demais recebem HTTP 409
+ * `CONVERSATION_ACTION_NOT_ALLOWED`.
+ */
+export async function getMessageInfo(conversationId, messageId) {
+  return apiRequest(`${messagePath(conversationId, messageId)}/info`, { authenticated: true });
+}
+
+// --- SPEC-028: não lidas e silêncio ----------------------------------------------
+
+/**
+ * `getChatUnreadSummary` (SPEC-028): `{ unreadTotal }`, sem as silenciadas e
+ * sem Solicitações.
+ */
+export async function getChatUnreadSummary() {
+  return apiRequest("/chat/unread-summary", { authenticated: true });
+}
+
+/**
+ * `muteConversation` (SPEC-028): `{ duration }` (`MuteDuration`); devolve
+ * `ConversationMute`, com `until` pelo relógio do servidor.
+ */
+export async function muteConversation(conversationId, { duration } = {}) {
+  return apiRequest(`${conversationPath(conversationId)}/mute`, {
+    method: "PUT",
+    authenticated: true,
+    body: { duration },
+  });
+}
+
+/** `unmuteConversation` (SPEC-028): sem corpo de resposta (HTTP 204). */
+export async function unmuteConversation(conversationId) {
+  return apiRequest(`${conversationPath(conversationId)}/mute`, {
     method: "DELETE",
     authenticated: true,
   });

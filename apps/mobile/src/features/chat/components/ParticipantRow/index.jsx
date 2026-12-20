@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import { RoleTag, ROLE_TAG_TONES, rowDivider } from "@/features/chat/components/ChatParts";
+import PresenceIndicator, { PRESENCE_LABEL } from "@/features/chat/components/PresenceIndicator";
 import { describeParticipant } from "@/features/chat/group-model";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -18,6 +19,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {() => void} [onRemove] presente só quando a pessoa pode ser removida
  *   (`canRemoveParticipant`).
  * @param {boolean} [isLast] tira a divisória da última linha do cartão.
+ * @param {"online" | "away" | null} [presence] presença no detalhe do grupo
+ *   (SPEC-027, CHAT 27.04); `null` não mostra indicador, como no canal.
  */
 export default function ParticipantRow({
   participant,
@@ -27,10 +30,12 @@ export default function ParticipantRow({
   onRemove,
   disabled = false,
   isLast = false,
+  presence = null,
 }) {
   const { name, detail, avatar, isOwner } = describeParticipant(participant, viewerId);
   const toggleLabel = participant?.canPublish ? "Retirar a publicação" : "Liberar a publicação";
-  const label = [name, isOwner ? "dono" : null, publication?.toLowerCase(), detail]
+  const presenceLabel = PRESENCE_LABEL[presence];
+  const label = [name, isOwner ? "dono" : null, publication?.toLowerCase(), detail, presenceLabel]
     .filter(Boolean)
     .join(", ");
 
@@ -49,6 +54,7 @@ export default function ParticipantRow({
       </View>
       <View style={styles.tags}>
         {isOwner ? <RoleTag label="Dono" tone={ROLE_TAG_TONES.OWNER} /> : null}
+        {presenceLabel ? <PresenceIndicator presence={presence} /> : null}
         {publication ? (
           <RoleTag
             label={publication}

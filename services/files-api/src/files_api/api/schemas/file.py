@@ -5,6 +5,7 @@ from __future__ import annotations
 import unicodedata
 from enum import Enum
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import (
     AwareDatetime,
@@ -47,6 +48,11 @@ class CreateFileInput(BaseModel):
     # O maximo do esquema e o de documento e audio (25 MB, ADR-053); o limite do tipo e
     # conferido pela politica.
     sizeBytes: int = Field(strict=True, ge=1, le=MAX_DOCUMENT_SIZE_BYTES)
+    # Pasta de destino, so com `general` (SPEC-002; `DEC-066` q3), conferida no servico.
+    folderId: str | None = Field(default=None, min_length=1, max_length=64)
+    # Envio de varios arquivos, gerado pelo aplicativo ao confirmar (SPEC-040, D17).
+    # Opcional; agrupa os avisos de verificacao do mesmo envio.
+    uploadBatchId: UUID | None = None
 
     @field_validator("name")
     @classmethod
@@ -67,6 +73,8 @@ class CreateFileInput(BaseModel):
             size_bytes=self.sizeBytes,
             purpose=self.purpose,
             name=self.name,
+            folder_id=self.folderId,
+            upload_batch_id=str(self.uploadBatchId) if self.uploadBatchId else None,
         )
 
 
@@ -123,6 +131,15 @@ class FileSearchQuery(BaseModel):
     uploadedTo: AwareDatetime | None = None
     sortBy: FileSortBy = FileSortBy.UPLOADED_AT
     sortOrder: SortOrder = SortOrder.DESC
+    # SPEC-002: uma pasta, sem as subpastas, ou so os "Arquivos fora de pastas".
+    folderId: str | None = Field(default=None, min_length=1, max_length=64)
+    withoutFolder: bool = False
+
+    @model_validator(mode="after")
+    def _pasta_ou_fora_de_pastas(self) -> FileSearchQuery:
+        if self.folderId is not None and self.withoutFolder:
+            raise ValueError("folderId nao combina com withoutFolder.")
+        return self
 
     @model_validator(mode="after")
     def _periodo_em_ordem(self) -> FileSearchQuery:
@@ -145,4 +162,6 @@ class FileSearchQuery(BaseModel):
             uploaded_to=self.uploadedTo,
             sort_by=self.sortBy,
             descending=self.sortOrder is SortOrder.DESC,
+            folder_id=self.folderId,
+            without_folder=self.withoutFolder,
         )

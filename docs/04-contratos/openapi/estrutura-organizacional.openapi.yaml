@@ -1,11 +1,15 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-12-13
+# Data: 2026-12-19
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052, TASK-DOC-058, TASK-DOC-084, TASK-DOC-068, SPEC-021, SPEC-020, SPEC-022, SPEC-005, SPEC-013, SPEC-035 e SPEC-009
-# Origem da alteração: SPEC-009 (setor dentro da propriedade, `specs/009-setor-na-propriedade/`), decisões técnicas do plano da spec, do Tech Lead, de 2026-12-01: quem entra na lista de responsáveis do setor na propriedade é conferido em `lookupUsersByIds`, com `sectorId`, do contrato de Usuários, que também dá os nomes; a saída pela transferência ou pela inativação é aplicada pelas operações internas da SPEC-013 (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`), que a SPEC-009 estende, empilhada na branch da SPEC-013 desde 2026-12-04 (ADR-039, item 3), com `destinationSectorId` opcional em `UserPropertyManagerChangeInput` e `sectorEffects` opcional em `UserPropertyManagerChangeResult`, e as duas passam a `AJUSTE_APROVADO` (ADR-036 e pesquisa da SPEC-009, D3); saem as pendências dessas operações e de `listPropertyLinkedUsers` (a de `reference.manager` já saíra com a SPEC-013); a situação vem de `countSectorUserLinks`, que já conta os convites pendentes; `listPropertyLinkedUsers` ganha o parâmetro opcional `search` e `LinkedUser.jobTitle` opcional; `Property.sectors` passa a `PropertySectorRef`, com `linkStatus` opcional, para o detalhe da propriedade ocultar os setores sem colaboradores (DOC-068, q5); `inactivateProperty` e `replacePropertyTypeSectors` descrevem o encerramento dos responsáveis do setor. Só acréscimos opcionais e descrição de comportamento já aprovado. Com a implementação na mesma branch (conferido em 2026-12-06), `getPropertySector`, `getPropertySectorManagers`, `replacePropertySectorManagers`, `listPropertyLinkedUsers`, `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` passam a `IMPLEMENTADO`; o item `managersChanged` do histórico do setor na propriedade espera a SPEC-012 (DEC-020), como o da SPEC-013. Pela DEC-058 (q3), do Tech Lead, de 2026-12-09, a idempotência de `applyUserPropertyManagerChange` passa a reconhecer também o `destinationSectorId`, quando informado: a mesma chave com outro setor de destino responde `OPERATION_ID_CONFLICT`. Alteração anterior — SPEC-013 (ADR-040): Na revisão do Tech Lead de 2026-12-09 no PR #150, o Serviço de Usuários passa a chamar `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` com o token de serviço, que ele já obtém desde a SPEC-022 (T086), e sai a pendência das duas operações. vários responsáveis por propriedade, de 1 a 5, com exatamente um principal (`RN-ORG-31` a `RN-ORG-40`). `Property` ganha `managers` (lista de `PropertyManager`), e `managerId` e `managerName` continuam na leitura com o principal, marcados `deprecated`; na escrita, `managers` (lista de `PropertyManagerInput`) substitui `managerId` em `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`, e `managerId` enviado é recusado com 400. Operações internas novas, consumidas só pelo Serviço de Usuários na transferência e na inativação: `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`. `getPropertySector`: sai a pendência de desenho provisório de `reference.manager`, que já é o principal da propriedade. `createProperty`, `updateProperty`, `activateProperty`, `inactivateProperty`, `getProperty` e `listProperties` passam a `AJUSTE_APROVADO`. Decisões de Eduardo Kipper de 2026-11-25 e 2026-11-27, na SPEC-013. Com a implementação na mesma branch (conferido em 2026-12-03), `activateProperty`, `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` passam a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO` pela TASK-ORG-052 (ADR-037), `inactivateProperty` pela TASK-ORG-060, `getProperty` pelo `history` da TASK-DOC-064 e `listProperties` pelo `status=all`. As respostas 401 e 403 das duas operações internas passam a seguir o ADR-031 (`AUTH_ACCESS_TOKEN_FAILED` e `FORBIDDEN`, sem código novo), no lugar do `UNAUTHORIZED` da versão anterior desta alteração. Na revisão do QA de 2026-12-06, a idempotência de `applyUserPropertyManagerChange` passa a reconhecer a mesma operação pelo `userId`, pelo `kind` e pelas propriedades de origem e de destino, sem `requestedBy` e `primaryManagers`, para que a retomada de uma inativação pendente por outra pessoa ou sem `primaryManagers` devolva o resultado gravado (research D5). Alteração anterior — SPEC-035 (revisão do PR #177, bloqueio 3): `resolveOrganizationalManager` declara o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, como o `org-api` já exige fora de `local` e `test`; sai o `x-sura-pendencias` que dizia que a rota não exigia a credencial. Com a SPEC-013 na `dev`, a fonte `property` usa o responsável principal da lista `managers`. A descrição de `lookupJobTitlesByIds` cita os três consumidores. Alteração anterior — SPEC-035 (T072): `resolveOrganizationalManager` passa a `IMPLEMENTADO`, só com a fonte `property` (`managerId` da propriedade), porque a SPEC-009 e a SPEC-013 ainda não estão na `dev`. Só a situação da operação muda. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `lookupPropertiesByIds` e `lookupJobTitlesByIds` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `org-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: operação interna nova `resolveOrganizationalManager` (`GET /organizational-managers/resolve`), com o schema `OrganizationalManagerResolution`, para o Serviço de Gerenciamento de Tarefas passar a tarefa do responsável inativado ao gestor organizacional pelo `RN-ORG-113` a `RN-ORG-116`; o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `lookupJobTitlesByIds`, para o cargo na escolha do responsável (DEC-023, DEC-024, ADR-047, ADR-046 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5 e D11). Só acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `lookupPropertiesByIds` (`GET /properties/lookup`) e `lookupJobTitlesByIds` (`GET /job-titles/lookup`), com o parâmetro `LookupIds` e os schemas `PropertyLookupItem` e `JobTitleLookupItem`, para o Serviço de Chat mostrar a propriedade e o cargo dos colegas e o nome e a situação do canal da propriedade (DEC-003 q1 e q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (as regras que eram do plano da SPEC-020 passam a citar a DEC-016; `listPropertyManagers` sem `propertyId` passa a ser permitida a quem tem a leitura só com escopo e vínculo, com só os candidatos sem escopo, e `getPropertyFormOptions` ganha o efeito do escopo, q5; `listPropertyManagers` volta a `IMPLEMENTADO` com a implementação na mesma branch, conferido em 2026-11-26):escopos aceitos das permissões `structures.*` na descrição geral, com a avaliação do ADR-007 pelo vínculo oficial obtido em `getUserOfficialLink` do contrato de Usuários; efeito do escopo `property` em `listProperties`, `getProperty` (e nas operações sob `/properties/{id}`), `listPropertyLinkedUsers`, `listPropertyManagers` e nos históricos; o histórico do setor e o do cargo recusam quem tem `structures.history.read` só com escopo, o que resolve a pendência da TASK-DOC-064; `propertyId` opcional em `listPropertyManagers`, repassado a `listPropertyManagerCandidates`, e na conferência do responsável de `updateProperty` e `activateProperty`; a recusa do Serviço de Usuários com `FORBIDDEN` passa a 403, e não 503; retiradas as pendências de "desenho provisório" sobre a permissão de inativar setor e cargo, decidida na TASK-DOC-051. Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`): regras de formato de CNPJ, CEP e telefone pela decisão DOC-062 do Suricato, de Eduardo Kipper (q1 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `document` de `PropertyInput`, `PropertyUpdateInput` e `lookupCompanyByDocument` com dígito verificador, recusa de CNPJ com todos os caracteres iguais e o formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, gravado com os 14 caracteres em maiúsculas; `zipCode` com 8 dígitos; `phone` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos; máscara aceita e retirada; `details.reason` (`invalid_format`, `invalid_check_digit` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de CNPJ corrigidos para valores com dígito verificador válido. `lookupCompanyByDocument` passou de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `org-api`, volta a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO`, porque o `org-api` ainda não segue o ADR-037 (TASK-ORG-052). Decisões técnicas do plano da spec. As respostas não ganham padrão, e os registros anteriores à regra são devolvidos como foram gravados. Alteração anterior — TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, do Tech Lead (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Mudanças compatíveis em `listPropertyLinkedUsers`: o 404 passa a `PropertySectorNotFound`, que acrescenta `SECTOR_NOT_FOUND` ao `PROPERTY_NOT_FOUND` e só ocorre com o parâmetro novo, e o status passa a `AJUSTE_APROVADO`. Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Fora isso, só acréscimos, sem remover rota ou campo existente. Alteração anterior — TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
-# Branch: docs/SPEC-009-setor-na-propriedade
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052, TASK-DOC-058, TASK-DOC-084, TASK-DOC-068, SPEC-021, SPEC-020, SPEC-022, SPEC-005, SPEC-013, SPEC-006, SPEC-007 e SPEC-035, SPEC-035, SPEC-009, SPEC-012, SPEC-002, SPEC-010, SPEC-011 e SPEC-038
+# Origem da alteração: SPEC-011 (contadores e dados agregados das telas, `specs/011-contadores-das-telas/`), decisões técnicas do plano, do Tech Lead, de 2026-12-18: `Property.collaboratorsCount` passa a aceitar null (o que o código já faz) e ganha `collaboratorPreviews`; `JobTitle` ganha `collaboratorsCount` e `propertiesCount`; `listJobTitles` ganha `indicators`; nova operação `listSectorPropertyManagement` ("Gestão por unidade").
+# Origem da alteração: SPEC-010 — Bloqueios de inativação e cancelamento de convites (`specs/010-bloqueios-de-inativacao/`, plano D1, D6, D8, D10, D19 e D30; ADR-052). Revisão de 2026-12-14: as três consultas prévias de inativação declaram o 400 a parâmetro de consulta desconhecido (ADR-011). Revisão de 2026-12-10: as respostas 200 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` ganham `effects.cancelledInvitationsCount`, opcional, com a quantidade de convites cancelados (DEC-061 q2), pelos schemas `CompletedOperationEffects`, `PropertyInactivationEnvelope`, `SectorInactivationEnvelope`, `JobTitleInactivationEnvelope`, `PropertyTypeSectorsReplacementEnvelope` e `SectorJobTitlesReplacementEnvelope`, com o mesmo `data` de antes; o aviso a quem enviou o convite cancelado passa da SPEC-028 à SPEC-040 — Notificações do SURA (DEC-060); as cinco operações citam o ADR-052. Só acréscimos. Versão de 2026-12-08: consultas prévias `getPropertyInactivationImpact`, `getSectorInactivationImpact`, `getJobTitleInactivationImpact`, `getPropertyTypeSectorsRemovalImpact` e `getSectorJobTitlesRemovalImpact`, com `APROVADO_NAO_IMPLEMENTADO` e os schemas `OperationImpact` e `OperationImpactEnvelope` (FR-017, DOC-066 c5), no lugar da pendência da consulta prévia; nas seis operações de inativação e retirada, as pendências do cancelamento em lote e das contagens dão lugar a `cancelPendingInvitations` e `countStructureUserLinks`, do contrato de Usuários, a conclusão só depois da confirmação do cancelamento (esclarecimento de 2026-12-08 da spec) e o aviso a quem convidou, decidido em 2026-11-05, passa à SPEC-028 (DEC-048 q1); `inactivateSector` ganha `details.effects.removedJobTitlesCount` (decisão de Eduardo Kipper de 2026-12-07) e perde a pendência dessa contagem; `inactivateProperty` e `deleteJobTitle` descrevem o 503 do Serviço de Usuários. Só acréscimos. Alteração anterior — SPEC-035 (revisão do PR #177, bloqueio 3): `resolveOrganizationalManager` declara o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, como o `org-api` já exige fora de `local` e `test`; sai o `x-sura-pendencias` que dizia que a rota não exigia a credencial. Com a SPEC-013 na `dev`, a fonte `property` usa o responsável principal da lista `managers`. A descrição de `lookupJobTitlesByIds` cita os três consumidores. Alteração anterior — SPEC-035 (T072): `resolveOrganizationalManager` passa a `IMPLEMENTADO`, só com a fonte `property` (`managerId` da propriedade), porque a SPEC-009 e a SPEC-013 ainda não estão na `dev`. Só a situação da operação muda. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `lookupPropertiesByIds` e `lookupJobTitlesByIds` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `org-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: operação interna nova `resolveOrganizationalManager` (`GET /organizational-managers/resolve`), com o schema `OrganizationalManagerResolution`, para o Serviço de Gerenciamento de Tarefas passar a tarefa do responsável inativado ao gestor organizacional pelo `RN-ORG-113` a `RN-ORG-116`; o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `lookupJobTitlesByIds`, para o cargo na escolha do responsável (DEC-023, DEC-024, ADR-047, ADR-046 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5 e D11). Só acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `lookupPropertiesByIds` (`GET /properties/lookup`) e `lookupJobTitlesByIds` (`GET /job-titles/lookup`), com o parâmetro `LookupIds` e os schemas `PropertyLookupItem` e `JobTitleLookupItem`, para o Serviço de Chat mostrar a propriedade e o cargo dos colegas e o nome e a situação do canal da propriedade (DEC-003 q1 e q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (as regras que eram do plano da SPEC-020 passam a citar a DEC-016; `listPropertyManagers` sem `propertyId` passa a ser permitida a quem tem a leitura só com escopo e vínculo, com só os candidatos sem escopo, e `getPropertyFormOptions` ganha o efeito do escopo, q5; `listPropertyManagers` volta a `IMPLEMENTADO` com a implementação na mesma branch, conferido em 2026-11-26):escopos aceitos das permissões `structures.*` na descrição geral, com a avaliação do ADR-007 pelo vínculo oficial obtido em `getUserOfficialLink` do contrato de Usuários; efeito do escopo `property` em `listProperties`, `getProperty` (e nas operações sob `/properties/{id}`), `listPropertyLinkedUsers`, `listPropertyManagers` e nos históricos; o histórico do setor e o do cargo recusam quem tem `structures.history.read` só com escopo, o que resolve a pendência da TASK-DOC-064; `propertyId` opcional em `listPropertyManagers`, repassado a `listPropertyManagerCandidates`, e na conferência do responsável de `updateProperty` e `activateProperty`; a recusa do Serviço de Usuários com `FORBIDDEN` passa a 403, e não 503; retiradas as pendências de "desenho provisório" sobre a permissão de inativar setor e cargo, decidida na TASK-DOC-051. Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`): regras de formato de CNPJ, CEP e telefone pela decisão DOC-062 do Suricato, de Eduardo Kipper (q1 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `document` de `PropertyInput`, `PropertyUpdateInput` e `lookupCompanyByDocument` com dígito verificador, recusa de CNPJ com todos os caracteres iguais e o formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, gravado com os 14 caracteres em maiúsculas; `zipCode` com 8 dígitos; `phone` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos; máscara aceita e retirada; `details.reason` (`invalid_format`, `invalid_check_digit` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de CNPJ corrigidos para valores com dígito verificador válido. `lookupCompanyByDocument` passou de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `org-api`, volta a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO`, porque o `org-api` ainda não segue o ADR-037 (TASK-ORG-052). Decisões técnicas do plano da spec. As respostas não ganham padrão, e os registros anteriores à regra são devolvidos como foram gravados. Alteração anterior — TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, do Tech Lead (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Mudanças compatíveis em `listPropertyLinkedUsers`: o 404 passa a `PropertySectorNotFound`, que acrescenta `SECTOR_NOT_FOUND` ao `PROPERTY_NOT_FOUND` e só ocorre com o parâmetro novo, e o status passa a `AJUSTE_APROVADO`. Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Fora isso, só acréscimos, sem remover rota ou campo existente. Alteração anterior — TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054, item 8): operação interna nova `listPropertyDirectory` (`GET /properties/directory`) e schema `PropertyDirectoryEntry`, para o Serviço de Arquivos montar as opções e os nomes de propriedade e de setor da concessão de acesso às pastas (D1 do plano, decisão do Tech Lead de 2026-12-09; implementada nesta spec, depois do merge da SPEC-009); operação interna nova `getUserManagedUnits` (`GET /managed-units/{userId}`) e schema `UserManagedUnits`, para o Serviço de Arquivos saber de quais propriedades e de quais setores na propriedade a pessoa é responsável; `arquivos` entra no `x-sura-consumidor` de `lookupPropertiesByIds`, para saber se a propriedade de quem cria a pasta é hotel ou sede (ADR-054, item 2). Só acréscimos. A implementação de `getUserManagedUnits` espera o merge da SPEC-013 (responsáveis da propriedade) e da SPEC-009 (responsáveis do setor na propriedade).
+# Origem da alteração: SPEC-012 (histórico da estrutura, `specs/012-historico-da-estrutura/`), decisão do Tech Lead de 2026-12-15 (pesquisa da spec, D17): `HistoryChange` ganha `previousPrimaryId` e `newPrimaryId`, só no campo `managers`, com quem era o responsável principal antes e depois, ou `null` quando a lista não tinha principal; o primeiro da lista deixa de ser a única forma de saber o principal. Só acréscimo de campos opcionais. Alteração anterior — SPEC-009 (setor dentro da propriedade, `specs/009-setor-na-propriedade/`), decisões técnicas do plano da spec, do Tech Lead, de 2026-12-01: quem entra na lista de responsáveis do setor na propriedade é conferido em `lookupUsersByIds`, com `sectorId`, do contrato de Usuários, que também dá os nomes; a saída pela transferência ou pela inativação é aplicada pelas operações internas da SPEC-013 (`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`), que a SPEC-009 estende, empilhada na branch da SPEC-013 desde 2026-12-04 (ADR-039, item 3), com `destinationSectorId` opcional em `UserPropertyManagerChangeInput` e `sectorEffects` opcional em `UserPropertyManagerChangeResult`, e as duas passam a `AJUSTE_APROVADO` (ADR-036 e pesquisa da SPEC-009, D3); saem as pendências dessas operações e de `listPropertyLinkedUsers` (a de `reference.manager` já saíra com a SPEC-013); a situação vem de `countSectorUserLinks`, que já conta os convites pendentes; `listPropertyLinkedUsers` ganha o parâmetro opcional `search` e `LinkedUser.jobTitle` opcional; `Property.sectors` passa a `PropertySectorRef`, com `linkStatus` opcional, para o detalhe da propriedade ocultar os setores sem colaboradores (DOC-068, q5); `inactivateProperty` e `replacePropertyTypeSectors` descrevem o encerramento dos responsáveis do setor. Só acréscimos opcionais e descrição de comportamento já aprovado. Com a implementação na mesma branch (conferido em 2026-12-06), `getPropertySector`, `getPropertySectorManagers`, `replacePropertySectorManagers`, `listPropertyLinkedUsers`, `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` passam a `IMPLEMENTADO`; o item `managersChanged` do histórico do setor na propriedade espera a SPEC-012 (DEC-020), como o da SPEC-013. Pela DEC-058 (q3), do Tech Lead, de 2026-12-09, a idempotência de `applyUserPropertyManagerChange` passa a reconhecer também o `destinationSectorId`, quando informado: a mesma chave com outro setor de destino responde `OPERATION_ID_CONFLICT`. Alteração anterior — SPEC-006 (implementação, 2026-12-14): `listSectors` e `exportSectorsReport` passam a `IMPLEMENTADO`, com o `org-api` aceitando `status=all` nas duas operações (schema `StatusFilter`) e o relatório com as mesmas linhas da listagem, conferido por testes de contrato (`specs/006-setores/tasks.md`, T006, T007, T055 e T056); `inactivateSector` continua `AJUSTE_APROVADO` até a SPEC-010. Só a situação das operações muda. Alteração anterior — SPEC-035 (revisão do PR #177, bloqueio 3): `resolveOrganizationalManager` declara o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, como o `org-api` já exige fora de `local` e `test`; sai o `x-sura-pendencias` que dizia que a rota não exigia a credencial. Com a SPEC-013 na `dev`, a fonte `property` usa o responsável principal da lista `managers`. A descrição de `lookupJobTitlesByIds` cita os três consumidores. Alteração anterior — SPEC-035 (T072): `resolveOrganizationalManager` passa a `IMPLEMENTADO`, só com a fonte `property` (`managerId` da propriedade), porque a SPEC-009 e a SPEC-013 ainda não estão na `dev`. Só a situação da operação muda. Alteração anterior — SPEC-006 (`specs/006-setores/`, plano de 2026-12-03): em `updateSector`, sai a pendência de desenho provisório sobre o tipo do setor, que continua editável e obrigatório em `SectorUpdateInput`, como definem o FR-014 e a sessão de clarificação de 2026-11-27 da spec; em `inactivateSector`, sai a pendência sobre a quantidade de cargos retirados da lista do setor: a confirmação a informa, contada pelo aplicativo em `getSectorJobTitles`, e o 409 não muda (mesma sessão de clarificação). Sem mudança de rota, campo ou resposta. `listSectors` e `exportSectorsReport` continuam `AJUSTE_APROVADO` até o `org-api` aceitar `status=all`, entregue na implementação desta spec. Alteração anterior — SPEC-007 (`specs/007-cargos/`, plano de 2026-12-03): o schema `JobTitle` ganha `updatedAt`, opcional e só de leitura, com o instante da última alteração do cargo, para a data da última atualização no detalhe do cargo (FR-013 da spec e seção 7 da Especificação de UX/UI de Estrutura Organizacional); vale para todas as respostas que trazem `JobTitle`. Só acréscimo de campo opcional na resposta, sem remover rota ou campo. Com a implementação da spec no `org-api` (`status=all` e `updatedAt`), `listJobTitles` passa a `IMPLEMENTADO`, conferido em 2026-12-07; `inactivateJobTitle` continua `AJUSTE_APROVADO` até a SPEC-010. Alteração anterior — SPEC-013 (ADR-040): Na revisão do Tech Lead de 2026-12-09 no PR #150, o Serviço de Usuários passa a chamar `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` com o token de serviço, que ele já obtém desde a SPEC-022 (T086), e sai a pendência das duas operações. Revisão com os frames PROP 13.01 a PROP 13.30 do Figma, decisões de Eduardo Kipper de 2026-12-09 (research D10 e D11 da spec): `PropertyManager` e `Manager` ganham os campos opcionais `jobTitleName` e `linkPropertyName`, com o cargo e a propriedade do vínculo oficial do responsável, resolvidos no próprio banco a partir de `jobTitleId` e `propertyId` devolvidos pelo Serviço de Usuários; o 409 `USER_IS_LAST_PROPERTY_MANAGER` de `checkUserPropertyManagerChange` ganha `details.properties` (`propertyId` e `propertyName`), mantendo `details.propertyIds`; `lookupPropertiesByIds` e `lookupJobTitlesByIds` passam a aceitar também o Serviço de Usuários. `listPropertyManagers`, `checkUserPropertyManagerChange`, `lookupPropertiesByIds` e `lookupJobTitlesByIds` passaram a `AJUSTE_APROVADO` e voltam a `IMPLEMENTADO` com a implementação na mesma branch (T082 a T086, conferido em 2026-12-09). Só acréscimos. Antes, na mesma spec: vários responsáveis por propriedade, de 1 a 5, com exatamente um principal (`RN-ORG-31` a `RN-ORG-40`). `Property` ganha `managers` (lista de `PropertyManager`), e `managerId` e `managerName` continuam na leitura com o principal, marcados `deprecated`; na escrita, `managers` (lista de `PropertyManagerInput`) substitui `managerId` em `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`, e `managerId` enviado é recusado com 400. Operações internas novas, consumidas só pelo Serviço de Usuários na transferência e na inativação: `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`. `getPropertySector`: sai a pendência de desenho provisório de `reference.manager`, que já é o principal da propriedade. `createProperty`, `updateProperty`, `activateProperty`, `inactivateProperty`, `getProperty` e `listProperties` passam a `AJUSTE_APROVADO`. Decisões de Eduardo Kipper de 2026-11-25 e 2026-11-27, na SPEC-013. Com a implementação na mesma branch (conferido em 2026-12-03), `activateProperty`, `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` passam a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO` pela TASK-ORG-052 (ADR-037), `inactivateProperty` pela TASK-ORG-060, `getProperty` pelo `history` da TASK-DOC-064 e `listProperties` pelo `status=all`. As respostas 401 e 403 das duas operações internas passam a seguir o ADR-031 (`AUTH_ACCESS_TOKEN_FAILED` e `FORBIDDEN`, sem código novo), no lugar do `UNAUTHORIZED` da versão anterior desta alteração. Na revisão do QA de 2026-12-06, a idempotência de `applyUserPropertyManagerChange` passa a reconhecer a mesma operação pelo `userId`, pelo `kind` e pelas propriedades de origem e de destino, sem `requestedBy` e `primaryManagers`, para que a retomada de uma inativação pendente por outra pessoa ou sem `primaryManagers` devolva o resultado gravado (research D5). Alteração anterior — SPEC-005, revisão do PR #144 (2026-12-09): a descrição do parâmetro `postalCode` de `lookupPropertyAddressByPostalCode` passa a citar que o servidor também aceita ponto e espaço (SPEC-021); o `pattern` não muda. Alteração anterior — SPEC-005, implementação (2026-12-06): `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `IMPLEMENTADO`, com o `org-api` seguindo o ADR-037 (sem `implementation`, sem `status` na entrada e sem `statuses`); `lookupPropertyAddressByPostalCode` passa a `IMPLEMENTADO`, com o ViaCEP consultado pelo `org-api` (DOC-058 e ADR-027). `inactivateProperty` continua `AJUSTE_APROVADO` até a SPEC-010, e `getProperty`, até a SPEC-012. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `lookupPropertiesByIds` e `lookupJobTitlesByIds` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `org-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: operação interna nova `resolveOrganizationalManager` (`GET /organizational-managers/resolve`), com o schema `OrganizationalManagerResolution`, para o Serviço de Gerenciamento de Tarefas passar a tarefa do responsável inativado ao gestor organizacional pelo `RN-ORG-113` a `RN-ORG-116`; o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `lookupJobTitlesByIds`, para o cargo na escolha do responsável (DEC-023, DEC-024, ADR-047, ADR-046 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5 e D11). Só acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `lookupPropertiesByIds` (`GET /properties/lookup`) e `lookupJobTitlesByIds` (`GET /job-titles/lookup`), com o parâmetro `LookupIds` e os schemas `PropertyLookupItem` e `JobTitleLookupItem`, para o Serviço de Chat mostrar a propriedade e o cargo dos colegas e o nome e a situação do canal da propriedade (DEC-003 q1 e q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-005 (`specs/005-propriedades/`, plano de 2026-12-02): vocabulário de `region` pela decisão DOC-060 do Suricato (q1 a q7, de Bianca Volpato e Eduardo Kipper, confirmada em 2026-11-13): schema novo `PropertyRegion` com as cinco regiões do IBGE (`north`, `northeast`, `center_west`, `southeast` e `south`), derivadas de `stateCode` pelo servidor (q2 e q3); `Property.region` e o parâmetro `region` de `listProperties` passam a usar o schema, que já é o que o `org-api` aceita e devolve; `getPropertyFormOptions` ganha `regions`, sempre com as cinco, na ordem do filtro (q4 a q6); sai a pendência do vocabulário de `region`. Só acréscimos e o registro de valores que o servidor já aplica, sem remover rota ou campo. `getPropertyFormOptions` continua `AJUSTE_APROVADO`, porque o `org-api` ainda devolve `statuses` (ADR-037). Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (as regras que eram do plano da SPEC-020 passam a citar a DEC-016; `listPropertyManagers` sem `propertyId` passa a ser permitida a quem tem a leitura só com escopo e vínculo, com só os candidatos sem escopo, e `getPropertyFormOptions` ganha o efeito do escopo, q5; `listPropertyManagers` volta a `IMPLEMENTADO` com a implementação na mesma branch, conferido em 2026-11-26):escopos aceitos das permissões `structures.*` na descrição geral, com a avaliação do ADR-007 pelo vínculo oficial obtido em `getUserOfficialLink` do contrato de Usuários; efeito do escopo `property` em `listProperties`, `getProperty` (e nas operações sob `/properties/{id}`), `listPropertyLinkedUsers`, `listPropertyManagers` e nos históricos; o histórico do setor e o do cargo recusam quem tem `structures.history.read` só com escopo, o que resolve a pendência da TASK-DOC-064; `propertyId` opcional em `listPropertyManagers`, repassado a `listPropertyManagerCandidates`, e na conferência do responsável de `updateProperty` e `activateProperty`; a recusa do Serviço de Usuários com `FORBIDDEN` passa a 403, e não 503; retiradas as pendências de "desenho provisório" sobre a permissão de inativar setor e cargo, decidida na TASK-DOC-051. Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`): regras de formato de CNPJ, CEP e telefone pela decisão DOC-062 do Suricato, de Eduardo Kipper (q1 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `document` de `PropertyInput`, `PropertyUpdateInput` e `lookupCompanyByDocument` com dígito verificador, recusa de CNPJ com todos os caracteres iguais e o formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, gravado com os 14 caracteres em maiúsculas; `zipCode` com 8 dígitos; `phone` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos; máscara aceita e retirada; `details.reason` (`invalid_format`, `invalid_check_digit` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de CNPJ corrigidos para valores com dígito verificador válido. `lookupCompanyByDocument` passou de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `org-api`, volta a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO`, porque o `org-api` ainda não segue o ADR-037 (TASK-ORG-052). Decisões técnicas do plano da spec. As respostas não ganham padrão, e os registros anteriores à regra são devolvidos como foram gravados. Alteração anterior — TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, do Tech Lead (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Mudanças compatíveis em `listPropertyLinkedUsers`: o 404 passa a `PropertySectorNotFound`, que acrescenta `SECTOR_NOT_FOUND` ao `PROPERTY_NOT_FOUND` e só ocorre com o parâmetro novo, e o status passa a `AJUSTE_APROVADO`. Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Fora isso, só acréscimos, sem remover rota ou campo existente. Alteração anterior — TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Origem da alteração: SPEC-038 — Painel da equipe (`specs/038-painel-da-equipe/`, branch `feat/SPEC-038-painel-da-equipe`), ADR-061 (item 2): nova operação interna `getOrganizationalManagerUnits` (`GET /organizational-managers/managed-units`), que devolve os pares de propriedade e setor de que a pessoa é gestor organizacional (`RN-ORG-113` a `RN-ORG-116`) e os principais de setor que respondem a ela, para o Serviço de Gerenciamento de Tarefas. É outra operação que a `getUserManagedUnits` da SPEC-002: aquela devolve as responsabilidades diretas da pessoa (principal ou adicional) ao Serviço de Arquivos, e esta, o gestor organizacional pelas `RN-ORG-113` a `RN-ORG-116`, sem os adicionais, com os setores sem principal próprio e os nomes. O nome `getUserManagedUnits`, que esta spec também usava, ficou com a SPEC-002, que entrou antes na `dev`. Pela DEC-093, de Eduardo Kipper, de 2026-12-10, o principal do setor não é gestor de si mesmo: `resolveOrganizationalManager` ganha o parâmetro opcional `userId`, e a pendência da fonte `sector` sai, porque os responsáveis do setor já são guardados (SPEC-009). Só acréscimos.
+# Branch: feat/SPEC-038-painel-da-equipe
 
 openapi: 3.0.3
 
@@ -107,6 +111,7 @@ x-sura-adrs:
   - ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI
   - ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
+  - ADR-058 — Histórico da Estrutura Organizacional só de inserção, com os nomes gravados no item
 
 x-sura-pendencias:
   - >-
@@ -119,21 +124,6 @@ x-sura-pendencias:
   - >-
     Definir quais campos são obrigatórios no cadastro e na edição de propriedade. O
     contrato de origem não os distingue.
-  - >-
-    Histórico (TASK-DOC-064): definir de onde o aplicativo lê quem alterou e quando
-    em "Ver alterações" no conflito de edição. Os campos alterados saem da comparação
-    entre a versão aberta e a recarregada depois do HTTP 412; as operações de histórico
-    exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a
-    edição também é feita por Recursos Humanos, e o registro não traz campo de última
-    alteração.
-  - >-
-    Histórico (TASK-DOC-064): definir quais vínculos de cada registro entram na ação
-    `linksChanged` e se o nome de quem fez a alteração (`actor.name`) é gravado no item
-    ou consultado no Serviço de Usuários na leitura.
-  - >-
-    Histórico (TASK-DOC-064): definir se `HistoryChange` guarda, junto do identificador,
-    o nome da referência no momento da alteração (responsável, setores), que a tela
-    mostra por decisão de Bianca Volpato de 2026-11-11. Decidir junto com `actor.name`.
 
 paths:
 
@@ -151,7 +141,10 @@ paths:
 
         Sem o filtro `status`, as propriedades inativas não são devolvidas: a listagem traz
         apenas as ativas. Com `status: inactive`, as inativas são devolvidas (RN-ORG-167,
-        RN-ORG-168 e RN-ORG-169).
+        RN-ORG-168 e RN-ORG-169). Com `status: all`, que a opção "Todas" envia, vêm as
+        propriedades de todas as situações, e `pagination.totalItems` e
+        `pagination.totalPages` contam todas elas, na mesma ordem das demais situações
+        (ADR-048 e SPEC-019).
 
         Ordenação aceita: `sortBy` com `name` ou `createdAt` e `sortOrder` com `asc` ou
         `desc`. O padrão é `name` em ordem `asc`.
@@ -173,7 +166,8 @@ paths:
             Situação das propriedades devolvidas, uma por vez (TASK-DOC-057). `all` devolve
             as propriedades de todas as situações, inclusive as inativas: é o que a opção
             "Todas", padrão da lista, envia (RN-ORG-169). Quando omitido, as inativas não
-            são devolvidas.
+            são devolvidas. Valor fora de `StatusFilter`, inclusive `implementation`, ou o
+            parâmetro repetido retornam `VALIDATION_ERROR` (ADR-011 e ADR-048).
           schema:
             $ref: '#/components/schemas/StatusFilter'
         - name: search
@@ -729,19 +723,23 @@ paths:
       security:
         - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [chat, usuarios]
+      x-sura-consumidor: [chat, usuarios, arquivos]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, que
         mostra a propriedade dos colegas e o nome e a situação do canal da propriedade a
-        todo colaborador autenticado (DEC-003 q1 e q3). A autenticação do serviço chamador
+        todo colaborador autenticado (DEC-003 q1 e q3), ou o Serviço de Arquivos, que
+        confere o tipo da propriedade de quem cria uma pasta e mostra o nome da unidade
+        dona da pasta (SPEC-002 e ADR-054). A autenticação do serviço chamador
         segue o ADR-031: token de serviço em `Authorization`, aceito só para os serviços
         de `x-sura-consumidor`.
         Pelo ADR-031, a rota nunca é exposta no gateway de API.
       description: |
         **Consumo interno.** Chamada pelo Serviço de Chat (SPEC-022 e ADR-042) e pelo
         Serviço de Usuários, que mostra a propriedade do vínculo de cada responsável que
-        fica no 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10). Os
-        clientes usam `listProperties` e `getProperty`.
+        fica no 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10), e pelo
+        Serviço de Arquivos (SPEC-002: a pasta criada num hotel é da propriedade, e a
+        criada na sede é do setor de quem a cria, ADR-054, item 2). Os clientes usam
+        `listProperties` e `getProperty`.
 
         **Resposta.** Um item para cada identificador que corresponde a uma propriedade,
         em qualquer situação, só com `id`, `name`, `type` e `status`. O identificador sem
@@ -783,6 +781,230 @@ paths:
         '403':
           $ref: '#/components/responses/ServiceNotAllowed'
 
+  /properties/directory:
+    get:
+      tags: [Interno]
+      summary: Listar as propriedades ativas e os setores de cada uma para o Serviço de Arquivos
+      operationId: listPropertyDirectory
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [arquivos]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Arquivos,
+        que monta as opções da concessão de acesso às pastas para o responsável da unidade
+        dona, que não tem necessariamente `structures.properties.read` nem
+        `structures.sectors.read` (SPEC-002, D1 do plano). A autenticação do serviço
+        chamador segue o ADR-031: token de serviço em `Authorization`, aceito só para os
+        serviços de `x-sura-consumidor`. Pelo ADR-031, a rota nunca é exposta no gateway
+        de API.
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Arquivos, em
+        `getFolderGrantOptions` (opções da concessão por propriedade e por setor na
+        propriedade) e em `getFolderAccess` e `listFolders` (nome do setor), sem cache e
+        sem réplica (SPEC-002 e ADR-054, item 8). Os clientes usam `listProperties` e
+        `listSectors`.
+
+        **Resposta.** As propriedades com situação `active`, ordenadas pelo nome, cada uma
+        com `id`, `name`, `type` e os setores ativos dela, ordenados pelo nome, só com
+        `id` e `name` (ADR-017). Propriedade inativa e setor inativo não aparecem. Sem
+        propriedades ativas, a lista vem vazia, e não erro. Sem paginação: o Serviço de
+        Arquivos precisa da lista inteira para a escolha da unidade.
+
+        Somente leitura, sem efeito colateral e idempotente. O consumidor não guarda a
+        resposta, porque propriedades e setores mudam na ativação e na inativação.
+      responses:
+        '200':
+          description: Propriedades ativas e os setores de cada uma.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PropertyDirectoryEntry'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: property-1
+                      name: Hotel Andrade Centro
+                      type: hotel
+                      sectors:
+                        - id: sector-reception
+                          name: Recepção
+                    - id: property-headquarters
+                      name: Sede Curitiba
+                      type: headquarters
+                      sectors:
+                        - id: sector-finance
+                          name: Financeiro
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+
+  /unit-managers:
+    get:
+      tags: [Interno]
+      summary: Listar os responsáveis de uma unidade
+      operationId: getUnitManagers
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [arquivos]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Arquivos,
+        que avisa os responsáveis quando um acesso de emergência é aberto (SPEC-002,
+        FR-018). A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        `Authorization`, aceito só para os serviços de `x-sura-consumidor`. Pelo ADR-031, a
+        rota nunca é exposta no gateway de API.
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Arquivos, na abertura do acesso
+        de emergência, sem cache e sem réplica (ADR-054, item 8). É o inverso de
+        `getUserManagedUnits`, com as mesmas regras.
+
+        Sem `sectorId`, devolve os responsáveis da propriedade. Com `sectorId`, devolve os
+        responsáveis do setor na propriedade, e não os da propriedade (ADR-054, item 2).
+        Propriedade desconhecida ou inativa, e unidade sem responsável, devolvem a lista
+        vazia, e não erro.
+      parameters:
+        - name: propertyId
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: sectorId
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        '200':
+          description: Responsáveis da unidade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [userIds]
+                    additionalProperties: false
+                    properties:
+                      userIds:
+                        type: array
+                        items:
+                          type: string
+                          maxLength: 64
+              example:
+                success: true
+                data:
+                  userIds: [user-1, user-2]
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+
+  /managed-units/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        description: Identificador do usuário no Serviço de Usuários.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+    get:
+      tags: [Interno]
+      summary: Consultar de quais unidades a pessoa é responsável
+      operationId: getUserManagedUnits
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [arquivos]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Arquivos,
+        que decide o acesso às pastas (ADR-054, item 8). A autenticação do serviço
+        chamador segue o ADR-031: token de serviço em `Authorization`, aceito só para os
+        serviços de `x-sura-consumidor`. Pelo ADR-031, a rota nunca é exposta no gateway
+        de API.
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Arquivos, a cada pedido que
+        depende do acesso às pastas, sem cache e sem réplica (SPEC-002 e ADR-054,
+        item 8). Os clientes não chamam esta operação.
+
+        **Resposta.** As responsabilidades vigentes da pessoa, só com identificadores:
+
+        - `properties`: as propriedades de que a pessoa é responsável, principal ou
+          adicional (`RN-ORG-31` a `RN-ORG-40`, SPEC-013);
+        - `propertySectors`: os setores na propriedade de que a pessoa é responsável
+          (`RN-ORG-41` a `RN-ORG-54`, ADR-036), como o par propriedade e setor, porque o
+          mesmo setor existe em várias propriedades (ADR-017).
+
+        As duas responsabilidades não se confundem (`RN-ORG-52` e `RN-ORG-53`): ser
+        responsável da propriedade não põe a pessoa em `propertySectors`, e ser
+        responsável do setor não a põe em `properties`. Propriedade inativa não tem
+        responsáveis (`RN-ORG-40`) e não aparece. A pessoa sem nenhuma responsabilidade,
+        ou desconhecida deste serviço, volta com as duas listas vazias, e não com erro.
+
+        Somente leitura, sem efeito colateral e idempotente. O consumidor não guarda a
+        resposta, porque as responsabilidades mudam na transferência e na inativação.
+      responses:
+        '200':
+          description: Responsabilidades vigentes da pessoa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/UserManagedUnits'
+              example:
+                success: true
+                data:
+                  userId: user-10
+                  properties:
+                    - propertyId: property-1
+                  propertySectors:
+                    - propertyId: property-headquarters
+                      sectorId: sector-finance
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+
   /properties/{id}:
     parameters:
       - $ref: '#/components/parameters/PropertyId'
@@ -790,7 +1012,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar propriedade
       operationId: getProperty
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
         **Escopo.** Com `structures.properties.read` só com o escopo `property`, só a
@@ -955,22 +1177,16 @@ paths:
       tags: [Propriedades]
       summary: Inativar propriedade
       operationId: inactivateProperty
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       x-sura-pendencias:
         - >-
-          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
-        - >-
-          Cancelar os convites pendentes da propriedade exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086 (TASK-DOC-066).
-        - >-
           A RN-ORG-16 (em revisão) ainda trata os convites pendentes como impedimento da inativação, ao contrário da decisão de Eduardo Kipper de 2026-10-31. A conciliação fica para a TASK-DOC-052.
-        - >-
-          A confirmação da inativação informa quantos convites pendentes serão cancelados, por decisão de Eduardo Kipper de 2026-10-31. A operação de consulta prévia que daria essa contagem antes da confirmação fica PENDENTE neste contrato e será desenhada depois da TASK-UX-022, por decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 5). Opções não escolhidas: propor já a operação de consulta prévia, como desenho provisório; não ter consulta prévia e informar os convites cancelados só depois de concluída a ação.
       x-sura-regras: [RN-ORG-13, RN-ORG-21, RN-ORG-23, RN-ORG-137]
       description: |
         **Impedimentos.** A inativação é recusada enquanto a propriedade tiver usuários com
         vínculo ativo (RN-ORG-13). Os convites pendentes da propriedade não impedem a operação: são cancelados
-        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
+        automaticamente, com o motivo e a origem gravados em cada convite por `cancelPendingInvitations`, do contrato de Usuários; o aviso a quem enviou cada convite, decidido por Eduardo Kipper em 2026-11-05, fica com a SPEC-040 — Notificações do SURA (DEC-048 q1 e DEC-060), e até lá nenhuma tela promete esse aviso; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, como na RN-ORG-16 (em revisão).
         Transferências pendentes não impedem a operação (RN-ORG-137), por decisão de
@@ -979,6 +1195,8 @@ paths:
         A interface informa a quantidade de usuários no bloqueio e, separada, a de convites
         que serão cancelados, por decisão de Eduardo Kipper de 2026-10-31. Opção não
         escolhida: a soma em um único número, decidida por Guilherme Fischer em 2026-10-31.
+
+        **Conclusão com os convites (SPEC-010, ADR-052).** Os convites pendentes afetados são cancelados por `cancelPendingInvitations`, do contrato de Usuários, com o motivo `property_inactivated` e a origem gravados em cada um. A operação só é concluída depois de o Serviço de Usuários confirmar o cancelamento; sem a confirmação, a resposta é 503 e nada é alterado (esclarecimento de 2026-12-08 da SPEC-010). Exceção rara: se a gravação final falhar depois do cancelamento, a resposta é 500 `INTERNAL_ERROR`, os convites ficam cancelados, e o caso fica registrado para correção manual. A consulta prévia `getPropertyInactivationImpact` devolve, antes da confirmação, as mesmas contagens do 409. Depois da conclusão, a resposta 200 traz em `effects.cancelledInvitationsCount` a quantidade de convites de fato cancelados, que pode diferir da consulta prévia se um convite mudou de situação entre as duas, para o aviso de sucesso do aplicativo (DEC-061 q2). Bloqueios e cancelamento conforme o ADR-052.
 
         Sem corpo. Exige controle otimista de concorrência: o cliente envia em `If-Match`
         o `ETag` obtido em `GET /properties/{id}` (ADR-017).
@@ -1001,14 +1219,14 @@ paths:
         - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
-          description: Propriedade inativada, sem responsáveis.
+          description: Propriedade inativada, sem responsáveis, com a quantidade de convites cancelados em `effects` (DEC-061 q2).
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PropertyEnvelope'
+                $ref: '#/components/schemas/PropertyInactivationEnvelope'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1016,7 +1234,19 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à contagem ou ao cancelamento dos convites da propriedade. Nada é
+            alterado (SPEC-010, FR-007).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
         '404':
           $ref: '#/components/responses/PropertyNotFound'
         '409':
@@ -1044,6 +1274,89 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
+
+  /properties/{id}/inactivation-impact:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+    get:
+      tags: [Propriedades]
+      summary: Consultar o impacto da inativação da propriedade
+      operationId: getPropertyInactivationImpact
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: structures.properties.update
+      x-sura-regras: [RN-ORG-13, RN-ORG-137]
+      description: |
+        **Consulta prévia** de `inactivateProperty` (SPEC-010, FR-017; decisão DOC-066 c5 de Eduardo
+        Kipper, de 2026-11-06). Somente leitura, sem efeito colateral: devolve o que
+        `inactivateProperty` faria agora, para o aplicativo mostrar os usuários que impedem e os convites que seriam cancelados antes da confirmação.
+
+        `blocked` informa se a operação seria recusada; `code` traz o código do 409 da
+        operação, ou nulo; `details` traz o mesmo `details` do 409, com as contagens que
+        bloqueiam e, à parte, `effects`, inclusive quando não há bloqueio. As contagens
+        com valor zero sempre aparecem. A consulta usa a mesma avaliação da operação, e
+        os números são os mesmos que ela usaria no mesmo instante; se mudarem até a
+        confirmação, vale o que a operação encontrar.
+
+        A permissão e o escopo são os da operação. Sem o Serviço de Usuários, a resposta
+        é 503, como na operação.
+      responses:
+        '200':
+          description: Impacto da operação.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationImpactEnvelope'
+              examples:
+                semBloqueio:
+                  summary: A operação seria concluída
+                  value:
+                    success: true
+                    data:
+                      blocked: false
+                      code: null
+                      details:
+                        linkedUsersCount: 0
+                        effects:
+                          pendingInvitationsCount: 2
+                comBloqueio:
+                  summary: A operação seria recusada
+                  value:
+                    success: true
+                    data:
+                      blocked: true
+                      code: PROPERTY_HAS_LINKED_USERS
+                      details:
+                        linkedUsersCount: 120
+                        effects:
+                          pendingInvitationsCount: 3
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+        '409':
+          description: |
+            `PROPERTY_ALREADY_INACTIVE` — a propriedade já está inativa, como em `inactivateProperty`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, ou o Serviço de
+            Usuários não respondeu às contagens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /properties/{id}/activate:
     parameters:
@@ -1655,15 +1968,19 @@ paths:
       tags: [Propriedades]
       summary: Listar o histórico do setor na propriedade
       operationId: listPropertySectorHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-54, RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
         Histórico do setor dentro da propriedade, dos frames PROP 09.30 a PROP 09.41, que entra no MVP
         (decisão DOC-068 do Suricato, pergunta q17). Traz os itens do histórico do setor
         (`listSectorHistory`), que valem para todas as propriedades do tipo, e as trocas de
-        responsáveis do setor nesta propriedade (`managersChanged`, de
-        `replacePropertySectorManagers`). Mesmo formato, filtros, ordem e regras de
+        responsáveis do setor nesta propriedade (`managersChanged`): a troca por
+        `replacePropertySectorManagers` e o encerramento automático, com `origin` (transferência
+        ou inativação do colaborador, inativação da propriedade e retirada do setor do tipo).
+        Entradas e saídas de colaboradores no setor não são itens deste histórico (ADR-016).
+        As trocas anteriores à entrega da SPEC-012 ficam só na auditoria (DEC-020). Mesmo
+        formato, filtros, ordem e regras de
         `listSectorHistory` (ADR-029 e ADR-035): os itens vêm da alteração mais recente para
         a mais antiga, consultar não cria item (RN-ORG-153), e tentativas bloqueadas não
         aparecem (RN-ORG-155).
@@ -1704,10 +2021,8 @@ paths:
       tags: [Propriedades]
       summary: Exportar o histórico do setor na propriedade em CSV
       operationId: exportPropertySectorHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
-      x-sura-pendencia: >-
-        Os nomes de quem alterou e das referências nos valores dependem da pendência do histórico (TASK-DOC-064) sobre `actor.name`: gravado no item ou consultado no Serviço de Usuários na leitura. Até a decisão, a coluna traz o que `HistoryEntry` devolver.
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-153]
       description: |
         Exporta em CSV o histórico do setor na propriedade (decisão DOC-068 do Suricato,
@@ -1725,15 +2040,18 @@ paths:
         Colunas: Data e hora, Ação, Quem alterou, Campo, Valor anterior, Novo valor e
         Motivo. Cada campo alterado de um item ocupa uma linha, com as colunas do item
         repetidas; um item sem campos alterados ocupa uma linha com Campo, Valor anterior e
-        Novo valor vazios. Os nomes em Quem alterou, Valor anterior e Novo valor são
-        resolvidos pelo servidor, que monta o arquivo, pelo mesmo mecanismo de
-        `HistoryActor.name` e dos nomes de `HistoryChange`, ainda PENDENTE (ver a
-        `x-sura-pendencia` desta operação). Colunas e linhas por campo: decisão do executor da TASK-DOC-068
+        Novo valor vazios. Os nomes em Quem alterou, Valor anterior e Novo valor são os
+        gravados no item (`HistoryActor.name` e `HistoryReference.name`), sem consulta ao
+        Serviço de Usuários. Colunas e linhas por campo: decisão do executor da TASK-DOC-068
         de 2026-11-17 (ADR-032), porque reproduzem os campos do `HistoryEntry`. Como
         desfazer: trocar as colunas, o que muda só o arquivo.
 
+        **Limite.** O arquivo traz todos os itens do filtro ou não é gerado: acima de 50.000
+        itens, a resposta é HTTP 400 com `VALIDATION_ERROR` e `details.reason`
+        `export_limit_exceeded`, sem arquivo parcial (SPEC-012, pesquisa, D9).
+
         Cada exportação gera evento de auditoria com usuário, instante, filtros aplicados e
-        quantidade de linhas (ADR-018).
+        quantidade de linhas (ADR-018). Exportar não cria item no histórico (RN-ORG-153).
       parameters:
         - $ref: '#/components/parameters/HistoryOccurredFrom'
         - $ref: '#/components/parameters/HistoryOccurredTo'
@@ -1771,7 +2089,7 @@ paths:
       tags: [Propriedades]
       summary: Listar o histórico da propriedade
       operationId: listPropertyHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
@@ -2063,13 +2381,9 @@ paths:
       tags: [Propriedades]
       summary: Substituir os setores vinculados a um tipo de propriedade
       operationId: replacePropertyTypeSectors
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.propertyTypeSectors.update
       x-sura-pendencias:
-        - >-
-          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
-        - >-
-          Cancelar os convites pendentes do setor retirado em cada propriedade do tipo exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086 (TASK-DOC-066).
         - >-
           As RN-ORG-56 a RN-ORG-58 (em revisão) ainda descrevem o vínculo Setor × Propriedade. Reescrevê-las para o vínculo por tipo ou criar regra nova aguarda decisão de Eduardo Kipper, registrada como pendência na TASK-DOC-066; a conciliação fica com a TASK-DOC-052.
       x-sura-regras: [RN-ORG-137]
@@ -2089,7 +2403,7 @@ paths:
         | Retirada de setor com o Serviço de Usuários indisponível | HTTP 503 com `SERVICE_UNAVAILABLE`, nada é aplicado |
 
         Os convites pendentes do setor nas propriedades do tipo não impedem a operação: são cancelados
-        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
+        automaticamente, com o motivo e a origem gravados em cada convite por `cancelPendingInvitations`, do contrato de Usuários; o aviso a quem enviou cada convite, decidido por Eduardo Kipper em 2026-11-05, fica com a SPEC-040 — Notificações do SURA (DEC-048 q1 e DEC-060), e até lá nenhuma tela promete esse aviso; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, como no ADR-017.
 
@@ -2097,6 +2411,8 @@ paths:
         Guilherme Fischer de 2026-10-31 (TASK-DOC-066). A interface mostra a lista das
         propriedades que impediram a retirada, com as contagens, conforme a seção 4.5 das
         Mensagens de Estrutura Organizacional, por decisão de Bianca Volpato de 2026-10-30.
+
+        **Conclusão com os convites (SPEC-010, ADR-052).** Quando a lista retira setores: Os convites pendentes afetados são cancelados por `cancelPendingInvitations`, do contrato de Usuários, com o motivo `sector_removed_from_property_type` e a origem gravados em cada um. A operação só é concluída depois de o Serviço de Usuários confirmar o cancelamento; sem a confirmação, a resposta é 503 e nada é alterado (esclarecimento de 2026-12-08 da SPEC-010). Exceção rara: se a gravação final falhar depois do cancelamento, a resposta é 500 `INTERNAL_ERROR`, os convites ficam cancelados, e o caso fica registrado para correção manual. A consulta prévia `getPropertyTypeSectorsRemovalImpact` devolve, antes da confirmação, as mesmas contagens do 409. Depois da conclusão, a resposta 200 traz em `effects.cancelledInvitationsCount` a quantidade de convites de fato cancelados, que pode diferir da consulta prévia se um convite mudou de situação entre as duas, para o aviso de sucesso do aplicativo (DEC-061 q2). Bloqueios e cancelamento conforme o ADR-052.
 
         As contagens da retirada vêm de `countSectorUserLinks`, do contrato de Usuários,
         por setor retirado e propriedade do tipo (TASK-DOC-046). A substituição que só
@@ -2132,14 +2448,14 @@ paths:
               sectorIds: [sector-finance, sector-reception]
       responses:
         '200':
-          description: Setores do tipo substituídos.
+          description: Setores do tipo substituídos, com a quantidade de convites cancelados em `effects` (DEC-061 q2).
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PropertyTypeSectorsEnvelope'
+                $ref: '#/components/schemas/PropertyTypeSectorsReplacementEnvelope'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2195,12 +2511,112 @@ paths:
                   code: SERVICE_UNAVAILABLE
                   message: Serviço temporariamente indisponível.
 
+  /property-types/{type}/sectors/removal-impact:
+    parameters:
+      - $ref: '#/components/parameters/PropertyTypePath'
+    get:
+      tags: [Propriedades]
+      summary: Consultar o impacto da retirada de setores do tipo de propriedade
+      operationId: getPropertyTypeSectorsRemovalImpact
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: structures.propertyTypeSectors.update
+      x-sura-regras: [RN-ORG-137]
+      description: |
+        **Consulta prévia** de `replacePropertyTypeSectors` (SPEC-010, FR-017; decisão DOC-066 c5 de Eduardo
+        Kipper, de 2026-11-06). Somente leitura, sem efeito colateral: devolve o que
+        `replacePropertyTypeSectors` faria agora, para o aplicativo mostrar as propriedades que impedem a retirada e os convites que seriam cancelados antes da confirmação.
+
+        `blocked` informa se a operação seria recusada; `code` traz o código do 409 da
+        operação, ou nulo; `details` traz o mesmo `details` do 409, com as contagens que
+        bloqueiam e, à parte, `effects`, inclusive quando não há bloqueio. As contagens
+        com valor zero sempre aparecem. A consulta usa a mesma avaliação da operação, e
+        os números são os mesmos que ela usaria no mesmo instante; se mudarem até a
+        confirmação, vale o que a operação encontrar.
+
+        A permissão e o escopo são os da operação. Sem o Serviço de Usuários, a resposta
+        é 503, como na operação.
+      parameters:
+        - name: sectorId
+          in: query
+          required: true
+          description: |
+            Setor que sairia da lista do tipo. Repita o parâmetro para mais de um setor,
+            até 100. Um setor que não está na lista atual do tipo é recusado com
+            `VALIDATION_ERROR` e `details.field` igual a `sectorId`.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [sector-reception]
+      responses:
+        '200':
+          description: Impacto da operação.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationImpactEnvelope'
+              examples:
+                semBloqueio:
+                  summary: A operação seria concluída
+                  value:
+                    success: true
+                    data:
+                      blocked: false
+                      code: null
+                      details:
+                        sectors: []
+                        effects:
+                          pendingInvitationsCount: 2
+                comBloqueio:
+                  summary: A operação seria recusada
+                  value:
+                    success: true
+                    data:
+                      blocked: true
+                      code: SECTOR_HAS_LINKED_USERS
+                      details:
+                        sectors:
+                          - id: sector-reception
+                            name: Recepção
+                            properties:
+                              - id: property-1
+                                name: Sede Curitiba
+                                linkedUsersCount: 12
+                                effects:
+                                  pendingInvitationsCount: 1
+                        effects:
+                          pendingInvitationsCount: 3
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, ou o Serviço de
+            Usuários não respondeu às contagens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
+
   /sectors:
     get:
       tags: [Setores]
       summary: Listar setores
       operationId: listSectors
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-170]
       description: |
@@ -2506,7 +2922,7 @@ paths:
       tags: [Setores]
       summary: Exportar o relatório de setores em CSV
       operationId: exportSectorsReport
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: |
         Aceita `status`, `search`, `presence` e `type` com a mesma semântica da listagem,
@@ -2643,14 +3059,17 @@ paths:
       operationId: updateSector
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
-      x-sura-pendencias:
-        - >-
-          Desenho provisório: o tipo do setor (`type`) é editável e obrigatório em `SectorUpdateInput`. Alternativa: tipo imutável depois do cadastro, como o da propriedade (ADR-017), recusado com HTTP 400 na edição. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-67, RN-ORG-68, RN-ORG-69]
       description: |
         Substitui os dados editáveis do setor. Não altera a situação, que tem rota
         própria, nem os cargos, mantidos por `PUT /sectors/{id}/job-titles`, nem a
         presença, derivada dos tipos de propriedade (ADR-017).
+
+        Os dados editáveis são o nome e o tipo, ambos obrigatórios em
+        `SectorUpdateInput`: o tipo do setor continua editável depois do cadastro, como
+        definem o FR-014 e a sessão de clarificação de 2026-11-27 da SPEC-006
+        (`specs/006-setores/spec.md`). Opção não escolhida: tipo imutável depois do
+        cadastro, como o da propriedade (ADR-017).
 
         A troca de nome fica registrada no histórico, com o nome anterior e o novo
         (RN-ORG-68 e RN-ORG-69).
@@ -2703,17 +3122,11 @@ paths:
       tags: [Setores]
       summary: Inativar setor
       operationId: inactivateSector
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-pendencias:
         - >-
           Desenho provisório: inativar um setor já inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar a operação idempotente, com HTTP 200 e sem o código. Aguarda decisão do responsável.
-        - >-
-          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
-        - >-
-          Cancelar os convites pendentes do setor exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086 (TASK-DOC-066).
-        - >-
-          Se o 409 de `SECTOR_HAS_LINKED_USERS` ou a confirmação da inativação informam quantos cargos seriam retirados da lista do setor: PENDENTE, a decidir por Eduardo Kipper (TASK-DOC-066).
         - >-
           `details` detalha o bloqueio só por tipo de propriedade, em `details.propertyTypes`, por decisão de Eduardo Kipper de 2026-11-10, na revisão do PR #240, que substitui o detalhe por tipo e por propriedade decidido por ele em 2026-10-31 (TASK-DOC-066). A forma de mostrar o bloqueio na tela fica com a TASK-UX-022.
         - >-
@@ -2729,18 +3142,24 @@ paths:
         Os cargos da lista do setor não impedem a inativação: ao inativar o setor, os cargos
         são retirados automaticamente da lista desse setor, e cada cargo continua ativo e nas
         listas dos demais setores. Decisão de Eduardo Kipper de 2026-11-10, na revisão do
-        PR #240 (TASK-DOC-066).
+        PR #240 (TASK-DOC-066). A confirmação da inativação informa quantos cargos saem da
+        lista do setor, contados pelo aplicativo na lista de `GET /sectors/{id}/job-titles`
+        que o detalhe já mostra; o 409 de `SECTOR_HAS_LINKED_USERS` não traz essa
+        quantidade (sessão de clarificação de 2026-11-27 da SPEC-006,
+        `specs/006-setores/spec.md`).
 
         Decisões de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opções não escolhidas: os
         impedimentos das RN-ORG-61 a RN-ORG-64; esses impedimentos e os cargos ativos da
         lista do setor; manter as responsabilidades, com a fonte da contagem PENDENTE.
 
         Os convites pendentes ainda associados ao setor não impedem a operação: são cancelados
-        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
+        automaticamente, com o motivo e a origem gravados em cada convite por `cancelPendingInvitations`, do contrato de Usuários; o aviso a quem enviou cada convite, decidido por Eduardo Kipper em 2026-11-05, fica com a SPEC-040 — Notificações do SURA (DEC-048 q1 e DEC-060), e até lá nenhuma tela promete esse aviso; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação.
         Transferências pendentes não impedem a operação (RN-ORG-137), por decisão de
         Guilherme Fischer de 2026-10-31. O histórico é preservado (RN-ORG-65).
+
+        **Conclusão com os convites (SPEC-010, ADR-052).** Os convites pendentes afetados são cancelados por `cancelPendingInvitations`, do contrato de Usuários, com o motivo `sector_inactivated` e a origem gravados em cada um. A operação só é concluída depois de o Serviço de Usuários confirmar o cancelamento; sem a confirmação, a resposta é 503 e nada é alterado (esclarecimento de 2026-12-08 da SPEC-010). Exceção rara: se a gravação final falhar depois do cancelamento, a resposta é 500 `INTERNAL_ERROR`, os convites ficam cancelados, e o caso fica registrado para correção manual. A consulta prévia `getSectorInactivationImpact` devolve, antes da confirmação, as mesmas contagens do 409. Depois da conclusão, a resposta 200 traz em `effects.cancelledInvitationsCount` a quantidade de convites de fato cancelados, que pode diferir da consulta prévia se um convite mudou de situação entre as duas, para o aviso de sucesso do aplicativo (DEC-061 q2). Bloqueios e cancelamento conforme o ADR-052.
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /sectors/{id}` (ADR-017).
@@ -2748,14 +3167,14 @@ paths:
         - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
-          description: Setor inativado.
+          description: Setor inativado, com a quantidade de convites cancelados em `effects` (DEC-061 q2).
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SectorEnvelope'
+                $ref: '#/components/schemas/SectorInactivationEnvelope'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2769,7 +3188,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `SECTOR_ALREADY_INACTIVE` | Já inativo |
-            | `SECTOR_HAS_LINKED_USERS` | Está vinculado a algum tipo de propriedade; `details.propertyTypes` informa os tipos, e `details.effects.pendingInvitationsCount`, os convites pendentes ainda associados ao setor que seriam cancelados |
+            | `SECTOR_HAS_LINKED_USERS` | Está vinculado a algum tipo de propriedade; `details.propertyTypes` informa os tipos, e `details.effects`, à parte, os convites pendentes ainda associados ao setor que seriam cancelados (`pendingInvitationsCount`) e os cargos que sairiam da lista do setor (`removedJobTitlesCount`, decisão de Eduardo Kipper de 2026-12-07) |
 
             Decisão de Guilherme Fischer de 2026-11-07 (TASK-DOC-066, esclarecimento 2): o 409 traz as contagens que bloqueiam e, à parte, em `details.effects`, as contagens do que seria cancelado ou reorganizado se a ação fosse concluída, sem bloquear. Opção não escolhida: o 409 trazer só as contagens que bloqueiam. O nome e a forma de `details.effects` foram aprovados por Eduardo Kipper em 2026-11-09; alternativa não escolhida: campos informativos na raiz de `details`. As contagens com valor zero sempre aparecem, por decisão de Eduardo Kipper de 2026-11-09 (TASK-DOC-066).
           content:
@@ -2785,6 +3204,7 @@ paths:
                     propertyTypes: [hotel]
                     effects:
                       pendingInvitationsCount: 0
+                      removedJobTitlesCount: 3
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -2792,9 +3212,94 @@ paths:
         '503':
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
-            ADR-025), ou o Serviço de Usuários não respondeu ao cancelamento dos convites do setor. Nada é
+            ADR-025), ou o Serviço de Usuários não respondeu à contagem ou ao cancelamento dos convites do setor. Nada é
             alterado. A recusa com o Serviço de Usuários indisponível é decisão de Eduardo
             Kipper de 2026-10-31 (TASK-DOC-066); opção não escolhida: concluir sem conferir.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
+
+  /sectors/{id}/inactivation-impact:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    get:
+      tags: [Setores]
+      summary: Consultar o impacto da inativação do setor
+      operationId: getSectorInactivationImpact
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: structures.sectors.update
+      x-sura-regras: [RN-ORG-61, RN-ORG-137]
+      description: |
+        **Consulta prévia** de `inactivateSector` (SPEC-010, FR-017; decisão DOC-066 c5 de Eduardo
+        Kipper, de 2026-11-06). Somente leitura, sem efeito colateral: devolve o que
+        `inactivateSector` faria agora, para o aplicativo mostrar os tipos de propriedade que impedem, os convites que seriam cancelados e os cargos que sairiam da lista antes da confirmação.
+
+        `blocked` informa se a operação seria recusada; `code` traz o código do 409 da
+        operação, ou nulo; `details` traz o mesmo `details` do 409, com as contagens que
+        bloqueiam e, à parte, `effects`, inclusive quando não há bloqueio. As contagens
+        com valor zero sempre aparecem. A consulta usa a mesma avaliação da operação, e
+        os números são os mesmos que ela usaria no mesmo instante; se mudarem até a
+        confirmação, vale o que a operação encontrar.
+
+        A permissão e o escopo são os da operação. Sem o Serviço de Usuários, a resposta
+        é 503, como na operação.
+      responses:
+        '200':
+          description: Impacto da operação.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationImpactEnvelope'
+              examples:
+                semBloqueio:
+                  summary: A operação seria concluída
+                  value:
+                    success: true
+                    data:
+                      blocked: false
+                      code: null
+                      details:
+                        propertyTypes: []
+                        effects:
+                          pendingInvitationsCount: 1
+                          removedJobTitlesCount: 3
+                comBloqueio:
+                  summary: A operação seria recusada
+                  value:
+                    success: true
+                    data:
+                      blocked: true
+                      code: SECTOR_HAS_LINKED_USERS
+                      details:
+                        propertyTypes: [hotel]
+                        effects:
+                          pendingInvitationsCount: 1
+                          removedJobTitlesCount: 3
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '409':
+          description: |
+            `SECTOR_ALREADY_INACTIVE` — o setor já está inativo, como em `inactivateSector`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, ou o Serviço de
+            Usuários não respondeu às contagens.
           content:
             application/json:
               schema:
@@ -2867,6 +3372,132 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /sectors/{id}/property-management:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    get:
+      tags: [Setores]
+      summary: Listar a gestão do setor por unidade
+      operationId: listSectorPropertyManagement
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      x-sura-regras: [RN-ORG-41, RN-ORG-43, RN-ORG-44, RN-ORG-47]
+      description: |
+        Bloco "Gestão por unidade" do detalhe do setor (SPEC-011, SET 11.01 e 11.02): as
+        propriedades em que o setor está, cada uma com o responsável principal do setor
+        ali e a "Equipe". Somente consulta.
+
+        **Propriedades.** São as propriedades dos tipos listados em `presence` do setor
+        (ADR-017), em todas as situações por padrão (`status` igual a `all`, DEC-012). Com
+        `structures.sectors.read` só com o escopo `property`, a lista traz apenas a
+        propriedade do vínculo oficial de quem consulta, e `pagination.totalItems` conta só
+        ela. Ordenadas pelo nome da propriedade; o setor inativo continua consultável.
+
+        **Responsável principal.** `primaryManager` é o principal do setor naquela
+        propriedade (`RN-ORG-43` e `RN-ORG-44`), do mesmo cadastro de `getPropertySector`,
+        sem criar outro. É omitido quando o setor não tem responsável principal na
+        propriedade (0 responsáveis, ou a exceção da `RN-ORG-47`); a tela mostra o card sem
+        responsável. O `name` vem de `lookupUsersByIds`, do contrato de Usuários, e é
+        omitido quando o Serviço de Usuários não responde.
+
+        **Equipe.** `teamCount` é a quantidade de colaboradores do setor naquela
+        propriedade, o `linkedUsersCount` de `countSectorUserLinks`, a mesma contagem de
+        `getPropertySector`; 0 é um valor válido (propriedade sem colaboradores). É null
+        quando o Serviço de Usuários não responde: a tela mostra o aviso do SET 11.02 e os
+        responsáveis continuam aparecendo. É omitido na propriedade fora do alcance de
+        `users.links.read` de quem consulta, que só aceita o escopo `property`: a tela não
+        mostra a "Equipe" nem o aviso (FR-009 da SPEC-011).
+
+        **Busca.** `search` encontra a propriedade pelo nome dela ou pelo nome do
+        responsável principal do setor nela, sem diferenciar maiúsculas, minúsculas e
+        acentos; a propriedade que coincide nos dois aparece uma vez (FR-013). Com o
+        Serviço de Usuários fora, a busca passa a valer só pelo nome da propriedade, e os
+        nomes dos responsáveis vêm omitidos.
+
+        **Filtros.** `status` (situação da propriedade, `all` como padrão) e `region`, os
+        mesmos de `listProperties`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome da propriedade ou do nome do responsável principal.
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: |
+            Situação da propriedade, uma por vez. Quando omitido, vale `all`, diferente de
+            `listProperties`: o bloco mostra todas as unidades do setor (DEC-012).
+          schema:
+            $ref: '#/components/schemas/StatusFilter'
+        - name: region
+          in: query
+          required: false
+          description: Uma região por vez, como em `listProperties`.
+          schema:
+            $ref: '#/components/schemas/PropertyRegion'
+      responses:
+        '200':
+          description: Página da gestão do setor por unidade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SectorPropertyManagement'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - property:
+                        id: property-1
+                        name: Hotel Curitiba Centro
+                        status: active
+                        region: south
+                      primaryManager:
+                        id: user-21
+                        name: Marina Souza
+                      teamCount: 14
+                    - property:
+                        id: property-2
+                        name: Hotel Recife
+                        status: active
+                        region: northeast
+                      teamCount: 0
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 2
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
   /sectors/{id}/job-titles:
     parameters:
       - $ref: '#/components/parameters/SectorId'
@@ -2881,7 +3512,10 @@ paths:
           Desenho provisório: a consulta dos cargos do setor exige `structures.sectors.read`, por analogia a `getPropertyTypeSectors` (ADR-017); a decisão de 2026-10-06 nomeou apenas a permissão do PUT. Alternativa: exigir `structures.jobTitles.read`, ou as duas. Aguarda decisão do responsável.
       description: |
         Devolve a lista vigente de cargos do setor, escolhidos no catálogo de
-        `GET /job-titles`.
+        `GET /job-titles`. Cada cargo traz `collaboratorsCount`, a quantidade de
+        colaboradores que o ocupam no setor, somada em todas as propriedades, de
+        `countJobTitleUserLinks` com `sectorId` (SPEC-011, SET 11.01); a resposta de
+        `PUT /sectors/{id}/job-titles` não traz o número.
 
         O header `ETag` traz a versão da lista de cargos do setor, que deve ser reenviada
         em `If-Match` em `PUT /sectors/{id}/job-titles`, conforme o padrão do ADR-017.
@@ -2910,15 +3544,11 @@ paths:
       tags: [Setores]
       summary: Substituir os cargos vinculados ao setor
       operationId: replaceSectorJobTitles
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectorJobTitles.update
       x-sura-pendencias:
         - >-
           Desenho provisório: vincular cargos a setor inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`. Alternativa: código próprio, como `SECTOR_INACTIVE`, para a recusa de operação sobre setor inativo. Aguarda decisão do responsável.
-        - >-
-          O contrato de Usuários não tem a contagem de ocupantes ativos por setor e cargo nem o cancelamento dos convites pendentes por setor e cargo, necessários para a RN-ORG-203; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e as operações serão propostas pela TASK-DOC-086 (TASK-DOC-066).
-        - >-
-          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
       x-sura-regras: [RN-ORG-98, RN-ORG-137, RN-ORG-203]
       description: |
         Substitui atomicamente a lista completa de cargos de um setor já existente. Os
@@ -2945,12 +3575,19 @@ paths:
         Transferências pendentes não impedem a retirada (RN-ORG-137).
 
         Os convites pendentes para o cargo no setor não impedem a operação: são cancelados
-        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
+        automaticamente, com o motivo e a origem gravados em cada convite por `cancelPendingInvitations`, do contrato de Usuários; o aviso a quem enviou cada convite, decidido por Eduardo Kipper em 2026-11-05, fica com a SPEC-040 — Notificações do SURA (DEC-048 q1 e DEC-060), e até lá nenhuma tela promete esse aviso; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, decidida por Guilherme Fischer em 2026-10-31.
         O código `JOB_TITLE_HAS_LINKED_USERS` é decisão de Eduardo Kipper de 2026-10-31;
         opções não escolhidas: `JOB_TITLE_IN_USE` nas duas operações, ou
         `JOB_TITLE_HAS_LINKED_USERS` na inativação e código próprio na retirada.
+
+        As contagens de ocupantes e de convites dos cargos retirados vêm de
+        `countStructureUserLinks`, do contrato de Usuários, com o setor e os cargos
+        retirados (SPEC-010). A substituição que só acrescenta cargos não depende delas e
+        é aplicada mesmo com o Serviço de Usuários indisponível.
+
+        **Conclusão com os convites (SPEC-010, ADR-052).** Quando a lista retira cargos: Os convites pendentes afetados são cancelados por `cancelPendingInvitations`, do contrato de Usuários, com o motivo `job_title_removed_from_sector` e a origem gravados em cada um. A operação só é concluída depois de o Serviço de Usuários confirmar o cancelamento; sem a confirmação, a resposta é 503 e nada é alterado (esclarecimento de 2026-12-08 da SPEC-010). Exceção rara: se a gravação final falhar depois do cancelamento, a resposta é 500 `INTERNAL_ERROR`, os convites ficam cancelados, e o caso fica registrado para correção manual. A consulta prévia `getSectorJobTitlesRemovalImpact` devolve, antes da confirmação, as mesmas contagens do 409. Depois da conclusão, a resposta 200 traz em `effects.cancelledInvitationsCount` a quantidade de convites de fato cancelados, que pode diferir da consulta prévia se um convite mudou de situação entre as duas, para o aviso de sucesso do aplicativo (DEC-061 q2). Bloqueios e cancelamento conforme o ADR-052.
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /sectors/{id}/job-titles`, conforme o padrão do ADR-017.
@@ -2974,14 +3611,14 @@ paths:
               jobTitleIds: [job-title-receptionist, job-title-concierge]
       responses:
         '200':
-          description: Cargos do setor substituídos.
+          description: Cargos do setor substituídos, com a quantidade de convites cancelados em `effects` (DEC-061 q2).
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SectorJobTitlesEnvelope'
+                $ref: '#/components/schemas/SectorJobTitlesReplacementEnvelope'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3039,6 +3676,112 @@ paths:
                   code: SERVICE_UNAVAILABLE
                   message: Serviço temporariamente indisponível.
 
+  /sectors/{id}/job-titles/removal-impact:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    get:
+      tags: [Setores]
+      summary: Consultar o impacto da retirada de cargos da lista do setor
+      operationId: getSectorJobTitlesRemovalImpact
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: structures.sectorJobTitles.update
+      x-sura-regras: [RN-ORG-137, RN-ORG-203]
+      description: |
+        **Consulta prévia** de `replaceSectorJobTitles` (SPEC-010, FR-017; decisão DOC-066 c5 de Eduardo
+        Kipper, de 2026-11-06). Somente leitura, sem efeito colateral: devolve o que
+        `replaceSectorJobTitles` faria agora, para o aplicativo mostrar os cargos que impedem a retirada e os convites que seriam cancelados antes da confirmação.
+
+        `blocked` informa se a operação seria recusada; `code` traz o código do 409 da
+        operação, ou nulo; `details` traz o mesmo `details` do 409, com as contagens que
+        bloqueiam e, à parte, `effects`, inclusive quando não há bloqueio. As contagens
+        com valor zero sempre aparecem. A consulta usa a mesma avaliação da operação, e
+        os números são os mesmos que ela usaria no mesmo instante; se mudarem até a
+        confirmação, vale o que a operação encontrar.
+
+        A permissão e o escopo são os da operação. Sem o Serviço de Usuários, a resposta
+        é 503, como na operação.
+      parameters:
+        - name: jobTitleId
+          in: query
+          required: true
+          description: |
+            Cargo que sairia da lista do setor. Repita o parâmetro para mais de um cargo,
+            até 100. Um cargo que não está na lista atual do setor é recusado com
+            `VALIDATION_ERROR` e `details.field` igual a `jobTitleId`.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [job-title-concierge]
+      responses:
+        '200':
+          description: Impacto da operação.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationImpactEnvelope'
+              examples:
+                semBloqueio:
+                  summary: A operação seria concluída
+                  value:
+                    success: true
+                    data:
+                      blocked: false
+                      code: null
+                      details:
+                        jobTitles: []
+                        effects:
+                          pendingInvitationsCount: 2
+                comBloqueio:
+                  summary: A operação seria recusada
+                  value:
+                    success: true
+                    data:
+                      blocked: true
+                      code: JOB_TITLE_HAS_LINKED_USERS
+                      details:
+                        jobTitles:
+                          - id: job-title-concierge
+                            name: Concierge
+                            linkedUsersCount: 4
+                            effects:
+                              pendingInvitationsCount: 2
+                        effects:
+                          pendingInvitationsCount: 5
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '409':
+          description: |
+            `SECTOR_ALREADY_INACTIVE` — o setor está inativo, como em `replaceSectorJobTitles`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, ou o Serviço de
+            Usuários não respondeu às contagens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
+
   /sectors/{id}/history:
     parameters:
       - $ref: '#/components/parameters/SectorId'
@@ -3046,7 +3789,7 @@ paths:
       tags: [Setores]
       summary: Listar o histórico do setor
       operationId: listSectorHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
@@ -3090,7 +3833,7 @@ paths:
       tags: [Cargos]
       summary: Listar o catálogo de cargos
       operationId: listJobTitles
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.read
       description: |
         Catálogo de cargos organizacionais, paginado por número de página e tamanho
@@ -3121,6 +3864,14 @@ paths:
         um cargo que nenhum setor ativo lista não aparece com o filtro. O filtro se combina
         com `search`, `status`, a ordenação e a paginação, e `totalItems` e `totalPages`
         correspondem ao resultado filtrado (TASK-ORG-017).
+
+        **Contadores (SPEC-011).** Cada item traz `collaboratorsCount`, na mesma carga da
+        página, sem consulta por item. `indicators` traz os quatro números do topo da lista
+        e acompanha `search`, `status`, `sectorType` e `descendantOf`, sem a paginação
+        (FR-011 e CARG 11.01): `activeCount`, `inactiveCount` e `totalCount` vêm só de
+        Estrutura Organizacional e aparecem mesmo com o Serviço de Usuários fora do ar;
+        `collaboratorsCount` soma os colaboradores dos cargos do resultado e segue as
+        regras de null e de omissão do campo homônimo de `JobTitle`.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -3172,7 +3923,7 @@ paths:
                     enum: [true]
                   data:
                     type: object
-                    required: [items, pagination]
+                    required: [items, pagination, indicators]
                     properties:
                       items:
                         type: array
@@ -3180,6 +3931,8 @@ paths:
                           $ref: '#/components/schemas/JobTitle'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
+                      indicators:
+                        $ref: '#/components/schemas/JobTitleIndicators'
               example:
                 success: true
                 data:
@@ -3190,6 +3943,12 @@ paths:
                       description: Atende hóspedes na recepção.
                       parentJobTitleId: job-title-reception-manager
                       status: active
+                      collaboratorsCount: 42
+                  indicators:
+                    activeCount: 18
+                    inactiveCount: 2
+                    totalCount: 20
+                    collaboratorsCount: 310
                   pagination:
                     page: 1
                     pageSize: 20
@@ -3384,7 +4143,11 @@ paths:
       operationId: getJobTitle
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.read
-      description: Devolve o cargo, ativo ou inativo (RN-ORG-167).
+      description: |
+        Devolve o cargo, ativo ou inativo (RN-ORG-167), com `collaboratorsCount` e
+        `propertiesCount`, os números do "Resumo do cargo", e com `linkedUsers`, a prévia da
+        seção "Colaboradores vinculados" (SPEC-011, CARG 11.03 e 11.04, FR-015 e FR-017).
+        O **Ver todos** abre `listUsers`, do contrato de Usuários, filtrada pelo cargo.
       responses:
         '200':
           description: Cargo encontrado.
@@ -3449,7 +4212,7 @@ paths:
       tags: [Cargos]
       summary: Excluir cargo
       operationId: deleteJobTitle
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.delete
       description: |
         Exclui definitivamente um cargo que nunca entrou em uso. A exclusão é recusada
@@ -3463,6 +4226,10 @@ paths:
         na inativação, com a exclusão ainda recusada por cargos inferiores. Quando o cargo
         excluído está no topo da árvore, os cargos diretamente abaixo dele passam ao topo,
         por decisão de Eduardo Kipper de 2026-11-09.
+
+        Os ocupantes vêm de `countStructureUserLinks`, do contrato de Usuários (SPEC-010).
+        Convite pendente sozinho não impede a exclusão nem é cancelado por ela: o
+        convite exige o cargo na lista de um setor, que já impede.
 
         Regra decidida pelo responsável, Eduardo Kipper, em 2026-10-06. Diverge de
         `RN-ORG-96` (status: em revisão), que proíbe a exclusão definitiva de cargos em
@@ -3495,7 +4262,19 @@ paths:
                     sectorsCount: 2
                     linkedUsersCount: 15
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à contagem de ocupantes do cargo. Nada é
+            alterado (SPEC-010, FR-007).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /job-titles/{id}/parent:
     parameters:
@@ -3605,22 +4384,18 @@ paths:
       tags: [Cargos]
       summary: Inativar cargo
       operationId: inactivateJobTitle
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-pendencias:
         - >-
           Desenho provisório: ativar um cargo já ativo ou inativar um cargo já inativo retorna HTTP 409 com `JOB_TITLE_ALREADY_ACTIVE` ou `JOB_TITLE_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar as operações idempotentes, com HTTP 200 e sem esses códigos. Aguarda decisão do responsável.
-        - >-
-          A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05 (TASK-DOC-066); opções não escolhidas: por e-mail, ou por e-mail e no aplicativo. O mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados. O aplicativo ainda não tem notificações nem serviço que as envie: é dependência da TASK-ORG-060, registrada para que a implementação não fique bloqueada sem aviso (TASK-DOC-066).
-        - >-
-          Cancelar os convites pendentes do cargo exige uma operação do contrato de Usuários que cancele em lote; hoje há só `cancelInvitation`, que cancela um convite por vez. É dependência da TASK-ORG-060, e a operação será proposta pela TASK-DOC-086 (TASK-DOC-066).
         - >-
           As RN-ORG-100 e RN-ORG-101 (em revisão) ainda tratam os convites pendentes como impedimento da inativação, ao contrário da decisão de Eduardo Kipper de 2026-10-31. A conciliação fica para a TASK-DOC-052.
       x-sura-regras: [RN-ORG-84, RN-ORG-98, RN-ORG-99, RN-ORG-137]
       description: |
         Sem corpo. A inativação é recusada enquanto o cargo tiver ocupantes ativos (RN-ORG-84).
         Os convites pendentes para o cargo não impedem a operação: são cancelados
-        automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber
+        automaticamente, com o motivo e a origem gravados em cada convite por `cancelPendingInvitations`, do contrato de Usuários; o aviso a quem enviou cada convite, decidido por Eduardo Kipper em 2026-11-05, fica com a SPEC-040 — Notificações do SURA (DEC-048 q1 e DEC-060), e até lá nenhuma tela promete esse aviso; o convidado pode receber
         novo convite. Decisão de Eduardo Kipper de 2026-10-31 (TASK-DOC-066). Opção não
         escolhida: os convites pendentes impedirem a operação, como na RN-ORG-100 (em revisão).
 
@@ -3645,16 +4420,18 @@ paths:
         Quando o cargo inativado está no topo da árvore, os cargos diretamente abaixo dele
         passam ao topo, por decisão de Eduardo Kipper de 2026-11-09 (TASK-DOC-066).
 
+        **Conclusão com os convites (SPEC-010, ADR-052).** Os convites pendentes afetados são cancelados por `cancelPendingInvitations`, do contrato de Usuários, com o motivo `job_title_inactivated` e a origem gravados em cada um. A operação só é concluída depois de o Serviço de Usuários confirmar o cancelamento; sem a confirmação, a resposta é 503 e nada é alterado (esclarecimento de 2026-12-08 da SPEC-010). Exceção rara: se a gravação final falhar depois do cancelamento, a resposta é 500 `INTERNAL_ERROR`, os convites ficam cancelados, e o caso fica registrado para correção manual. A consulta prévia `getJobTitleInactivationImpact` devolve, antes da confirmação, as mesmas contagens do 409. Depois da conclusão, a resposta 200 traz em `effects.cancelledInvitationsCount` a quantidade de convites de fato cancelados, que pode diferir da consulta prévia se um convite mudou de situação entre as duas, para o aviso de sucesso do aplicativo (DEC-061 q2). Bloqueios e cancelamento conforme o ADR-052.
+
         O cargo inativo deixa de
         estar disponível para seleção e permanece nos históricos (RN-ORG-98 e RN-ORG-99);
         ele continua nas listas de cargos dos setores, sem poder ser escolhido de novo.
       responses:
         '200':
-          description: Cargo inativado.
+          description: Cargo inativado, com a quantidade de convites cancelados em `effects` (DEC-061 q2).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/JobTitleEnvelope'
+                $ref: '#/components/schemas/JobTitleInactivationEnvelope'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3701,6 +4478,91 @@ paths:
                   code: SERVICE_UNAVAILABLE
                   message: Serviço temporariamente indisponível.
 
+  /job-titles/{id}/inactivation-impact:
+    parameters:
+      - $ref: '#/components/parameters/JobTitleId'
+    get:
+      tags: [Cargos]
+      summary: Consultar o impacto da inativação do cargo
+      operationId: getJobTitleInactivationImpact
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.update
+      x-sura-regras: [RN-ORG-84, RN-ORG-137]
+      description: |
+        **Consulta prévia** de `inactivateJobTitle` (SPEC-010, FR-017; decisão DOC-066 c5 de Eduardo
+        Kipper, de 2026-11-06). Somente leitura, sem efeito colateral: devolve o que
+        `inactivateJobTitle` faria agora, para o aplicativo mostrar os ocupantes que impedem, os convites que seriam cancelados e os cargos de baixo que mudariam de superior antes da confirmação.
+
+        `blocked` informa se a operação seria recusada; `code` traz o código do 409 da
+        operação, ou nulo; `details` traz o mesmo `details` do 409, com as contagens que
+        bloqueiam e, à parte, `effects`, inclusive quando não há bloqueio. As contagens
+        com valor zero sempre aparecem. A consulta usa a mesma avaliação da operação, e
+        os números são os mesmos que ela usaria no mesmo instante; se mudarem até a
+        confirmação, vale o que a operação encontrar.
+
+        A permissão e o escopo são os da operação. Sem o Serviço de Usuários, a resposta
+        é 503, como na operação.
+      responses:
+        '200':
+          description: Impacto da operação.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationImpactEnvelope'
+              examples:
+                semBloqueio:
+                  summary: A operação seria concluída
+                  value:
+                    success: true
+                    data:
+                      blocked: false
+                      code: null
+                      details:
+                        linkedUsersCount: 0
+                        effects:
+                          pendingInvitationsCount: 1
+                          subordinatesCount: 2
+                comBloqueio:
+                  summary: A operação seria recusada
+                  value:
+                    success: true
+                    data:
+                      blocked: true
+                      code: JOB_TITLE_HAS_LINKED_USERS
+                      details:
+                        linkedUsersCount: 15
+                        effects:
+                          pendingInvitationsCount: 1
+                          subordinatesCount: 2
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '409':
+          description: |
+            `JOB_TITLE_ALREADY_INACTIVE` — o cargo já está inativo, como em `inactivateJobTitle`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, ou o Serviço de
+            Usuários não respondeu às contagens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
+
   /job-titles/{id}/history:
     parameters:
       - $ref: '#/components/parameters/JobTitleId'
@@ -3708,7 +4570,7 @@ paths:
       tags: [Cargos]
       summary: Listar o histórico do cargo
       operationId: listJobTitleHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
@@ -3763,13 +4625,6 @@ paths:
         sem pedido de um usuário. A autenticação do serviço chamador segue o ADR-031: token
         de serviço em `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
         Pelo ADR-031, a rota nunca é exposta no gateway de API.
-      x-sura-pendencias:
-        - >-
-          O `org-api` ainda não guarda os responsáveis específicos do setor na propriedade
-          (`getPropertySectorManagers` e `replacePropertySectorManagers` estão
-          `APROVADO_NAO_IMPLEMENTADO`). Até lá, a operação responde só pela propriedade, com
-          `source` igual a `property` ou nulo. A spec que entregar os responsáveis do setor
-          acrescenta a fonte `sector` a esta mesma operação, sem mudar a resposta.
       description: |
         **Consumo interno.** Chamada apenas pelo Serviço de Gerenciamento de Tarefas, para
         passar ao gestor organizacional a tarefa cujo responsável foi inativado (SPEC-035,
@@ -3779,7 +4634,9 @@ paths:
         cadastrado à parte:
 
         1. com `sectorId`, quando o setor na propriedade tem responsável específico
-           principal, o gestor é ele, com `source` igual a `sector` (`RN-ORG-114`);
+           principal, o gestor é ele, com `source` igual a `sector` (`RN-ORG-114`), salvo
+           quando `userId` é ele mesmo: o principal do setor não é gestor de si mesmo
+           (DEC-093), e vale o item 2;
         2. senão, o gestor é o responsável principal da propriedade (o item de `managers`
            de `Property` com `primary` verdadeiro), com `source` igual a `property`
            (`RN-ORG-115`), como a `reference`
@@ -3816,6 +4673,18 @@ paths:
             minLength: 1
             maxLength: 64
           example: sector-reception
+        - name: userId
+          in: query
+          required: false
+          description: |
+            De quem se procura o gestor. Quando é o próprio responsável específico principal
+            do setor, o gestor é o responsável principal da propriedade (DEC-093). Sem ele, a
+            operação devolve o gestor dos colaboradores do setor.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example: user-20
       responses:
         '200':
           description: Gestor organizacional resolvido, ou nulo quando nenhuma regra se aplica.
@@ -3846,6 +4715,200 @@ paths:
                     data:
                       managerId: null
                       source: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+
+  /organizational-managers/managed-units:
+    get:
+      tags: [Interno]
+      summary: Listar as unidades de que uma pessoa é gestor organizacional
+      operationId: getOrganizationalManagerUnits
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [gerenciamento-de-tarefas]
+      x-sura-regras: [RN-ORG-113, RN-ORG-114, RN-ORG-115, RN-ORG-116]
+      x-sura-adrs: [ADR-031, ADR-061]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de
+        Gerenciamento de Tarefas, que pergunta quem é gestor a cada pedido do Painel da
+        equipe (ADR-061, item 2). A autenticação do serviço chamador segue o ADR-031: token
+        de serviço em `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API.
+      description: |
+        **Consumo interno.** Devolve os pares de propriedade e setor cujo gestor
+        organizacional é `userId`, pela mesma regra de `resolveOrganizationalManager`
+        (`RN-ORG-113`), nunca por cadastro à parte:
+
+        1. o setor na propriedade em que `userId` é o responsável específico principal é
+           uma unidade, com `source` igual a `sector` (`RN-ORG-114`);
+        2. cada setor ativo da propriedade ativa em que `userId` é o responsável principal,
+           e que não tem responsável específico principal, é uma unidade, com `source` igual
+           a `property` (`RN-ORG-115`).
+
+        O responsável específico principal de um setor não é gestor de si mesmo: o gestor
+        dele é o responsável principal da propriedade (DEC-093). Esses principais vêm em
+        `sectorManagers`, à parte de `units`, porque `userId` é gestor só deles, e não dos
+        demais colaboradores do setor. Quem chama confere se a pessoa tem o vínculo vigente
+        naquele par.
+
+        Os responsáveis adicionais nunca contam (`RN-ORG-116`). A propriedade ou o setor
+        inativo não gera unidade nem principal (`RN-ORG-21`). Quem não é gestor de nada
+        recebe as duas listas vazias, e não erro. A operação não confere a situação de `userId` no Serviço de
+        Usuários: quem chama confere.
+
+        Somente leitura, sem efeito colateral e idempotente.
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          description: Identificador do usuário cujas unidades são consultadas.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          example: user-10
+      responses:
+        '200':
+          description: Unidades e principais de setor de que o usuário é gestor, pelo nome da propriedade e do setor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ManagedUnitsResult'
+              examples:
+                doisSetores:
+                  summary: Gestor de dois setores da mesma propriedade
+                  value:
+                    success: true
+                    data:
+                      units:
+                        - propertyId: property-1
+                          propertyName: Hotel Batel
+                          sectorId: sector-reception
+                          sectorName: Recepção
+                          source: property
+                        - propertyId: property-1
+                          propertyName: Hotel Batel
+                          sectorId: sector-housekeeping
+                          sectorName: Governança
+                          source: property
+                      sectorManagers:
+                        - propertyId: property-1
+                          propertyName: Hotel Batel
+                          sectorId: sector-kitchen
+                          sectorName: Cozinha
+                          userId: user-20
+                naoGestor:
+                  summary: Quem não é gestor de ninguém
+                  value:
+                    success: true
+                    data:
+                      units: []
+                      sectorManagers: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+
+  /structure-tree:
+    get:
+      tags: [Interno]
+      summary: Consultar a estrutura ativa (propriedades, setores e cargos)
+      operationId: getActiveStructureTree
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [usuarios]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Usuários,
+        que corta a árvore pelo escopo e pelas travas de quem consulta antes de devolvê-la
+        em `getUserFilterOptions`, `getInvitationOptions` e `getUserTransferOptions` do
+        contrato de Usuários (SPEC-019). A autenticação do serviço chamador segue o
+        ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API.
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Usuários, para montar as opções
+        de propriedade, setor e cargo numa única chamada entre serviços, sem consultar
+        propriedade, setor e cargo um a um (SPEC-019, FR-010; ADR-001). Os clientes usam
+        as listagens deste contrato.
+
+        **Resposta.** A estrutura ativa inteira, em quatro listas, sem paginação:
+        `properties` (propriedades ativas), `propertyTypeSectors` (os setores ativos de
+        cada tipo de propriedade, ADR-017), `sectors` (setores ativos, com os cargos ativos
+        da lista de cada um) e `jobTitles` (cargos ativos, com o cargo superior, para o
+        Serviço de Usuários aplicar a hierarquia do ADR-030). Os registros inativos não
+        entram (`RN-ORG-167`). Cada lista vem em ordem alfabética pelo nome; os
+        identificadores de `sectorIds` e `jobTitleIds` seguem a ordem do nome. O cargo
+        superior inativo ou ausente vem como `null`: o cargo fica no topo para a
+        hierarquia. Somente leitura, sem efeito colateral e idempotente.
+
+        **Consulta.** Não aceita parâmetros: parâmetro desconhecido retorna
+        `VALIDATION_ERROR` (ADR-011).
+      responses:
+        '200':
+          description: Estrutura ativa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ActiveStructureTree'
+              example:
+                success: true
+                data:
+                  properties:
+                    - id: property-1
+                      name: Hotel Batel
+                      type: hotel
+                  propertyTypeSectors:
+                    - type: hotel
+                      sectorIds: [sector-housekeeping, sector-reception]
+                    - type: headquarters
+                      sectorIds: [sector-finance]
+                  sectors:
+                    - id: sector-finance
+                      name: Financeiro
+                      jobTitleIds: []
+                    - id: sector-housekeeping
+                      name: Governança
+                      jobTitleIds: [job-title-housekeeper]
+                    - id: sector-reception
+                      name: Recepção
+                      jobTitleIds: [job-title-receptionist, job-title-reception-manager]
+                  jobTitles:
+                    - id: job-title-housekeeper
+                      name: Camareira
+                      parentJobTitleId: job-title-hotel-manager
+                    - id: job-title-hotel-manager
+                      name: Gerente de hotel
+                      parentJobTitleId: null
+                    - id: job-title-reception-manager
+                      name: Gerente de recepção
+                      parentJobTitleId: job-title-hotel-manager
+                    - id: job-title-receptionist
+                      name: Recepcionista
+                      parentJobTitleId: job-title-reception-manager
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4126,7 +5189,56 @@ components:
         (`inactivated`), reativação (`activated`), troca de responsáveis
         (`managersChanged`) e vínculos (`linksChanged`).
 
-        PENDENTE: definir quais vínculos de cada registro entram em `linksChanged`.
+        `linksChanged` registra três vínculos da estrutura (SPEC-012, FR-013): o setor na
+        propriedade, criado ou encerrado pela mudança dos setores do tipo, no histórico da
+        propriedade (`sectors`) e no do setor (`propertyTypes`); o cargo na lista de cargos
+        do setor, no histórico do setor (`jobTitles`) e no do cargo (`sectors`); e o cargo
+        superior, no histórico do cargo (`parentJobTitleId`). Vínculos de colaboradores não
+        entram (ADR-016).
+
+    HistoryOrigin:
+      type: string
+      enum:
+        - userTransferred
+        - userInactivated
+        - propertyInactivated
+        - sectorRemovedFromType
+        - propertyTypeSectorsChanged
+        - sectorInactivated
+        - parentJobTitleInactivated
+        - parentJobTitleDeleted
+      description: |
+        Operação que causou uma alteração automática (RN-ORG-20 e RN-ORG-23; SPEC-012,
+        pesquisa, D4).
+
+        | Valor | Causa |
+        | --- | --- |
+        | `userTransferred` | Transferência do responsável |
+        | `userInactivated` | Inativação do responsável |
+        | `propertyInactivated` | Inativação da propriedade |
+        | `sectorRemovedFromType` | Retirada do setor do tipo, que encerra os responsáveis do setor |
+        | `propertyTypeSectorsChanged` | Mudança dos setores do tipo de propriedade |
+        | `sectorInactivated` | Inativação do setor, que retira os cargos da lista dele |
+        | `parentJobTitleInactivated` | Inativação do cargo superior |
+        | `parentJobTitleDeleted` | Exclusão do cargo superior |
+
+    HistoryReference:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      description: |
+        Registro citado por um campo alterado, com o nome que tinha no momento da alteração
+        (SPEC-012, FR-014).
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, do setor ou do cargo.
+        name:
+          type: string
+          nullable: true
+          description: |
+            Nome gravado no item. `null` quando não foi possível obtê-lo no momento da
+            alteração; o valor não é preenchido depois (ADR-058).
 
     HistoryActor:
       type: object
@@ -4141,9 +5253,10 @@ components:
           type: string
           nullable: true
           description: |
-            Nome de quem fez a alteração. PENDENTE: definir se é gravado no item ou
-            consultado no Serviço de Usuários na leitura, e o que acontece quando ele não
-            responde.
+            Nome de quem fez a alteração, gravado no item como era naquele momento; a
+            leitura não consulta o Serviço de Usuários. `null` quando o Serviço de Usuários
+            não respondeu na gravação, que não é impedida por isso, ou quando o usuário
+            ainda não tinha nome (ADR-058).
 
     HistoryChange:
       type: object
@@ -4153,23 +5266,58 @@ components:
         Campo alterado, com o valor anterior e o novo (RN-ORG-148).
 
         `field` traz o nome técnico, as situações e os tipos vêm como código, e os
-        campos que são referências, como o responsável e os setores, vêm como
-        identificadores. Por decisão de Bianca Volpato de 2026-11-11 (revisão do
-        SURA-Team/docs-sura#242), o cliente mostra o rótulo e os valores de situação e
-        de tipo do cadastro e da edição, e o nome da referência no momento da
+        campos que são referências vêm como identificadores, com os nomes gravados em
+        `previousReferences` e `newReferences`. Por decisão de Bianca Volpato de 2026-11-11
+        (revisão do SURA-Team/docs-sura#242), o cliente mostra o rótulo e os valores de
+        situação e de tipo do cadastro e da edição, e o nome da referência no momento da
         alteração.
 
-        PENDENTE: definir se o item guarda, junto do identificador, o nome da
-        referência no momento da alteração, para o cliente não depender do Serviço de
-        Usuários na leitura. Decisão de Eduardo Kipper, junto com `actor.name`.
+        Campos que são referências: `managers`, lista de identificadores de usuário com o
+        principal na primeira posição, quando há principal; `sectors` e `jobTitles`, listas
+        de identificadores; e `parentJobTitleId`, um identificador ou `null`.
+        `propertyTypes` é lista de códigos de tipo de propriedade, sem referências. As
+        listas vêm completas, antes e depois.
+
+        Em `managers`, `previousPrimaryId` e `newPrimaryId` dizem quem era o principal. A
+        lista de responsáveis do setor na propriedade pode ficar sem principal (RN-ORG-47),
+        e aí o primeiro da lista não é o principal. Itens gravados antes desses campos não
+        os trazem; neles, o principal é o primeiro da lista.
       properties:
         field:
           type: string
-          description: Nome do campo, como no schema do registro, por exemplo `name`.
+          description: |
+            Nome do campo, como no schema de edição do registro, por exemplo `name`, ou
+            `managers`, `sectors`, `jobTitles`, `propertyTypes` e `parentJobTitleId`.
         previousValue:
           description: Valor anterior, no tipo do campo; `null` quando não havia valor.
         newValue:
           description: Valor novo, no tipo do campo; `null` quando o valor foi retirado.
+        previousReferences:
+          type: array
+          description: |
+            Nomes das referências de `previousValue`, na mesma ordem. Só existe nos campos
+            que são referências; vazia quando não havia nenhuma.
+          items:
+            $ref: '#/components/schemas/HistoryReference'
+        newReferences:
+          type: array
+          description: |
+            Nomes das referências de `newValue`, na mesma ordem. Só existe nos campos que
+            são referências; vazia quando não ficou nenhuma.
+          items:
+            $ref: '#/components/schemas/HistoryReference'
+        previousPrimaryId:
+          type: string
+          nullable: true
+          description: |
+            Só no campo `managers`: o identificador do responsável principal em
+            `previousValue`, ou `null` quando a lista não tinha principal.
+        newPrimaryId:
+          type: string
+          nullable: true
+          description: |
+            Só no campo `managers`: o identificador do responsável principal em `newValue`,
+            ou `null` quando a lista ficou sem principal.
 
     HistoryEntry:
       type: object
@@ -4179,6 +5327,10 @@ components:
         Item do histórico funcional (ADR-029): data e hora, quem fez, ação, campos com o
         valor anterior e o novo, e motivo, quando houver (RN-ORG-147 a RN-ORG-149). Itens
         não são alterados nem excluídos (RN-ORG-151 e RN-ORG-158).
+
+        `origin` só existe quando a alteração foi efeito automático de outra operação. Uma
+        operação que altera dados e responsáveis gera um item por ação: `updated` e
+        `managersChanged`.
       properties:
         id:
           type: string
@@ -4192,13 +5344,41 @@ components:
           $ref: '#/components/schemas/HistoryActor'
         changes:
           type: array
-          description: Campos alterados. Vazia quando a ação não altera campos do registro.
+          description: |
+            Campos alterados. Vazia no cadastro, na inativação e na reativação, em que a
+            própria ação diz o que mudou.
           items:
             $ref: '#/components/schemas/HistoryChange'
         reason:
           type: string
           nullable: true
-          description: Motivo, quando a regra de negócio exige um (RN-ORG-149).
+          description: |
+            Motivo, quando a regra de negócio exige um (RN-ORG-149). Hoje nenhuma operação
+            de Estrutura Organizacional recebe motivo, e o valor é sempre `null`.
+        origin:
+          $ref: '#/components/schemas/HistoryOrigin'
+      example:
+        id: 6f1d5c1e-6a0b-4f57-9a51-0c3b8f2f7a10
+        occurredAt: '2026-12-10T13:42:00Z'
+        action: managersChanged
+        actor:
+          id: user-010
+          name: Marina Souza
+        changes:
+          - field: managers
+            previousValue: [user-021]
+            newValue: [user-010, user-021]
+            previousReferences:
+              - id: user-021
+                name: Paulo Lima
+            newReferences:
+              - id: user-010
+                name: Marina Souza
+              - id: user-021
+                name: Paulo Lima
+            previousPrimaryId: user-021
+            newPrimaryId: user-010
+        reason: null
 
     PropertyAddressLookup:
       type: object
@@ -4366,6 +5546,14 @@ components:
         collaboratorsCount:
           type: integer
           format: int32
+          nullable: true
+          description: |
+            Usuários com vínculo oficial na propriedade, pelo `collaboratorsCount` de
+            `countPropertyUserLinks`, do contrato de Usuários. O campo está sempre presente
+            e é null quando o Serviço de Usuários não responde dentro do timeout ou está
+            com o circuit breaker aberto; a operação continua respondendo com sucesso e o
+            card mostra "Colaboradores indisponíveis" (FR-010, SPEC-011, PROP 11.03). Antes
+            da SPEC-011 o contrato o dava como inteiro, mas o código já devolvia null.
         jobTitlesCount:
           type: integer
           format: int32
@@ -4377,6 +5565,19 @@ components:
             Estrutura Organizacional retira os cargos inativos, porque a situação do cargo
             pertence a ela (ADR-020), e conta o restante (TASK-DOC-046). Ausente quando o
             Serviço de Usuários não responde, sem impedir a resposta.
+        collaboratorPreviews:
+          type: array
+          description: |
+            Até três colaboradores da propriedade, para os avatares com as iniciais do card
+            (SPEC-011, PROP 11.01), de `listPropertyUserPreviews`, do contrato de Usuários,
+            consultada com o token de quem faz a requisição. Só em `listProperties`.
+            Omitido, e não vazio, quando quem consulta não tem `users.users.read` para a
+            propriedade, quando o Serviço de Usuários não responde ou quando a propriedade
+            não tem colaboradores (`collaboratorsCount` 0); o card então mostra só o
+            número, "Nenhum colaborador" ou "Colaboradores indisponíveis". FR-016 e FR-017.
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/PropertyCollaboratorPreview'
         photoFileId:
           type: string
           description: Referência ao Serviço de Arquivos (ADR-015).
@@ -4409,8 +5610,10 @@ components:
             antiga, para o "Histórico recente" do detalhe (decisão de Eduardo Kipper de
             2026-11-06, TASK-DOC-064). O histórico completo vem de `listPropertyHistory`.
 
-            Sem `structures.history.read`, o campo **não existe no objeto**. Pode ser
-            omitido na listagem.
+            Sem `structures.history.read`, o campo **não existe no objeto**. Só
+            `getProperty` o traz: a listagem e as respostas das alterações o omitem. Também
+            é omitido quando a permissão tem só o escopo `property` e o vínculo oficial de
+            quem consulta não pode ser obtido; o restante da propriedade é devolvido.
           items:
             $ref: '#/components/schemas/HistoryEntry'
 
@@ -4887,8 +6090,23 @@ components:
           description: Lista completa de setores vinculados ao tipo. Pode ser vazia.
           items:
             $ref: '#/components/schemas/SectorRef'
+        propertiesCount:
+          type: integer
+          format: int32
+          minimum: 0
+          readOnly: true
+          description: |
+            Propriedades do tipo em todas as situações, ativas e inativas (DEC-067 q1),
+            contadas no banco de Estrutura Organizacional, sem depender do Serviço de
+            Usuários (SPEC-011, VINC 11.01 e VINC 11.02). Só em `getPropertyTypeSectors`;
+            a resposta de `replacePropertyTypeSectors` não o traz. Com `structures.sectors.read`
+            só com o escopo `property`, o campo é **omitido**, porque o número somaria
+            propriedades fora do alcance (ADR-007 e DEC-067 q3); a tela usa o aviso sem a
+            quantidade (VINC 11.04).
+          example: 24
       example:
         type: hotel
+        propertiesCount: 24
         sectors:
           - id: sector-finance
             name: Financeiro
@@ -4916,6 +6134,123 @@ components:
           enum: [true]
         data:
           $ref: '#/components/schemas/Property'
+
+    JobTitleLinkedUsers:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: |
+            Até três colaboradores do cargo, em ordem alfabética do nome, cada um com o
+            avatar (iniciais), o nome e a propriedade em que ocupa o cargo. Pode ser vazia
+            (o cargo sem colaboradores visíveis).
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/JobTitleLinkedUser'
+        totalCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Total para o **Ver todos (N)**. Omitido quando `users.users.read` vale só com o
+            escopo `property`, porque o total somaria propriedades fora do alcance (ADR-007
+            e DEC-067 q3); o botão aparece sem o número.
+
+    JobTitleLinkedUser:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-1
+        name:
+          type: string
+          example: Adriana Almeida
+        propertyName:
+          type: string
+          description: Propriedade do vínculo oficial. Omitida se não puder ser resolvida.
+          example: Hotel Curitiba Centro
+
+    PropertyCollaboratorPreview:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      description: Colaborador mostrado como avatar com as iniciais no card da propriedade.
+      properties:
+        id:
+          type: string
+          example: user-1
+        name:
+          type: string
+          example: Adriana Almeida
+
+    JobTitleIndicators:
+      type: object
+      required: [activeCount, inactiveCount, totalCount]
+      additionalProperties: false
+      description: |
+        Números do topo da lista de cargos, sobre o resultado da busca e dos filtros, sem
+        a paginação (SPEC-011, FR-011).
+      properties:
+        activeCount:
+          type: integer
+          format: int32
+          minimum: 0
+        inactiveCount:
+          type: integer
+          format: int32
+          minimum: 0
+        totalCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Soma de `activeCount` e `inactiveCount`.
+        collaboratorsCount:
+          type: integer
+          format: int32
+          nullable: true
+          description: |
+            Colaboradores dos cargos do resultado, cada pessoa uma vez (o vínculo oficial é
+            um só). Null quando o Serviço de Usuários não responde; omitido com
+            `users.links.read` só com o escopo `property` (ADR-007 e DEC-067 q3).
+
+    SectorPropertyManagement:
+      type: object
+      required: [property]
+      additionalProperties: false
+      properties:
+        property:
+          $ref: '#/components/schemas/SectorPropertyManagementProperty'
+        primaryManager:
+          $ref: '#/components/schemas/PropertySectorManagerRef'
+        teamCount:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 0
+          description: |
+            Colaboradores do setor na propriedade. Null quando o Serviço de Usuários não
+            responde; omitido com a propriedade fora do alcance de `users.links.read`.
+          example: 14
+
+    SectorPropertyManagementProperty:
+      type: object
+      required: [id, name, status, region]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: property-1
+        name:
+          type: string
+          example: Hotel Curitiba Centro
+        status:
+          $ref: '#/components/schemas/PropertyStatus'
+        region:
+          $ref: '#/components/schemas/PropertyRegion'
 
     SectorRef:
       type: object
@@ -5031,6 +6366,46 @@ components:
       required: [id, code, name, status]
       additionalProperties: false
       properties:
+        collaboratorsCount:
+          type: integer
+          format: int32
+          nullable: true
+          readOnly: true
+          description: |
+            Colaboradores que ocupam o cargo, de `countJobTitleUserLinks`, do contrato de
+            Usuários, somados em todas as propriedades; em `getSectorJobTitles`, só os do
+            cargo dentro do setor. Só em `listJobTitles`, `getJobTitle` e
+            `getSectorJobTitles` (SPEC-011, CARG 11.01 e 11.03 e SET 11.01). É null quando o
+            Serviço de Usuários não responde (a tela mostra o número como indisponível,
+            nunca como zero) e é **omitido** quando quem consulta tem `users.links.read` só
+            com o escopo `property`, porque o número somaria propriedades fora do alcance
+            (ADR-007 e DEC-067 q3).
+          example: 42
+        propertiesCount:
+          type: integer
+          format: int32
+          nullable: true
+          readOnly: true
+          description: |
+            Propriedades em que o cargo é ocupado, de `countJobTitleUserLinks`, com as
+            mesmas regras de `collaboratorsCount` quanto a null e a omissão. Só em
+            `getJobTitle` (CARG 11.03).
+          example: 18
+        linkedUsers:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/JobTitleLinkedUsers'
+          readOnly: true
+          description: |
+            Prévia da seção "Colaboradores vinculados", só em `getJobTitle` (SPEC-011,
+            CARG 11.03). Vem de `listJobTitleUserPreviews`, do contrato de Usuários,
+            consultada com o token de quem faz a requisição, de modo que traz só as pessoas
+            que ele pode ver por `users.users.read` e pelo escopo (FR-017); convite
+            pendente não conta (FR-006). É **omitido**
+            quando quem consulta não tem `users.users.read`: a seção não aparece. É null
+            quando o Serviço de Usuários não responde: a tela mostra "Não foi possível
+            carregar os colaboradores agora." com **Tentar novamente** (CARG 11.04).
         id:
           type: string
           example: job-title-receptionist
@@ -5060,6 +6435,16 @@ components:
           example: job-title-reception-manager
         status:
           $ref: '#/components/schemas/JobTitleStatus'
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: |
+            Instante da última alteração do cargo, em UTC: cadastro, edição, troca do cargo
+            superior, inativação ou reativação. É a data da última atualização mostrada no
+            detalhe do cargo (SPEC-007). Opcional: o cliente não deve depender dele para
+            identificar o cargo.
+          example: '2026-11-20T14:32:00Z'
 
     JobTitleStatus:
       type: string
@@ -5082,6 +6467,73 @@ components:
         status:
           $ref: '#/components/schemas/PropertyStatus'
 
+    PropertyDirectoryEntry:
+      type: object
+      description: |
+        Propriedade ativa e os setores ativos dela, devolvidos por `listPropertyDirectory`
+        ao Serviço de Arquivos (SPEC-002).
+      required: [id, name, type, sectors]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: property-headquarters
+        name:
+          type: string
+          example: Sede Curitiba
+        type:
+          $ref: '#/components/schemas/PropertyType'
+        sectors:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                example: sector-finance
+              name:
+                type: string
+                example: Financeiro
+
+    UserManagedUnits:
+      type: object
+      description: |
+        Responsabilidades vigentes de uma pessoa, devolvidas por `getUserManagedUnits` ao
+        Serviço de Arquivos (SPEC-002 e ADR-054, item 8).
+      required: [userId, properties, propertySectors]
+      additionalProperties: false
+      properties:
+        userId:
+          type: string
+          example: user-10
+        properties:
+          type: array
+          description: Propriedades de que a pessoa é responsável, principal ou adicional.
+          items:
+            type: object
+            required: [propertyId]
+            additionalProperties: false
+            properties:
+              propertyId:
+                type: string
+                example: property-1
+        propertySectors:
+          type: array
+          description: Setores na propriedade de que a pessoa é responsável (ADR-036).
+          items:
+            type: object
+            required: [propertyId, sectorId]
+            additionalProperties: false
+            properties:
+              propertyId:
+                type: string
+                example: property-headquarters
+              sectorId:
+                type: string
+                example: sector-finance
+
     JobTitleLookupItem:
       type: object
       description: Cargo devolvido por `lookupJobTitlesByIds` ao Serviço de Chat, em qualquer situação.
@@ -5096,6 +6548,94 @@ components:
           example: Recepcionista
         status:
           $ref: '#/components/schemas/JobTitleStatus'
+
+    ActiveStructureTree:
+      type: object
+      description: |
+        Estrutura ativa devolvida por `getActiveStructureTree` ao Serviço de Usuários
+        (SPEC-019). Só registros ativos; cada lista em ordem alfabética pelo nome.
+      required: [properties, propertyTypeSectors, sectors, jobTitles]
+      additionalProperties: false
+      properties:
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructureProperty'
+        propertyTypeSectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructurePropertyType'
+        sectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructureSector'
+        jobTitles:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructureJobTitle'
+
+    ActiveStructureProperty:
+      type: object
+      required: [id, name, type]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: property-1
+        name:
+          type: string
+          example: Hotel Batel
+        type:
+          $ref: '#/components/schemas/PropertyType'
+
+    ActiveStructurePropertyType:
+      type: object
+      description: Setores ativos vinculados ao tipo de propriedade (ADR-017).
+      required: [type, sectorIds]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/PropertyType'
+        sectorIds:
+          type: array
+          items:
+            type: string
+          example: [sector-housekeeping, sector-reception]
+
+    ActiveStructureSector:
+      type: object
+      description: Setor ativo, com os cargos ativos da lista dele.
+      required: [id, name, jobTitleIds]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: sector-reception
+        name:
+          type: string
+          example: Recepção
+        jobTitleIds:
+          type: array
+          items:
+            type: string
+          example: [job-title-receptionist]
+
+    ActiveStructureJobTitle:
+      type: object
+      description: Cargo ativo, com o cargo superior ativo; `null` no topo da árvore de cargos.
+      required: [id, name, parentJobTitleId]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: job-title-receptionist
+        name:
+          type: string
+          example: Recepcionista
+        parentJobTitleId:
+          type: string
+          nullable: true
+          example: job-title-reception-manager
 
     OrganizationalManagerResolution:
       type: object
@@ -5119,6 +6659,69 @@ components:
             propriedade (`RN-ORG-114`); `property`, o responsável principal da propriedade
             (`RN-ORG-115`); nulo, junto com `managerId` nulo.
           example: property
+
+    ManagedUnit:
+      type: object
+      description: Setor de uma propriedade cujo gestor organizacional é a pessoa consultada.
+      required: [propertyId, propertyName, sectorId, sectorName, source]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          maxLength: 64
+        propertyName:
+          type: string
+        sectorId:
+          type: string
+          maxLength: 64
+        sectorName:
+          type: string
+        source:
+          type: string
+          enum: [sector, property]
+          description: |
+            `sector`, o responsável específico principal do setor na propriedade
+            (`RN-ORG-114`); `property`, o responsável principal da propriedade
+            (`RN-ORG-115`).
+
+    ManagedSectorManager:
+      type: object
+      description: |
+        Responsável específico principal de um setor, cujo gestor organizacional é a pessoa
+        consultada, por ser o responsável principal da propriedade (DEC-093).
+      required: [propertyId, propertyName, sectorId, sectorName, userId]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          maxLength: 64
+        propertyName:
+          type: string
+        sectorId:
+          type: string
+          maxLength: 64
+        sectorName:
+          type: string
+        userId:
+          type: string
+          maxLength: 64
+          description: O responsável específico principal do setor.
+
+    ManagedUnitsResult:
+      type: object
+      required: [units, sectorManagers]
+      additionalProperties: false
+      properties:
+        units:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ManagedUnit'
+        sectorManagers:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ManagedSectorManager'
 
     JobTitleInput:
       type: object
@@ -5465,6 +7068,149 @@ components:
             name:
               type: string
               example: Recepcionista
+
+    CompletedOperationEffects:
+      type: object
+      required: [cancelledInvitationsCount]
+      additionalProperties: false
+      description: |
+        Efeitos da operação de inativação ou de retirada concluída (SPEC-010, DEC-061 q2;
+        ADR-052). Contraparte de `details.effects` do 409: lá, o que seria cancelado; aqui,
+        o que foi cancelado. O servidor sempre o envia nas cinco operações que cancelam
+        convites (`inactivateProperty`, `inactivateSector`, `inactivateJobTitle`,
+        `replacePropertyTypeSectors` e `replaceSectorJobTitles`), inclusive com valor zero;
+        o campo é opcional no envelope para manter a resposta compatível, e o cliente que
+        não o recebe trata a quantidade como zero.
+      properties:
+        cancelledInvitationsCount:
+          type: integer
+          minimum: 0
+          description: |
+            Quantidade de convites pendentes (`invited` e `invitation_expired`) cancelados
+            pela operação, devolvida por `cancelPendingInvitations` do contrato de Usuários.
+            Zero quando a operação não cancelou convites, inclusive na substituição de lista
+            que só acrescenta itens.
+          example: 2
+
+    PropertyInactivationEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      description: |
+        Envelope de sucesso de `inactivateProperty`: o mesmo `data` de `PropertyEnvelope`, mais `effects`,
+        opcional, com a quantidade de convites cancelados pela operação (SPEC-010,
+        DEC-061 q2). Campo opcional acrescentado sem mudar `data`.
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Property'
+        effects:
+          $ref: '#/components/schemas/CompletedOperationEffects'
+
+    SectorInactivationEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      description: |
+        Envelope de sucesso de `inactivateSector`: o mesmo `data` de `SectorEnvelope`, mais `effects`,
+        opcional, com a quantidade de convites cancelados pela operação (SPEC-010,
+        DEC-061 q2). Campo opcional acrescentado sem mudar `data`.
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Sector'
+        effects:
+          $ref: '#/components/schemas/CompletedOperationEffects'
+
+    JobTitleInactivationEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      description: |
+        Envelope de sucesso de `inactivateJobTitle`: o mesmo `data` de `JobTitleEnvelope`, mais `effects`,
+        opcional, com a quantidade de convites cancelados pela operação (SPEC-010,
+        DEC-061 q2). Campo opcional acrescentado sem mudar `data`.
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/JobTitle'
+        effects:
+          $ref: '#/components/schemas/CompletedOperationEffects'
+
+    PropertyTypeSectorsReplacementEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      description: |
+        Envelope de sucesso de `replacePropertyTypeSectors`: o mesmo `data` de `PropertyTypeSectorsEnvelope`, mais `effects`,
+        opcional, com a quantidade de convites cancelados pela operação (SPEC-010,
+        DEC-061 q2). Campo opcional acrescentado sem mudar `data`.
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/PropertyTypeSectors'
+        effects:
+          $ref: '#/components/schemas/CompletedOperationEffects'
+
+    SectorJobTitlesReplacementEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      description: |
+        Envelope de sucesso de `replaceSectorJobTitles`: o mesmo `data` de `SectorJobTitlesEnvelope`, mais `effects`,
+        opcional, com a quantidade de convites cancelados pela operação (SPEC-010,
+        DEC-061 q2). Campo opcional acrescentado sem mudar `data`.
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/SectorJobTitles'
+        effects:
+          $ref: '#/components/schemas/CompletedOperationEffects'
+
+    OperationImpact:
+      type: object
+      required: [blocked, code, details]
+      additionalProperties: false
+      description: |
+        Resultado da consulta prévia de uma operação de inativação ou de retirada
+        (SPEC-010, FR-017). `details` tem a forma do `details` do 409 da operação.
+      properties:
+        blocked:
+          type: boolean
+          description: A operação seria recusada com 409.
+        code:
+          type: string
+          nullable: true
+          description: Código do 409 da operação, ou nulo quando ela seria concluída.
+          example: PROPERTY_HAS_LINKED_USERS
+        details:
+          type: object
+          additionalProperties: true
+          description: |
+            O mesmo `details` do 409 da operação: as contagens que bloqueiam e, à parte,
+            `effects`, com o que seria cancelado ou reorganizado. As contagens com valor
+            zero sempre aparecem.
+
+    OperationImpactEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/OperationImpact'
 
     Error:
       type: object

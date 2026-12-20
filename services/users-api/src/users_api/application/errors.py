@@ -68,13 +68,21 @@ class InvalidFieldError(Exception):
     """Um campo da entrada nao passa na validacao de negocio; responde VALIDATION_ERROR.
 
     `reason` e o motivo da recusa nos campos da SPEC-021 (`details.reason`); nos demais,
-    fica vazio.
+    fica vazio. `fields` e a lista de todos os campos recusados (`details.fields`), so
+    nas operacoes que a devolvem, como `completeMyRegistration` (SPEC-017, D3); `field`
+    e `reason` continuam se referindo ao primeiro.
     """
 
-    def __init__(self, field: str, reason: str | None = None) -> None:
+    def __init__(
+        self,
+        field: str,
+        reason: str | None = None,
+        fields: tuple[str, ...] | None = None,
+    ) -> None:
         super().__init__(field)
         self.field = field
         self.reason = reason
+        self.fields = fields
 
 
 class InvalidCatalogError(InvalidFieldError):
@@ -129,6 +137,16 @@ class TemporaryPasswordRevocationUnavailableError(Exception):
     pendente."""
 
 
+class InvitationChangedDuringCancellationError(Exception):
+    """Um convite do lote foi reenviado durante o cancelamento. Nada e cancelado, e a repeticao
+    com a mesma chave revoga a senha nova (SPEC-010, D26)."""
+
+
+class OperationKeyConflictError(Exception):
+    """A chave do cancelamento em lote ja foi usada com outro motivo ou outra origem
+    (`IDEMPOTENCY_KEY_CONFLICT`, SPEC-010, D5)."""
+
+
 class AddressNotFoundError(Exception):
     """CEP nao encontrado, ou ViaCEP sem resposta ou com o circuito aberto (ADR-027)."""
 
@@ -145,8 +163,42 @@ class UserLinkChangedError(Exception):
     """O vinculo atual nao e o `expectedLink` da transferencia (`USER_LINK_CHANGED`, SPEC-018)."""
 
 
+class IdempotencyKeyReusedError(Exception):
+    """A `Idempotency-Key` ja foi usada para reativar o usuario com outro vinculo
+    (`IDEMPOTENCY_KEY_REUSED`, ADR-056)."""
+
+
+class ReactivationSupersededError(Exception):
+    """A reativacao pendente foi substituida, ou o usuario ja nao esta inativo, antes da
+    confirmacao; nada e gravado, e a repeticao mostra a situacao atual (SPEC-016)."""
+
+
 class CpfAlreadyInUseError(Exception):
-    """O CPF do autocadastro ja esta em outro usuario (`USER_CPF_ALREADY_IN_USE`)."""
+    """O CPF do autocadastro ja esta em outro usuario (`USER_CPF_ALREADY_IN_USE`).
+
+    `refusals_in_window` e o numero de recusas contadas na janela do limite, ja com esta
+    (ADR-057), para a auditoria; None quando a recusa nao foi contada.
+    """
+
+    def __init__(self, refusals_in_window: int | None = None) -> None:
+        super().__init__()
+        self.refusals_in_window = refusals_in_window
+
+
+class CpfAttemptsExceededError(Exception):
+    """5 recusas por CPF em uso em 24 horas (`USER_CPF_ATTEMPTS_EXCEEDED`, ADR-057).
+
+    `retry_after_seconds` vai no cabecalho `Retry-After`.
+    """
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(retry_after_seconds)
+        self.retry_after_seconds = retry_after_seconds
+
+
+class CpfRefusalsUnavailableError(Exception):
+    """A recusa por CPF em uso nao pode ser contada; a operacao e recusada com
+    `SERVICE_UNAVAILABLE` (*fail closed*, ADR-057, item 3)."""
 
 
 class ProfilePhotoUnavailableError(Exception):

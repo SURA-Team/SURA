@@ -57,6 +57,11 @@ export const PERMISSIONS = Object.freeze({
   JOB_TITLES_CREATE: "structures.jobTitles.create",
   // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
   JOB_TITLES_UPDATE: "structures.jobTitles.update",
+  // Histórico da estrutura (ADR-029 e ADR-035); aceita o escopo `property`. Na
+  // propriedade e no setor dela, confira com `can(HISTORY_READ, { propertyId })`;
+  // no setor e no cargo, com o alvo vazio, `can(HISTORY_READ, {})`, que só a
+  // concessão sem escopo atende (SPEC-012, pesquisa D12).
+  HISTORY_READ: "structures.history.read",
   // Perfis e perfis do cargo, do contrato de Usuarios (ADR-030). O cadastro de
   // cargo usa as duas para oferecer e gravar os perfis.
   ROLES_READ: "users.roles.read",
@@ -71,12 +76,18 @@ export const PERMISSIONS = Object.freeze({
   USERS_TRANSFER: "users.users.transfer",
   // Colaboradores vinculados à propriedade (`listPropertyLinkedUsers`, SPEC-018).
   USERS_LINKS_READ: "users.links.read",
+  USERS_REACTIVATE: "users.users.reactivate",
   USERS_INVITATIONS_CREATE: "users.invitations.create",
   // CPF e endereco de outro usuario. Sem ela, o servidor omite os campos.
   USERS_PERSONAL_DATA_READ: "users.personalData.read",
   // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
   FILES_READ: "files.files.read",
   FILES_CREATE: "files.files.create",
+  // Visão da Diretoria: todas as pastas, sem escopo (SPEC-002, FR-004; ADR-054).
+  FILES_FOLDERS_READ_ALL: "files.folders.readAll",
+  // Anexo do Chat (SPEC-029; ADR-054, item 4): cria o arquivo de anexo, sem
+  // acesso à biblioteca nem às pastas.
+  FILES_CHAT_ATTACHMENTS_CREATE: "files.chatAttachments.create",
   // Chat, conforme o contrato de Chat (`x-sura-permissao`, SPEC-022). O uso
   // comum do Chat exige só autenticação.
   CHAT_GENERAL_CHANNEL_PUBLISH: "chat.generalChannel.publish",
@@ -88,10 +99,11 @@ export const PERMISSIONS = Object.freeze({
   CHAT_RESTRICTED_PROFILES_CONTACT: "chat.restrictedProfiles.contact",
   // SPEC-031: remover mensagens de outras pessoas em grupos e canais (ADR-063).
   CHAT_MESSAGES_MODERATE: "chat.messages.moderate",
-  // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035). Todos
-  // os perfis recebem as duas (DEC-023 q1, ADR-047).
+  // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035 e
+  // SPEC-036). Todos os perfis recebem as três (DEC-023 q1, ADR-047).
   TASKS_CREATE: "tasks.tasks.create",
   TASKS_READ: "tasks.tasks.read",
+  TASKS_UPDATE: "tasks.tasks.update",
 });
 
 // Leituras que mostram o item Vínculos no menu: as dos tipos de vínculo, sem

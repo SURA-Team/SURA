@@ -27,6 +27,7 @@ from users_api.api.dependencies import (
 )
 from users_api.api.self_registration import (
     get_files_api_links_client,
+    get_files_api_photo_status_client,
     get_self_profile_repository,
 )
 from users_api.application.errors import InvalidFieldError, ProfilePhotoUnavailableError
@@ -123,12 +124,30 @@ class FakeLinks:
 
 
 @dataclass
+class FakePhotoStatuses:
+    """Situacao da foto de mentira, por `photoFileId` (SPEC-017, `issueFileReadUrl`)."""
+
+    by_file: dict[str, str | None] = field(default_factory=dict)
+    calls: list[tuple[str, str]] = field(default_factory=list)
+
+    def for_request(self, access_token: str, correlation_id: str | None) -> FakePhotoStatuses:
+        del correlation_id
+        self.token = access_token
+        return self
+
+    def status(self, file_id: str) -> str | None:
+        self.calls.append((file_id, self.token))
+        return self.by_file.get(file_id, "verifying")
+
+
+@dataclass
 class Api:
     client: TestClient
     factory: sessionmaker[Session]
     structure: FakeStructure
     links: FakeLinks
     audit: InMemoryAuditTrail
+    photo_statuses: FakePhotoStatuses
 
     def me(self, token: str, query: str = ""):
         return self.client.get(
@@ -185,6 +204,7 @@ def api() -> Iterator[Api]:
             session.add(UserOfficialLinkModel(user_id=user_id, property_id=LINK[0], sector_id=LINK[1], job_title_id=LINK[2]))
 
     structure, links, audit = FakeStructure(), FakeLinks(), InMemoryAuditTrail()
+    photo_statuses = FakePhotoStatuses()
     app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
     app.dependency_overrides[get_self_profile_repository] = lambda: PostgresSelfProfileRepository(factory)
     app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
@@ -193,11 +213,12 @@ def api() -> Iterator[Api]:
     )
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_files_api_links_client] = lambda: links
+    app.dependency_overrides[get_files_api_photo_status_client] = lambda: photo_statuses
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
 
     try:
-        yield Api(TestClient(app), factory, structure, links, audit)
+        yield Api(TestClient(app), factory, structure, links, audit, photo_statuses)
     finally:
         app.dependency_overrides.clear()
 
@@ -398,7 +419,7 @@ def test_cpf_invalido_responde_400(api: Api, cpf: str) -> None:
     assert _error(response) == {
         "code": "VALIDATION_ERROR",
         "message": "Um ou mais campos são inválidos.",
-        "details": {"field": "cpf"},
+        "details": {"field": "cpf", "fields": ["cpf"]},
     }
 
 
@@ -409,6 +430,58 @@ def test_cpf_de_outro_usuario_responde_409(api: Api) -> None:
     assert _error(response)["code"] == "USER_CPF_ALREADY_IN_USE"
     assert _error(response)["message"] == "Este CPF já está cadastrado."
     assert api.user("pendente").status == "registration_pending"
+
+
+def test_cpf_de_outro_usuario_nao_revela_o_dono_nem_a_situacao(api: Api) -> None:
+    """SPEC-017, FR-003 (T048): o 409 traz `details` vazio, sem dado de quem tem o CPF."""
+
+    response = api.register("pendente", _with(cpf="52998224725"))
+
+    error = _error(response)
+    assert not error.get("details")
+    assert "ativo" not in response.text
+    assert "52998224725" not in response.text
+
+
+def test_varios_campos_invalidos_trazem_todos_em_fields_na_ordem_do_corpo(api: Api) -> None:
+    """SPEC-017, FR-002 e D3 (T021): `details.field` e o primeiro, e `details.fields`
+    traz todos, sem repeticao, na ordem do corpo, sem ecoar os valores."""
+
+    body = _with(firstName="  ", phone="41899998888", cpf="11144477736")
+    body["address"] = {**VALID["address"], "postalCode": "8001A000", "city": ""}
+
+    response = api.register("pendente", body)
+
+    assert response.status_code == 400
+    details = _error(response)["details"]
+    assert details["field"] == "firstName"
+    assert "reason" not in details
+    assert details["fields"] == [
+        "firstName",
+        "cpf",
+        "phone",
+        "address.postalCode",
+        "address.city",
+    ]
+    for value in ("41899998888", "11144477736", "8001A000"):
+        assert value not in response.text
+    assert api.user("pendente").status == "registration_pending"
+
+
+def test_motivo_acompanha_o_primeiro_campo_da_lista(api: Api) -> None:
+    """`details.reason` se refere a `details.field` (SPEC-021 com a SPEC-017)."""
+
+    body = _with(phone="(20) 99999-8888")
+    body["address"] = {**VALID["address"], "postalCode": "8001000"}
+
+    response = api.register("pendente", body)
+
+    details = _error(response)["details"]
+    assert details == {
+        "field": "phone",
+        "reason": "invalid_area_code",
+        "fields": ["phone", "address.postalCode"],
+    }
 
 
 @pytest.mark.parametrize(
@@ -429,7 +502,7 @@ def test_campo_ausente_invalido_ou_desconhecido_responde_400(
     response = api.register("pendente", body)
 
     assert response.status_code == 400
-    assert _error(response)["details"] == {"field": field_name}
+    assert _error(response)["details"] == {"field": field_name, "fields": [field_name]}
 
 
 @pytest.mark.parametrize("postal_code", ["8001A000", "8001000", "800100000"])
@@ -442,6 +515,7 @@ def test_cep_fora_do_formato_responde_400_com_o_motivo(api: Api, postal_code: st
     assert _error(response)["details"] == {
         "field": "address.postalCode",
         "reason": "invalid_format",
+        "fields": ["address.postalCode"],
     }
     assert postal_code not in response.text
 
@@ -472,7 +546,7 @@ def test_telefone_invalido_responde_400_com_o_motivo_e_sem_o_valor(
 
     assert response.status_code == 400
     assert _error(response)["code"] == "VALIDATION_ERROR"
-    assert _error(response)["details"] == {"field": "phone", "reason": reason}
+    assert _error(response)["details"] == {"field": "phone", "reason": reason, "fields": ["phone"]}
     assert phone not in response.text
     assert api.user("pendente").status == "registration_pending"
 
@@ -519,3 +593,47 @@ def test_recusa_de_telefone_e_cep_nao_grava_o_valor_em_nenhum_log(
     assert response.status_code == 400
     assert value not in caplog.text
     assert all(value not in repr(record.__dict__) for record in caplog.records)
+
+
+# --- `photoStatus` nas respostas do proprio perfil (SPEC-017, US6, T061) -------------
+
+
+@pytest.mark.parametrize("photo_status", ["approved", "verifying", "rejected"])
+def test_perfil_com_foto_traz_photo_status(api: Api, photo_status: str) -> None:
+    api.photo_statuses.by_file["file-1"] = photo_status
+    api.register("pendente", _with(photoFileId="file-1"))
+
+    response = api.me("pendente")
+
+    assert response.status_code == 200
+    assert response.json()["data"]["photoStatus"] == photo_status
+    # A consulta leva o token do proprio usuario (`X-Forwarded-Authorization`).
+    assert api.photo_statuses.calls[-1] == ("file-1", "pendente")
+
+
+def test_autocadastro_com_foto_devolve_photo_status(api: Api) -> None:
+    response = api.register("pendente", _with(photoFileId="file-1"))
+
+    assert response.json()["data"]["photoStatus"] == "verifying"
+
+
+def test_perfil_sem_foto_omite_photo_status_sem_consultar_arquivos(api: Api) -> None:
+    api.register("pendente", _with())
+
+    data = api.me("pendente").json()["data"]
+
+    assert "photoStatus" not in data
+    assert api.photo_statuses.calls == []
+
+
+def test_arquivos_indisponivel_omite_photo_status_e_responde_200(api: Api) -> None:
+    api.register("pendente", _with(photoFileId="file-1"))
+    api.photo_statuses.by_file["file-1"] = None
+
+    response = api.me("pendente")
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["photoFileId"] == "file-1"
+    assert "photoStatus" not in data
+

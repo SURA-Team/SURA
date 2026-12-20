@@ -21,6 +21,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import event
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.official_link_names import (
     OfficialLinkNameResolver,
     OfficialLinkNames,
@@ -111,10 +112,10 @@ def _job_title(job_title_id: str, code: str, name: str) -> JobTitle:
 
 
 def test_LeOsNomesEmLoteComUmaConsultaDeCada(banco: Banco) -> None:
-    banco.properties.save(_property(1, "Hotel Batel"))
-    banco.properties.save(_property(2, "Hotel Centro").inactivate(NOW))
-    banco.job_titles.save(_job_title("jt-gerente", "CAR-0001", "Gerente de Hospedagem"))
-    banco.job_titles.save(_job_title("jt-recepcao", "CAR-0002", "Recepcionista"))
+    banco.properties.save(_property(1, "Hotel Batel"), NO_HISTORY)
+    banco.properties.save(_property(2, "Hotel Centro").inactivate(NOW), NO_HISTORY)
+    banco.job_titles.save(_job_title("jt-gerente", "CAR-0001", "Gerente de Hospedagem"), NO_HISTORY)
+    banco.job_titles.save(_job_title("jt-recepcao", "CAR-0002", "Recepcionista"), NO_HISTORY)
     resolver = OfficialLinkNameResolver(banco.properties, banco.job_titles)
     banco.selects.clear()
 

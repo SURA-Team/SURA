@@ -109,6 +109,23 @@ class UserLookupRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class JobTitleLinkCount:
+    """Colaboradores de um cargo e propriedades distintas em que ele e ocupado (SPEC-011)."""
+
+    linked_users_count: int
+    properties_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class UserPreview:
+    """Colaborador mostrado como avatar; sem dado pessoal alem do nome (SPEC-011)."""
+
+    user_id: str
+    name: str
+    property_id: str
+
+
+@dataclass(frozen=True, slots=True)
 class SectorLinkCount:
     """Contagem de um par setor e propriedade (`SectorUserLinkCount`, TASK-USER-012).
 
@@ -124,6 +141,26 @@ class SectorLinkCount:
 
 # Prefixo das permissoes do Chat lidas no diretorio (SPEC-023, ADR-045).
 CHAT_PERMISSION_PREFIX = "chat."
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyLinkCount:
+    """Contagem de uma propriedade (`PropertyUserLinkCount`; SPEC-010, FR-010)."""
+
+    property_id: str
+    collaborators_count: int
+    pending_invitations_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class StructureLinkCount:
+    """Contagem por setor, por cargo ou por setor e cargo (`StructureUserLinkCount`,
+    SPEC-010, FR-011). O campo que a consulta nao informou fica nulo."""
+
+    sector_id: str | None
+    job_title_id: str | None
+    linked_users_count: int
+    pending_invitations_count: int
 
 
 @dataclass(frozen=True, slots=True)

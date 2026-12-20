@@ -135,8 +135,8 @@ export default function usePropertySector() {
 
 /**
  * Rota do setor na propriedade, com o nome da propriedade para o título (e a
- * cidade, quando `property` é `{ name, city }`, PROP 09.03) e, no "Ver todos",
- * o do setor ("Colaboradores do setor <nome>", PROP 09.05).
+ * cidade, quando `property` é `{ name, city }`, PROP 09.03) e, no "Ver todos" e no
+ * histórico, o do setor ("Colaboradores do setor <nome>", PROP 09.05).
  */
 export function propertySectorRoute(propertyId, sectorId, property, screen = "", sectorName = null) {
   const propertyName = typeof property === "string" ? property : property?.name;
@@ -148,27 +148,4 @@ export function propertySectorRoute(propertyId, sectorId, property, screen = "",
     sectorName ? `sectorName=${encodeURIComponent(sectorName)}` : null,
   ].filter(Boolean);
   return query.length ? `${path}?${query.join("&")}` : path;
-}
-
-/**
- * Pop-up do arquivo gerado na exportação do histórico, como o relatório da
- * lista de setores (só mock, até a SPEC-012; DEC-020).
- */
-export function exportedDialog(report) {
-  return {
-    iconName: "confirmed",
-    title: "Arquivo gerado",
-    description: `${report.fileName} foi gerado com ${report.totalItems} ${report.totalItems === 1 ? "linha" : "linhas"}.`,
-    primaryAction: { label: "Entendi" },
-  };
-}
-
-/** Falha ao gerar o arquivo da exportação. */
-export function exportFailedDialog() {
-  return {
-    iconName: "error",
-    title: "Não foi possível exportar",
-    description: "Não foi possível gerar o arquivo. Tente novamente.",
-    primaryAction: { label: "Entendi" },
-  };
 }

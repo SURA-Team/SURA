@@ -23,6 +23,9 @@ from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
 
 LIST_PATH = "users/directory"
 LOOKUP_PATH = "users/directory/lookup"
+# Pagina maxima de `listUserDirectory` e o limite de `sectorId` por chamada (SPEC-038, D3).
+TEAM_PAGE_SIZE = 100
+MAX_SECTOR_IDS = 50
 
 
 class UsersApiDirectoryClient:
@@ -68,6 +71,49 @@ class UsersApiDirectoryClient:
 
         self._caller.record_success()
         return result
+
+    def list_in_sectors(
+        self,
+        property_id: str,
+        sector_ids: Sequence[str],
+        correlation_id: str | None,
+    ) -> list[DirectoryEntry]:
+        """Os ativos dos setores da propriedade, todas as paginas (SPEC-038, D3).
+
+        Mais de 50 setores viram varias chamadas, como o limite de `sectorId` do contrato.
+        """
+
+        unique_ids = list(dict.fromkeys(sector_ids))
+        entries: list[DirectoryEntry] = []
+        for start in range(0, len(unique_ids), MAX_SECTOR_IDS):
+            chunk = unique_ids[start : start + MAX_SECTOR_IDS]
+            page = 1
+            while True:
+                params: list[tuple[str, str | int]] = [
+                    ("propertyId", property_id),
+                    *(("sectorId", sector_id) for sector_id in chunk),
+                    ("page", page),
+                    ("pageSize", TEAM_PAGE_SIZE),
+                ]
+                response = self._caller.get(
+                    LIST_PATH, params=params, correlation_id=correlation_id
+                )
+                try:
+                    data = response.json()["data"]
+                    items = data["items"]
+                    if not isinstance(items, list):
+                        raise TypeError("items deve ser uma lista.")
+                    entries.extend(_parse_entry(item) for item in items)
+                    total_pages = _int(data["pagination"]["totalPages"])
+                except (ValueError, KeyError, TypeError) as exc:
+                    self._caller.record_invalid_response(correlation_id, exc)
+                    raise DependencyUnavailableError(self._caller.dependency) from exc
+                self._caller.record_success()
+                if page >= total_pages:
+                    break
+                page += 1
+
+        return entries
 
     def lookup(self, ids: Sequence[str], correlation_id: str | None) -> list[DirectoryEntry]:
         """Colaboradores em qualquer situacao; o identificador sem usuario fica de fora.

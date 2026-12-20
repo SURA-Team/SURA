@@ -15,6 +15,10 @@ Tudo numa transacao por colaborador, com o historico na mesma transacao (ADR-029
 trava por colaborador, para que avisos simultaneos nao se misturem. As entradas e saidas
 automaticas vao so para o historico, sem evento de auditoria (pesquisa R11).
 
+Na mudanca de situacao, a presenca e ajustada na mesma transacao (SPEC-027): a
+inativacao apaga as linhas de presenca do colaborador e as duas mudancas avisam quem o
+assina.
+
 Na inativacao, depois do commit, as conexoes em tempo real do colaborador sao fechadas
 em todas as instancias com `connection.closing` `userInactivated` (SPEC-024, FR-008). Uma
 falha nesse aviso fica no log e nao desfaz a sincronizacao: a sessao ja foi revogada
@@ -216,11 +220,34 @@ def _apply(
         )
 
     members.save(user_id, incoming, now)
+    _sync_presence(repos, user_id, stored, incoming, correlation_id)
     return MemberSyncResult(
         changed=bool(joined or departed) or stored != incoming,
         joined=joined,
         departed=departed,
     )
+
+
+def _sync_presence(
+    repos: Repositories,
+    user_id: str,
+    stored: MemberState | None,
+    incoming: MemberState,
+    correlation_id: str | None,
+) -> None:
+    """Presenca na mudanca de situacao (SPEC-027, R3; FR-005), na mesma transacao.
+
+    Na inativacao, as linhas do colaborador sao apagadas, sem carencia; na reativacao,
+    so o aviso, para quem assina passar de "sem indicador" a ausente ou online. Um
+    batimento logo depois da inativacao pode regravar uma linha, mas o colaborador
+    continua `hidden` pelo `chat_members.status`.
+    """
+
+    if stored is not None and stored.status is incoming.status:
+        return
+    if incoming.status is MemberStatus.INACTIVE:
+        repos.presence.delete_user(user_id)
+    repos.notifier.notify_presence(user_id, correlation_id)
 
 
 def _sync_automatic(
@@ -242,6 +269,19 @@ def _sync_automatic(
         if item.conversation.shape.channel_kind is ChannelKind.PROPERTY
         and item.conversation.shape.property_id in decision.leave_property_ids
     ]
+    targets = []
+    if decision.join_general:
+        targets.append(conversations.get_general_channel())
+    if decision.join_property_id is not None:
+        targets.append(conversations.get_or_create_property_channel(decision.join_property_id, at))
+
+    # Os limites do periodo por `seq` sao lidos sob a trava da conversa (SPEC-026,
+    # pesquisa R1). A ordem fixa das travas evita impasse entre duas sincronizacoes.
+    for conversation_id in sorted(
+        {item.conversation.id for item in leaving} | {c.id for c in targets}
+    ):
+        conversations.lock_conversation(conversation_id)
+
     for item in leaving:
         if conversations.close_participation(
             item.conversation.id, user_id, at, LeftReason.TRANSFERRED
@@ -255,14 +295,11 @@ def _sync_automatic(
                     subject_user_id=user_id,
                     reason=HistoryReason.TRANSFER,
                     correlation_id=correlation_id,
+                    # Destino, para o aviso do proprio transferido (CHAT 26.10; SPEC-026,
+                    # pesquisa R5). Sem propriedade nova, fica sem destino.
+                    target_property_id=decision.join_property_id,
                 ),
             )
-
-    targets = []
-    if decision.join_general:
-        targets.append(conversations.get_general_channel())
-    if decision.join_property_id is not None:
-        targets.append(conversations.get_or_create_property_channel(decision.join_property_id, at))
 
     for conversation in targets:
         if conversations.open_participation(conversation.id, open_period(user_id, at)):
@@ -298,8 +335,11 @@ def _inactivate(
     depois da leitura de `current`.
     """
 
+    # Os canais automaticos tambem: o `left_seq` e lido sob a trava (SPEC-026, R1).
     for conversation_id in sorted(
-        item.conversation.id for item in current if item.conversation.shape.is_managed
+        item.conversation.id
+        for item in current
+        if item.conversation.shape.type is not ConversationType.DIRECT
     ):
         conversations.lock_conversation(conversation_id)
 

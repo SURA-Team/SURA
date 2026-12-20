@@ -7,25 +7,39 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
+from org_api.api.completed_operation import (
+    CompletedOperationResponse,
+    build_completed_operation_response,
+)
 from org_api.api.dependencies import (
     get_correlation_id,
+    get_history_service,
     get_job_title_service,
     get_principal,
     get_structure_lookup_queries,
 )
+from org_api.api.history_presenters import present_history_page
 from org_api.api.internal_auth import require_internal_consumer
 from org_api.api.job_title_presenters import (
     present_job_title,
     present_job_title_ancestors,
+    present_job_title_detail,
     present_job_title_list,
 )
+from org_api.api.operation_impact_presenters import present_operation_impact
+from org_api.api.schemas.history import HistoryListQuery, parse_history_query
 from org_api.api.schemas.job_title import (
     JobTitleInput,
     JobTitleListQuery,
     JobTitleParentInput,
 )
 from org_api.api.schemas.listing import SortOrder
+from org_api.api.schemas.operation_impact import (
+    InactivationImpactQuery,
+    parse_repeated_query,
+)
 from org_api.api.schemas.structure_lookup import parse_lookup_ids
+from org_api.application.history_service import HistoryService
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.structure_lookup_queries import StructureLookupQueries
 from org_api.domain.job_title import JobTitle
@@ -35,6 +49,7 @@ from org_api.domain.sector import SectorType
 router = APIRouter(prefix="/api/v1/job-titles", tags=["Cargos"])
 
 ServiceDep = Annotated[JobTitleService, Depends(get_job_title_service)]
+HistoryServiceDep = Annotated[HistoryService, Depends(get_history_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 LookupQueriesDep = Annotated[StructureLookupQueries, Depends(get_structure_lookup_queries)]
@@ -98,7 +113,9 @@ def get_job_title(
     service: ServiceDep,
     principal: PrincipalDep,
 ) -> SuccessResponse:
-    return build_success_response(present_job_title(service.get(principal, job_title_id)))
+    detail = service.get_detail(principal, job_title_id)
+
+    return build_success_response(present_job_title_detail(detail))
 
 
 @router.get("/{job_title_id}/ancestors", operation_id="getJobTitleAncestors", tags=["Interno"])
@@ -112,6 +129,23 @@ def get_job_title_ancestors(
     ancestors = service.ancestors(principal, job_title_id)
 
     return build_success_response(present_job_title_ancestors(job_title_id, ancestors))
+
+
+@router.get("/{job_title_id}/history", operation_id="listJobTitleHistory")
+def list_job_title_history(
+    job_title_id: str,
+    request: Request,
+    service: HistoryServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Historico do cargo, do mais novo para o mais antigo (SPEC-012)."""
+
+    query = parse_history_query(HistoryListQuery, request)
+    result = service.list_job_title(
+        principal, job_title_id, query.to_domain(), page=query.page, page_size=query.pageSize
+    )
+
+    return build_success_response(present_history_page(result))
 
 
 @router.put("/{job_title_id}", operation_id="updateJobTitle")
@@ -186,10 +220,27 @@ def inactivate_job_title(
     service: ServiceDep,
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
-) -> SuccessResponse:
-    job_title = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
+) -> CompletedOperationResponse:
+    result = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
 
-    return build_success_response(present_job_title(job_title))
+    return build_completed_operation_response(
+        present_job_title(result.job_title), result.cancelled_invitations_count
+    )
+
+
+@router.get("/{job_title_id}/inactivation-impact", operation_id="getJobTitleInactivationImpact")
+def get_job_title_inactivation_impact(
+    job_title_id: str,
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Consulta previa de `inactivateJobTitle`, so leitura (SPEC-010, FR-017)."""
+
+    parse_repeated_query(InactivationImpactQuery, request)
+    impact = service.preview_inactivation(principal, job_title_id)
+
+    return build_success_response(present_operation_impact(impact))
 
 
 def _present_lookup_item(job_title: JobTitle) -> dict[str, str]:

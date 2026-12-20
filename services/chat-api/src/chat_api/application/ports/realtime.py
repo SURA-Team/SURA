@@ -28,10 +28,53 @@ class RealtimeNotifier(Protocol):
         self, user_id: str, reason: str, correlation_id: str | None
     ) -> None: ...
 
+    def notify_pinned_messages(
+        self, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """As fixadas da conversa mudaram (SPEC-034, aviso `pinnedMessages`)."""
+        ...
+
     def notify_message_updated(
         self, conversation_id: str, message_id: str, correlation_id: str | None
     ) -> None:
         """Aviso `messageUpdated` da edicao e da exclusao (SPEC-031, pesquisa R6)."""
+        ...
+
+    def notify_receipts(
+        self,
+        conversation_id: str,
+        recipient_id: str,
+        from_seq: int,
+        to_seq: int,
+        correlation_id: str | None,
+    ) -> None:
+        """Aviso `receipts`: recibos de `recipient_id` mudaram nas mensagens com `seq` de
+        `from_seq` a `to_seq` (SPEC-025, data-model, "Aviso entre instancias")."""
+        ...
+
+    def notify_notification_state(
+        self, user_id: str, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """Aviso `notificationState`: o contador ou o silencio da conversa mudou para
+        `user_id` (SPEC-028, pesquisa R3)."""
+        ...
+
+
+    def notify_reactions(
+        self,
+        conversation_id: str,
+        message_id: str,
+        actor_user_id: str,
+        emoji: str | None,
+        correlation_id: str | None,
+    ) -> None:
+        """Aviso `reactionsUpdated` (SPEC-030, R2): quem mudou e o emoji que ficou, ou
+        `None` ao retirar."""
+        ...
+
+
+    def notify_presence(self, user_id: str, correlation_id: str | None) -> None:
+        """Aviso `presence`: a presenca de `user_id` pode ter mudado (SPEC-027, R4)."""
         ...
 
 
@@ -81,6 +124,10 @@ class RealtimeConnection:
     expires_at: datetime
     socket: RealtimeSocket = field(repr=False)
     correlation_id: str | None = None
+    # SPEC-027 (data-model, "Assinatura de presenca"): a permissao de quem recebe, do
+    # ticket (ADR-062, item 2), e o ultimo estado enviado de cada colega assinado.
+    can_contact_restricted: bool = False
+    presence_sent: dict[str, str] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True, slots=True)

@@ -193,5 +193,11 @@ export const SINGLE_FAILURE_ALERT = Object.freeze({
   description: "Confira sua internet e tente novamente. O que você preencheu continua aqui.",
 });
 
+/**
+ * Promessa do aviso no resultado do envio, de volta com as notificações
+ * (SPEC-040, FR-016; DEC-065 q1).
+ */
+export const NOTIFICATION_PROMISE = "Você será avisado nas notificações quando o arquivo for liberado.";
+
 /** Detalhe do item que falhou na lista (ARQ 01.16). */
 export const FAILED_ITEM_DETAIL = "Não foi possível enviar. O que você preencheu continua aqui.";

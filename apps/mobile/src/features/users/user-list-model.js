@@ -16,13 +16,21 @@ export const EMPTY_USER_FILTERS = Object.freeze({
 
 /**
  * Filtros com que a lista abre, a partir dos parâmetros da rota. Com
- * `propertyId`, como em "Ver colaboradores" do bloqueio da inativação da
- * propriedade, a lista abre já filtrada por ela (SPEC-005, D9; DOC-066, a13).
+ * `propertyId`, `sectorId` ou `jobTitleId`, como em "Ver colaboradores" do
+ * bloqueio da inativação da propriedade, do setor ou do cargo, a lista abre já
+ * filtrada (SPEC-005, D9; SPEC-006, D15; SPEC-007, D12; DOC-066, a13). Uma só função para as três
+ * chaves (SPEC-007, plano, conflito 7).
  */
 export function initialUserFilters(params = {}) {
-  const propertyId = [].concat(params.propertyId ?? [])[0];
+  const fromRoute = {};
+  for (const key of ["propertyId", "sectorId", "jobTitleId"]) {
+    const value = [].concat(params[key] ?? [])[0];
+    if (value) fromRoute[key] = value;
+  }
 
-  return propertyId ? { ...EMPTY_USER_FILTERS, propertyId } : EMPTY_USER_FILTERS;
+  return Object.keys(fromRoute).length > 0
+    ? { ...EMPTY_USER_FILTERS, ...fromRoute }
+    : EMPTY_USER_FILTERS;
 }
 
 // Sem frame: a data incompleta ou que não existe.

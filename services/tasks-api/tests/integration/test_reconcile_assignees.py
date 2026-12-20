@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import select
+from stored_tasks import RETURNED_BY_BRUNO, read, store_one
 from tasks_app import TasksTestApp, full_token
 from tasks_database import requires_postgres
 
@@ -142,7 +143,7 @@ def test_quem_criou_tambem_inativo_passa_ao_gestor_de_quem_criou(team: TasksTest
     _run(team)
 
     assert _row(team, task_id).assignee_id == "gestor-ana"
-    assert ("p-1", "s-recepcao") in team.managers.calls
+    assert ("p-1", "s-recepcao", "ana") in team.managers.calls
 
 
 def test_quem_criou_inativo_e_sem_gestor_nao_muda_nada(team: TasksTestApp) -> None:
@@ -203,3 +204,74 @@ def test_segunda_passagem_nao_muda_nada(team: TasksTestApp) -> None:
     assert len(team.audit.list_events()) == events
     assert len(_history(team, first)) == 2
     assert len(_history(team, second)) == 2
+
+
+# --- Tarefa devolvida (SPEC-036, T055; ADR-046, D13 e D19) ----------------------------------
+
+
+def _store_returned(app: TasksTestApp) -> str:
+    return store_one(
+        app,
+        created_by_property_id="p-1",
+        created_by_sector_id="s-recepcao",
+        **RETURNED_BY_BRUNO,
+    ).id
+
+
+def test_devolvida_de_quem_foi_inativado_passa_ao_gestor_dele(team: TasksTestApp) -> None:
+    task_id = _store_returned(team)
+    # Uma tarefa atribuida na mesma passagem: a devolvida nao a interrompe.
+    assigned = _create(team, "gestora", "bruno")
+    team.users.put("ana", "inactive")
+    team.managers.by_sector[("p-1", "s-recepcao")] = "gestor-ana"
+
+    report = _run(team)
+
+    row = _row(team, task_id)
+    assert (row.assignee_id, row.assignee_sector_id, row.version) == (
+        "gestor-ana",
+        "s-diretoria",
+        2,
+    )
+    assert (row.returned_by, row.returned_at, row.return_reason) == (None, None, None)
+    assert (report.checked_tasks, report.reassigned) == (2, 1)
+    assert _row(team, assigned).assignee_id == "bruno"
+    [changed] = _history(team, task_id)
+    assert (changed.action, changed.reason) == (
+        "assignee_changed_by_system",
+        "creator_inactivated",
+    )
+    assert changed.changes == [{"field": "assigneeId", "from": None, "to": "gestor-ana"}]
+    # O gestor passa a ve-la.
+    response = team.client.get(f"{URL}/{task_id}", headers=full_token("gestor-ana"))
+    assert response.status_code == 200
+    assert response.json()["data"]["returned"] is False
+
+
+def test_devolvida_de_quem_foi_inativado_sem_gestor_nao_muda(team: TasksTestApp) -> None:
+    task_id = _store_returned(team)
+    before = read(team, task_id)
+    team.users.put("ana", "inactive")
+
+    report = _run(team)
+
+    assert read(team, task_id) == before
+    assert report.without_active_owner == (task_id,)
+    assert _history(team, task_id) == [] and _system_events(team) == []
+
+
+def test_devolvida_de_quem_foi_transferido_guarda_o_vinculo_novo(team: TasksTestApp) -> None:
+    task_id = _store_returned(team)
+    team.users.put("ana", property_id="p-2", sector_id="s-1")
+
+    _run(team)
+
+    row = _row(team, task_id)
+    assert (row.created_by_property_id, row.created_by_sector_id) == ("p-2", "s-1")
+    assert (row.assignee_id, row.returned_by, row.version) == (None, "bruno", 1)
+    assert _history(team, task_id) == [] and _system_events(team) == []
+    # Inativado depois, vale o gestor da propriedade nova.
+    team.users.put("ana", "inactive")
+    team.managers.by_property["p-2"] = "gestora"
+    _run(team)
+    assert _row(team, task_id).assignee_id == "gestora"

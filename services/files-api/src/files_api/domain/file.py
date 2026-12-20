@@ -109,9 +109,21 @@ class FilePurpose(str, Enum):
     CHAT_ATTACHMENT = "chatAttachment"
 
 
+class FileAccessMode(str, Enum):
+    """Modo de acesso do arquivo da pasta (`FileAccessMode`; SPEC-002, FR-014).
+
+    `folder`, o padrao, segue o acesso da pasta; `own` tem concessoes proprias, que
+    substituem as da pasta. So faz sentido no arquivo com pasta.
+    """
+
+    FOLDER = "folder"
+    OWN = "own"
 # Vinculo da foto de perfil com a pessoa (`linkFile`, gravado pelo Servico de Usuarios):
 # enquanto existe, a foto e a atual (D2 da SPEC-001; ADR-049, item 3).
 PROFILE_LINK_TYPE = "userProfile"
+# Vinculo do anexo com a mensagem do Chat (`linkFile`, gravado pelo Servico de Chat): so
+# vale para o `chatAttachment` enviado pelo autor da mensagem (ADR-054, item 11; SPEC-029).
+CHAT_MESSAGE_LINK_TYPE = "chatMessage"
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +134,11 @@ class NewFile:
     size_bytes: int
     purpose: FilePurpose = FilePurpose.GENERAL
     name: str | None = None
+    # Pasta de destino, so com `general` (SPEC-002; `DEC-066` q3). Sem ela, o arquivo
+    # fica em "Arquivos fora de pastas".
+    folder_id: str | None = None
+    # Envio de varios arquivos (`uploadBatchId`, SPEC-040, D17), em minusculas.
+    upload_batch_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,6 +169,12 @@ class FileRecord:
     unlinked_at: datetime
     name: str | None = None
     scan_requested_at: datetime | None = None
+    # Pasta do arquivo da biblioteca e o modo de acesso dele (SPEC-002). A pasta e
+    # fixada na criacao: nao ha operacao de mover (pesquisa, R11).
+    folder_id: str | None = None
+    access_mode: FileAccessMode = FileAccessMode.FOLDER
+    # Agrupa os avisos de verificacao do mesmo envio (SPEC-040, D17).
+    upload_batch_id: str | None = None
 
     @classmethod
     def create(
@@ -175,6 +198,8 @@ class FileRecord:
             updated_at=now,
             unlinked_at=now,
             name=data.name,
+            folder_id=data.folder_id,
+            upload_batch_id=data.upload_batch_id,
         )
 
     def is_visible_to(self, user_id: str | None) -> bool:
@@ -183,7 +208,8 @@ class FileRecord:
         Regra por finalidade do modelo de dados da SPEC-001 (`getFile` e
         `getFilePreviewUrl`): o arquivo da biblioteca e visivel a quem tem a permissao;
         a foto de perfil, a foto da propriedade e o anexo do Chat, so a quem os enviou
-        (ADR-054, item 6). A regra de pasta entra pela SPEC-002.
+        (ADR-054, item 6). A regra de pasta da SPEC-002 e conferida a parte, pelo
+        `AccessEvaluator`, no arquivo com `folder_id`.
         """
 
         if self.purpose is FilePurpose.GENERAL:
@@ -212,6 +238,9 @@ class FileRecord:
         if self.sent_by(user_id):
             return True
         return self.purpose is FilePurpose.PROFILE_PHOTO and profile_link_active
+
+    def with_access_mode(self, mode: FileAccessMode, now: datetime) -> FileRecord:
+        return replace(self, access_mode=mode, updated_at=now)
 
     def sent_by(self, user_id: str | None) -> bool:
         return user_id is not None and user_id == self.uploaded_by_id

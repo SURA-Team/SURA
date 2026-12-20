@@ -17,11 +17,13 @@ const { getProperty } = require("../properties/properties-service");
 const {
   MOCK_SECTORS,
   SECTORS_PAGE_SIZE,
+  setMockUsersServiceAvailable,
 } = require("../mocks/fixtures/sectors-fixtures");
 const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
 const {
   resetPropertyTypeSectors,
 } = require("../mocks/property-type-sectors-store");
+const { resetSectors } = require("../mocks/sectors-store");
 const { ROLES } = require("../permissions/roles");
 const { Buffer } = require("buffer");
 
@@ -31,7 +33,9 @@ const MANAGER = { roles: [ROLES.MANAGER] };
 const ACTIVE_SECTORS = MOCK_SECTORS.filter((sector) => sector.status === "active");
 
 afterEach(() => {
+  resetSectors();
   resetPropertyTypeSectors();
+  setMockUsersServiceAvailable(true);
 });
 
 /** Decodifica os bytes do CSV, sem descartar o BOM. */
@@ -122,7 +126,16 @@ describe("presença derivada dos tipos de propriedade (ADR-017)", () => {
     const sector = await sectorNamed("Manutenção");
 
     expect(sector.presence).toEqual(["hotels", "headquarters"]);
-    expect(sector.propertiesCount).toBe(MOCK_PROPERTIES.length);
+    // 30 propriedades no mock, 5 delas inativas.
+    expect(sector.propertiesCount).toBe(25);
+  });
+
+  it("não conta as propriedades inativas, como o org-api", async () => {
+    // Recepção só existe em hotéis: 24 no mock, 5 deles inativos.
+    const sector = await sectorNamed("Recepção");
+
+    expect(sector.presence).toEqual(["hotels"]);
+    expect(sector.propertiesCount).toBe(19);
   });
 
   it("tem lista vazia, e não `null`, quando o setor não tem vínculo", async () => {
@@ -142,8 +155,9 @@ describe("presença derivada dos tipos de propriedade (ADR-017)", () => {
       const presence = ["hotel", "headquarters"]
         .filter((type) => properties.some((property) => property.type === type))
         .map((type) => (type === "hotel" ? "hotels" : "headquarters"));
+      const activeProperties = properties.filter((property) => property.status !== "inactive");
 
-      expect(sector.propertiesCount).toBe(properties.length);
+      expect(sector.propertiesCount).toBe(activeProperties.length);
       expect(sector.presence).toEqual(presence);
     });
   });
@@ -179,7 +193,7 @@ describe("getSectorPresenceRanking", () => {
     const ranking = await getSectorPresenceRanking();
 
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.PROPERTIES);
-    expect(ranking.max).toBe(MOCK_PROPERTIES.length);
+    expect(ranking.max).toBe(25);
     expect(ranking.items).toHaveLength(ACTIVE_SECTORS.length);
     expect(ranking.items[0]).toMatchObject({
       name: "Manutenção",
@@ -249,7 +263,7 @@ describe("exportSectorsReport (ADR-018)", () => {
     expect(lines[0]).toBe("Setor;Tipo;Presença;Propriedades;Colaboradores;Status");
     // Sem `status`, os inativos não vão, como na listagem.
     expect(lines).toHaveLength(ACTIVE_SECTORS.length + 1);
-    expect(lines).toContain(`Manutenção;Apoio;Hotéis, Sedes;${MOCK_PROPERTIES.length};18;Ativo`);
+    expect(lines).toContain("Manutenção;Suporte;Hotéis, Sedes;25;18;Ativo");
     expect(lines).toContain("Qualidade;Administrativo;;0;0;Ativo");
   });
 
@@ -358,12 +372,81 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
             id: expect.any(String),
             name: expect.any(String),
             linkedUsersCount: expect.any(Number),
-            pendingInvitationsCount: 0,
+            effects: { pendingInvitationsCount: expect.any(Number) },
           }),
         ]),
       }),
     ]);
-    await expect(getPropertyTypeSectors("hotel")).resolves.toEqual({ type: "hotel", sectors, etag });
+    // O total dos convites que seriam cancelados, à parte (TASK-DOC-066).
+    expect(error.details.effects).toEqual({ pendingInvitationsCount: 3 });
+    await expect(getPropertyTypeSectors("hotel")).resolves.toEqual({
+      type: "hotel",
+      sectors,
+      propertiesCount: expect.any(Number),
+      etag,
+    });
+  });
+
+  // SPEC-008 (D8): convites pendentes não impedem a retirada.
+  it("grava a retirada de setor só com convites pendentes", async () => {
+    const first = await getPropertyTypeSectors("hotel");
+    const ids = first.sectors.map((sector) => sector.id);
+    const added = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: [...ids, "sector-qualidade"] },
+      { etag: first.etag, roles: HR.roles },
+    );
+
+    // Qualidade tem 2 convites pendentes em Hotéis e nenhum usuário ativo.
+    const removed = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: ids },
+      { etag: added.etag, roles: HR.roles },
+    );
+
+    expect(removed.sectors.map((sector) => sector.id)).toEqual(ids);
+  });
+
+  it("soma no 409 os convites dos setores retirados sem usuários ativos", async () => {
+    const first = await getPropertyTypeSectors("hotel");
+    const ids = first.sectors.map((sector) => sector.id);
+    const added = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: [...ids, "sector-qualidade"] },
+      { etag: first.etag, roles: HR.roles },
+    );
+
+    const error = await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: ids.filter((id) => id !== "sector-recepcao") },
+      { etag: added.etag, roles: HR.roles },
+    ).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 409, code: "SECTOR_HAS_LINKED_USERS" });
+    // Só Recepção bloqueia; o total conta os 3 dela e os 2 de Qualidade.
+    expect(error.details.sectors.map((sector) => sector.id)).toEqual(["sector-recepcao"]);
+    expect(error.details.effects).toEqual({ pendingInvitationsCount: 5 });
+    await expect(getPropertyTypeSectors("hotel")).resolves.toMatchObject({ etag: added.etag });
+  });
+
+  it("recusa com 503 a retirada com o Serviço de Usuários indisponível, sem aplicar nada", async () => {
+    const { etag, sectors } = await getPropertyTypeSectors("headquarters");
+    const ids = sectors.map((sector) => sector.id);
+    expect(ids).toContain("sector-juridico");
+
+    await expect(
+      replacePropertyTypeSectors(
+        "headquarters",
+        { sectorIds: ids.filter((id) => id !== "sector-juridico") },
+        { etag, roles: HR.roles },
+      ),
+    ).rejects.toMatchObject({ status: 503, code: "SERVICE_UNAVAILABLE" });
+    await expect(getPropertyTypeSectors("headquarters")).resolves.toEqual({
+      type: "headquarters",
+      sectors,
+      propertiesCount: expect.any(Number),
+      etag,
+    });
   });
 
   it("recusa id inexistente com 400, sem aplicar nada", async () => {
@@ -431,5 +514,50 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
       code: "FORBIDDEN",
       details: { requiredPermission: "structures.propertyTypeSectors.update" },
     });
+  });
+});
+
+// SPEC-006, D1 e D8; data-model.md, 2.8 Mock.
+describe("filtro de situação e Serviço de Usuários fora do ar (mock)", () => {
+  const INACTIVE = MOCK_SECTORS.filter((sector) => sector.status === "inactive");
+
+  it("`status=all` devolve ativos e inativos", async () => {
+    const { items, pagination } = await listSectors({
+      pageSize: 100,
+      filters: { status: "all" },
+    });
+
+    expect(pagination.totalItems).toBe(MOCK_SECTORS.length);
+    expect(new Set(items.map((sector) => sector.status))).toEqual(
+      new Set(["active", "inactive"]),
+    );
+  });
+
+  it.each([
+    ["active", () => ACTIVE_SECTORS.length],
+    ["inactive", () => INACTIVE.length],
+  ])("`status=%s` devolve só essa situação", async (status, expected) => {
+    const { items, pagination } = await listSectors({ pageSize: 100, filters: { status } });
+
+    expect(pagination.totalItems).toBe(expected());
+    expect(items.every((sector) => sector.status === status)).toBe(true);
+  });
+
+  it("com o Serviço de Usuários fora do ar, contagens e ranking de colaboradores nulos", async () => {
+    setMockUsersServiceAvailable(false);
+
+    const { items } = await listSectors({ pageSize: 100, filters: { status: "all" } });
+    const ranking = await getSectorPresenceRanking({
+      metric: SECTOR_PRESENCE_METRICS.COLLABORATORS,
+    });
+
+    expect(items.every((sector) => sector.collaboratorsCount === null)).toBe(true);
+    expect(ranking.max).toBeNull();
+    expect(ranking.items.every((item) => item.value === null)).toBe(true);
+    // Sem os números, a lista fica na ordem por nome.
+    const names = ranking.items.map((item) => item.name);
+    expect(names).toEqual(
+      [...names].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" })),
+    );
   });
 });
