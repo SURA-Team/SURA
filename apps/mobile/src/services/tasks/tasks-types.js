@@ -1,5 +1,5 @@
-// Vocabulário do contrato `gerenciamento-de-tarefas.openapi.yaml` (SPEC-035 e
-// SPEC-036), compartilhado pela fachada, pela API e pelo mock.
+// Vocabulário do contrato `gerenciamento-de-tarefas.openapi.yaml` (SPEC-035,
+// SPEC-036 e SPEC-039), compartilhado pela fachada, pela API e pelo mock.
 
 export const TASK_STATUS = Object.freeze({
   TODO: "todo",
@@ -61,3 +61,33 @@ export const ASSIGNEE_SEARCH_MIN_LENGTH = 2;
 export const ASSIGNEE_SEARCH_MAX_LENGTH = 100;
 /** Página padrão de `listTeamMemberTasks` (SPEC-038), a mesma de `listMyTasks`. */
 export const TEAM_MEMBER_TASKS_PAGE_SIZE = MY_TASKS_PAGE_SIZE;
+
+// Busca (SPEC-039).
+
+/** Alcance da busca (`scope`): `team` só para o gestor (SPEC-038). */
+export const TASK_SEARCH_SCOPES = Object.freeze({ MINE: "mine", TEAM: "team" });
+
+/** Status do filtro (`TaskSearchStatus`): os três e a devolvida. */
+export const TASK_SEARCH_STATUS = Object.freeze({
+  TODO: "todo",
+  IN_PROGRESS: "inProgress",
+  DONE: "done",
+  RETURNED: "returned",
+});
+
+/** Opções rápidas do prazo (`TaskSearchDue`). */
+export const TASK_SEARCH_DUE = Object.freeze({
+  OVERDUE: "overdue",
+  TODAY: "today",
+  NEXT_7_DAYS: "next7Days",
+  NO_DUE_DATE: "noDueDate",
+});
+
+/** Bloco do resultado (`TaskSearchBox`). */
+export const TASK_SEARCH_BOXES = Object.freeze({ ...TASK_BOXES, TEAM: "team" });
+
+/** Tamanho do texto `q` de `searchTasks` e do `search` de `listSearchAssignees`. */
+export const TASK_SEARCH_MIN_LENGTH = 2;
+export const TASK_SEARCH_MAX_LENGTH = 100;
+/** Página de `searchTasks` e de `listSearchAssignees` (contrato, `pageSize`). */
+export const TASK_SEARCH_PAGE_SIZE = 50;

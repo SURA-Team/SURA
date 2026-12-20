@@ -1,6 +1,6 @@
 # tasks-api — Serviço de Gerenciamento de Tarefas
 
-Serviço de Gerenciamento de Tarefas do SURA, criado pela [SPEC-035 — Criar e atribuir tarefa](../../specs/035-criar-e-atribuir-tarefa/spec.md) e ampliado pela [SPEC-036 — Minhas tarefas](../../specs/036-minhas-tarefas/spec.md) e pela [SPEC-038 — Painel da equipe](../../specs/038-painel-da-equipe/spec.md). Guarda as tarefas e o histórico de cada uma e expõe o [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml). As decisões técnicas estão no [plano da SPEC-035](../../specs/035-criar-e-atribuir-tarefa/plan.md), na [pesquisa](../../specs/035-criar-e-atribuir-tarefa/research.md) e no [modelo de dados](../../specs/035-criar-e-atribuir-tarefa/data-model.md), e no [plano](../../specs/036-minhas-tarefas/plan.md), na [pesquisa](../../specs/036-minhas-tarefas/research.md) e no [modelo de dados](../../specs/036-minhas-tarefas/data-model.md) da SPEC-036; as regras de negócio, no [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), no [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e nas decisões citadas na spec.
+Serviço de Gerenciamento de Tarefas do SURA, criado pela [SPEC-035 — Criar e atribuir tarefa](../../specs/035-criar-e-atribuir-tarefa/spec.md) e ampliado pela [SPEC-036 — Minhas tarefas](../../specs/036-minhas-tarefas/spec.md), pela [SPEC-038 — Painel da equipe](../../specs/038-painel-da-equipe/spec.md) e pela [SPEC-039 — Busca e filtros de tarefas](../../specs/039-busca-de-tarefas/spec.md). Guarda as tarefas e o histórico de cada uma e expõe o [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml). As decisões técnicas estão no [plano da SPEC-035](../../specs/035-criar-e-atribuir-tarefa/plan.md), na [pesquisa](../../specs/035-criar-e-atribuir-tarefa/research.md) e no [modelo de dados](../../specs/035-criar-e-atribuir-tarefa/data-model.md), e no [plano](../../specs/036-minhas-tarefas/plan.md), na [pesquisa](../../specs/036-minhas-tarefas/research.md) e no [modelo de dados](../../specs/036-minhas-tarefas/data-model.md) da SPEC-036; as regras de negócio, no [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), no [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e nas decisões citadas na spec.
 
 Este README descreve só como o código funciona e como trabalhar nele.
 
@@ -28,6 +28,15 @@ Da [SPEC-038](../../specs/038-painel-da-equipe/spec.md), as três operações do
 
 A equipe não é guardada: `application/team_scope.py` a deriva a cada pedido, das unidades de que a pessoa é gestor (`getOrganizationalManagerUnits`, em Estrutura) e de quem está ativo nelas (`listUserDirectory` com `sectorId`, em Usuários), sem o próprio gestor. O principal de um setor responde ao principal da propriedade (DEC-093) e entra sozinho na equipe dele, sem os demais colaboradores do setor. Com qualquer um dos dois fora do ar, a resposta é 503. Os indicadores e os números de cada pessoa saem de uma consulta agregada por responsável, sobre as tarefas atribuídas à equipe por outra pessoa, sem lembretes, devolvidas nem excluídas; o percentual no prazo, de `domain/team_indicators.py`. `getTask` ganhou a terceira via de leitura, a do gestor do responsável (`application/visible_task.py`): ele lê, e qualquer alteração que não seja dele responde 409. O log `tasks_team_panel` leva só contagens e latências, sem nomes nem títulos.
 
+Da [SPEC-039](../../specs/039-busca-de-tarefas/spec.md), as duas operações da busca (contrato 0.5.0):
+
+| Operação | Rota | Para |
+| --- | --- | --- |
+| `searchTasks` | `GET /tasks/search` | Buscar por texto (título e descrição) e filtros, no que a pessoa vê, inclusive as concluídas há mais de 30 dias |
+| `listSearchAssignees` | `GET /tasks/search/assignees` | As pessoas do filtro de responsável |
+
+O texto buscável fica na coluna `tasks.search_text`, gravada junto com o título e a descrição em `add` e `save_if_version` (`infrastructure/postgres_task_repository.py`), com a normalização de `domain/search_text.py`. O índice de texto (`ix_tasks_search_text`) só existe no PostgreSQL. Com `scope=team`, o alcance são as tarefas atribuídas à equipe por outra pessoa, com a equipe derivada por `application/team_scope.py` a cada pedido: quem não é gestor recebe 403 `TASK_TEAM_NOT_MANAGER`, e com Estrutura ou Usuários fora do ar a resposta é 503. Com `scope=mine`, nenhum outro serviço é consultado para o alcance. Cada busca escreve uma linha JSON (`eventType` `tasks_search`) com o alcance, os nomes dos filtros, o total e a latência, sem o texto buscado.
+
 As quatro alterações exigem o cabeçalho `If-Match` com a versão lida: a do `ETag` de `getTask`, no formato `"v3"`, ou o `version` do item da lista. O formato está em `api/etag.py`; a gravação por versão, em `save_if_version`; e as respostas 412 e 428, no [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml).
 
 ## Camadas
@@ -38,7 +47,7 @@ src/tasks_api/
 |-- application/     casos de uso e portas (Usuários, Estrutura, Arquivos, auditoria, repositórios)
 |-- domain/          tarefa, histórico, troca do responsável, auditoria e permissões, sem banco nem HTTP
 |-- infrastructure/  modelos SQLAlchemy, repositórios PostgreSQL, clientes HTTP e auditoria em log
-|-- jobs/            reconciliação do responsável e expurgo
+|-- jobs/            reconciliação do responsável, expurgo e preenchimento do texto buscável
 |-- register_permission_catalog.py
 `-- main.py
 ```
@@ -117,6 +126,11 @@ python -m tasks_api.jobs.publish_deadline_notices
 # Apaga as tarefas concluídas ou excluídas há mais de TASKS_RETENTION_YEARS anos,
 # com o histórico. Usa TASKS_PURGE_DATABASE_URL. No ambiente local, roda à mão.
 python -m tasks_api.jobs.purge_expired
+
+# Uma vez, depois da migração 20261218_tar004a: preenche o texto buscável das tarefas
+# gravadas antes dela. Até terminar, elas não aparecem na busca por texto. Repetir não
+# muda nada.
+python -m tasks_api.jobs.backfill_search_text
 ```
 
 Cada rotina imprime uma linha JSON com o resumo da passagem.

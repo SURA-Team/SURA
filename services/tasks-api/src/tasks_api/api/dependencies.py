@@ -32,6 +32,7 @@ from tasks_api.application.get_team_access import GetTeamAccess
 from tasks_api.application.get_team_panel import GetTeamPanel
 from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.application.list_my_tasks import ListMyTasks
+from tasks_api.application.list_search_assignees import ListSearchAssignees
 from tasks_api.application.list_team_member_tasks import ListTeamMemberTasks
 from tasks_api.application.notification_outbox import NotificationOutboxDispatcher
 from tasks_api.application.ports.audit_trail import AuditTrail
@@ -48,9 +49,11 @@ from tasks_api.application.ports.permission_resolver import (
 )
 from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
+from tasks_api.application.ports.search_log import SearchLog
 from tasks_api.application.ports.team_log import TeamLog
 from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.application.return_task import ReturnTask
+from tasks_api.application.search_tasks import SearchTasks
 from tasks_api.application.stale_deadline_notices import StaleDeadlineNotices
 from tasks_api.application.task_people import TaskPeople
 from tasks_api.application.team_scope import TeamScope
@@ -90,6 +93,7 @@ from tasks_api.infrastructure.postgres_notification_outbox import (
     PostgresNotificationOutbox,
 )
 from tasks_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+from tasks_api.infrastructure.search_log import StructuredSearchLog
 from tasks_api.infrastructure.team_log import StructuredTeamLog
 from tasks_api.settings import DependencySettings, TasksSettings, load_tasks_settings
 
@@ -322,6 +326,35 @@ def get_list_my_tasks(
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
 ) -> ListMyTasks:
     return ListMyTasks(unit_of_work, people, time_zone=settings.time_zone, now=clock)
+
+
+@lru_cache
+def get_search_log() -> SearchLog:
+    return StructuredSearchLog(env=get_tasks_settings().sura_env)
+
+
+def get_search_tasks(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    people: Annotated[TaskPeople, Depends(get_task_people)],
+    search_log: Annotated[SearchLog, Depends(get_search_log)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
+    settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> SearchTasks:
+    return SearchTasks(
+        unit_of_work, people, search_log, team=team, time_zone=settings.time_zone, now=clock
+    )
+
+
+def get_list_search_assignees(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+    job_titles: Annotated[JobTitles, Depends(get_job_titles)],
+    search_log: Annotated[SearchLog, Depends(get_search_log)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
+) -> ListSearchAssignees:
+    return ListSearchAssignees(unit_of_work, users, photos, job_titles, search_log, team=team)
 
 
 def get_change_task_status(

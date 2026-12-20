@@ -53,6 +53,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
  * @param {string} [icon] nome do `Icon` sobre o campo, à esquerda (TAR 36.17).
+ * @param {boolean} [hideLabel] sem o rótulo visível, para campos que o frame
+ *   desenha só com o texto de exemplo, como "De" e "Até" (TAR 39.07). `label`
+ *   continua sendo o nome do campo para o leitor de tela.
  *   O `iconLeft` desenha o ícone dentro da borda, numa linha com o campo.
  *   O erro e o campo indisponível valem sobre o `inputStyle` (TAR 36.21).
  * @param {boolean} [highlightOnFocus] com foco, a borda fica roxa e mais grossa, sem
@@ -143,6 +146,7 @@ export default function TextField({
   inputStyle,
   frameInputStyle,
   iconLeft,
+  hideLabel = false,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
@@ -156,12 +160,19 @@ export default function TextField({
     if (highlightOnFocus) setIsFocused(false);
     onBlur?.(event);
   };
+  // Quem mostra o erro fora do campo, como o par "De" e "Até" (TAR 39.07), o marca
+  // como inválido pelo `accessibilityState`.
+  const inputState = {
+    ...accessibilityState,
+    disabled,
+    invalid: Boolean(error || accessibilityState?.invalid),
+  };
   const isFrame = appearance === FIELD_APPEARANCES.FRAME;
   const resolvedLabelStyle = [styles.label, isFrame && frameFieldStyles.label, labelStyle];
 
   return (
     <View style={[styles.container, style]}>
-      {labelAside ? (
+      {hideLabel ? null : labelAside ? (
         <View style={styles.labelRow}>
           <Text style={[resolvedLabelStyle, styles.labelFlex]}>{label}</Text>
           <Text style={[styles.labelAside, isFrame && frameFieldStyles.hintText]}>
@@ -198,7 +209,7 @@ export default function TextField({
           <Icon color={colors.palette.grey[500]} name={iconLeft} size={18} />
           <TextInput
             accessibilityLabel={label}
-            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            accessibilityState={inputState}
             onBlur={handleBlur}
             onChangeText={onChangeText}
             onFocus={handleFocus}
@@ -215,7 +226,7 @@ export default function TextField({
         <View>
           <TextInput
             accessibilityLabel={label}
-            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            accessibilityState={inputState}
             multiline={multiline}
             onBlur={handleBlur}
             onChangeText={onChangeText}

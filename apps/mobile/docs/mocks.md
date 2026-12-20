@@ -973,12 +973,12 @@ ele, ficam `hidden`, com a mesma regra do servidor. Nos testes,
 `setMockPresence` troca o estado de um colega, e a assinatura fora do contrato
 é ignorada sem resposta.
 
-### Tarefas (SPEC-035, SPEC-036 e SPEC-038)
+### Tarefas (SPEC-035, SPEC-036, SPEC-038 e SPEC-039)
 
 `src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,
 `listAssigneeOptions`, `listMyTasks`, `updateTask`, `changeTaskStatus`,
-`returnTask`, `deleteTask`, `getTeamAccess`, `getTeamPanel` e
-`listTeamMemberTasks` do
+`returnTask`, `deleteTask`, `getTeamAccess`, `getTeamPanel`,
+`listTeamMemberTasks`, `searchTasks` e `listSearchAssignees` do
 [Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
 com a chave do pedido (`Idempotency-Key`), a versão da tarefa (`If-Match`) nas
 alterações e o contexto de quem pergunta
@@ -993,10 +993,11 @@ guarda as criadas em memória:
   lotação. `listAssigneeOptions` devolve os ativos da mesma propriedade de quem
   pede, sem ele, pelo nome, com o cargo e sem foto (`photoUrl` ausente). Só
   esses colegas podem ser o responsável.
-- **Variações da escolha do responsável:** `setTasksMockScenario("empty")`
-  devolve a lista vazia, e `setTasksMockScenario("error")`, HTTP 503, até
-  `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma conta de teste
-  tem a lista vazia por padrão.
+- **Variações da escolha do responsável e da busca:**
+  `setTasksMockScenario("empty")` devolve a lista de colegas vazia, e
+  `setTasksMockScenario("error")`, HTTP 503 em `listAssigneeOptions` e em
+  `searchTasks`, até `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma
+  conta de teste tem a lista vazia por padrão.
 - **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
   corpo repetido é ignorado.
 - **Origem no Chat:** `source` (`chatMessage`, `conversationId` e `messageId`)
@@ -1028,6 +1029,14 @@ guarda as criadas em memória:
   painel abre zerado até `gestor@sura.test` atribuir uma tarefa a alguém da
   equipe. O gestor lê, pelo painel, as tarefas das pessoas da equipe; as
   alterações dele numa tarefa que não criou respondem 409.
+- **Busca:** `searchTasks` procura o texto no título e na descrição, sem acento
+  e sem caixa, pelo começo das palavras, só no que quem pede vê, com os filtros
+  de status, responsável e prazo e a ordem do servidor (abertas pelo prazo, sem
+  prazo no fim, depois as concluídas). Com `scope = team`, o gestor procura nas
+  tarefas atribuídas à equipe dele por outra pessoa, sem os lembretes dela, e cada
+  item vem com `box = team`; quem não é gestor recebe 403
+  `TASK_TEAM_NOT_MANAGER`. `listSearchAssignees` devolve os responsáveis do mesmo
+  alcance, pelo nome, com o cargo.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
@@ -1050,6 +1059,12 @@ guarda as criadas em memória:
 | Gestor altera tarefa da equipe | `updateTask`, `changeTaskStatus` ou `returnTask` do gestor numa tarefa que ele não criou | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
 | Equipe sem ninguém | `setTasksMockScenario("empty")` | `getTeamPanel` com `members` vazio |
 | Falha ao carregar o painel | `setTasksMockScenario("error")` | HTTP 503 em `getTeamPanel` |
+| Busca com uma letra | `searchTasks` com `q` de 1 caractere | HTTP 400 `VALIDATION_ERROR`, `details.field = q` |
+| Busca sem texto e sem filtro | `searchTasks` sem parâmetros | HTTP 400 `VALIDATION_ERROR`, `details.reason = required` |
+| Prazo rápido com período | `due` junto com `dueFrom` ou `dueTo` | HTTP 400 `VALIDATION_ERROR`, `details.field = due` |
+| Busca da equipe | `gestor@sura.test` atribui uma tarefa a alguém da equipe e busca com `scope = team` | A tarefa, com `box = team` |
+| Busca da equipe por quem não é gestor | `searchTasks` com `scope = team` e outra conta | HTTP 403 `TASK_TEAM_NOT_MANAGER` |
+| Falha da busca | `setTasksMockScenario("error")` | HTTP 503 em `searchTasks` |
 
 ### Notificações (SPEC-040)
 

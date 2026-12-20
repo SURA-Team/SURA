@@ -51,7 +51,18 @@ jest.mock("expo-crypto", () => {
     }),
   };
 });
-jest.mock("@/hooks/useHardwareBack", () => () => {});
+// O voltar do Android vale para a tela em foco, como no app (`pressHardwareBack`).
+const mockBackHandlers = [];
+jest.mock("@/hooks/useHardwareBack", () => (handler) => {
+  const { useContext, useEffect } = require("react");
+  const { focused } = useContext(mockNavigation.Route);
+  useEffect(() => {
+    if (!focused) return undefined;
+    mockBackHandlers.push(handler);
+
+    return () => mockBackHandlers.splice(mockBackHandlers.indexOf(handler), 1);
+  }, [focused, handler]);
+});
 // A sessão pronta também serve ao provedor de notificações (SPEC-037, T029).
 jest.mock("@/hooks/useAuth", () => () => ({
   isAuthenticated: Boolean(mockSession.user),
@@ -122,6 +133,7 @@ const tasksMock = require("@/services/tasks/tasks-service.mock");
 const TaskDetailScreen = require("../../../app/tasks/[id]/index").default;
 const EditTaskScreen = require("../../../app/tasks/[id]/edit").default;
 const MyTasksScreen = require("../../../app/tasks/index").default;
+const TaskSearchScreen = require("../../../app/tasks/search").default;
 const NewTaskScreen = require("../../../app/tasks/new").default;
 const TeamPanelScreen = require("../../../app/tasks/team/index").default;
 const TeamMemberScreen = require("../../../app/tasks/team/[userId]").default;
@@ -131,6 +143,7 @@ const TaskUnavailableScreen = require("../../../app/tasks/unavailable").default;
 const ROUTES = [
   [/^\/tasks$/, MyTasksScreen],
   [/^\/tasks\/new$/, NewTaskScreen],
+  [/^\/tasks\/search$/, TaskSearchScreen],
   [/^\/tasks\/team$/, TeamPanelScreen],
   [/^\/tasks\/team\/(?<userId>[^/]+)$/, TeamMemberScreen],
   [/^\/tasks\/unavailable$/, TaskUnavailableScreen],
@@ -301,6 +314,13 @@ async function press(node) {
   });
 }
 
+/** O botão voltar do Android, na tela em foco. */
+async function pressHardwareBack() {
+  await act(async () => {
+    mockBackHandlers.at(-1)?.();
+  });
+}
+
 async function type(label, value) {
   await act(async () => input(label).props.onChangeText(value));
 }
@@ -328,6 +348,7 @@ module.exports = {
   path,
   press,
   pressable,
+  pressHardwareBack,
   render,
   root,
   screen,

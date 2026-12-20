@@ -1,5 +1,5 @@
 """As migracoes criam as tabelas dos modelos e o downgrade as desfaz (SPEC-035, T011;
-SPEC-036, T006).
+SPEC-036, T006; SPEC-039, T003).
 
 No modelo de `org-api/tests/unit/test_AlembicMigrations.py`, em SQLite: os `GRANT` e o
 `jsonb` so entram no PostgreSQL, e o SQLite nao le o indice por expressao: os indices
@@ -42,7 +42,7 @@ def _config(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Config:
 def test_ha_uma_unica_cabeca(monkeypatch: pytest.MonkeyPatch) -> None:
     config = _config("sqlite+pysqlite://", monkeypatch)
 
-    assert ScriptDirectory.from_config(config).get_heads() == ["20261218_tar003a"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["20261218_tar004a"]
 
 
 def test_upgrade_cria_as_tabelas_dos_modelos_e_downgrade_as_remove(
@@ -207,4 +207,44 @@ def test_tar003a_arma_as_tarefas_antigas_agora_e_recusa_etapa_fora_da_faixa(
 
     with pytest.raises(IntegrityError), engine.begin() as connection:
         connection.execute(text("UPDATE tasks SET deadline_notice_stage = 4"))
+    engine.dispose()
+
+
+# --- SPEC-039: busca de tarefas (T003) -------------------------------------------------
+
+# O indice de texto (`ix_tasks_search_text`) so existe no PostgreSQL: a integracao o confere.
+SEARCH_INDEXES = {"ix_tasks_assignee_visible"}
+
+
+def test_tar004a_cria_a_coluna_nula_e_o_indice_e_o_downgrade_remove_so_eles(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'tasks.db'}"
+    config = _config(database_url, monkeypatch)
+    engine = create_engine(database_url)
+    command.upgrade(config, "20261218_tar003a")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO tasks (id, title, status, created_by, assignee_id, idempotency_key,"
+                " created_at, updated_at) VALUES ('t-1', 'Conferir', 'todo', 'u-1', 'u-2', 'k-1',"
+                " '2026-12-08 12:00:00', '2026-12-08 12:00:00')"
+            )
+        )
+    before = _sqlite_state(engine)
+
+    command.upgrade(config, "20261218_tar004a")
+    columns, checks, indexes, tables = _sqlite_state(engine)
+    assert set(columns) == set(before[0]) | {"search_text"}
+    assert columns["search_text"] is True
+    assert checks == before[1]
+    assert indexes == before[2] | SEARCH_INDEXES
+    assert tables == before[3]
+    with engine.connect() as connection:
+        # A tarefa antiga fica sem texto ate a rotina de preenchimento (D2).
+        assert connection.execute(text("SELECT search_text FROM tasks")).scalar_one() is None
+
+    command.downgrade(config, "20261218_tar003a")
+    assert _sqlite_state(engine) == before
     engine.dispose()

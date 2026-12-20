@@ -225,6 +225,23 @@ Fachada dos serviços (escolhe a implementação)
   `id`; o nome, a foto e o cargo vão em memória
   (`features/tasks/team/assign-target.js`). Sem eles, como depois de recarregar a
   página na web, a tela abre na escolha do responsável.
+- `src/app/tasks/search.jsx`: busca de tarefas (SPEC-039, TAR 39.01 a
+  39.12), aberta pelo campo "Buscar tarefas" de Minhas tarefas. O pedido
+  sai de `features/tasks/search/task-search-model.js`: o texto vai com 2 letras
+  ou mais, e os filtros só os escolhidos. `features/tasks/search/useTaskSearch.js`
+  espera 400 ms sem digitar, descarta a resposta de um pedido antigo e traz a
+  página seguinte ao rolar. Ele recarrega as páginas já abertas quando a tela volta a
+  ter o foco e quando a internet volta; a falha com o aparelho na rede não se repete
+  sozinha. Os textos, o destaque do termo no título, os selos e os
+  grupos "Abertas" e "Concluídas" ficam em
+  `features/tasks/search/task-search-presentation.js`. Os filtros abrem na folha
+  `features/tasks/components/TaskSearchFilters`, e o responsável, na tela
+  `features/tasks/components/AssigneeFilterPicker`, que lê `listSearchAssignees`
+  por `features/tasks/search/useSearchAssignees.js`. Quem vê, a ordem e os filtros
+  são do servidor. O filtro "Minhas / Equipe" só aparece para o gestor, pelo
+  `getTeamAccess` de `features/tasks/team/useTeamAccess.js`, e começa em Minhas; se
+  o servidor responder 403 `TASK_TEAM_NOT_MANAGER`, a tela volta a Minhas e o filtro
+  some.
 - Avisos de tarefa ([SPEC-037](../../../specs/037-prazos-e-avisos/spec.md),
   história 3; TAR 37.04 a 37.09): o toque no aviso abre o destino `taskDetail` de
   `services/notifications/notification-targets.js`, que confere a tarefa com

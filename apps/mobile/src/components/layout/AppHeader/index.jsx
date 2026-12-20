@@ -282,7 +282,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const tasksNewsCount = useTasksNewsCount({ isVisible: isMenuVisible });
   const counters = { tasksNews: tasksNewsCount };
-  const isTeamManager = useTeamAccess({
+  const { isManager: isTeamManager } = useTeamAccess({
     user,
     isVisible: isMenuVisible,
     enabled: effectivePermissions.includes("tasks.tasks.read"),

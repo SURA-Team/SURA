@@ -23,15 +23,20 @@ from pydantic import (
 from pydantic_core import PydanticCustomError
 
 from tasks_api.api.validation import StrictModel
+from tasks_api.application.errors import InvalidFieldError
 from tasks_api.application.get_team_panel import TeamPanelView
 from tasks_api.application.list_assignee_options import AssigneeOptionPageView
 from tasks_api.application.list_my_tasks import TaskListItemView, TaskListPageView
+from tasks_api.application.search_tasks import TaskSearchItemView, TaskSearchPageView
 from tasks_api.application.task_people import TaskPersonView
 from tasks_api.application.update_task import UpdateTaskCommand
 from tasks_api.domain.my_tasks import TaskBox, TaskSection
+from tasks_api.domain.search_text import search_terms
 from tasks_api.domain.task import (
     DESCRIPTION_MAX_LENGTH,
     REASON_EMPTY_UPDATE,
+    REASON_INVALID_FORMAT,
+    REASON_REQUIRED,
     DueGroup,
     SourceType,
     TaskSource,
@@ -40,6 +45,13 @@ from tasks_api.domain.task import (
     is_returned,
 )
 from tasks_api.domain.task import Task as DomainTask
+from tasks_api.domain.task_search import (
+    SearchBox,
+    SearchDue,
+    SearchFilters,
+    SearchScope,
+    SearchStatus,
+)
 
 IdentifierStr = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 DueDate = Annotated[
@@ -629,3 +641,129 @@ def present_task_summary(task: DomainTask) -> dict[str, Any]:
             "messageId": task.source.message_id,
         }
     return {"success": True, "data": data}
+
+
+# `searchTasks` e `listSearchAssignees` (SPEC-039, T012 e T027)
+
+SEARCH_PAGE_SIZE = 50
+SEARCH_STATUS_MAX_ITEMS = 4
+SearchText = Annotated[str, StringConstraints(min_length=2, max_length=100)]
+
+
+class SearchTasksQuery(StrictModel):
+    """Parametros de `searchTasks`. `status` chega como lista (`explode: true`).
+
+    As regras que ligam um parametro a outro ficam em `to_filters`: sem `q` e sem filtro,
+    `due` junto com o periodo e `dueTo` antes de `dueFrom` sao recusados.
+    """
+
+    q: SearchText | None = None
+    scope: SearchScope = SearchScope.MINE
+    status: Annotated[list[SearchStatus], Field(max_length=SEARCH_STATUS_MAX_ITEMS)] | None = None
+    assigneeId: IdentifierStr | None = None
+    due: SearchDue | None = None
+    dueFrom: DueDate | None = None
+    dueTo: DueDate | None = None
+    page: int = Field(default=1, ge=1, le=MAX_PAGE)
+    pageSize: int = Field(default=SEARCH_PAGE_SIZE, ge=1, le=100)
+
+    def to_filters(self) -> SearchFilters:
+        statuses = self.status or []
+        if len(set(statuses)) != len(statuses):
+            # `uniqueItems: true` do contrato.
+            raise InvalidFieldError("status", REASON_INVALID_FORMAT)
+        if self.due is not None and (self.dueFrom is not None or self.dueTo is not None):
+            raise InvalidFieldError("due", REASON_INVALID_FORMAT)
+        if self.dueFrom is not None and self.dueTo is not None and self.dueTo < self.dueFrom:
+            raise InvalidFieldError("dueTo", REASON_INVALID_FORMAT)
+        filters = SearchFilters(
+            terms=search_terms(self.q) if self.q is not None else None,
+            statuses=frozenset(statuses),
+            assignee_id=self.assigneeId,
+            due=self.due,
+            due_from=self.dueFrom,
+            due_to=self.dueTo,
+        )
+        if filters == SearchFilters():
+            # Sem texto, a busca precisa de ao menos um filtro (cenario 3.6).
+            raise InvalidFieldError("q", REASON_REQUIRED)
+        return filters
+
+
+class SearchAssigneesQuery(StrictModel):
+    """Parametros de `listSearchAssignees`."""
+
+    scope: SearchScope = SearchScope.MINE
+    search: SearchText | None = None
+    page: int = Field(default=1, ge=1, le=MAX_PAGE)
+    pageSize: int = Field(default=SEARCH_PAGE_SIZE, ge=1, le=100)
+
+
+class TaskSearchItem(BaseModel):
+    """`TaskSearchItem` do contrato: o bloco e as duas pessoas, com nome e foto (D8)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    title: str
+    status: Literal["todo", "inProgress", "done"]
+    reminder: bool
+    returned: bool
+    dueDate: str | None = None
+    dueTime: str | None = None
+    overdue: bool
+    completedAt: str | None = None
+    version: int
+    box: SearchBox
+    createdBy: TaskPerson | None = None
+    assignee: TaskPerson | None = None
+
+
+class TaskSearchData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[TaskSearchItem]
+    pagination: Pagination
+
+
+class TaskSearchPage(BaseModel):
+    """`TaskSearchPage` do contrato."""
+
+    success: Literal[True] = True
+    data: TaskSearchData
+
+    def to_json(self) -> dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+
+def present_task_search(view: TaskSearchPageView) -> TaskSearchPage:
+    return TaskSearchPage(
+        data=TaskSearchData(
+            items=[_search_item(item) for item in view.items],
+            pagination=Pagination(
+                page=view.page,
+                pageSize=view.page_size,
+                totalItems=view.total_items,
+                totalPages=view.total_pages,
+            ),
+        )
+    )
+
+
+def _search_item(item: TaskSearchItemView) -> TaskSearchItem:
+    task = item.task
+    return TaskSearchItem(
+        id=task.id,
+        title=task.title,
+        status=_STATUS[task.status],
+        reminder=task.reminder,
+        returned=is_returned(task),
+        dueDate=task.due_date.isoformat() if task.due_date else None,
+        dueTime=task.due_time.strftime("%H:%M") if task.due_time is not None else None,
+        overdue=item.overdue,
+        completedAt=_timestamp(task.completed_at) if task.completed_at else None,
+        version=task.version,
+        box=item.box,
+        createdBy=_person(item.created_by),
+        assignee=_person(item.assignee),
+    )
