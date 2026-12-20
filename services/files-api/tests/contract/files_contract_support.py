@@ -272,15 +272,23 @@ class ContractContext:
         resource_id: str = "prop-1",
         token: str | None = READER_TOKEN,
         method: str = "PUT",
+        params: dict[str, Any] | None = None,
     ) -> Any:
         return self.client.request(
             method,
             f"/api/v1/files/{file_id}/links/{resource_type}/{resource_id}",
+            params=params,
             headers=self.headers(token) if token else {},
         )
 
     def unlink(self, file_id: str, **kwargs: Any) -> Any:
         return self.link(file_id, method="DELETE", **kwargs)
+
+    def summary(self, file_id: str, token: str | None = READER_TOKEN) -> Any:
+        return self.client.get(
+            f"/api/v1/files/{file_id}/summary",
+            headers=self.headers(token) if token else {},
+        )
 
     def upload_policy(self, token: str | None = READER_TOKEN, **params: Any) -> Any:
         return self.client.get(

@@ -45,6 +45,7 @@ from chat_api.infrastructure.database.models import (
     MessageCategoryModel,
     MessageModel,
 )
+from chat_api.infrastructure.postgres_attachment_repository import attachments_of
 
 
 class PostgresSavedMessageRepository:
@@ -65,7 +66,10 @@ class PostgresSavedMessageRepository:
                 created_at=func.now(),
             )
             .on_conflict_do_nothing(
-                index_elements=[FavoriteMessageModel.user_id, FavoriteMessageModel.message_id]
+                index_elements=[
+                    FavoriteMessageModel.user_id,
+                    FavoriteMessageModel.message_id,
+                ]
             )
         )
 
@@ -119,12 +123,16 @@ class PostgresSavedMessageRepository:
         ).all()
         return [_to_category(model, count) for model, count in rows]
 
-    def get_category(self, user_id: str, category_id: str) -> MessageCategoryRecord | None:
+    def get_category(
+        self, user_id: str, category_id: str
+    ) -> MessageCategoryRecord | None:
         category_uuid = _parse_uuid(category_id)
         if category_uuid is None:
             return None
         row = self._session.execute(
-            self._categories_with_count(user_id).where(MessageCategoryModel.id == category_uuid)
+            self._categories_with_count(user_id).where(
+                MessageCategoryModel.id == category_uuid
+            )
         ).first()
         return _to_category(row[0], row[1]) if row is not None else None
 
@@ -151,10 +159,15 @@ class PostgresSavedMessageRepository:
                 updated_at=func.now(),
             )
             .on_conflict_do_nothing(
-                index_elements=[MessageCategoryModel.owner_user_id, MessageCategoryModel.name_key]
+                index_elements=[
+                    MessageCategoryModel.owner_user_id,
+                    MessageCategoryModel.name_key,
+                ]
             )
             .returning(
-                MessageCategoryModel.id, MessageCategoryModel.name, MessageCategoryModel.created_at
+                MessageCategoryModel.id,
+                MessageCategoryModel.name,
+                MessageCategoryModel.created_at,
             )
         ).first()
         if row is None:
@@ -311,14 +324,17 @@ class PostgresSavedMessageRepository:
             statement = statement.where(
                 or_(
                     MessageModel.created_at < after_at,
-                    and_(MessageModel.created_at == after_at, MessageModel.id < after_uuid),
+                    and_(
+                        MessageModel.created_at == after_at,
+                        MessageModel.id < after_uuid,
+                    ),
                 )
             )
         models = (
             self._session.execute(
-                statement.order_by(MessageModel.created_at.desc(), MessageModel.id.desc()).limit(
-                    limit + 1
-                )
+                statement.order_by(
+                    MessageModel.created_at.desc(), MessageModel.id.desc()
+                ).limit(limit + 1)
             )
             .scalars()
             .all()
@@ -336,7 +352,9 @@ class PostgresSavedMessageRepository:
         if message_uuid is None:
             return
         self._session.execute(
-            delete(FavoriteMessageModel).where(FavoriteMessageModel.message_id == message_uuid)
+            delete(FavoriteMessageModel).where(
+                FavoriteMessageModel.message_id == message_uuid
+            )
         )
         self._session.execute(
             delete(MessageCategoryMarkModel).where(
@@ -346,7 +364,9 @@ class PostgresSavedMessageRepository:
 
     # Marcacoes de uma pagina (`MarksReader`)
 
-    def marks_for(self, user_id: str, message_ids: Sequence[str]) -> dict[str, ViewerMarks]:
+    def marks_for(
+        self, user_id: str, message_ids: Sequence[str]
+    ) -> dict[str, ViewerMarks]:
         uuids = _parse_uuids(message_ids)
         if not uuids:
             return {}
@@ -380,7 +400,9 @@ class PostgresSavedMessageRepository:
             .order_by(MessageCategoryModel.created_at, MessageCategoryModel.id)
         ).all()
         for message_id, category_id, name in rows:
-            categories.setdefault(str(message_id), []).append(CategoryRef(str(category_id), name))
+            categories.setdefault(str(message_id), []).append(
+                CategoryRef(str(category_id), name)
+            )
         return {
             message_id: ViewerMarks(
                 favorite=message_id in favorites,
@@ -404,10 +426,14 @@ def _to_message(model: MessageModel) -> Message:
         edited_at=model.edited_at,
         # SPEC-030 (T061): a figurinha fixada ou salva continua com o id.
         sticker_id=model.sticker_id,
+        # SPEC-029 (R7): a favorita com anexo continua com eles.
+        attachments=attachments_of(model),
     )
 
 
-def _to_category(model: MessageCategoryModel, messages_count: int) -> MessageCategoryRecord:
+def _to_category(
+    model: MessageCategoryModel, messages_count: int
+) -> MessageCategoryRecord:
     return MessageCategoryRecord(
         id=str(model.id),
         name=model.name,

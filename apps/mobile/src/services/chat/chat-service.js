@@ -119,12 +119,23 @@ export async function authorizeConversationContinuation(conversationId, context 
 /**
  * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body, linkPreviewId?,
  * mentions?, replyToMessageId?, threadRootId? }` (`linkPreviewId`, SPEC-032; os
- * demais, SPEC-030). Devolve a
+ * demais, SPEC-030), ou, com anexo (SPEC-029), `{ clientMessageId, kind,
+ * attachments: [{ fileId, durationSeconds? }], body? }`. Devolve a
  * mensagem gravada (`Message`), com `seq` e `createdAt` do servidor. Repetir o
  * mesmo `clientMessageId` devolve a mesma mensagem, sem gravar de novo.
  */
 export async function sendMessage(conversationId, input, context = {}) {
   return implementation().sendMessage(conversationId, input, context);
+}
+
+/**
+ * `getMessageAttachmentUrl` (SPEC-029): `{ url, expiresAt }`, o acesso de 15
+ * minutos ao conteúdo de um anexo, só a quem lê a mensagem. 409
+ * `FILE_IN_QUARANTINE` com o anexo em verificação. A URL fica só na memória
+ * (DEC-017 q4).
+ */
+export async function getMessageAttachmentUrl(conversationId, messageId, attachmentId, context = {}) {
+  return implementation().getMessageAttachmentUrl(conversationId, messageId, attachmentId, context);
 }
 
 /**

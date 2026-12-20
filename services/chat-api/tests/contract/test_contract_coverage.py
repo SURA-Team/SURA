@@ -183,6 +183,12 @@ EXPECTED = {
     ),
     "listSearchPeople": ("get", "/chat/search/people", {"200", "400", "401", "403", "503"}),
     # SPEC-028: total de nao lidas e silencio das conversas (T006).
+    # SPEC-029: acesso ao conteudo do anexo (T025).
+    "getMessageAttachmentUrl": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/url",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
     "getChatUnreadSummary": ("get", "/chat/unread-summary", {"200", "401", "403", "503"}),
     "muteConversation": (
         "put",

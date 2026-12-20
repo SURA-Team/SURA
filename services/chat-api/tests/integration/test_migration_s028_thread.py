@@ -60,9 +60,9 @@ def _indexes(engine: Engine) -> set[str]:
     return {index["name"] for index in inspect(engine).get_indexes("messages")}
 
 
-def test_vem_sobre_a_030_e_e_a_cabeca() -> None:
+def test_vem_sobre_a_030() -> None:
     script = ScriptDirectory.from_config(_config())
-    # Uma ponta so; a migracao seguinte (SPEC-027) vem sobre esta.
+    # Uma ponta so: a migracao da SPEC-027 vem sobre esta, e a da SPEC-029 sobre a 027.
     assert len(script.get_heads()) == 1
     assert script.get_revision(REVISION).down_revision == BEFORE
 

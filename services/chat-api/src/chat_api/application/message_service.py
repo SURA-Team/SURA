@@ -57,14 +57,20 @@ Recibos (SPEC-025, T026 e T027; pesquisa R2, R3 e R5), pelo `ReceiptService`:
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Protocol
 
+from chat_api.application.attachment_service import (
+    AttachmentLinker,
+    PreparedAttachments,
+)
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
     ConversationNotFoundError,
+    DependencyUnavailableError,
     InvalidFieldError,
     MessageClientIdConflictError,
     MessageNotFoundError,
@@ -77,6 +83,7 @@ from chat_api.application.ports.repositories import Repositories, UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.application.receipt_service import ImplicitDelivery, ReceiptService
 from chat_api.application.reply_views import quote_author_ids, quotes_for, threads_for
+from chat_api.domain.attachment import AttachmentInput, check_attachment_request
 from chat_api.domain.conversation import (
     ChannelKind,
     Conversation,
@@ -147,6 +154,7 @@ class RequestOpenedLog(Protocol):
         conversation_id: str,
         user_id: str,
     ) -> None: ...
+
 
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 100
@@ -241,8 +249,12 @@ class MessageService:
         receipts: ReceiptService | None = None,
         request_log: RequestOpenedLog | None = None,
         notifications: MessageNotifications | None = None,
+        attachments: AttachmentLinker | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
+        # SPEC-029: conferencia e vinculo dos anexos no Servico de Arquivos. Sem ele, a
+        # mensagem com anexo nao e aceita (HTTP 503).
+        self._attachments = attachments
         # SPEC-028: sem ele (testes de outras specs), nenhum aviso e gravado.
         self._notifications = notifications
         # SPEC-025: sem ele (testes da SPEC-024), nenhum recibo e gravado.
@@ -270,6 +282,7 @@ class MessageService:
         thread_root_id: str | None = None,
         sticker_id: str | None = None,
         task_notice: TaskNoticeInput | None = None,
+        attachments: Sequence[AttachmentInput] = (),
     ) -> SendResult:
         user_id = _user_id(principal)
         # SPEC-030 (R4 e R5): citar e responder em thread sao excludentes.
@@ -287,10 +300,20 @@ class MessageService:
         # SPEC-030 (R3): mencao so em `kind: text`.
         if mentions and message_kind is not MessageKind.TEXT:
             raise InvalidFieldError("mentions")
+        # SPEC-029 (R3): a forma dos anexos, antes de qualquer chamada ao Arquivos.
+        attachment_type = check_attachment_request(message_kind, attachments)
+        file_ids = tuple(item.file_id for item in attachments)
 
         facts = self._send_facts(user_id, conversation_id, client_message_id)
         if facts.existing is not None:
-            _ensure_same(facts.existing, conversation_id, body, message_kind, sticker_id)
+            _ensure_same(
+                facts.existing,
+                conversation_id,
+                body,
+                message_kind,
+                sticker_id,
+                file_ids,
+            )
             author = self._author(user_id, access_token, correlation_id)
             return SendResult(
                 self._with_quote(
@@ -320,129 +343,192 @@ class MessageService:
             raise ConversationActionNotAllowedError
 
         author = self._author(user_id, access_token, correlation_id)
+        # SPEC-029 (R2, passos 3 e 4; A2): os anexos sao conferidos e vinculados a
+        # mensagem, com o `messageId` gerado antes, fora da transacao da conversa, para a
+        # trava de `seq` nao esperar a rede. Uma falha depois desfaz os vinculos.
+        prepared: PreparedAttachments | None = None
+        if attachment_type is not None:
+            if self._attachments is None:
+                raise DependencyUnavailableError("files-api")
+            prepared = self._attachments.prepare(
+                attachment_type,
+                attachments,
+                author_user_id=user_id,
+                conversation_id=conversation_id,
+                message_id=str(uuid.uuid4()),
+                access_token=access_token,
+                correlation_id=correlation_id,
+            )
         notification_name = (
             self._notifications.conversation_name(facts.conversation, correlation_id)
             if self._notifications is not None
             else None
         )
         notification_keys: tuple[str, ...] = ()
-        with self._unit_of_work() as repos:
-            # A trava da conversa serializa o envio com a saida e a remocao de
-            # participantes, que usam a mesma trava.
-            repos.conversations.lock_conversation(conversation_id)
-            if repos.conversations.get_current_participation(conversation_id, user_id) is None:
-                raise ConversationNotFoundError
-            # SPEC-030 (T036): conferidas sob a trava, com os participantes de agora; a
-            # recusa vem antes de gravar, e nada e gravado.
-            mention_facts = self.check_mentions(
-                repos,
-                facts.conversation,
-                user_id,
-                body,
-                mentions,
-                author_can_publish=can_publish(facts.conversation.shape, context),
-            )
-            # SPEC-030 (T050): a citada ou a raiz, visivel ao autor e nao excluida.
-            quote = self._check_reply_target(
-                repos, conversation_id, user_id, reply_to_message_id, thread_root_id
-            )
-            message, created = repos.messages.append(
-                conversation_id,
-                user_id,
-                client_message_id,
-                body,
-                kind=message_kind,
-                mentions=mention_facts.stored,
-                reply_to_message_id=reply_to_message_id,
-                thread_root_id=thread_root_id,
-                sticker_id=sticker_id,
-                # SPEC-033 (T009): o texto buscavel, na mesma instrucao do envio.
-                search_text=search_document(body),
-                task_id=task_notice.task_id if task_notice is not None else None,
-                task_title=task_notice.title if task_notice is not None else None,
-            )
-            if created and task_notice is not None:
-                repos.task_notices.add(conversation_id, task_notice.task_id, message.id)
-            audience: tuple[str, ...] = ()
-            effect = RequestEffect.NONE
-            sender_accepted = False
-            link_preview = None
-            delivery: DeliverySummary | None = None
+        try:
+            with self._unit_of_work() as repos:
+                # A trava da conversa serializa o envio com a saida e a remocao de
+                # participantes, que usam a mesma trava.
+                repos.conversations.lock_conversation(conversation_id)
+                if (
+                    repos.conversations.get_current_participation(
+                        conversation_id, user_id
+                    )
+                    is None
+                ):
+                    raise ConversationNotFoundError
+                # SPEC-030 (T036): conferidas sob a trava, com os participantes de agora; a
+                # recusa vem antes de gravar, e nada e gravado.
+                mention_facts = self.check_mentions(
+                    repos,
+                    facts.conversation,
+                    user_id,
+                    body,
+                    mentions,
+                    author_can_publish=can_publish(facts.conversation.shape, context),
+                )
+                # SPEC-030 (T050): a citada ou a raiz, visivel ao autor e nao excluida.
+                quote = self._check_reply_target(
+                    repos, conversation_id, user_id, reply_to_message_id, thread_root_id
+                )
+                message, created = repos.messages.append(
+                    conversation_id,
+                    user_id,
+                    client_message_id,
+                    body,
+                    kind=message_kind,
+                    mentions=mention_facts.stored,
+                    reply_to_message_id=reply_to_message_id,
+                    thread_root_id=thread_root_id,
+                    sticker_id=sticker_id,
+                    # SPEC-033 (T009): o texto buscavel, na mesma instrucao do envio.
+                    search_text=search_document(body),
+                    task_id=task_notice.task_id if task_notice is not None else None,
+                    task_title=task_notice.title if task_notice is not None else None,
+                    message_id=prepared.message_id if prepared is not None else None,
+                )
+                if created and prepared is not None:
+                    # SPEC-029 (R2, passo 5): os anexos na mesma transacao da mensagem.
+                    message = replace(
+                        message,
+                        attachments=repos.attachments.add(message.id, prepared.items),
+                    )
+                if created and task_notice is not None:
+                    repos.task_notices.add(
+                        conversation_id, task_notice.task_id, message.id
+                    )
+                audience: tuple[str, ...] = ()
+                effect = RequestEffect.NONE
+                sender_accepted = False
+                link_preview = None
+                delivery: DeliverySummary | None = None
+                if created:
+                    if link_preview_id is not None:
+                        link_preview = repos.link_previews.attach_to_message(
+                            link_preview_id=link_preview_id,
+                            message_id=message.id,
+                            author_user_id=user_id,
+                            message_first_link=first_link(body)
+                            if body is not None
+                            else None,
+                            now=self._clock(),
+                        )
+                    advance = repos.messages.advance_read(
+                        conversation_id, user_id, message.seq
+                    )
+                    if facts.conversation.shape.type is ConversationType.DIRECT:
+                        effect, sender_accepted = self._apply_request_transitions(
+                            repos,
+                            conversation_id,
+                            user_id,
+                            facts.counterpart_id,
+                            message.seq,
+                            flags_of(principal),
+                        )
+                    repos.notifier.notify_message(
+                        conversation_id, message.id, correlation_id
+                    )
+                    if thread_root_id is not None:
+                        # A raiz vai de novo, com `thread.replyCount` novo (R5).
+                        repos.notifier.notify_message_updated(
+                            conversation_id, thread_root_id, correlation_id
+                        )
+                        audience = self._thread_audience(
+                            repos,
+                            conversation_id,
+                            thread_root_id,
+                            user_id,
+                            mention_facts,
+                        )
+                    # SPEC-028 (pesquisa R4): o aviso entra na transacao da mensagem.
+                    if self._notifications is not None:
+                        notification_keys = self._notifications.stage(
+                            repos,
+                            conversation=facts.conversation,
+                            message=message,
+                            request_effect=effect,
+                            conversation_name=notification_name,
+                            # SPEC-030 (T041): quem foi mencionado e o @todos.
+                            mentioned_user_ids=mention_facts.mentioned_user_ids,
+                            mentions_everyone=mention_facts.mentions_everyone,
+                            # SPEC-030 (N7): a resposta em thread avisa só a plateia.
+                            thread_audience_user_ids=audience
+                            if thread_root_id is not None
+                            else None,
+                        )
+                    # SPEC-025 (pesquisa R3): quem responde viu o que estava acima.
+                    if advance is not None and self._receipts is not None:
+                        self._receipts.record_read(
+                            repos,
+                            conversation=facts.conversation,
+                            recipient_user_id=user_id,
+                            previous_seq=advance.previous,
+                            current_seq=advance.current,
+                            correlation_id=correlation_id,
+                        )
+                    # SPEC-025 (T059, decisao D4): responder aceita a conversa (SPEC-023, R6);
+                    # o que ja estava na tela passa a lido com a hora do aceite.
+                    if sender_accepted and self._receipts is not None:
+                        self._receipts.record_read_on_accept(
+                            repos,
+                            conversation=facts.conversation,
+                            recipient_user_id=user_id,
+                            correlation_id=correlation_id,
+                        )
+                else:
+                    link_preview = repos.link_previews.for_messages([message.id]).get(
+                        message.id
+                    )
+                if self._receipts is not None and (
+                    not created
+                    or facts.conversation.shape.type is ConversationType.GROUP
+                ):
+                    # O grupo leva o "Lida por 0 de Y" ja no envio (DEC-085 q1), e a repeticao
+                    # devolve o status de agora (decisao D16).
+                    delivery = self._receipts.delivery_summaries(
+                        repos,
+                        conversation=facts.conversation,
+                        viewer_user_id=user_id,
+                        messages=[message],
+                    ).get(message.id)
+        except BaseException:
+            # SPEC-029 (R2, passo 6): a gravacao falhou; os vinculos sao desfeitos.
+            self._compensate(prepared, access_token, correlation_id)
+            raise
+        if prepared is not None:
             if created:
-                if link_preview_id is not None:
-                    link_preview = repos.link_previews.attach_to_message(
-                        link_preview_id=link_preview_id,
-                        message_id=message.id,
-                        author_user_id=user_id,
-                        message_first_link=first_link(body) if body is not None else None,
-                        now=self._clock(),
-                    )
-                advance = repos.messages.advance_read(conversation_id, user_id, message.seq)
-                if facts.conversation.shape.type is ConversationType.DIRECT:
-                    effect, sender_accepted = self._apply_request_transitions(
-                        repos,
-                        conversation_id,
-                        user_id,
-                        facts.counterpart_id,
-                        message.seq,
-                        flags_of(principal),
-                    )
-                repos.notifier.notify_message(conversation_id, message.id, correlation_id)
-                if thread_root_id is not None:
-                    # A raiz vai de novo, com `thread.replyCount` novo (R5).
-                    repos.notifier.notify_message_updated(
-                        conversation_id, thread_root_id, correlation_id
-                    )
-                    audience = self._thread_audience(
-                        repos, conversation_id, thread_root_id, user_id, mention_facts
-                    )
-                # SPEC-028 (pesquisa R4): o aviso entra na transacao da mensagem.
-                if self._notifications is not None:
-                    notification_keys = self._notifications.stage(
-                        repos,
-                        conversation=facts.conversation,
-                        message=message,
-                        request_effect=effect,
-                        conversation_name=notification_name,
-                        # SPEC-030 (T041): quem foi mencionado e o @todos.
-                        mentioned_user_ids=mention_facts.mentioned_user_ids,
-                        mentions_everyone=mention_facts.mentions_everyone,
-                        # SPEC-030 (N7): a resposta em thread avisa só a plateia.
-                        thread_audience_user_ids=audience if thread_root_id is not None else None,
-                    )
-                # SPEC-025 (pesquisa R3): quem responde viu o que estava acima.
-                if advance is not None and self._receipts is not None:
-                    self._receipts.record_read(
-                        repos,
-                        conversation=facts.conversation,
-                        recipient_user_id=user_id,
-                        previous_seq=advance.previous,
-                        current_seq=advance.current,
-                        correlation_id=correlation_id,
-                    )
-                # SPEC-025 (T059, decisao D4): responder aceita a conversa (SPEC-023, R6);
-                # o que ja estava na tela passa a lido com a hora do aceite.
-                if sender_accepted and self._receipts is not None:
-                    self._receipts.record_read_on_accept(
-                        repos,
-                        conversation=facts.conversation,
-                        recipient_user_id=user_id,
-                        correlation_id=correlation_id,
-                    )
+                self._attachments.log_sent(  # type: ignore[union-attr]
+                    conversation_id, message.id, prepared, "accepted", correlation_id
+                )
             else:
-                link_preview = repos.link_previews.for_messages([message.id]).get(message.id)
-            if self._receipts is not None and (
-                not created or facts.conversation.shape.type is ConversationType.GROUP
-            ):
-                # O grupo leva o "Lida por 0 de Y" ja no envio (DEC-085 q1), e a repeticao
-                # devolve o status de agora (decisao D16).
-                delivery = self._receipts.delivery_summaries(
-                    repos, conversation=facts.conversation, viewer_user_id=user_id,
-                    messages=[message],
-                ).get(message.id)
+                # Outro envio com o mesmo `clientMessageId` gravou primeiro: os vinculos
+                # do `messageId` gerado aqui sao desfeitos (R2, passo 6).
+                self._compensate(prepared, access_token, correlation_id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
-            _ensure_same(message, conversation_id, body, message_kind, sticker_id)
+            _ensure_same(
+                message, conversation_id, body, message_kind, sticker_id, file_ids
+            )
         elif (
             delivery is None
             and self._receipts is not None
@@ -470,6 +556,21 @@ class MessageService:
             mentioned_user_ids=mention_facts.mentioned_user_ids if created else (),
             mentions_everyone=mention_facts.mentions_everyone if created else False,
             thread_audience_user_ids=audience if created else (),
+        )
+
+    def _compensate(
+        self,
+        prepared: PreparedAttachments | None,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> None:
+        if prepared is None or self._attachments is None:
+            return
+        self._attachments.compensate(
+            [item.file_id for item in prepared.items],
+            prepared.message_id,
+            access_token=access_token,
+            correlation_id=correlation_id,
         )
 
     def _check_reply_target(
@@ -520,7 +621,9 @@ class MessageService:
             mentioned_user_ids=mention_facts.mentioned_user_ids,
             current_participant_ids=[
                 item.user_id
-                for item in repos.conversations.list_current_participations(conversation_id)
+                for item in repos.conversations.list_current_participations(
+                    conversation_id
+                )
             ],
             replier_user_id=replier_user_id,
         )
@@ -538,7 +641,9 @@ class MessageService:
             return view
         quote_author = None
         if quote.author_user_id is not None:
-            quote_author = self._author(quote.author_user_id, access_token, correlation_id)
+            quote_author = self._author(
+                quote.author_user_id, access_token, correlation_id
+            )
         return replace(view, reply_to=quote, reply_to_author=quote_author)
 
     def check_mentions(
@@ -581,22 +686,30 @@ class MessageService:
         Devolve o efeito para quem recebe e se quem envia passou a `accepted` agora (de
         `pending`, `archived` ou `deleted`), para a leitura no aceite (SPEC-025, T059)."""
 
-        sender = repos.conversations.lock_current_participation(conversation_id, sender_id)
+        sender = repos.conversations.lock_current_participation(
+            conversation_id, sender_id
+        )
         recipient = (
-            repos.conversations.lock_current_participation(conversation_id, recipient_id)
+            repos.conversations.lock_current_participation(
+                conversation_id, recipient_id
+            )
             if recipient_id is not None
             else None
         )
         if sender is None or sender.request_state is None:
             return RequestEffect.NONE, False
         at = self._clock()
-        if records_continuation(sender_flags, already_authorized=sender.authorized_continuation):
+        if records_continuation(
+            sender_flags, already_authorized=sender.authorized_continuation
+        ):
             repos.conversations.authorize_continuation(conversation_id, sender_id, at)
         recipient_state = recipient.request_state if recipient is not None else None
 
         # Sem o colega vigente (nao acontece na 1 pra 1), so quem escreve muda.
         transition = on_message_sent(
-            sender.request_state, recipient_state or RequestState(RequestStatus.ACCEPTED), seq
+            sender.request_state,
+            recipient_state or RequestState(RequestStatus.ACCEPTED),
+            seq,
         )
         sender_accepted = transition.sender_changed and (
             transition.sender.status is RequestStatus.ACCEPTED
@@ -669,7 +782,8 @@ class MessageService:
 
         author_ids = list(
             dict.fromkeys(
-                [m.author_user_id for m in page.items] + quote_author_ids(quotes.values())
+                [m.author_user_id for m in page.items]
+                + quote_author_ids(quotes.values())
             )
         )
         profiles = (
@@ -688,7 +802,9 @@ class MessageService:
                 edit_window_seconds=self._edit_window_seconds,
                 reactions=reactions.get(message.id, ()),
                 **_delivery_fields(summaries.get(message.id)),
-                **reply_fields(quotes.get(message.id), threads.get(message.id), profiles),
+                **reply_fields(
+                    quotes.get(message.id), threads.get(message.id), profiles
+                ),
             )
             for message in page.items
         )
@@ -743,7 +859,9 @@ class MessageService:
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
             conversation, _ = _current(repos, conversation_id, user_id)
-            advance = repos.messages.advance_read(conversation_id, user_id, last_read_seq)
+            advance = repos.messages.advance_read(
+                conversation_id, user_id, last_read_seq
+            )
             if advance is not None and self._receipts is not None:
                 self._receipts.record_read(
                     repos,
@@ -756,7 +874,9 @@ class MessageService:
             # SPEC-028 (pesquisa R3): os aparelhos de quem leu recebem o contador novo
             # depois do commit; a marca que nao avancou nao muda nada e nao avisa.
             if advance is not None and advance.advanced:
-                repos.notifier.notify_notification_state(user_id, conversation_id, correlation_id)
+                repos.notifier.notify_notification_state(
+                    user_id, conversation_id, correlation_id
+                )
 
     def _send_facts(
         self, user_id: str, conversation_id: str, client_message_id: str
@@ -779,7 +899,10 @@ class MessageService:
             # SPEC-025: a repeticao devolve o status de agora, nao volta a `sent`.
             existing_delivery = (
                 self._receipts.delivery_summaries(
-                    repos, conversation=conversation, viewer_user_id=user_id, messages=[existing]
+                    repos,
+                    conversation=conversation,
+                    viewer_user_id=user_id,
+                    messages=[existing],
                 ).get(existing.id)
                 if existing is not None and self._receipts is not None
                 else None
@@ -790,7 +913,9 @@ class MessageService:
                     repos,
                     [existing],
                     visible_ranges(
-                        repos.conversations.list_user_participations(conversation_id, user_id)
+                        repos.conversations.list_user_participations(
+                            conversation_id, user_id
+                        )
                     ),
                 ).get(existing.id)
             member = repos.members.get(user_id)
@@ -799,7 +924,9 @@ class MessageService:
                 counterpart = next(
                     (
                         p
-                        for p in repos.conversations.list_current_participations(conversation.id)
+                        for p in repos.conversations.list_current_participations(
+                            conversation.id
+                        )
                         if p.user_id != user_id
                     ),
                     None,
@@ -826,11 +953,16 @@ class MessageService:
             # Sem o cache: o colega inativo ha menos de 60 segundos ja recusa o envio.
             # Sem o Servico de Usuarios, `DependencyUnavailableError` (HTTP 503).
             entries = (
-                {e.id: e for e in self._users.lookup([facts.counterpart_id], correlation_id)}
+                {
+                    e.id: e
+                    for e in self._users.lookup([facts.counterpart_id], correlation_id)
+                }
                 if facts.counterpart_id is not None
                 else {}
             )
-            colleague = entries.get(facts.counterpart_id) if facts.counterpart_id else None
+            colleague = (
+                entries.get(facts.counterpart_id) if facts.counterpart_id else None
+            )
             counterpart_inactive = colleague is None or colleague.status != ACTIVE
             if colleague is not None:
                 # Na mesma consulta sem cache: a permissao retirada vale ja (FR-013).
@@ -846,14 +978,17 @@ class MessageService:
         return ViewerContext(
             role=facts.participation.role,
             participant_can_publish=facts.participation.can_publish,
-            has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
+            has_general_channel_publish=principal.has_unrestricted(
+                GENERAL_CHANNEL_PUBLISH
+            ),
             has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
             counterpart_inactive=counterpart_inactive,
             property_inactive=property_inactive,
             viewer_permissions=flags_of(principal),
             counterpart_permissions=counterpart_permissions,
             counterpart_authorized_continuation=(
-                facts.counterpart is not None and facts.counterpart.authorized_continuation
+                facts.counterpart is not None
+                and facts.counterpart.authorized_continuation
             ),
         )
 
@@ -966,14 +1101,16 @@ def _ensure_same(
     body: str | None,
     kind: MessageKind = MessageKind.TEXT,
     sticker_id: str | None = None,
+    file_ids: tuple[str, ...] = (),
 ) -> None:
     # SPEC-031: outro `kind` com o mesmo `clientMessageId` tambem e conflito; SPEC-030,
-    # outra figurinha tambem.
+    # outra figurinha tambem; SPEC-029, outros arquivos ou outra ordem tambem.
     if (
         message.conversation_id != conversation_id
         or message.body != body
         or message.kind is not kind
         or message.sticker_id != sticker_id
+        or tuple(item.file_id for item in message.attachments) != file_ids
     ):
         raise MessageClientIdConflictError
 
@@ -1005,7 +1142,9 @@ def with_reply_fields(
         threads = threads_for(repos, message.conversation_id, [message], ranges)
     quote_authors = quote_author_ids(quotes.values())
     resolved = (
-        profiles.resolve(quote_authors, access_token=access_token, correlation_id=correlation_id)
+        profiles.resolve(
+            quote_authors, access_token=access_token, correlation_id=correlation_id
+        )
         if quote_authors
         else {}
     )
@@ -1030,7 +1169,9 @@ def reply_fields(
     return {"reply_to": quote, "reply_to_author": author, "thread": thread}
 
 
-def profile_or_unavailable(user_id: str, profiles: dict[str, ChatProfile]) -> ChatProfile:
+def profile_or_unavailable(
+    user_id: str, profiles: dict[str, ChatProfile]
+) -> ChatProfile:
     """O autor sem cadastro no Servico de Usuarios aparece como inativo, sem nome."""
 
     return profiles.get(user_id) or ChatProfile(id=user_id, name="", status=INACTIVE)

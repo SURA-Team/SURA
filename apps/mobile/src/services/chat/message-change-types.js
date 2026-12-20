@@ -4,14 +4,17 @@
 // divididos com a SPEC-032 e a SPEC-034").
 
 /**
- * `MessageKind`. Esta versão do aplicativo conhece `text` e a figurinha
- * (`sticker`, SPEC-030); as outras specs do Chat acrescentam valores, e o tipo
- * desconhecido aparece como "mensagem não suportada nesta versão" (plano, T1;
- * DEC-100 q2).
+ * `MessageKind`. Esta versão do aplicativo conhece `text`, a figurinha
+ * (`sticker`, SPEC-030) e os anexos (`image`, `document` e `audio`, SPEC-029);
+ * as outras specs do Chat acrescentam valores, e o tipo desconhecido aparece
+ * como "mensagem não suportada nesta versão" (plano, T1; DEC-100 q2).
  */
 export const MESSAGE_KIND = Object.freeze({
   TEXT: "text",
   STICKER: "sticker",
+  IMAGE: "image",
+  DOCUMENT: "document",
+  AUDIO: "audio",
 });
 
 /**

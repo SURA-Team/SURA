@@ -25,6 +25,7 @@ from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
+from files_api.application.file_summary_service import FileSummaryService
 from files_api.application.file_uploader_options import FileUploaderOptions
 from files_api.application.folder_access import FolderAccess
 from files_api.application.folder_grant_options_service import FolderGrantOptionsService
@@ -531,6 +532,12 @@ def get_file_link_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
 ) -> FileLinkService:
     return FileLinkService(repository=repository)
+
+
+def get_file_summary_service(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+) -> FileSummaryService:
+    return FileSummaryService(repository=repository)
 
 
 def get_access_token(

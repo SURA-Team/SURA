@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Path,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from sura_common.responses import SuccessResponse, build_success_response
 
 from files_api.api.dependencies import (
@@ -14,6 +23,7 @@ from files_api.api.dependencies import (
     get_file_read_url_service,
     get_file_search_service,
     get_file_service,
+    get_file_summary_service,
     get_file_uploader_options,
     get_immediate_verification,
     get_principal,
@@ -24,6 +34,7 @@ from files_api.api.internal_auth import require_internal_consumer
 from files_api.api.presenters import (
     present_file,
     present_file_page,
+    present_file_summary,
     present_file_upload,
     present_file_view,
     present_read_url,
@@ -43,6 +54,7 @@ from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
+from files_api.application.file_summary_service import FileSummaryService
 from files_api.application.file_uploader_options import FileUploaderOptions
 from files_api.application.upload_completion import (
     ImmediateVerification,
@@ -59,6 +71,7 @@ ReadUrlServiceDep = Annotated[FileReadUrlService, Depends(get_file_read_url_serv
 SearchServiceDep = Annotated[FileSearchService, Depends(get_file_search_service)]
 UploaderOptionsDep = Annotated[FileUploaderOptions, Depends(get_file_uploader_options)]
 LinkServiceDep = Annotated[FileLinkService, Depends(get_file_link_service)]
+SummaryServiceDep = Annotated[FileSummaryService, Depends(get_file_summary_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 PolicyDep = Annotated[UploadPolicy, Depends(get_upload_policy)]
 CompletionDep = Annotated[UploadCompletion, Depends(get_upload_completion)]
@@ -77,6 +90,9 @@ ResourceIdPath = Annotated[
     str,
     Path(alias="resourceId", min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$"),
 ]
+# Autor da mensagem do Chat: obrigatorio so com `chatMessage`, conferido na aplicacao
+# (ADR-054, item 11; SPEC-029, R10). Nos demais tipos e ignorado.
+AuthorUserIdQuery = Annotated[str | None, Query(alias="authorUserId", min_length=1, max_length=64)]
 
 
 @router.get("", operation_id="searchFiles")
@@ -235,8 +251,9 @@ def link_file(
     resource_type: ResourceTypePath,
     resource_id: ResourceIdPath,
     service: LinkServiceDep,
+    author_user_id: AuthorUserIdQuery = None,
 ) -> Response:
-    service.link(file_id, resource_type, resource_id)
+    service.link(file_id, resource_type, resource_id, author_user_id)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -258,3 +275,15 @@ def unlink_file(
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+
+@router.get(
+    "/{fileId}/summary",
+    operation_id="getFileSummary",
+    dependencies=[Depends(require_internal_consumer("getFileSummary"))],
+    tags=["Interno"],
+)
+def get_file_summary(
+    file_id: FileIdPath,
+    service: SummaryServiceDep,
+) -> SuccessResponse:
+    return build_success_response(present_file_summary(service.summary(file_id)))

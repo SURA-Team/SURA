@@ -3,7 +3,8 @@
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
 # atualizado_em: 2026-12-19
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-035, SPEC-001, TASK-USER-034 e SPEC-040, SPEC-002
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-035, SPEC-001, TASK-USER-034 e SPEC-040, SPEC-002, SPEC-029
+# Origem da alteração: SPEC-029 — Envio de arquivos, conforme o plano da spec (`specs/029-envio-de-arquivos/plan.md`): o parâmetro `authorUserId` de `linkFile` para `chatMessage` (ADR-054, item 11), `chat` como consumidor de `linkFile` e `unlinkFile` e a operação interna `getFileSummary`, só acréscimos. Junção com a `dev` em 2026-12-19: `getFileSummary` declara o token de serviço do ADR-031 (`security: serviceToken`, 403 `ServiceNotAllowed`), como `linkFile` e `unlinkFile` desde a TASK-USER-034, e `authorUserId` se soma ao `ForwardedUserToken` de `linkFile`.
 # Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Com a implementação na mesma branch, as 15 operações de pasta passam a `IMPLEMENTADO` (conferido em 2026-12-11); as operações da SPEC-001 mantêm o status da SPEC-001. Revisão de 2026-12-13 do ADR-054 (item 5): o acesso de emergência vale também para as subpastas; muda só a regra descrita, sem rota nem campo novo. Revisão de 2026-12-19 do ADR-054 (item 5; SPEC-002, FR-024): campo opcional `contentLocked` em `Folder`, para o `admin` em `listFolders`; só acréscimo.
 # Origem da alteração: SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`): `CreateFileInput` ganha o campo opcional `uploadBatchId`, gerado pelo aplicativo ao confirmar o envio, que agrupa os avisos de verificação do mesmo envio (D17 da pesquisa da spec). Só acréscimo de campo opcional. Implementação (T113): o `files-api` aceita e guarda `uploadBatchId` em `createFile`, que segue `IMPLEMENTADO`. Alteração anterior — SPEC-001 — conferência com os frames: `File` ganha o campo opcional `sizeBytes`, mostrado como "Tamanho" na pré-visualização (ARQ 01.23 a 01.27), proposta de ajuste do `plan.md` registrada no PR da spec. Só acréscimo de campo opcional. Alteração anterior — SPEC-001 — implementação: `searchFiles`, `createFile`, `getFile`, `getFilePreviewUrl`, `getFileUploadPolicy`, `getFileUploaderOptions`, `getFileReadUrls`, `renewFileUploadUrl` e `completeFileUpload` passam a `IMPLEMENTADO`, e saem as notas `AJUSTE_APROVADO` já atendidas pelo `files-api`. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-035 — Criar e atribuir tarefa: o Serviço de Gerenciamento de Tarefas (`gerenciamento-de-tarefas`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas na escolha do responsável (ADR-047 e plano da spec, `specs/035-criar-e-atribuir-tarefa/plan.md`, D5). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 # Origem da alteração: TASK-USER-034 (ADR-031): `issueFileReadUrl`, `linkFile` e `unlinkFile` declaram o token de serviço (`security: serviceToken`), com a resposta 403 `ServiceNotAllowed` e o access token opcional do usuário no novo parâmetro `ForwardedUserToken` (`X-Forwarded-Authorization`), porque Estrutura Organizacional e o Serviço de Usuários passam a enviá-lo; o esquema `serviceToken` e a resposta entram no contrato, como nos contratos de Autenticação e Acessos e de Chat. O `files-api` já exigia o token fora de `local` e `test` (SURA#126).
@@ -1019,7 +1020,7 @@ paths:
       security:
         - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [estrutura-organizacional, usuarios]
+      x-sura-consumidor: [estrutura-organizacional, usuarios, chat]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
@@ -1042,6 +1043,19 @@ paths:
         com recursos diferentes.
       parameters:
         - $ref: '#/components/parameters/ForwardedUserToken'
+        - name: authorUserId
+          in: query
+          required: false
+          description: |
+            Identificador de quem escreveu a mensagem. Obrigatório só com
+            `resourceType: chatMessage`; nos demais tipos é ignorado. O arquivo só é
+            vinculado se tem `purpose: chatAttachment` e foi enviado por essa pessoa
+            (`uploadedById`); senão a resposta é a do arquivo inexistente, HTTP 404
+            `FILE_NOT_FOUND`, sem revelar que o arquivo existe (ADR-054, item 11).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
       responses:
         '204':
           description: Vínculo registrado. Sem corpo.
@@ -1060,7 +1074,7 @@ paths:
       security:
         - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [estrutura-organizacional, usuarios]
+      x-sura-consumidor: [estrutura-organizacional, usuarios, chat]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
@@ -1080,6 +1094,75 @@ paths:
       responses:
         '204':
           description: Vínculo desfeito, ou já inexistente. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+
+  /files/{fileId}/summary:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Interno]
+      summary: Consultar o resumo do arquivo para outro serviço
+      operationId: getFileSummary
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [chat]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
+        próprio recurso antes de chamar. A autenticação do serviço chamador segue o ADR-031:
+        token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`.
+      description: |
+        Operação de consumo interno (SPEC-029). Devolve, sem conteúdo nem URL, o que o
+        Serviço de Chat precisa conferir antes de aceitar o arquivo como anexo: a
+        finalidade, o nome, o tipo, o tamanho, a situação e quem o enviou. O Chat não confia no
+        tipo que o aplicativo diz ter enviado: o tipo e o tamanho vêm daqui, já conferidos
+        pela verificação do ADR-023 e do ADR-053 quando o arquivo está `released`.
+
+        Atende o arquivo em qualquer situação, inclusive `quarantined` e `removed`.
+        Arquivo inexistente: HTTP 404 `FILE_NOT_FOUND`.
+      responses:
+        '200':
+          description: Resumo do arquivo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [id, purpose, contentType, sizeBytes, status, uploadedById]
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                        description: Nome informado no envio. Ausente quando não informado.
+                      purpose:
+                        $ref: '#/components/schemas/FilePurpose'
+                      contentType:
+                        $ref: '#/components/schemas/FileContentType'
+                      sizeBytes:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      status:
+                        $ref: '#/components/schemas/FileStatus'
+                      uploadedById:
+                        type: string
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':

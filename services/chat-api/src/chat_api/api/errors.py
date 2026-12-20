@@ -20,6 +20,7 @@ from sura_common.responses import build_error_response
 from chat_api.api.access_audit import record_access_denied
 from chat_api.api.internal_auth import ServiceNotAllowedError
 from chat_api.application.errors import (
+    AttachmentInQuarantineError,
     ConversationActionNotAllowedError,
     ConversationNotFoundError,
     ConversationOwnerSuccessorRequiredError,
@@ -43,6 +44,7 @@ from chat_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from chat_api.domain.attachment import InvalidAttachmentsError
 from chat_api.domain.audit import AuditAction
 from chat_api.domain.conversation import (
     InvalidConversationNameError,
@@ -80,7 +82,9 @@ FORBIDDEN_MESSAGE = "Você não tem permissão para esta ação."
 CONVERSATION_NOT_FOUND_CODE = "CONVERSATION_NOT_FOUND"
 CONVERSATION_NOT_FOUND_MESSAGE = "Conversa não encontrada."
 CONVERSATION_ACTION_NOT_ALLOWED_CODE = "CONVERSATION_ACTION_NOT_ALLOWED"
-CONVERSATION_ACTION_NOT_ALLOWED_MESSAGE = "Esta ação não está disponível nesta conversa."
+CONVERSATION_ACTION_NOT_ALLOWED_MESSAGE = (
+    "Esta ação não está disponível nesta conversa."
+)
 CONVERSATION_USER_UNAVAILABLE_CODE = "CONVERSATION_USER_UNAVAILABLE"
 CONVERSATION_USER_UNAVAILABLE_MESSAGE = "Um ou mais colegas não estão disponíveis."
 CONVERSATION_OWNER_SUCCESSOR_REQUIRED_CODE = "CONVERSATION_OWNER_SUCCESSOR_REQUIRED"
@@ -90,7 +94,9 @@ MESSAGE_CLIENT_ID_CONFLICT_MESSAGE = "Esta mensagem já foi enviada com outro co
 MESSAGE_NOT_FOUND_CODE = "MESSAGE_NOT_FOUND"
 MESSAGE_NOT_FOUND_MESSAGE = "Mensagem não encontrada."
 MESSAGE_WINDOW_EXPIRED_CODE = "MESSAGE_WINDOW_EXPIRED"
-MESSAGE_WINDOW_EXPIRED_MESSAGE = "O prazo para editar ou excluir esta mensagem terminou."
+MESSAGE_WINDOW_EXPIRED_MESSAGE = (
+    "O prazo para editar ou excluir esta mensagem terminou."
+)
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
 NOT_FOUND_CODE = "NOT_FOUND"
@@ -129,7 +135,9 @@ def validation_error_response(errors: list[Any]) -> JSONResponse:
 def register_error_handlers(app: FastAPI) -> None:
     """Registra no app a conversao de cada erro conhecido em resposta HTTP."""
 
-    async def on_request_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def on_request_validation(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         del request
         return validation_error_response(list(exc.errors()))
 
@@ -137,7 +145,9 @@ def register_error_handlers(app: FastAPI) -> None:
         del request
         return validation_error_response(list(exc.errors()))
 
-    async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
+    async def on_token_rejected(
+        request: Request, exc: AccessTokenRejectedError
+    ) -> JSONResponse:
         del exc
         record_access_denied(request, AuditAction.ACCESS_TOKEN_VALIDATION_FAILED)
         return error_response(
@@ -157,7 +167,9 @@ def register_error_handlers(app: FastAPI) -> None:
             AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE,
         )
 
-    async def on_forbidden(request: Request, exc: PermissionDeniedError) -> JSONResponse:
+    async def on_forbidden(
+        request: Request, exc: PermissionDeniedError
+    ) -> JSONResponse:
         record_access_denied(
             request,
             AuditAction.ACCESS_FORBIDDEN,
@@ -175,7 +187,9 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         # O servico chamador nao esta em `x-sura-consumidor` da operacao (ADR-031).
         del request, exc
-        return error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+        return error_response(
+            status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE
+        )
 
     async def on_conversation_not_found(
         request: Request, exc: ConversationNotFoundError
@@ -225,7 +239,9 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "userId")}])
 
-    async def on_invalid_field(request: Request, exc: InvalidFieldError) -> JSONResponse:
+    async def on_invalid_field(
+        request: Request, exc: InvalidFieldError
+    ) -> JSONResponse:
         del request
         return validation_error_response([{"loc": ("body", exc.field)}])
 
@@ -246,17 +262,23 @@ def register_error_handlers(app: FastAPI) -> None:
             MESSAGE_CLIENT_ID_CONFLICT_MESSAGE,
         )
 
-    async def on_invalid_body(request: Request, exc: InvalidMessageBodyError) -> JSONResponse:
+    async def on_invalid_body(
+        request: Request, exc: InvalidMessageBodyError
+    ) -> JSONResponse:
         # Aponta `body` sem dizer o motivo nem ecoar o texto (ADR-011).
         del request, exc
         return validation_error_response([{"loc": ("body", "body")}])
 
-    async def on_invalid_kind(request: Request, exc: InvalidMessageKindError) -> JSONResponse:
+    async def on_invalid_kind(
+        request: Request, exc: InvalidMessageKindError
+    ) -> JSONResponse:
         # SPEC-031: `kind` fora da lista, sem ecoar o valor (ADR-011).
         del request, exc
         return validation_error_response([{"loc": ("body", "kind")}])
 
-    async def on_invalid_sticker(request: Request, exc: InvalidStickerError) -> JSONResponse:
+    async def on_invalid_sticker(
+        request: Request, exc: InvalidStickerError
+    ) -> JSONResponse:
         # SPEC-030 (T061): figurinha fora da lista, sem ecoar o valor (ADR-011).
         del request, exc
         return validation_error_response([{"loc": ("body", "stickerId")}])
@@ -269,17 +291,25 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT, KIND_NOT_EDITABLE_CODE, KIND_NOT_EDITABLE_MESSAGE
         )
 
-    async def on_task_not_found(request: Request, exc: TaskNotFoundError) -> JSONResponse:
+    async def on_task_not_found(
+        request: Request, exc: TaskNotFoundError
+    ) -> JSONResponse:
         # Inexistente, de outra pessoa, antiga ou de outra conversa: a mesma resposta.
         del request, exc
-        return error_response(status.HTTP_404_NOT_FOUND, TASK_NOT_FOUND_CODE, TASK_NOT_FOUND_MESSAGE)
+        return error_response(
+            status.HTTP_404_NOT_FOUND, TASK_NOT_FOUND_CODE, TASK_NOT_FOUND_MESSAGE
+        )
 
-    async def on_invalid_emoji(request: Request, exc: InvalidEmojiError) -> JSONResponse:
+    async def on_invalid_emoji(
+        request: Request, exc: InvalidEmojiError
+    ) -> JSONResponse:
         # SPEC-030 (T024): emoji recusado, sem ecoar o valor (ADR-011).
         del request, exc
         return validation_error_response([{"loc": ("body", "emoji")}])
 
-    async def on_invalid_mention(request: Request, exc: InvalidMentionError) -> JSONResponse:
+    async def on_invalid_mention(
+        request: Request, exc: InvalidMentionError
+    ) -> JSONResponse:
         # SPEC-030 (R3): item fora do formato, sem ecoar o texto (ADR-011).
         del request, exc
         return validation_error_response([{"loc": ("body", "mentions")}])
@@ -308,7 +338,9 @@ def register_error_handlers(app: FastAPI) -> None:
             {"reason": EVERYONE_NOT_ALLOWED_REASON},
         )
 
-    async def on_message_not_found(request: Request, exc: MessageNotFoundError) -> JSONResponse:
+    async def on_message_not_found(
+        request: Request, exc: MessageNotFoundError
+    ) -> JSONResponse:
         del request, exc
         return error_response(
             status.HTTP_404_NOT_FOUND, MESSAGE_NOT_FOUND_CODE, MESSAGE_NOT_FOUND_MESSAGE
@@ -324,7 +356,9 @@ def register_error_handlers(app: FastAPI) -> None:
             MESSAGE_WINDOW_EXPIRED_MESSAGE,
         )
 
-    async def on_invalid_cursor(request: Request, exc: InvalidCursorError) -> JSONResponse:
+    async def on_invalid_cursor(
+        request: Request, exc: InvalidCursorError
+    ) -> JSONResponse:
         del request, exc
         return validation_error_response([{"loc": ("query", "cursor")}])
 
@@ -336,14 +370,18 @@ def register_error_handlers(app: FastAPI) -> None:
             SERVICE_UNAVAILABLE_MESSAGE,
         )
 
-    async def on_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def on_http_exception(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
         # Rota inexistente ou metodo errado: o envelope padrao, sem o detalhe do framework.
         del request
         if exc.status_code == status.HTTP_405_METHOD_NOT_ALLOWED:
             return error_response(
                 exc.status_code, METHOD_NOT_ALLOWED_CODE, METHOD_NOT_ALLOWED_MESSAGE
             )
-        return error_response(status.HTTP_404_NOT_FOUND, NOT_FOUND_CODE, NOT_FOUND_MESSAGE)
+        return error_response(
+            status.HTTP_404_NOT_FOUND, NOT_FOUND_CODE, NOT_FOUND_MESSAGE
+        )
 
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(ValidationError, on_validation)
@@ -354,8 +392,12 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ConversationNotFoundError, on_conversation_not_found)
     app.add_exception_handler(ConversationActionNotAllowedError, on_action_not_allowed)
     app.add_exception_handler(ConversationUserUnavailableError, on_user_unavailable)
-    app.add_exception_handler(ConversationOwnerSuccessorRequiredError, on_successor_required)
-    app.add_exception_handler(SameParticipantDirectConversationError, on_same_participant)
+    app.add_exception_handler(
+        ConversationOwnerSuccessorRequiredError, on_successor_required
+    )
+    app.add_exception_handler(
+        SameParticipantDirectConversationError, on_same_participant
+    )
     app.add_exception_handler(InvalidFieldError, on_invalid_field)
     app.add_exception_handler(InvalidConversationNameError, on_invalid_name)
     app.add_exception_handler(InvalidCursorError, on_invalid_cursor)
@@ -377,6 +419,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(OperationalError, on_unavailable)
     app.add_exception_handler(InterfaceError, on_unavailable)
     app.add_exception_handler(StarletteHTTPException, on_http_exception)
+    register_attachment_error_handlers(app)
     register_saved_message_error_handlers(app)
 
 
@@ -412,7 +455,9 @@ MESSAGE_CATEGORY_LIMIT_REACHED_MESSAGE = "Você já tem 20 categorias."
 # Erro -> (status, codigo, mensagem). Nenhum leva `details`.
 _SAVED_MESSAGE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     MessageNotFoundError: (
-        status.HTTP_404_NOT_FOUND, MESSAGE_NOT_FOUND_CODE, MESSAGE_NOT_FOUND_MESSAGE
+        status.HTTP_404_NOT_FOUND,
+        MESSAGE_NOT_FOUND_CODE,
+        MESSAGE_NOT_FOUND_MESSAGE,
     ),
     MessageCategoryNotFoundError: (
         status.HTTP_404_NOT_FOUND,
@@ -455,3 +500,34 @@ def register_saved_message_error_handlers(app: FastAPI) -> None:
     for error_type in _SAVED_MESSAGE_ERRORS:
         app.add_exception_handler(error_type, on_saved_message_error)
     app.add_exception_handler(InvalidCategoryNameError, on_invalid_category_name)
+
+
+# --- SPEC-029: anexos ----------------------------------------------------------------
+
+# Codigo da classe Arquivos do ADR-019, reaproveitado (contracts/README.md da SPEC-029).
+FILE_IN_QUARANTINE_CODE = "FILE_IN_QUARANTINE"
+FILE_IN_QUARANTINE_MESSAGE = "O arquivo ainda está em verificação."
+
+
+def register_attachment_error_handlers(app: FastAPI) -> None:
+    """Anexo recusado (400 em `attachments`, sem dizer qual caso, R3) e anexo em
+    verificacao (409 `FILE_IN_QUARANTINE`, R5)."""
+
+    async def on_invalid_attachments(
+        request: Request, exc: InvalidAttachmentsError
+    ) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "attachments")}])
+
+    async def on_quarantine(
+        request: Request, exc: AttachmentInQuarantineError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            FILE_IN_QUARANTINE_CODE,
+            FILE_IN_QUARANTINE_MESSAGE,
+        )
+
+    app.add_exception_handler(InvalidAttachmentsError, on_invalid_attachments)
+    app.add_exception_handler(AttachmentInQuarantineError, on_quarantine)

@@ -11,6 +11,7 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Any
 
 from chat_api.domain.conversation import (
     ConversationShape,
@@ -81,11 +82,24 @@ class MessageKind(StrEnum):
     # SPEC-030 (T1): figurinha do pacote fixo (N8) e aviso de tarefa criada (N9).
     STICKER = "sticker"
     TASK_CREATED = "taskCreated"
+    # SPEC-029 (R1): uma imagem ou um album de ate 10, um documento e um audio, todos com
+    # `attachments`; so `image` tem legenda em `body`.
+    IMAGE = "image"
+    DOCUMENT = "document"
+    AUDIO = "audio"
 
+
+# Tipos com anexos (SPEC-029, R1).
+ATTACHMENT_KINDS: frozenset[MessageKind] = frozenset(
+    {MessageKind.IMAGE, MessageKind.DOCUMENT, MessageKind.AUDIO}
+)
 
 # Tipos que o aparelho manda em `sendMessage`. `taskCreated` so nasce de
-# `publishTaskNotice` (N9); `sticker` leva o `stickerId` da lista fechada (T061).
-SENDABLE_KINDS: frozenset[MessageKind] = frozenset({MessageKind.TEXT, MessageKind.STICKER})
+# `publishTaskNotice` (N9); `sticker` leva o `stickerId` da lista fechada (T061); os tipos
+# de anexo levam `attachments` (SPEC-029).
+SENDABLE_KINDS: frozenset[MessageKind] = frozenset(
+    {MessageKind.TEXT, MessageKind.STICKER, *ATTACHMENT_KINDS}
+)
 
 
 class DeletionReason(StrEnum):
@@ -136,6 +150,9 @@ class Message:
     sticker_id: str | None = None
     task_id: str | None = None
     task_title: str | None = None
+    # SPEC-029: os anexos, na ordem do envio (`domain/attachment.py`, `Attachment`). Na
+    # mensagem excluida ficam no objeto, como `body`; a lista fechada os deixa de fora.
+    attachments: tuple[Any, ...] = ()
 
     @property
     def is_deleted(self) -> bool:
@@ -187,6 +204,15 @@ def validate_send_input(
         return parsed, None
     if sticker_id is not None:
         raise InvalidStickerError("stickerId")
+    if parsed in ATTACHMENT_KINDS:
+        # SPEC-029 (R3, A6): legenda opcional so em `image`; `document` e `audio` sem texto.
+        # Os anexos sao conferidos em `domain/attachment.py`.
+        if body is None:
+            return parsed, None
+        if parsed is not MessageKind.IMAGE:
+            raise InvalidMessageBodyError(BodyProblem.NOT_ALLOWED)
+        validate_body(body)
+        return parsed, body
     if body is None:
         raise InvalidMessageBodyError(BodyProblem.EMPTY)
     validate_body(body)
@@ -202,6 +228,8 @@ def validate_send_input(
 
 # Tipos cujo `body` o autor edita. Os outros `kind` entram aqui so se a spec dona deles
 # disser que a legenda e editavel (plano, T17; contrato, `editMessage`, "Tipo da mensagem").
+# SPEC-029 (A6): a legenda da imagem nao e editavel no MVP; `image`, `document` e `audio`
+# ficam fora e recebem `KIND_NOT_EDITABLE`.
 EDITABLE_KINDS: frozenset[MessageKind] = frozenset({MessageKind.TEXT})
 
 
@@ -235,7 +263,9 @@ def change_deadline(message: Message, edit_window_seconds: int) -> datetime:
     return message.created_at + timedelta(seconds=edit_window_seconds)
 
 
-def within_change_window(message: Message, now: datetime, edit_window_seconds: int) -> bool:
+def within_change_window(
+    message: Message, now: datetime, edit_window_seconds: int
+) -> bool:
     """O instante igual ao limite ainda vale; um microssegundo depois, nao."""
 
     return now <= change_deadline(message, edit_window_seconds)

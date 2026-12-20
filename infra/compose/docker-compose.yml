@@ -729,6 +729,8 @@ services:
   # há mais de CHAT_MESSAGE_RETENTION_MONTHS meses e termina, e o laço a repete a cada
   # CHAT_MESSAGE_PURGE_INTERVAL_SECONDS (1 dia). Depende só do banco, migrado pelo
   # chat-api-init. init: true repassa o SIGTERM ao laço.
+  # Com a SPEC-029, depois do expurgo, desfaz no files-api os vínculos dos anexos
+  # pendentes; com o files-api fora do ar, eles ficam para a execução seguinte.
   chat-message-purge:
     init: true
     build: *chat-api-build
@@ -742,6 +744,29 @@ services:
       CHAT_MESSAGE_PURGE_INTERVAL_SECONDS: ${CHAT_MESSAGE_PURGE_INTERVAL_SECONDS:-86400}
       CHAT_MESSAGE_RETENTION_MONTHS: ${CHAT_MESSAGE_RETENTION_MONTHS:-60}
       CHAT_MESSAGE_PURGE_BATCH_SIZE: ${CHAT_MESSAGE_PURGE_BATCH_SIZE:-500}
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Verificação dos anexos do Chat (SPEC-029, pesquisa R4), como o chat-message-purge:
+  # cada execução pergunta ao files-api pelos anexos em verificação (disponível, reprovado
+  # ou continua) e termina, e o laço a repete a cada CHAT_ATTACHMENT_VERIFY_INTERVAL_SECONDS
+  # (5 segundos). O anexo sem resposta por CHAT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS (30
+  # minutos) é reprovado. init: true repassa o SIGTERM ao laço.
+  chat-attachments:
+    init: true
+    build: *chat-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m chat_api.jobs.verify_attachments; sleep \"$${CHAT_ATTACHMENT_VERIFY_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *chat-api-environment
+      CHAT_ATTACHMENT_VERIFY_INTERVAL_SECONDS: ${CHAT_ATTACHMENT_VERIFY_INTERVAL_SECONDS:-5}
+      CHAT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS: ${CHAT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS:-1800}
+      CHAT_ATTACHMENT_VERIFY_BATCH_SIZE: ${CHAT_ATTACHMENT_VERIFY_BATCH_SIZE:-50}
     depends_on:
       chat-api-init:
         condition: service_completed_successfully

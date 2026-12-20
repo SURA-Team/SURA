@@ -720,8 +720,9 @@ Permissões por papel, só no mock (o contrato ainda não tem matriz):
 
 A política do mock (`MOCK_UPLOAD_POLICY`) aceita imagens em todas as
 finalidades, documentos na biblioteca (`general`) e no Chat, e áudio só no
-Chat. O anexo do Chat exige `files.chatAttachments.create`, que nenhuma conta do
-mock tem por enquanto; as demais finalidades, `files.files.create`.
+Chat. O anexo do Chat exige `files.chatAttachments.create`, que no mock só o
+administrador tem (ADR-054, item 4: nenhum perfil a recebe automaticamente
+além do `admin`); as demais finalidades, `files.files.create`.
 
 A busca devolve só arquivos `released` da biblioteca (`purpose: general`):
 removidos, fotos de perfil e de propriedade e anexos do Chat nunca aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
@@ -942,6 +943,20 @@ colegas começam lidas. `getMessageInfo` responde 404 `MESSAGE_NOT_FOUND`
 fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
 conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
 `viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
+
+Anexos (SPEC-029): `sendMessage` aceita `kind` `image` (1 a 10 arquivos, com
+legenda opcional), `document` ou `audio` (1 arquivo, sem legenda; o áudio com
+`durationSeconds` de 1 a 300) e confere cada `fileId` no mock de Arquivos
+(`mockChatAttachmentFile`): finalidade `chatAttachment`, enviado por quem
+envia a mensagem, não reprovado e de um tipo do `kind`. Qualquer falha é o
+mesmo HTTP 400 em `attachments`. A mensagem sai com os anexos em `verifying`
+até a verificação simulada do mock de Arquivos terminar; a cada mudança, o mock
+manda `message.updated`. O anexo reprovado (nome com `recusad`) só aparece ao
+autor. `getMessageAttachmentUrl` responde 409 `FILE_IN_QUARANTINE` em
+verificação, 404 `MESSAGE_NOT_FOUND` fora dos períodos de quem pergunta, na
+excluída ou no anexo reprovado de outra pessoa, e, liberado, a URL de 15
+minutos com o conteúdo enviado nesta execução. Só o administrador anexa
+(`files.chatAttachments.create`).
 
 Presença (SPEC-027): o mock da conexão responde a `presence.subscribe` com
 `presence.updated`, primeiro o estado de cada colega assinado e depois só as

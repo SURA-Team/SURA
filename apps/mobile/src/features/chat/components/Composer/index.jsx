@@ -167,6 +167,7 @@ export default function Composer({
   placeholder = DEFAULT_PLACEHOLDER,
   onSendSticker,
   command,
+  attachments,
 }) {
   const [text, setText] = useState("");
   // SPEC-030 (T063): o seletor de emojis e figurinhas do `smile` (CHAT 30.02 e 30.03).
@@ -445,6 +446,15 @@ export default function Composer({
     !previewReady &&
     !suggestions;
 
+  // SPEC-029 (CHAT 29.09 a 29.11): a gravação toma o lugar do campo.
+  if (attachments?.recorder) {
+    return <View style={[styles.recorderContainer, { paddingBottom: 8 + keyboardInset }]}>{attachments.recorder}</View>;
+  }
+  // SPEC-029 (`Chat / Campo de escrever`, estados "Anexo" e "Áudio"): o "+"
+  // fora da edição, e o microfone no lugar do enviar com o campo vazio.
+  const showsAttach = !isEditing && typeof attachments?.onAttach === "function";
+  const showsMic = !isEditing && typeof attachments?.onRecordAudio === "function" && text.length === 0;
+
   return (
     <View style={[styles.container, { paddingBottom: 8 + keyboardInset }]}>
       {overLimit ? (
@@ -497,6 +507,17 @@ export default function Composer({
         </View>
       ) : null}
       <View style={styles.row}>
+        {showsAttach ? (
+          <Pressable
+            accessibilityLabel="Anexar"
+            accessibilityRole="button"
+            onPress={attachments.onAttach}
+            style={({ pressed }) => [styles.roundAction, pressed && styles.smilePressed]}
+            testID="composer-attach"
+          >
+            <Icon color={colors.palette.primary[600]} name="plus-phosphor" size={20} />
+          </Pressable>
+        ) : null}
         <View style={styles.field}>
           <TextInput
             accessibilityLabel={placeholder}
@@ -530,6 +551,17 @@ export default function Composer({
             </Pressable>
           ) : null}
         </View>
+        {showsMic ? (
+          <Pressable
+            accessibilityLabel="Gravar áudio"
+            accessibilityRole="button"
+            onPress={attachments.onRecordAudio}
+            style={({ pressed }) => [styles.roundAction, pressed && styles.smilePressed]}
+            testID="composer-mic"
+          >
+            <Icon color={colors.palette.primary[600]} name="mic" size={20} />
+          </Pressable>
+        ) : (
         <Button
           accessibilityLabel={isEditing ? "Salvar edição" : "Enviar mensagem"}
           content={BUTTON_CONTENTS.ICON_ONLY}
@@ -540,6 +572,7 @@ export default function Composer({
           size={BUTTON_SIZES.MEDIUM}
           style={[styles.send, canSend ? styles.sendActive : styles.sendInactive]}
         />
+        )}
       </View>
       {showsHint ? <Text style={styles.hint}>{MARKDOWN_HINT}</Text> : null}
       {showsSmile ? (
@@ -564,6 +597,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  // SPEC-029: a barra da gravação, sem o espaço lateral do campo (CHAT 29.09).
+  recorderContainer: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+  },
+  // "+" e microfone (`Chat / Campo de escrever`, estados "Anexo" e "Áudio").
+  roundAction: {
+    width: SEND_BUTTON_SIZE,
+    height: SEND_BUTTON_SIZE,
+    borderRadius: SEND_BUTTON_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.palette.primary[50],
+  },
   field: { flex: 1 },
   // O `smile` dentro do campo, à direita (CHAT 30.03, `Chat / Campo de escrever`).
   inputWithSmile: { paddingRight: 44 },

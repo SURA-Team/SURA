@@ -221,8 +221,13 @@ export async function authorizeConversationContinuation(conversationId) {
  */
 export async function sendMessage(
   conversationId,
-  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, stickerId } = {},
+  { clientMessageId, body, linkPreviewId, mentions, replyToMessageId, threadRootId, stickerId, kind, attachments } = {},
 ) {
+  // SPEC-029: o anexo vai com `kind` e os `fileId`; `body` só como legenda da imagem.
+  const withAttachments = Array.isArray(attachments) && attachments.length > 0;
+  let content = stickerId ? { kind: "sticker", stickerId } : { body };
+  if (withAttachments) content = { kind, attachments, ...(body ? { body } : {}) };
+
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
@@ -231,7 +236,7 @@ export async function sendMessage(
     // `kind: sticker` com `stickerId`, sem `body`.
     body: {
       clientMessageId,
-      ...(stickerId ? { kind: "sticker", stickerId } : { body }),
+      ...content,
       ...(linkPreviewId ? { linkPreviewId } : {}),
       ...(mentions?.length ? { mentions } : {}),
       // SPEC-030 (R4 e R5): citação ou resposta em thread, uma só das duas.
@@ -239,6 +244,18 @@ export async function sendMessage(
       ...(threadRootId ? { threadRootId } : {}),
     },
   });
+}
+
+/**
+ * `getMessageAttachmentUrl` (SPEC-029): `{ url, expiresAt }`. 404
+ * `MESSAGE_NOT_FOUND` para quem não lê a mensagem; 409 `FILE_IN_QUARANTINE`
+ * com o anexo em verificação.
+ */
+export async function getMessageAttachmentUrl(conversationId, messageId, attachmentId) {
+  return apiRequest(
+    `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}/url`,
+    { authenticated: true },
+  );
 }
 
 /**

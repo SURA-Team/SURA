@@ -3,7 +3,8 @@
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
 # atualizado_em: 2026-12-19
-# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-026, SPEC-028, SPEC-030, SPEC-031, SPEC-032, SPEC-033, SPEC-034
+# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-026, SPEC-028, SPEC-029, SPEC-030, SPEC-031, SPEC-032, SPEC-033, SPEC-034
+# Origem da alteração: SPEC-029 — Envio de arquivos, conforme o plano da spec (`specs/029-envio-de-arquivos/plan.md`) e o `contracts/README.md` dela: os tipos de mensagem `image`, `document` e `audio`, o campo `attachments` em `Message` e em `SendMessageInput`, o esquema `MessageAttachment`, o campo `attachmentCount` em `MessagePreview` (texto da última mensagem de anexo na lista) e a operação `getMessageAttachmentUrl` (`APROVADO_NAO_IMPLEMENTADO`). Versão 0.9.0, a seguinte à da SPEC-030 (junção com a `dev` em 2026-12-19: `image`, `document` e `audio` se somam a `sticker` e `taskCreated` em `MessageKind`, e `attachments` aos campos da SPEC-030 em `Message` e `SendMessageInput`).
 # Origem da alteração: SPEC-030 — Menções, reações, citações, threads, figurinhas e criar tarefa pelo Chat: reagir (`setMessageReaction`, `removeMessageReaction` e `listMessageReactions`), responder em thread (`listThreadMessages`), abrir a mensagem de origem de uma tarefa (`getMessageReference`) e publicar o aviso de tarefa criada (`publishTaskNotice`); os valores `sticker` e `taskCreated` de `MessageKind`; os campos opcionais `Message.reactions`, `mentions`, `replyTo`, `threadRootId`, `thread`, `sticker` e `task`, e `SendMessageInput.mentions`, `replyToMessageId`, `threadRootId` e `stickerId`, e `EditMessageInput.mentions`; e os códigos `MENTION_NOT_ALLOWED`, `KIND_NOT_EDITABLE` e `TASK_NOT_FOUND`, conforme o plano da spec (`specs/030-mencoes-e-reacoes/plan.md`), a DEC-003 q2, a DEC-006 q3, a DEC-008 q1 e q3, a DEC-034 e a DEC-089 q2. Só acréscimos. Versão 0.8.0, a seguinte à da SPEC-033 e da SPEC-028 (no merge da `dev` de 2026-12-19; a SPEC-030 tinha subido para 0.6.0 em paralelo).
 # Origem da alteração: SPEC-028 — Notificações e silenciar conversa, conforme o plano da spec (`specs/028-notificacoes/plan.md`) e o `contracts/README.md` dela: os campos opcionais `unreadCount` e `mute` em `ConversationSummary` e `Conversation`, o total de não lidas (`getChatUnreadSummary`) e o silêncio das conversas (`muteConversation` e `unmuteConversation`, DEC-006 q3). Só acréscimos; `listConversations` passa a `AJUSTE_APROVADO` até a implementação. Com o código do bloco A da spec (2026-12-18), `listConversations`, `getChatUnreadSummary`, `muteConversation` e `unmuteConversation` passam a `IMPLEMENTADO`. O registro do aparelho e o envio do push são do Serviço de Notificações (SPEC-040; DEC-113). Versão 0.7.0.
 # Origem da alteração: SPEC-033 — Busca no histórico, conforme o plano da spec (`specs/033-busca-no-historico/plan.md`) e o `contracts/README.md` dela: a busca de mensagens (`searchMessages`) e a lista de pessoas do filtro (`listSearchPeople`), as duas já `IMPLEMENTADO`.
@@ -17,7 +18,7 @@ openapi: 3.0.3
 
 info:
   title: SURA — Chat
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Contrato REST do Serviço de Chat do SURA — Sistema Unificado Rede Andrade: conversas
     1 pra 1, grupos, canal geral, canais das propriedades e canais com participantes
@@ -35,7 +36,8 @@ info:
     (`specs/032-formatacao-e-previa-de-links/`) com a formatação e a prévia de links
     (ADR-051), e pela SPEC-034 (`specs/034-mensagens-categorizadas/`) com as mensagens
     fixadas, as favoritas e as categorias pessoais, e pela SPEC-033
-    (`specs/033-busca-no-historico/`) com a busca no histórico. A entrega das mensagens novas em
+    (`specs/033-busca-no-historico/`) com a busca no histórico, e pela SPEC-029
+    (`specs/029-envio-de-arquivos/`) com o envio de imagens, documentos e áudio. A entrega das mensagens novas em
     tempo real está no
     Contrato WebSocket do Chat (`docs/04-contratos/websocket/chat.asyncapi.yaml`), que
     usa o esquema `Message` deste contrato. A SPEC-023
@@ -1429,6 +1431,84 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/url:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+      - name: attachmentId
+        in: path
+        required: true
+        description: Identificador do anexo (`MessageAttachment.id`).
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Mensagens]
+      summary: Obter o acesso temporário ao conteúdo de um anexo
+      operationId: getMessageAttachmentUrl
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e poder ler a mensagem
+      description: |
+        Devolve uma URL assinada de leitura do anexo, válida por 15 minutos (ADR-015), a
+        quem pode ler a mensagem: os mesmos períodos de participação de
+        `listConversationMessages` (ADR-042, item 6; SPEC-026). O aplicativo mostra o
+        conteúdo com a URL e pede outra quando ela vence, sem guardá-la além de `expiresAt`
+        (ADR-003). O arquivo é lido por esta operação, e não por `getFilePreviewUrl`, que
+        só o autor usaria (Arquivos, ADR-054, item 6).
+
+        Mensagem inexistente, de outra conversa, fora dos períodos de quem pede, excluída
+        pelo autor ou pela moderação, ou anexo que não é da mensagem: HTTP 404
+        `MESSAGE_NOT_FOUND`. O anexo `rejected` só é devolvido ao autor; para os demais, 404
+        `MESSAGE_NOT_FOUND`. Anexo em `verifying`: HTTP 409 `FILE_IN_QUARANTINE`. Sem o
+        Serviço de Arquivos: HTTP 503 `SERVICE_UNAVAILABLE`.
+      responses:
+        '200':
+          description: Acesso emitido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [url, expiresAt]
+                    additionalProperties: false
+                    properties:
+                      url:
+                        type: string
+                        format: uri
+                      expiresAt:
+                        type: string
+                        format: date-time
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          description: |
+            `FILE_IN_QUARANTINE` — o anexo ainda está em verificação (ADR-023). O aplicativo
+            mostra a indicação de processamento e espera o `message.updated`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FILE_IN_QUARANTINE
+                  message: O arquivo ainda está em verificação.
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -3856,16 +3936,60 @@ components:
 
     MessageKind:
       type: string
-      enum: [text, sticker, taskCreated]
+      enum: [text, sticker, taskCreated, image, document, audio]
       description: |
         Tipo da mensagem. A SPEC-031 cria o discriminador com o valor `text`; a SPEC-030
         acrescenta `sticker` (figurinha do pacote fixo do SURA, sem `body`) e
         `taskCreated` (aviso "Fulano criou a tarefa X", sem `body`, publicado só pelo
         servidor por `publishTaskNotice`: `sendMessage` com ele responde HTTP 400). As specs do
         Chat que trazem outros tipos (anexo, figurinha, aviso de sistema) acrescentam
-        valores a esta lista, nunca os trocam. O aplicativo mostra o `kind` que não
+        valores a esta lista, nunca os trocam. A SPEC-029 acrescenta `image` (uma imagem
+        ou um álbum de até 10), `document` e `audio` (um arquivo cada), todos com
+        `attachments`; só `image` aceita legenda em `body`. O aplicativo mostra o `kind` que não
         conhece como "mensagem não suportada nesta versão", e ignora os campos que não
         conhece em qualquer esquema de resposta.
+
+    MessageAttachment:
+      type: object
+      description: |
+        Anexo de uma mensagem (SPEC-029). Não leva a URL do arquivo: o aplicativo a pede
+        por `getMessageAttachmentUrl` quando precisa mostrar o conteúdo. O nome do arquivo
+        não vai ao push (SPEC-028) nem à busca (SPEC-033).
+      required: [id, type, status, contentType, sizeBytes]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador do anexo dentro do Chat; não é o `fileId` do Serviço de Arquivos.
+        type:
+          type: string
+          enum: [image, document, audio]
+        status:
+          type: string
+          description: |
+            `verifying`: em verificação (ADR-023); o conteúdo ainda não está disponível
+            (CHAT 29.05). `available`: aprovado e disponível. `rejected`: reprovado; só o
+            autor o recebe.
+          enum: [verifying, available, rejected]
+        contentType:
+          type: string
+          description: Tipo do conteúdo, conferido pelo Serviço de Arquivos.
+          example: image/jpeg
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          description: Nome do arquivo. Só em `document`; ausente nos demais.
+          maxLength: 255
+        durationSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 300
+          description: Duração do áudio, em segundos. Só em `audio`.
 
     MessageDeletion:
       type: object
@@ -3934,6 +4058,17 @@ components:
             foram escritas. Nada no texto é executado. Sempre presente em `kind: text` sem
             `deletion`; ausente na mensagem excluída. Nos outros valores de `kind`, a spec
             dona diz se existe (por exemplo, a legenda de um anexo).
+        attachments:
+          type: array
+          description: |
+            Anexos da mensagem de `kind` `image`, `document` ou `audio` (SPEC-029), na ordem
+            do envio. Ausente nos demais tipos e na mensagem excluída. Quem não é o autor
+            não recebe o anexo reprovado na verificação; o autor o recebe com `status`
+            `rejected`, para ver o aviso (CHAT 29.07).
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/MessageAttachment'
         createdAt:
           type: string
           format: date-time
@@ -4108,6 +4243,14 @@ components:
             na mensagem excluída e nos tipos sem texto.
         kind:
           $ref: '#/components/schemas/MessageKind'
+        attachmentCount:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: |
+            Quantos anexos de `image`, `document` ou `audio` quem consulta recebe; o
+            reprovado na verificação conta só para o autor (SPEC-029). Ausente nos outros
+            tipos e na mensagem excluída.
         deletion:
           $ref: '#/components/schemas/MessageDeletion'
         createdAt:
@@ -4146,9 +4289,21 @@ components:
           minLength: 1
           maxLength: 4000
           description: |
-            Obrigatório em `kind: text`. De 1 a 4.000 caracteres, contados por ponto de
+            Obrigatório em `kind: text`. Em `kind: image`, a legenda, opcional. Ausente em
+            `document` e `audio`. De 1 a 4.000 caracteres, contados por ponto de
             código Unicode. Não pode ser só espaços em branco nem ter caractere de
             controle além de quebra de linha e tabulação.
+        attachments:
+          type: array
+          description: |
+            Obrigatório em `kind` `image`, `document` e `audio`; proibido em `text`. De 1 a
+            10 em `image` (álbum, numa única mensagem); exatamente 1 em `document` e em
+            `audio`. Cada item é um arquivo já enviado ao Serviço de Arquivos com
+            `purpose: chatAttachment`, pela própria pessoa (SPEC-029).
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/SendMessageAttachmentInput'
         linkPreviewId:
           type: string
           format: uuid
@@ -4179,6 +4334,26 @@ components:
             ela mesma uma resposta em thread, estar excluída nem ser invisível ao autor
             (HTTP 404 `MESSAGE_NOT_FOUND`). Quem só lê o canal geral não responde em thread.
 
+
+    SendMessageAttachmentInput:
+      type: object
+      required: [fileId]
+      additionalProperties: false
+      properties:
+        fileId:
+          type: string
+          description: |
+            `fileId` devolvido por `createFile`. Arquivo inexistente, de outra pessoa, com
+            outra finalidade, já recusado ou de tipo que não confere com o `kind`: HTTP 400
+            `VALIDATION_ERROR` em `attachments`, sem dizer qual dos casos.
+          minLength: 1
+          maxLength: 64
+        durationSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 300
+          description: Duração do áudio gravado, em segundos; obrigatória em `audio`, proibida nos demais.
 
     EditMessageInput:
       type: object

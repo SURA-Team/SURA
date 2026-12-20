@@ -63,7 +63,7 @@ A [SPEC-026 — Histórico persistente e rolagem](../../specs/026-historico-de-m
 python -m chat_api.jobs.purge_expired_messages
 ```
 
-- O que outra spec guardar no banco do Chat ligado a uma mensagem sai pela chave estrangeira para `messages.id` (`ON DELETE CASCADE`, ou `SET NULL` quando o dado fica sem a citação). O que precisa de ação fora do banco, como o desvínculo dos anexos, registra uma `MessagePurgeExtension` em `EXTENSIONS`, em `jobs/purge_expired_messages.py`; na SPEC-026 a lista é vazia. A falha de uma extensão desfaz o lote.
+- O que outra spec guardar no banco do Chat ligado a uma mensagem sai pela chave estrangeira para `messages.id` (`ON DELETE CASCADE`, ou `SET NULL` quando o dado fica sem a citação). O que precisa de ação fora do banco, como o desvínculo dos anexos, registra uma `MessagePurgeExtension` em `EXTENSIONS`, em `jobs/purge_expired_messages.py`; a SPEC-029 registra a dos anexos (veja [Anexos](#anexos)). A falha de uma extensão desfaz o lote.
 - Cada execução escreve uma linha JSON de log técnico (`chat_message_purge_finished`) com o corte, o prazo, a quantidade apagada, os lotes e a duração, sem identificar mensagens nem conversas. O código de saída é 1 quando a configuração é inválida, sem apagar nada, ou quando um lote falha; o que sobrou sai na execução seguinte.
 - **Agendamento.** A rotina faz uma passagem e termina: precisa rodar uma vez por dia. No Compose, o serviço `chat-message-purge` a repete a cada `CHAT_MESSAGE_PURGE_INTERVAL_SECONDS`. Na nuvem, o agendamento diário fica fora do repositório até haver Terraform (ADR-024) e precisa ser criado à mão em cada ambiente: com uma execução por dia, nenhuma mensagem passa de 5 anos e 30 dias (SC-003), mesmo com falhas em dias seguidos.
 
@@ -209,6 +209,30 @@ No bloco B da SPEC-028, cada mensagem nova vira avisos publicados no Serviço de
 | --- | --- |
 | `CHAT_NOTIFICATIONS_API_URL` | Endereço do Serviço de Notificações, com `/api/v1` (padrão `http://localhost:8060/api/v1`). |
 | `CHAT_NOTIFICATIONS_INTERVAL_SECONDS` | Só no Compose: intervalo do laço do `chat-notifications` (padrão 30). |
+
+## Anexos
+
+A [SPEC-029 — Envio de arquivos](../../specs/029-envio-de-arquivos/spec.md) acrescenta os tipos `image`, `document` e `audio`, o campo `attachments` em `sendMessage` e na `Message`, e a operação `getMessageAttachmentUrl` (`GET /chat/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/url`) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml). As decisões técnicas estão no [plano da SPEC-029](../../specs/029-envio-de-arquivos/plan.md) e na [pesquisa](../../specs/029-envio-de-arquivos/research.md). O arquivo é enviado pelo aplicativo direto ao Serviço de Arquivos; o Chat guarda só a referência.
+
+- **Tabelas** (migração `20261217_chat029`): `message_attachments`, um anexo por linha, com a posição no álbum, o tipo, o `contentType`, o tamanho, o nome (só no documento), a duração (só no áudio) e o estado (`verifying`, `available` ou `rejected`), e `pending_file_unlinks`, os vínculos ainda por desfazer no Serviço de Arquivos, sem chave para `messages`.
+- **Envio** (`application/attachment_service.py`, `AttachmentLinker`): a forma do pedido é conferida antes de qualquer chamada; depois, fora da transação da conversa e em paralelo, o resumo de cada arquivo (`getFileSummary`) e o vínculo à mensagem (`linkFile`, com o `messageId` gerado antes). A gravação falha ou outro envio com o mesmo `clientMessageId` grava primeiro: os vínculos são desfeitos (`unlinkFile`), e o que o Serviço de Arquivos não desfizer na hora entra em `pending_file_unlinks`. Sem o Serviço de Arquivos, o envio responde 503 sem gravar nada.
+- **Chamadas ao Serviço de Arquivos** (`infrastructure/clients/files_api_summary.py` e `files_api_link.py`): com o token de serviço do ADR-031 e, quando há, o access token de quem pediu em `X-Forwarded-Authorization`, que o `files-api` exige nas rotas internas de `local` e `test`. A rotina chama sem ele.
+- **Leitura:** o anexo vem na `Message`, sem URL e sem `fileId`. O `rejected` só aparece para o autor; sem nenhum anexo visível, o campo fica ausente. A mensagem excluída não traz anexos. A URL de 15 minutos sai em `getMessageAttachmentUrl`, para quem lê a mensagem: 404 para quem nunca participou (conversa) e para mensagem fora dos períodos, excluída, anexo de outra mensagem ou reprovado (mensagem); 409 `FILE_IN_QUARANTINE` em verificação.
+- **Verificação** (rotina `chat-attachments`, `jobs/verify_attachments.py`): lê os anexos `verifying` em lotes com `FOR UPDATE SKIP LOCKED` e pergunta ao Serviço de Arquivos (`issueFileReadUrl`): 200 vira `available` (com o tipo e o tamanho do resumo novo, porque a HEIC vira JPEG), 404 vira `rejected`, 409 continua, e o que passou do prazo sem resposta vira `rejected`, com alerta no log. Cada mudança avisa `message.updated`. A leitura de um anexo em verificação também confere o estado, no máximo uma vez a cada 5 segundos por anexo e instância.
+- **Expurgo e desvínculos pendentes:** a `chat-message-purge` registra `AttachmentPurgeExtension`: os anexos do lote entram em `pending_file_unlinks` na transação do lote e saem pela chave estrangeira. Depois do expurgo, a mesma rotina desfaz os vínculos pendentes, fora de transação; o que falhar fica, com `attempts` somado, para o dia seguinte, e a linha `chat_attachment_unlink` registra as quantidades. O arquivo sem vínculo sai em 24 horas no Serviço de Arquivos (ADR-015).
+- **Antivírus por ambiente:** a verificação é do Serviço de Arquivos (ADR-023). Onde o antivírus está desligado, o `files-api` não aceita o upload de documento; o envio com esse `fileId` recebe 400 em `attachments`, sem configuração própria no Chat.
+- **Log:** `chat_attachment_send`, `chat_attachment_status`, `chat_attachment_url` e `chat_attachment_unlink`, com tipo, quantidade e resultado; nunca o nome do arquivo, o `fileId`, a legenda nem a URL.
+- **Edição:** mensagem com anexo não é editável (409 `KIND_NOT_EDITABLE`); a legenda da imagem entra na busca, o nome do arquivo não.
+
+```bash
+python -m chat_api.jobs.verify_attachments
+```
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_ATTACHMENT_VERIFY_TIMEOUT_SECONDS` | Prazo sem resposta da verificação até reprovar o anexo (padrão 1800, 30 minutos). |
+| `CHAT_ATTACHMENT_VERIFY_BATCH_SIZE` | Anexos por lote da verificação (padrão 50). |
+| `CHAT_ATTACHMENT_VERIFY_INTERVAL_SECONDS` | Só no Compose: intervalo do laço do `chat-attachments` (padrão 5). |
 
 ## Como rodar
 

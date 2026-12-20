@@ -50,6 +50,7 @@ from chat_api.domain.message_window import (
 from chat_api.domain.participation import SeqRange
 from chat_api.domain.reply import ThreadSummary
 from chat_api.infrastructure.database.models import ConversationModel, MessageModel
+from chat_api.infrastructure.postgres_attachment_repository import attachments_of
 
 CLIENT_ID_UNIQUE_INDEX = "uq_messages_author_client_id"
 
@@ -60,7 +61,9 @@ class PostgresMessageRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def find_by_client_id(self, author_user_id: str, client_message_id: str) -> Message | None:
+    def find_by_client_id(
+        self, author_user_id: str, client_message_id: str
+    ) -> Message | None:
         client_uuid = _parse_uuid(client_message_id)
         if client_uuid is None:
             return None
@@ -87,13 +90,15 @@ class PostgresMessageRepository:
         search_text: str | None = None,
         task_id: str | None = None,
         task_title: str | None = None,
+        message_id: str | None = None,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
             return existing, False
 
         conversation_uuid = uuid.UUID(conversation_id)
-        message_id = uuid.uuid4()
+        # SPEC-029 (A2): o id gerado antes, ja usado no vinculo dos anexos.
+        new_id = uuid.UUID(message_id) if message_id is not None else uuid.uuid4()
         try:
             with self._session.begin_nested():
                 seq = self._session.execute(
@@ -106,7 +111,7 @@ class PostgresMessageRepository:
                 created_at = self._session.execute(
                     insert(MessageModel)
                     .values(
-                        id=message_id,
+                        id=new_id,
                         conversation_id=conversation_uuid,
                         seq=seq,
                         author_user_id=author_user_id,
@@ -147,7 +152,7 @@ class PostgresMessageRepository:
 
         return (
             Message(
-                id=str(message_id),
+                id=str(new_id),
                 conversation_id=conversation_id,
                 seq=int(seq),
                 author_user_id=author_user_id,
@@ -175,7 +180,9 @@ class PostgresMessageRepository:
     # --- SPEC-030 (T050 a T052): citacao e thread ---------------------------------------
 
     def get_many(self, message_ids: Sequence[str]) -> dict[str, Message]:
-        parsed = [item for item in (_parse_uuid(value) for value in message_ids) if item]
+        parsed = [
+            item for item in (_parse_uuid(value) for value in message_ids) if item
+        ]
         if not parsed:
             return {}
         models = self._session.execute(
@@ -214,7 +221,9 @@ class PostgresMessageRepository:
         if parsed is None:
             return []
         rows = self._session.execute(
-            select(MessageModel.author_user_id, func.min(MessageModel.seq).label("first"))
+            select(
+                MessageModel.author_user_id, func.min(MessageModel.seq).label("first")
+            )
             .where(MessageModel.thread_root_id == parsed)
             .group_by(MessageModel.author_user_id)
             .order_by("first")
@@ -354,7 +363,13 @@ class PostgresMessageRepository:
                     FROM v
                     GROUP BY v.conversation_id
                 )
-                SELECT latest.*, unread.has_unread
+                SELECT latest.*, unread.has_unread,
+                       -- SPEC-029: os anexos que quem le recebe; o reprovado, so o autor.
+                       (
+                           SELECT count(*) FROM message_attachments AS a
+                           WHERE a.message_id = latest.id
+                             AND (latest.author_user_id = :user_id OR a.status <> 'rejected')
+                       ) AS attachment_count
                 FROM latest JOIN unread USING (conversation_id)
                 """
             ),
@@ -388,7 +403,9 @@ class PostgresMessageRepository:
                 else None
             )
             facts[conversation_id] = ConversationMessageFacts(
-                last_message=last_message, has_unread=bool(row.has_unread)
+                last_message=last_message,
+                has_unread=bool(row.has_unread),
+                last_message_attachment_count=int(row.attachment_count or 0),
             )
         return facts
 
@@ -449,7 +466,9 @@ class PostgresMessageRepository:
         return [str(message_id) for message_id in rows]
 
     def delete_messages(self, message_ids: Sequence[str]) -> int:
-        parsed = [value for value in (_parse_uuid(item) for item in message_ids) if value]
+        parsed = [
+            value for value in (_parse_uuid(item) for item in message_ids) if value
+        ]
         if not parsed:
             return 0
         result = self._session.execute(
@@ -458,7 +477,6 @@ class PostgresMessageRepository:
             .execution_options(synchronize_session=False)
         )
         return int(result.rowcount or 0)
-
 
     def get_many_by_seq(
         self, keys: Sequence[tuple[str, int]]
@@ -477,7 +495,10 @@ class PostgresMessageRepository:
                 tuple_(MessageModel.conversation_id, MessageModel.seq).in_(parsed)
             )
         ).scalars()
-        return {(str(model.conversation_id), int(model.seq)): _to_message(model) for model in models}
+        return {
+            (str(model.conversation_id), int(model.seq)): _to_message(model)
+            for model in models
+        }
 
     # --- SPEC-031 (T035): edicao -------------------------------------------------------
 
@@ -557,14 +578,16 @@ class PostgresMessageRepository:
         )
 
 
-
 def _within(ranges: Sequence[SeqRange]) -> ColumnElement[bool]:
     """`seq` dentro de pelo menos uma das faixas visiveis."""
 
     conditions = [
         MessageModel.seq > seq_range.after_seq
         if seq_range.up_to_seq is None
-        else and_(MessageModel.seq > seq_range.after_seq, MessageModel.seq <= seq_range.up_to_seq)
+        else and_(
+            MessageModel.seq > seq_range.after_seq,
+            MessageModel.seq <= seq_range.up_to_seq,
+        )
         for seq_range in ranges
     ]
     return or_(*conditions)
@@ -602,7 +625,8 @@ def _to_message(model: MessageModel) -> Message:
 
 
 def message_extra_fields(model: MessageModel) -> dict[str, object]:
-    """Colunas da SPEC-030 (modelo de dados, "Colunas novas em `messages`")."""
+    """Colunas da SPEC-030 (modelo de dados, "Colunas novas em `messages`") e os anexos
+    da SPEC-029."""
 
     return {
         "mentions": tuple(model.mentions) if model.mentions is not None else None,
@@ -611,6 +635,8 @@ def message_extra_fields(model: MessageModel) -> dict[str, object]:
         "sticker_id": model.sticker_id,
         "task_id": model.task_id,
         "task_title": model.task_title,
+        # SPEC-029: os anexos, pela relacao `selectin` do modelo.
+        "attachments": attachments_of(model),
     }
 
 

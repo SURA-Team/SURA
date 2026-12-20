@@ -3,6 +3,7 @@ e, da SPEC-031, `editMessage` e `deleteMessage`, e, da SPEC-025, `getMessageInfo
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated
@@ -21,6 +22,7 @@ from sura_common.responses import SuccessResponse, build_success_response
 
 from chat_api.api.dependencies import (
     get_access_token,
+    get_attachment_service,
     get_chat_settings,
     get_correlation_id,
     get_message_change_service,
@@ -30,17 +32,20 @@ from chat_api.api.dependencies import (
     get_profile_resolver,
     get_receipt_service,
 )
+from chat_api.api.schemas.message_presenter import present_datetime
 from chat_api.api.schemas.messages import (
     EditMessageInput,
     MarkReadInput,
     MessagesQuery,
     SendMessageInput,
+    attachment_inputs_of,
     mention_inputs_of,
     present_message,
     present_message_info,
 )
 from chat_api.api.schemas.saved_messages import present_listed_message
 from chat_api.api.validation import NoQuery, validate_query
+from chat_api.application.attachment_service import AttachmentService
 from chat_api.application.message_change_service import (
     KEEP_LINK_PREVIEW,
     MessageChangeService,
@@ -81,10 +86,16 @@ def _logging_mention_refusal(
         yield
     except (MentionNotParticipantError, EveryoneNotAllowedError) as exc:
         log.mention_refused(
-            correlation_id=correlation_id, reason=str(exc), conversation_id=conversation_id
+            correlation_id=correlation_id,
+            reason=str(exc),
+            conversation_id=conversation_id,
         )
         raise
-ConversationIdPath = Annotated[str, Path(alias="conversationId", min_length=1, max_length=64)]
+
+
+ConversationIdPath = Annotated[
+    str, Path(alias="conversationId", min_length=1, max_length=64)
+]
 
 
 @router.post("/conversations/{conversationId}/messages", operation_id="sendMessage")
@@ -122,20 +133,29 @@ def send_message(
             kind=body.kind,
             mentions=mention_inputs_of(body.mentions),
             reply_to_message_id=(
-                str(body.replyToMessageId) if body.replyToMessageId is not None else None
+                str(body.replyToMessageId)
+                if body.replyToMessageId is not None
+                else None
             ),
-            thread_root_id=str(body.threadRootId) if body.threadRootId is not None else None,
+            thread_root_id=str(body.threadRootId)
+            if body.threadRootId is not None
+            else None,
             sticker_id=body.stickerId,
+            attachments=attachment_inputs_of(body.attachments),
         )
     if result.notification_keys:
         background_tasks.add_task(
             notifications.publish_now, result.notification_keys, correlation_id
         )
-    response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
+    response.status_code = (
+        status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
+    )
     return build_success_response(present_message(result.view))
 
 
-@router.get("/conversations/{conversationId}/messages", operation_id="listConversationMessages")
+@router.get(
+    "/conversations/{conversationId}/messages", operation_id="listConversationMessages"
+)
 def list_conversation_messages(
     request: Request,
     conversation_id: ConversationIdPath,
@@ -295,3 +315,39 @@ def get_message_info(
         correlation_id=correlation_id,
     )
     return build_success_response(present_message_info(view))
+
+
+# --- SPEC-029 (T025): acesso ao conteudo do anexo ------------------------------------
+
+AttachmentServiceDep = Annotated[AttachmentService, Depends(get_attachment_service)]
+
+
+@router.get(
+    "/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/url",
+    operation_id="getMessageAttachmentUrl",
+)
+def get_message_attachment_url(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    attachment_id: Annotated[uuid.UUID, Path(alias="attachmentId")],
+    principal: PrincipalDep,
+    service: AttachmentServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """URL assinada de 15 minutos do anexo, a quem le a mensagem (R5): 404 igual para "nao
+    e seu" e "nao existe", 409 `FILE_IN_QUARANTINE` em verificacao."""
+
+    validate_query(NoQuery, request)
+    result = service.attachment_url(
+        principal,
+        conversation_id,
+        message_id,
+        str(attachment_id),
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(
+        {"url": result.url, "expiresAt": present_datetime(result.expires_at)}
+    )

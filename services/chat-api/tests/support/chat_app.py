@@ -26,6 +26,7 @@ import time
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -38,6 +39,8 @@ from sura_common.notifications import (
 )
 
 from chat_api.api.dependencies import (
+    get_attachment_files,
+    get_attachment_service,
     get_audit_trail,
     get_chat_settings,
     get_notification_publishing,
@@ -48,18 +51,22 @@ from chat_api.api.dependencies import (
     get_user_directory,
 )
 from chat_api.api.realtime_runtime import RealtimeRuntime, build_realtime_runtime
+from chat_api.application.attachment_service import AttachmentService
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.ports.directory import (
     DirectoryEntry,
     DirectoryPage,
     StructureRef,
 )
+from chat_api.application.ports.file_links import ReadUrlResult
 from chat_api.application.ports.permission_resolver import AccessTokenRejectedError
 from chat_api.application.ports.tasks_client import TaskSummary
 from chat_api.application.profile_resolver import ProfileResolver
+from chat_api.domain.attachment import FileStatus, FileSummary, ReadUrlOutcome
 from chat_api.domain.permissions import GrantedPermission, Principal
 from chat_api.infrastructure.audit import InMemoryAuditTrail
 from chat_api.infrastructure.database import create_session_factory
+from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from chat_api.main import create_app
 from chat_api.settings import load_chat_settings
 
@@ -270,6 +277,110 @@ class FakeTasks:
         return self.summaries.get(task_id)
 
 
+class FakeChatFiles:
+    """O Servico de Arquivos dos anexos (SPEC-029) pelo contrato: `getFileSummary`,
+    `linkFile`, `unlinkFile` e `issueFileReadUrl`. `put` grava um arquivo; `outcomes`
+    diz o que `issueFileReadUrl` responde (liberado por padrao); `down` torna tudo
+    indisponivel e `unlink_down` so o desvinculo."""
+
+    def __init__(self) -> None:
+        self.summaries: dict[str, FileSummary] = {}
+        self.outcomes: dict[str, ReadUrlOutcome] = {}
+        self.links: set[tuple[str, str]] = set()
+        self.linked: list[tuple[str, str, str]] = []
+        self.unlinked: list[tuple[str, str]] = []
+        self.read_calls: list[str] = []
+        self.tokens: list[str | None] = []
+        self.down = False
+        self.unlink_down = False
+
+    def put(
+        self,
+        file_id: str,
+        *,
+        content_type: str = "image/jpeg",
+        size_bytes: int = 1000,
+        uploaded_by_id: str = "dono",
+        status: FileStatus = FileStatus.RELEASED,
+        purpose: str = "chatAttachment",
+        name: str | None = None,
+    ) -> str:
+        self.summaries[file_id] = FileSummary(
+            id=file_id,
+            purpose=purpose,
+            content_type=content_type,
+            size_bytes=size_bytes,
+            status=status,
+            uploaded_by_id=uploaded_by_id,
+            name=name,
+        )
+        if status is FileStatus.QUARANTINED:
+            self.outcomes[file_id] = ReadUrlOutcome.QUARANTINED
+        else:
+            self.outcomes.pop(file_id, None)
+        return file_id
+
+    def get_summary(
+        self, file_id: str, correlation_id: str | None, *, access_token: str | None = None
+    ) -> FileSummary | None:
+        del correlation_id
+        self.tokens.append(access_token)
+        if self.down:
+            raise DependencyUnavailableError("files-api")
+        return self.summaries.get(file_id)
+
+    def read_url(
+        self, file_id: str, correlation_id: str | None, *, access_token: str | None = None
+    ) -> ReadUrlResult:
+        del correlation_id, access_token
+        if self.down:
+            raise DependencyUnavailableError("files-api")
+        self.read_calls.append(file_id)
+        if file_id not in self.summaries:
+            return ReadUrlResult(ReadUrlOutcome.NOT_FOUND)
+        outcome = self.outcomes.get(file_id, ReadUrlOutcome.RELEASED)
+        if outcome is not ReadUrlOutcome.RELEASED:
+            return ReadUrlResult(outcome)
+        return ReadUrlResult(
+            ReadUrlOutcome.RELEASED,
+            url=f"https://arquivos.test/{file_id}?assinatura=x",
+            expires_at=datetime.now(UTC) + timedelta(minutes=15),
+        )
+
+    def link(
+        self,
+        file_id: str,
+        message_id: str,
+        author_user_id: str,
+        correlation_id: str | None,
+        *,
+        access_token: str | None = None,
+    ) -> bool:
+        del correlation_id, access_token
+        if self.down:
+            raise DependencyUnavailableError("files-api")
+        summary = self.summaries.get(file_id)
+        if summary is None or summary.uploaded_by_id != author_user_id:
+            return False
+        self.links.add((file_id, message_id))
+        self.linked.append((file_id, message_id, author_user_id))
+        return True
+
+    def unlink(
+        self,
+        file_id: str,
+        message_id: str,
+        correlation_id: str | None,
+        *,
+        access_token: str | None = None,
+    ) -> None:
+        del correlation_id, access_token
+        if self.down or self.unlink_down:
+            raise DependencyUnavailableError("files-api")
+        self.links.discard((file_id, message_id))
+        self.unlinked.append((file_id, message_id))
+
+
 @dataclass
 class ChatTestApp:
     client: TestClient
@@ -279,6 +390,7 @@ class ChatTestApp:
     session_factory: sessionmaker
     notifications: FakeNotificationPublishing = field(default_factory=FakeNotificationPublishing)
     tasks: FakeTasks = field(default_factory=FakeTasks)
+    files: FakeChatFiles = field(default_factory=FakeChatFiles)
 
     @property
     def realtime(self) -> RealtimeRuntime:
@@ -353,6 +465,12 @@ def build_chat_app(
     app.dependency_overrides[get_notification_publishing] = lambda: notifications
     tasks = FakeTasks()
     app.dependency_overrides[get_tasks_client] = lambda: tasks
+    # SPEC-029: o Servico de Arquivos dos anexos, sem o limite de consultas na leitura.
+    files = FakeChatFiles()
+    app.dependency_overrides[get_attachment_files] = lambda: files
+    app.dependency_overrides[get_attachment_service] = lambda: AttachmentService(
+        PostgresUnitOfWork(session_factory), files, recheck_seconds=0
+    )
     return ChatTestApp(
         client=TestClient(app, backend_options=_backend_options()),
         users=users,
@@ -361,4 +479,5 @@ def build_chat_app(
         session_factory=session_factory,
         notifications=notifications,
         tasks=tasks,
+        files=files,
     )

@@ -10,7 +10,12 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
-from files_contract_support import INVALID_TOKEN, ContractContext
+from files_contract_support import (
+    CHAT_TOKEN,
+    CHAT_UPLOADER_ID,
+    INVALID_TOKEN,
+    ContractContext,
+)
 
 from files_api.domain.file import FileStatus
 
@@ -89,9 +94,21 @@ def test_RecursoInvalidoRetorna400(
 
 @pytest.mark.parametrize("resource_type", ["property", "userProfile", "chatMessage"])
 def test_TiposDaListaDoContratoSaoAceitos(api: ContractContext, resource_type: str) -> None:
-    file_id = api.create().json()["data"]["fileId"]
+    # `chatMessage` so vincula o anexo do Chat de quem escreveu a mensagem (SPEC-029).
+    if resource_type == "chatMessage":
+        file_id = api.create(token=CHAT_TOKEN, purpose="chatAttachment").json()["data"][
+            "fileId"
+        ]
+    else:
+        file_id = api.create().json()["data"]["fileId"]
 
-    assert api.link(file_id, resource_type=resource_type).status_code == 204
+    response = api.link(
+        file_id,
+        resource_type=resource_type,
+        params={"authorUserId": CHAT_UPLOADER_ID} if resource_type == "chatMessage" else None,
+    )
+
+    assert response.status_code == 204
     assert api.repository.has_links(file_id)
     assert api.unlink(file_id, resource_type=resource_type).status_code == 204
     assert not api.repository.has_links(file_id)
@@ -117,7 +134,9 @@ def test_TipoForaDaListaDoContratoRetorna400ValidationError(
     assert not api.repository.has_links(file_id)
 
 
-@pytest.mark.parametrize("token", [None, INVALID_TOKEN])
+# Sem nenhum token, em `local` e `test`, e a chamada interna sem usuario
+# (test_internal_operations_environment).
+@pytest.mark.parametrize("token", [INVALID_TOKEN])
 def test_SemTokenValidoRetorna401(api: ContractContext, token: str | None) -> None:
     assert api.link("file-1", token=token).status_code == 401
     assert api.unlink("file-1", token=token).status_code == 401

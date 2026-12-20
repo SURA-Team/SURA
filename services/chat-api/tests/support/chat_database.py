@@ -76,6 +76,9 @@ def truncate_except_general_channel(engine: Engine) -> None:
             connection.execute(text("DELETE FROM link_previews"))
             connection.execute(text("DELETE FROM link_preview_image_fetches"))
             connection.execute(text("DELETE FROM messages"))
+            # SPEC-029: os anexos saem com as mensagens (CASCADE); os desvinculos
+            # pendentes nao tem chave para `messages`.
+            connection.execute(text("DELETE FROM pending_file_unlinks"))
             # SPEC-034: fixadas e marcacoes saem com as mensagens (CASCADE); as categorias
             # nao sao ligadas a uma mensagem.
             connection.execute(text("DELETE FROM message_categories"))

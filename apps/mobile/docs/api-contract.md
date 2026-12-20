@@ -784,7 +784,8 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
-| `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito; `linkPreviewId` só quando há prévia pronta e não removida (SPEC-032) |
+| `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito; `linkPreviewId` só quando há prévia pronta e não removida (SPEC-032); com anexo (SPEC-029), `kind` (`image`, `document` ou `audio`) e `attachments` (`fileId` e, no áudio, `durationSeconds`), e `body` só como legenda da imagem |
+| `getMessageAttachmentUrl` | `GET /chat/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/url` (SPEC-029); a URL de 15 minutos fica só na memória e é pedida de novo quando vence (`useAttachmentUrl`) |
 | `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com no máximo um entre `afterSeq`, `beforeSeq` e `aroundSeq`, e `limit` (padrão 50); lê `hasMoreBefore` e `hasMoreAfter` (SPEC-026) |
 | `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` |
