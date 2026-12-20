@@ -50,6 +50,21 @@ describe("properties-service.api", () => {
     });
   });
 
+  it("lista os colaboradores vinculados com página e busca (SPEC-018)", async () => {
+    const page = { items: [{ id: "user-1" }], pagination: { totalItems: 1 } };
+    apiRequest.mockResolvedValue(page);
+
+    await expect(
+      api.listPropertyLinkedUsers("p 1", { page: 2, pageSize: 10, search: " ana " }),
+    ).resolves.toEqual(page);
+    await api.listPropertyLinkedUsers("p1", { pageSize: 10 });
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/properties/p%201/linked-users?page=2&pageSize=10&search=ana", { authenticated: true }],
+      ["/properties/p1/linked-users?page=1&pageSize=10", { authenticated: true }],
+    ]);
+  });
+
   it("busca responsáveis em `/properties/managers`", async () => {
     apiRequest.mockResolvedValue({ items: [] });
 

@@ -1266,8 +1266,8 @@ def _present_user(
     CPF, e-mail e telefone saem completos para quem tem `users.personalData.read` e para a
     propria pessoa; para os demais, e sem `viewer`, saem mascarados. O endereco so sai com
     `with_address`, no detalhe, para quem ve o dado completo. `with_full_email` e de
-    `getMyProfile`, que acrescenta os proprios dados, e de `transferUser`, ate a SPEC-018:
-    o e-mail sai completo, e o CPF e o telefone ficam de fora, sem mascara.
+    `getMyProfile`, que acrescenta os proprios dados: o e-mail sai completo, e o CPF e o
+    telefone ficam de fora, sem mascara.
 
     A foto so a propria pessoa ve, em `getMyProfile`. Documentos ainda nao existem no
     servico, e `documentFileIds` vem sempre vazio. O inativo traz o motivo em

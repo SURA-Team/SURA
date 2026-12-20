@@ -1,10 +1,14 @@
 """`transferUser` (`POST /api/v1/users/{id}/transfer`, TASK-USER-017).
 
 Fica num modulo proprio, com o schema, as dependencias e o tratamento do
-`USER_WITHOUT_ROLES` e do `TRANSFER_SAME_DESTINATION`, para nao misturar a transferencia com as rotas existentes.
+`USER_WITHOUT_ROLES`, do `TRANSFER_SAME_DESTINATION` e do `USER_LINK_CHANGED`, para nao
+misturar a transferencia com as rotas existentes.
 
 Com a SPEC-013 (ADR-040), o corpo aceita `primaryManagers`, e a resposta passa a
 `TransferEnvelope`: `warnings`, no nivel de topo, ao lado de `data`, so quando ha aviso.
+
+Com a SPEC-018, o corpo aceita `expectedLink`, o vinculo que o cliente mostrou a quem
+transfere; sem ele, a operacao responde como antes.
 """
 
 from __future__ import annotations
@@ -13,7 +17,14 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, FastAPI, Path, Request, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+)
 from sura_common.responses import build_success_response
 
 from users_api.api.dependencies import (
@@ -37,11 +48,13 @@ from users_api.api.routes import _present_user, _validate_query, primary_manager
 from users_api.api.schemas import (
     ROLE_CODE_PATTERN,
     NoQuery,
+    OfficialLinkInput,
     PrimaryManagers,
     refuse_null_primary_managers,
 )
 from users_api.application.errors import (
     TransferSameDestinationError,
+    UserLinkChangedError,
     UserWithoutRolesError,
 )
 from users_api.application.ports.audit_trail import AuditTrail
@@ -59,6 +72,7 @@ from users_api.application.user_transfer_service import UserTransferService
 from users_api.domain.permissions import Principal
 from users_api.domain.property_managers import PropertyManagerWarning
 from users_api.domain.transfer import TransferRequest
+from users_api.domain.user_query import OfficialLinkIds
 from users_api.infrastructure.postgres_transfer_repository import (
     PostgresTransferRepository,
 )
@@ -67,6 +81,8 @@ USER_WITHOUT_ROLES_CODE = "USER_WITHOUT_ROLES"
 USER_WITHOUT_ROLES_MESSAGE = "O usuário precisa ter ao menos um perfil."
 TRANSFER_SAME_DESTINATION_CODE = "TRANSFER_SAME_DESTINATION"
 TRANSFER_SAME_DESTINATION_MESSAGE = "O destino é igual ao vínculo atual do usuário."
+USER_LINK_CHANGED_CODE = "USER_LINK_CHANGED"
+USER_LINK_CHANGED_MESSAGE = "O vínculo do usuário mudou. Atualize os dados e tente de novo."
 
 transfer_router = APIRouter(prefix="/api/v1/users", tags=["Usuários"])
 
@@ -74,12 +90,27 @@ LinkId = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 RoleCode = Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)]
 
 
+def _expected_link(value: object) -> OfficialLinkInput:
+    """Qualquer recusa, inclusive nulo e campo interno, sai com `details.field` igual a
+    `expectedLink`: `sectorId` e `jobTitleId` sozinhos identificam o destino."""
+
+    try:
+        return OfficialLinkInput.model_validate(value)
+    except ValidationError:
+        raise ValueError("expectedLink invalido.") from None
+
+
+# `TransferInput.expectedLink`. O validador so roda quando o campo vem no corpo (ADR-011).
+ExpectedLink = Annotated[OfficialLinkInput | None, BeforeValidator(_expected_link)]
+
+
 class TransferInput(BaseModel):
     """`TransferInput` do contrato: destino completo e, na troca de cargo, `roles`.
 
     Campos desconhecidos e `roles: null` sao recusados (ADR-011). Se o cargo muda, o
     servico decide, porque depende do vinculo atual. `primaryManagers` e o novo principal
-    de cada propriedade em que o usuario e o principal (SPEC-013, FR-013).
+    de cada propriedade em que o usuario e o principal (SPEC-013, FR-013). `expectedLink`
+    e o vinculo que o usuario deve ter agora (SPEC-018).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -89,6 +120,7 @@ class TransferInput(BaseModel):
     jobTitleId: LinkId
     roles: list[RoleCode] | None = None
     primaryManagers: PrimaryManagers | None = None
+    expectedLink: ExpectedLink = None
 
     @field_validator("primaryManagers", mode="before")
     @classmethod
@@ -168,15 +200,17 @@ def transfer_user(
             job_title_id=body.jobTitleId,
             roles=tuple(body.roles) if body.roles is not None else None,
             primary_managers=primary_manager_choices(body.primaryManagers),
+            expected_link=_link_ids(body.expectedLink),
         ),
         access_token,
         correlation_id,
     )
 
+    # Os dados pessoais seguem a regra de `getUser`: completos para quem tem
+    # `users.personalData.read`, mascarados para os demais (ADR-055, item 1; SPEC-018, D3).
     envelope: dict[str, Any] = dict(
-        # A mascara desta resposta e da SPEC-018 (ADR-055, consequencias).
         build_success_response(
-            _present_user(outcome.view, with_manager=True, with_full_email=True)
+            _present_user(outcome.view, with_manager=True, viewer=principal)
         )
     )
     # `warnings` e omitido quando nao ha aviso (`TransferEnvelope`).
@@ -184,6 +218,13 @@ def transfer_user(
         envelope["warnings"] = [_present_warning(warning) for warning in outcome.warnings]
 
     return envelope
+
+
+def _link_ids(link: OfficialLinkInput | None) -> OfficialLinkIds | None:
+    if link is None:
+        return None
+
+    return OfficialLinkIds(link.propertyId, link.sectorId, link.jobTitleId)
 
 
 def _present_warning(warning: PropertyManagerWarning) -> dict[str, str]:
@@ -215,5 +256,14 @@ def register_transfer_error_handlers(app: FastAPI) -> None:
             TRANSFER_SAME_DESTINATION_MESSAGE,
         )
 
+    async def on_link_changed(request: Request, exc: UserLinkChangedError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_LINK_CHANGED_CODE,
+            USER_LINK_CHANGED_MESSAGE,
+        )
+
     app.add_exception_handler(UserWithoutRolesError, on_without_roles)
     app.add_exception_handler(TransferSameDestinationError, on_same_destination)
+    app.add_exception_handler(UserLinkChangedError, on_link_changed)

@@ -358,6 +358,14 @@ transferência sem troca de cargo (sem `roles`), a troca de cargo com os perfis
 sugeridos e ajustados, a lista vazia bloqueada, `FORBIDDEN`, 503 e a falha de
 conexão.
 
+Em `src/features/properties/__tests__/`, a transferência de colaboradores em lote
+(SPEC-018) tem testes sem tela das regras (`collaborator-transfer-model`), dos
+motivos de recusa (`-reasons`) e da execução e da nova tentativa (`-batch`), e
+testes de tela da lista e dos convites (`linked-collaborators-screen`), dos
+estados e das permissões (`linked-collaborators-states`), do destino
+(`transfer-destination-step`), do resultado (`collaborator-transfer-result`) e do
+fluxo inteiro sobre o mock (`collaborator-transfer-screen`).
+
 `src/features/users/__tests__/invitations-screen.test.js` abre os convites
 pendentes sobre o mock (TASK-USER-025): a barra fixa "Convidar colaborador",
 desabilitada enquanto a lista carrega e ausente no estado vazio e sem permissão,

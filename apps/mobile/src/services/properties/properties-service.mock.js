@@ -17,6 +17,7 @@ import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
 import {
   cancelPropertyPendingInvitations,
   countPropertyLinks,
+  listPropertyUserLinks,
   previewPropertyLinks,
 } from "../users/users-service.mock";
 import {
@@ -275,6 +276,30 @@ export async function getProperty(id) {
   const history = propertyHistoryOf(property).slice(0, RECENT_HISTORY_LIMIT);
 
   return { property: { ...present(property), history }, etag: etagOf(property.id) };
+}
+
+/**
+ * `listPropertyLinkedUsers` (SPEC-018), sobre os usuários do mock. Pede a
+ * leitura de propriedades e a de vínculos, que o Serviço de Usuários confere no
+ * servidor. `pendingInvitationsCount` vem só na primeira página, sem busca.
+ */
+export async function listPropertyLinkedUsers(
+  id,
+  { page = 1, pageSize = PROPERTIES_PAGE_SIZE, search = "" } = {},
+  context = {},
+) {
+  await mockLatency();
+  assertPermission(context, PERMISSIONS.PROPERTIES_READ);
+  const property = findPropertyOrThrow(id);
+  assertPermission(context, PERMISSIONS.USERS_LINKS_READ);
+
+  const links = listPropertyUserLinks(property.id, { page, pageSize, search }, context);
+  if (page !== 1 || search.trim()) return links;
+
+  return {
+    ...links,
+    pendingInvitationsCount: countPropertyLinks(property.id).pendingInvitationsCount,
+  };
 }
 
 export async function getPropertyFormOptions() {

@@ -138,7 +138,8 @@ export default function PropertyDetailsScreen() {
   // PROP 10.03; a lista de usuários abre já filtrada pela propriedade (D9).
   function blockedDialogFor(details) {
     return inactivationBlockedDialog(record.property.name, details, {
-      onShowCollaborators: () => router.push({ pathname: "/users", params: { propertyId } }),
+      // Os colaboradores vinculados, para transferi-los (SPEC-018, D10; DEC-075 q6).
+      onShowCollaborators: () => router.push(`/properties/${propertyId}/collaborators`),
     });
   }
 

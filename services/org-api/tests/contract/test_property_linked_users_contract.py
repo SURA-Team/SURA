@@ -145,3 +145,70 @@ def test_FiltroInvalidoE400(api: ContractContext, setup: SectorSetup, params) ->
 
     assert response.status_code == 400
     assert response.json()["error"]["details"]["field"] == next(iter(params))
+
+
+# SPEC-018, T043 (research D5; DEC-075 q2): `pendingInvitationsCount` so na primeira
+# pagina, sem `sectorId` e sem `search`, lido na hora por `countPropertyUserLinks`.
+# Sem a contagem, o campo e omitido, e a lista continua em 200.
+
+
+def test_ConvitesPendentesNaPrimeiraPagina(api: ContractContext, setup: SectorSetup) -> None:
+    api.counter.pending_invitations[setup.property_id] = 2
+
+    response = _get(api, setup)
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["pendingInvitationsCount"] == 2
+    assert len(data["items"]) == 4
+    assert api.counter.link_calls == [[setup.property_id]]
+
+
+def test_SemConvitesPendentesDevolveZero(api: ContractContext, setup: SectorSetup) -> None:
+    response = _get(api, setup)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["pendingInvitationsCount"] == 0
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"page": "2", "pageSize": "2"},
+        {"search": "erica"},
+    ],
+)
+def test_SemAContagemForaDaPrimeiraPaginaOuComBusca(
+    api: ContractContext, setup: SectorSetup, params: dict[str, str]
+) -> None:
+    api.counter.pending_invitations[setup.property_id] = 2
+
+    response = _get(api, setup, **params)
+
+    assert response.status_code == 200, response.text
+    assert "pendingInvitationsCount" not in response.json()["data"]
+    assert api.counter.link_calls == []
+
+
+def test_SemAContagemComFiltroDeSetor(api: ContractContext, setup: SectorSetup) -> None:
+    api.counter.pending_invitations[setup.property_id] = 2
+
+    response = _get(api, setup, sectorId=setup.sector_id)
+
+    assert response.status_code == 200, response.text
+    assert "pendingInvitationsCount" not in response.json()["data"]
+    assert api.counter.link_calls == []
+
+
+def test_ContagemIndisponivelOmiteOCampoEMantemALista(
+    api: ContractContext, setup: SectorSetup
+) -> None:
+    api.counter.available = False
+
+    response = _get(api, setup)
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert "pendingInvitationsCount" not in data
+    assert len(data["items"]) == 4
+    assert api.counter.link_calls == [[setup.property_id]]

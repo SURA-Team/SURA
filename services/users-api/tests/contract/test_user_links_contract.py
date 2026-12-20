@@ -499,3 +499,25 @@ def test_com_escopo_fora_da_propriedade_o_setor_nao_muda_o_403(api) -> None:
     )
 
     assert response.status_code == 403
+
+
+# --- SPEC-018 (T041): convites fora da lista dos colaboradores que se pode transferir ---
+
+
+def test_cenario_4_1_convites_pendentes_nao_saem_na_lista_nem_no_total(api) -> None:
+    # FR-008: `user-3`, em `USERS`, ja e o convite `invited` da property-1.
+    before = api.client.get(LINKS_PATH, params={"propertyId": "property-1"}, headers=AUTHORIZED)
+    _add_users(
+        api,
+        [
+            ("user-20", "invitation_expired", None, None, "property-1", "sector-reception", "job-title-receptionist"),
+            ("user-21", "invitation_cancelled", None, None, "property-1", "sector-kitchen", "job-title-cook"),
+        ],
+    )
+
+    response = api.client.get(LINKS_PATH, params={"propertyId": "property-1"}, headers=AUTHORIZED)
+
+    assert response.status_code == 200
+    assert _ids(response) == ["user-1", "user-7", "user-4"]
+    assert response.json()["data"]["pagination"]["totalItems"] == 3
+    assert response.json() == before.json()

@@ -57,9 +57,10 @@ export const HISTORY_KEPT_TEXT = "Histórico mantido · dá para reativar depois
  * usuários ativos (`details.linkedUsersCount`) e, à parte, "Ao inativar,
  * também" traz os convites que seriam cancelados
  * (`details.effects.pendingInvitationsCount`), que não impedem. Com zero
- * convites, a segunda caixa não aparece. "Ver colaboradores" abre a tela de
- * usuários filtrada pela propriedade, e "Entendi" fecha (DOC-066, a12 e a13;
- * SPEC-005, D9).
+ * convites, a segunda caixa não aparece. "Ver colaboradores" abre os
+ * colaboradores vinculados, para transferi-los (SPEC-018; DEC-075 q6, que
+ * substitui a DOC-066 a13 só para a propriedade), e "Entendi" fecha (DOC-066,
+ * a12; SPEC-005, D9).
  */
 export function inactivationBlockedDialog(name, details = {}, { onShowCollaborators } = {}) {
   const invitations = toCount(details.effects?.pendingInvitationsCount);

@@ -219,10 +219,8 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
 
     await pressModal("primaryAction");
 
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/users",
-      params: { propertyId: property.id },
-    });
+    // Os colaboradores vinculados, para transferi-los (SPEC-018; DEC-075 q6).
+    expect(router.push).toHaveBeenCalledWith(`/properties/${property.id}/collaborators`);
   });
 
   it("o 409 da ação, com a consulta livre, abre o mesmo bloqueio (cenário 5)", async () => {

@@ -3,7 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
 # atualizado_em: 2026-12-19
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035, SPEC-009, SPEC-023, SPEC-036, TASK-USER-034, SPEC-040, SPEC-002, SPEC-010, SPEC-011 e SPEC-038
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035, SPEC-009, SPEC-023, SPEC-036, TASK-USER-034, SPEC-040, SPEC-002, SPEC-010, SPEC-011, SPEC-038 e SPEC-018
+# Origem da alteração: SPEC-018 — Transferência de colaboradores (`specs/018-transferencia-de-colaboradores/`, plano D2 e D3): campo opcional `expectedLink` em `TransferInput`, com o 409 `USER_LINK_CHANGED`; a resposta de `transferUser` segue a regra de `getUser` para os dados pessoais (ADR-055, item 1), com `TransferEnvelope.data` em `User` e não em `UserWithEmail`; `USER_INVALID_STATE` cobre também a mudança entre a conferência e a gravação. `transferUser` passa a `IMPLEMENTADO`. Só acréscimos opcionais e a máscara decidida no ADR-055.
 # Origem da alteração: SPEC-011 (contadores e dados agregados das telas, `specs/011-contadores-das-telas/`), decisões técnicas do plano, do Tech Lead, de 2026-12-18: novas operações internas `countJobTitleUserLinks` (colaboradores e propriedades por cargo, e por cargo dentro de um setor) `listPropertyUserPreviews` (até três colaboradores por propriedade, para os avatares do card) e `listJobTitleUserPreviews` (até três colaboradores de um cargo e o total), todas consumidas por Estrutura Organizacional.
 # Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054, itens 5 e 8): operação interna nova `listRoleDirectory` (`GET /roles/directory`) e schema `RoleDirectoryEntry`, para o Serviço de Arquivos montar as opções e os nomes de perfil da concessão de acesso às pastas (D1 do plano, decisão do Tech Lead de 2026-12-09); campo opcional `includedInAdmin` no registro do catálogo (`registerPermissionCatalog`, `PermissionCatalogInput`) e na listagem (`CatalogPermission`), para a permissão que fica fora do acesso implícito do `admin`, a começar por `files.folders.readAll`; `getUserAuthorization` deixa de dar ao `admin` essas permissões; `arquivos` entra no `x-sura-consumidor` de `getUserOfficialLink` e de `getUserAuthorization`, para o Serviço de Arquivos resolver a unidade e os perfis de quem pede a cada pedido. Só acréscimos; sem o campo, o registro continua como antes. Com a implementação na mesma branch, `listRoleDirectory` passa a `IMPLEMENTADO` (conferido em 2026-12-11).
 # Origem da alteração: SPEC-040 (`specs/040-notificacoes-do-sura/`): `lookupUserDirectory` ganha o consumidor `notificacoes`, o Serviço de Notificações (ADR-060), que confere a situação de quem recebe o aviso e o nome de quem fez a ação. Só acréscimo. Implementação (T113): o `users-api` aceita o token de serviço de `notificacoes` em `lookupUserDirectory`, que segue `IMPLEMENTADO`.
@@ -3174,6 +3175,24 @@ paths:
         (`invited`, `invitation_expired` ou `invitation_cancelled`) retorna
         `USER_INVALID_STATE`.
 
+        **Vínculo esperado.** `expectedLink`, opcional, é o vínculo que o cliente mostrou a
+        quem transfere. Se o vínculo atual for outro, a resposta é `USER_LINK_CHANGED`, e
+        nada muda: a transferência não parte de um vínculo que outra pessoa já trocou. A
+        conferência vem logo depois da de `TRANSFER_SAME_DESTINATION`; por isso, repetir
+        uma transferência que já foi feita responde `TRANSFER_SAME_DESTINATION`, e não
+        `USER_LINK_CHANGED`. Sem o campo, a operação se comporta como antes (SPEC-018).
+
+        **Vários colaboradores.** Não há operação em lote: o cliente chama esta operação
+        uma vez por colaborador, em sequência e sem atomicidade entre as chamadas. Cada
+        uma tem a própria autorização, o próprio resultado e o próprio evento de auditoria
+        (decisão do executor da TASK-DOC-069, de 2026-11-13; SPEC-018).
+
+        **Dados pessoais na resposta.** O usuário devolvido segue a regra de `getUser`
+        (ADR-055, item 1): quem tem `users.personalData.read` recebe o CPF, o e-mail e o
+        telefone completos; para os demais, `cpf`, `email` e `phone` são omitidos, e vêm
+        `maskedCpf`, `maskedEmail` e `maskedPhone`. O endereço e os documentos continuam
+        restritos, como em `getUser`.
+
         **Perfis.** Quando o cargo muda, `roles` é obrigatório e traz a lista final de
         perfis do usuário. O cliente a preenche com a sugestão de `getJobTitleRoles` para o
         cargo de destino, e quem transfere confirma ou ajusta. Sem mudança de cargo,
@@ -3240,28 +3259,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TransferEnvelope'
-              example:
-                success: true
-                data:
-                  id: user-1
-                  name: Adriana Almeida
-                  email: adriana.almeida@exemplo.com
-                  status: active
-                  officialLink:
-                    property:
-                      id: property-2
-                      name: Hotel Rede Andrade Centro
-                    sector:
-                      id: sector-reception
-                      name: Recepção
-                    jobTitle:
-                      id: job-title-receptionist
-                      name: Recepcionista
-                  manager:
-                    id: user-20
-                    name: Bruno Costa
-                  documentFileIds: [file-101, file-102]
-                  createdAt: '2026-10-06T13:00:00Z'
+              examples:
+                withPersonalData:
+                  summary: Com `users.personalData.read`
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      name: Adriana Almeida
+                      email: adriana.almeida@exemplo.com
+                      cpf: '52998224725'
+                      phone: '41999998888'
+                      status: active
+                      officialLink:
+                        property:
+                          id: property-2
+                          name: Hotel Rede Andrade Centro
+                        sector:
+                          id: sector-reception
+                          name: Recepção
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
+                      manager:
+                        id: user-20
+                        name: Bruno Costa
+                      documentFileIds: [file-101, file-102]
+                      createdAt: '2026-10-06T13:00:00Z'
+                withoutPersonalData:
+                  summary: Sem `users.personalData.read`
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      name: Adriana Almeida
+                      maskedEmail: a***@exemplo.com
+                      maskedCpf: '***.982.247-**'
+                      maskedPhone: (41) *****-8888
+                      status: active
+                      officialLink:
+                        property:
+                          id: property-2
+                          name: Hotel Rede Andrade Centro
+                        sector:
+                          id: sector-reception
+                          name: Recepção
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
+                      manager:
+                        id: user-20
+                        name: Bruno Costa
+                      documentFileIds: []
+                      createdAt: '2026-10-06T13:00:00Z'
         '400':
           description: |
             `VALIDATION_ERROR` — destino incompleto, campo desconhecido, propriedade, setor
@@ -3293,9 +3343,10 @@ paths:
             | Código | Condição |
             |---|---|
             | `USER_ALREADY_INACTIVE` | O usuário está inativo e não tem vínculo oficial a transferir |
-            | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`) |
+            | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`), ou o usuário mudou entre a conferência e a gravação, por outra transferência ou inativação simultânea; com `expectedLink`, o cliente trata esse caso como `USER_LINK_CHANGED` (SPEC-018, D2) |
             | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo de quem não tem o `admin`; o usuário ficaria sem perfil (`RN-AUTH-12`) |
             | `TRANSFER_SAME_DESTINATION` | O destino é igual ao vínculo atual: mesma propriedade, setor e cargo |
+            | `USER_LINK_CHANGED` | `expectedLink` foi informado e é diferente do vínculo atual, ou o usuário não tem vínculo; nada muda (SPEC-018) |
             | `USER_IS_LAST_PROPERTY_MANAGER` | O usuário é o único responsável da propriedade de origem (`RN-ORG-39`); inclui `details.propertyIds` e `details.properties` (`propertyId` e `propertyName`; SPEC-013, research D11) |
             | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal da origem, há outros responsáveis e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id`, `name` e, quando disponíveis, `jobTitleName` e `linkPropertyName`, com o cargo e a propriedade do vínculo oficial de cada um; SPEC-013, research D10) |
           content:
@@ -4928,6 +4979,12 @@ components:
           example: [recepcao]
         primaryManagers:
           $ref: '#/components/schemas/PrimaryManagerReplacements'
+        expectedLink:
+          allOf:
+            - $ref: '#/components/schemas/OfficialLink'
+          description: |
+            Vínculo oficial que o usuário deve ter agora. Quando informado e diferente do
+            atual, a resposta é `USER_LINK_CHANGED` (SPEC-018).
 
     PrimaryManagerReplacements:
       type: array
@@ -4955,14 +5012,19 @@ components:
       required: [success, data]
       additionalProperties: false
       description: |
-        Resposta de `transferUser`: o usuário, como em `UserEnvelope`, e os avisos sobre os
-        responsáveis da propriedade (SPEC-013).
+        Resposta de `transferUser`: o usuário, com os dados pessoais completos ou
+        mascarados, conforme a permissão de quem transfere (ADR-055, item 1; SPEC-018), e os
+        avisos sobre os responsáveis da propriedade (SPEC-013).
       properties:
         success:
           type: boolean
           enum: [true]
         data:
-          $ref: '#/components/schemas/UserWithEmail'
+          allOf:
+            - $ref: '#/components/schemas/User'
+          description: |
+            O usuário com o novo vínculo. `email` só falta quando vem `maskedEmail` no lugar
+            dele.
         warnings:
           type: array
           description: |
@@ -5176,7 +5238,7 @@ components:
     User:
       type: object
       description: |
-        Usuário. Em `listUsers`, `getUser` e `inactivateUser`, o CPF, o e-mail e o
+        Usuário. Em `listUsers`, `getUser`, `inactivateUser` e `transferUser`, o CPF, o e-mail e o
         telefone completos e o endereço e os documentos de outro usuário só aparecem
         para quem tem `users.personalData.read`. Para os demais, `cpf`, `email`, `phone`
         e `address` são omitidos, `documentFileIds` vem vazio, e o servidor devolve
@@ -5325,7 +5387,7 @@ components:
       description: |
         `User` com o e-mail completo sempre presente: o próprio usuário, as respostas dos
         convites, que mostram a quem convidou o e-mail que ele mesmo informou (ADR-055,
-        item 6), e a resposta de `transferUser`.
+        item 6).
       allOf:
         - $ref: '#/components/schemas/User'
         - type: object

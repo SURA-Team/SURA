@@ -159,6 +159,10 @@ class TransferSameDestinationError(Exception):
     """O destino da transferencia e o vinculo atual (`TRANSFER_SAME_DESTINATION`)."""
 
 
+class UserLinkChangedError(Exception):
+    """O vinculo atual nao e o `expectedLink` da transferencia (`USER_LINK_CHANGED`, SPEC-018)."""
+
+
 class IdempotencyKeyReusedError(Exception):
     """A `Idempotency-Key` ja foi usada para reativar o usuario com outro vinculo
     (`IDEMPOTENCY_KEY_REUSED`, ADR-056)."""

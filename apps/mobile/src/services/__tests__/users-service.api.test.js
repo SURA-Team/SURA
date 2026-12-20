@@ -134,6 +134,20 @@ describe("users-service.api", () => {
     });
   });
 
+  it("transfere com `expectedLink` só quando ele vem (SPEC-018)", async () => {
+    apiRequest.mockResolvedValue({ data: { id: "user-1" }, warnings: [] });
+    const target = { propertyId: "p2", sectorId: "s1", jobTitleId: "j1" };
+    const expectedLink = { propertyId: "p1", sectorId: "s1", jobTitleId: "j1" };
+
+    await api.transferUser("user-1", { ...target, expectedLink });
+    await api.transferUser("user-1", target);
+
+    expect(apiRequest.mock.calls.map(([, options]) => options.body)).toEqual([
+      { ...target, expectedLink },
+      target,
+    ]);
+  });
+
   it("sem avisos na resposta, devolve a lista vazia", async () => {
     apiRequest.mockResolvedValue({ data: { id: "user-1" }, warnings: [] });
 

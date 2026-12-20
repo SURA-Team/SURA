@@ -39,6 +39,16 @@ export async function getProperty(id) {
   return withManagersAndEtag(await implementation().getProperty(id));
 }
 
+/**
+ * Colaboradores vinculados à propriedade (SPEC-018): `{ items, pagination }`,
+ * com `{ id, name?, email?, sector, jobTitle? }`. Sem convites, e sem `name`
+ * para quem ainda não concluiu o autocadastro. `pendingInvitationsCount` vem só na
+ * primeira página, sem busca, e pode faltar (pesquisa D5).
+ */
+export async function listPropertyLinkedUsers(id, { page, pageSize, search } = {}, context = {}) {
+  return implementation().listPropertyLinkedUsers(id, { page, pageSize, search }, context);
+}
+
 /** `{ types, states, regions? }`, cada um com `{ label, value }`. */
 export async function getPropertyFormOptions() {
   return implementation().getPropertyFormOptions();

@@ -5,7 +5,8 @@ Na ordem, para nada mudar numa recusa:
 1. permissao `users.users.transfer`, com ou sem escopo (403);
 2. usuario (404) e situacao (409 `USER_ALREADY_INACTIVE` ou `USER_INVALID_STATE`);
 3. trava do `admin`, local (403);
-4. destino igual ao vinculo atual (409 `TRANSFER_SAME_DESTINATION`);
+4. destino igual ao vinculo atual (409 `TRANSFER_SAME_DESTINATION`) e, com `expectedLink`
+   no corpo, vinculo atual diferente do esperado (409 `USER_LINK_CHANGED`, SPEC-018);
 5. corpo, local: `roles` na troca de cargo, `admin` e perfil inexistente (400) e lista
    vazia de quem nao tem o `admin` (409 `USER_WITHOUT_ROLES`); `primaryManagers` com
    itens quando nenhuma responsabilidade e encerrada (400, SPEC-013);
@@ -55,6 +56,7 @@ from users_api.application.errors import (
     TransferSameDestinationError,
     UserAlreadyInactiveError,
     UserInvalidStateError,
+    UserLinkChangedError,
     UserNotFoundError,
     UserWithoutRolesError,
 )
@@ -202,6 +204,11 @@ class UserTransferService:
         # Nada a transferir: sem historico novo (decisao de 2026-10-23).
         if subject.link == request.target:
             raise TransferSameDestinationError
+        # Depois do destino igual, para a repeticao de uma transferencia ja feita ser
+        # reconhecida (SPEC-018, pesquisa D2). Uma mudanca entre esta leitura e a gravacao e
+        # recusada pelo repositorio, que confere o usuario de novo na transacao.
+        if request.expected_link is not None and subject.link != request.expected_link:
+            raise UserLinkChangedError
 
         final_roles = self._final_roles(subject, request)
         moves_property = subject.link is not None and subject.link.property_id != request.property_id

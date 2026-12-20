@@ -22,6 +22,7 @@ import {
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
+  MOCK_TRANSFER_OUT_OF_REACH_EMAIL,
   USERS_PAGE_SIZE,
   buildInitialUsers,
   inviterFor,
@@ -189,7 +190,7 @@ function maskPhone(phone) {
 
 /**
  * Usuário com o e-mail completo (`UserWithEmail` do contrato), das respostas do
- * próprio perfil, dos convites e da transferência. CPF e endereço de outro
+ * próprio perfil e dos convites. CPF e endereço de outro
  * usuário só com `users.personalData.read`; sem ela, os campos são omitidos, e
  * os documentos vêm vazios.
  */
@@ -216,7 +217,8 @@ function present(user, context) {
 }
 
 /**
- * Usuário de `listUsers`, `getUser` e `inactivateUser` (`User` do contrato): a
+ * Usuário de `listUsers`, `getUser`, `inactivateUser` e `transferUser` (`User`
+ * do contrato, SPEC-018, D3): a
  * quem não pode ver os dados completos, o CPF, o e-mail e o telefone vêm só
  * mascarados (ADR-055).
  */
@@ -262,6 +264,40 @@ export function countPropertyLinks(propertyId) {
     pendingInvitationsCount: ofProperty.filter((user) =>
       PENDING_INVITATION_STATUSES.includes(user.status),
     ).length,
+  };
+}
+
+/**
+ * Colaboradores com vínculo na propriedade, no formato `LinkedUser`, para
+ * `listPropertyLinkedUsers` do mock de propriedades (SPEC-018). Sem os convites,
+ * por nome crescente e com quem ainda não tem nome por último. `search` procura
+ * só no nome, e o e-mail só vem com `users.personalData.read`.
+ */
+export function listPropertyUserLinks(propertyId, { page, pageSize, search = "" }, context = {}) {
+  const normalizedSearch = normalizeSearchValue(search);
+  const showsEmail = hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ);
+  const links = users
+    .filter(
+      (user) =>
+        user.officialLink?.property.id === propertyId &&
+        LINKED_STATUSES.includes(user.status) &&
+        normalizeSearchValue(user.name).includes(normalizedSearch),
+    )
+    .sort((a, b) => {
+      if (!a.name || !b.name) return Number(!a.name) - Number(!b.name);
+      return collator.compare(a.name, b.name);
+    });
+  const result = paginate(links, page, pageSize);
+
+  return {
+    ...result,
+    items: result.items.map((user) => ({
+      id: user.id,
+      ...(user.name ? { name: user.name } : {}),
+      ...(showsEmail ? { email: user.email } : {}),
+      sector: { ...user.officialLink.sector },
+      jobTitle: { ...user.officialLink.jobTitle },
+    })),
   };
 }
 
@@ -476,7 +512,12 @@ export async function inactivateUser(id, { reason, primaryManagers } = {}, conte
  * `roles` é obrigatório só na troca de cargo, sem o `admin`. Lista vazia volta
  * `USER_WITHOUT_ROLES`, exceto para quem tem o `admin`. O usuário de
  * `MOCK_INACTIVATION_UNAVAILABLE_EMAIL` simula a Auth API indisponível (503).
- * O mock não guarda os perfis do usuário, então `roles` só é validado.
+ * O mock não guarda os perfis do usuário, então `roles` só é validado. O
+ * usuário de `MOCK_TRANSFER_OUT_OF_REACH_EMAIL` está fora do alcance (403).
+ *
+ * `expectedLink` (SPEC-018) é conferido logo depois do destino igual, e os dois
+ * antes do destino na estrutura, como no servidor: repetir uma transferência já
+ * feita volta `TRANSFER_SAME_DESTINATION`, e não `USER_LINK_CHANGED`.
  *
  * Responsáveis da propriedade (SPEC-013): na troca de propriedade, a
  * responsabilidade pela origem passa ao destino, como adicional. Os 409
@@ -493,10 +534,9 @@ export async function transferUser(id, input = {}, context = {}) {
   for (const field of ["propertyId", "sectorId", "jobTitleId"]) {
     if (!input[field]) throw validationError(field);
   }
-  const { property, sector, jobTitle } = findLinkInStructure(input);
-  if (!property) throw validationError("propertyId");
-  if (!sector) throw validationError("sectorId");
-  if (!jobTitle) throw validationError("jobTitleId");
+  if (input.expectedLink !== undefined && !isCompleteLink(input.expectedLink)) {
+    throw validationError("expectedLink");
+  }
 
   if (user.status === USER_STATUS.INACTIVE) {
     throw error(409, "USER_ALREADY_INACTIVE", "O usuário está inativo.");
@@ -504,7 +544,18 @@ export async function transferUser(id, input = {}, context = {}) {
   if (!TRANSFERABLE_USER_STATUSES.includes(user.status)) throw invalidState();
 
   const current = user.officialLink;
-  const jobTitleChanged = current?.jobTitle?.id !== jobTitle.id;
+  if (isSameLink(current, input)) {
+    throw error(409, "TRANSFER_SAME_DESTINATION", "O destino é igual ao vínculo atual.");
+  }
+  if (input.expectedLink && !isSameLink(current, input.expectedLink)) {
+    throw error(
+      409,
+      "USER_LINK_CHANGED",
+      "O vínculo do usuário mudou. Atualize os dados e tente de novo.",
+    );
+  }
+
+  const jobTitleChanged = current?.jobTitle?.id !== input.jobTitleId;
   if (jobTitleChanged && !Array.isArray(input.roles)) throw validationError("roles");
   if (!jobTitleChanged && input.roles !== undefined) throw validationError("roles");
   if (input.roles?.includes("admin")) throw validationError("roles");
@@ -516,9 +567,12 @@ export async function transferUser(id, input = {}, context = {}) {
     throw error(409, "USER_WITHOUT_ROLES", "O usuário precisa ter ao menos um perfil.");
   }
 
-  if (current?.property?.id === property.id && current?.sector?.id === sector.id && !jobTitleChanged) {
-    throw error(409, "TRANSFER_SAME_DESTINATION", "O destino é igual ao vínculo atual.");
-  }
+  const { property, sector, jobTitle } = findLinkInStructure(input);
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
+
+  if (user.email === MOCK_TRANSFER_OUT_OF_REACH_EMAIL) throw forbidden(PERMISSIONS.USERS_TRANSFER);
 
   const change = managerChangeOf(user, {
     kind: "transfer",
@@ -537,7 +591,7 @@ export async function transferUser(id, input = {}, context = {}) {
     jobTitle: { id: jobTitle.id, name: jobTitle.name },
   };
 
-  return { user: present(user, context), warnings };
+  return { user: presentMasked(user, context), warnings };
 }
 
 /**
@@ -721,6 +775,25 @@ function contractOptions(context, restrictJobTitles) {
       }))
       .sort(byStructureName),
   };
+}
+
+const LINK_FIELDS = Object.freeze(["propertyId", "sectorId", "jobTitleId"]);
+
+/** `OfficialLink` com os três identificadores preenchidos, e só eles. */
+function isCompleteLink(link) {
+  return (
+    Object.keys(link ?? {}).every((field) => LINK_FIELDS.includes(field)) &&
+    LINK_FIELDS.every((field) => typeof link?.[field] === "string" && link[field].trim())
+  );
+}
+
+/** Se o vínculo do usuário é o dos três identificadores informados. */
+function isSameLink(officialLink, { propertyId, sectorId, jobTitleId }) {
+  return (
+    officialLink?.property?.id === propertyId &&
+    officialLink?.sector?.id === sectorId &&
+    officialLink?.jobTitle?.id === jobTitleId
+  );
 }
 
 function findLinkInStructure({ propertyId, sectorId, jobTitleId } = {}) {

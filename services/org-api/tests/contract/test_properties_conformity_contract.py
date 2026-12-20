@@ -321,9 +321,12 @@ def test_PaginacaoPadraoEPrimeiraPaginaDeVinte(api: ContractContext) -> None:
     response = api.client.get(LINKED_USERS_URL.format(id=created["id"]), headers=api.headers())
 
     assert response.status_code == 200
+    # Na primeira pagina, sem setor e sem busca, vem tambem a contagem de convites
+    # pendentes (SPEC-018, research D5).
     assert response.json()["data"] == {
         "items": [],
         "pagination": {"page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 1},
+        "pendingInvitationsCount": 0,
     }
     assert api.user_links.calls == [(created["id"], 1, 20)]
 

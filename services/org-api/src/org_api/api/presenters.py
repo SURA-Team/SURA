@@ -137,7 +137,7 @@ def present_linked_user(view: LinkedUserView) -> dict[str, Any]:
 def present_linked_user_list(result: LinkedUserListResult) -> dict[str, Any]:
     """Monta `data` de `listPropertyLinkedUsers`, com `items` e `pagination`."""
 
-    return {
+    body: dict[str, Any] = {
         "items": [present_linked_user(view) for view in result.items],
         "pagination": {
             "page": result.page,
@@ -146,3 +146,8 @@ def present_linked_user_list(result: LinkedUserListResult) -> dict[str, Any]:
             "totalPages": result.total_pages,
         },
     }
+    # Convites pendentes: so quando a contagem foi pedida e lida (SPEC-018, D5).
+    if result.pending_invitations_count is not None:
+        body["pendingInvitationsCount"] = result.pending_invitations_count
+
+    return body
