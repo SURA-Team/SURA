@@ -101,7 +101,9 @@ def test_IdentificadorLongoDemaisRetorna400(api: ContractContext) -> None:
     assert _error(response)["details"] == {"field": "fileId"}
 
 
-@pytest.mark.parametrize("token", [None, INVALID_TOKEN])
+# Sem nenhum token, em `local` e `test`, e a chamada interna sem usuario
+# (test_internal_operations_environment).
+@pytest.mark.parametrize("token", [INVALID_TOKEN])
 def test_SemTokenValidoRetorna401(api: ContractContext, token: str | None) -> None:
     response = api.read_url("file-1", token=token)
 

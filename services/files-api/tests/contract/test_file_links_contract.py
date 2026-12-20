@@ -134,7 +134,9 @@ def test_TipoForaDaListaDoContratoRetorna400ValidationError(
     assert not api.repository.has_links(file_id)
 
 
-@pytest.mark.parametrize("token", [None, INVALID_TOKEN])
+# Sem nenhum token, em `local` e `test`, e a chamada interna sem usuario
+# (test_internal_operations_environment).
+@pytest.mark.parametrize("token", [INVALID_TOKEN])
 def test_SemTokenValidoRetorna401(api: ContractContext, token: str | None) -> None:
     assert api.link("file-1", token=token).status_code == 401
     assert api.unlink("file-1", token=token).status_code == 401

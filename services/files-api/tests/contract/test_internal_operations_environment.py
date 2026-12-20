@@ -279,6 +279,18 @@ def test_EmLocalETestOTokenDeServicoNaoEExigido(api: ContractContext, env: str) 
     assert _call(api, "linkFile", file_id, user_token=INVALID_TOKEN).status_code == 401
 
 
+@pytest.mark.parametrize("env", ["local", "test"])
+def test_EmLocalETestAChamadaInternaSemUsuarioPassa(api: ContractContext, env: str) -> None:
+    # Rotina de fundo (verificacao e expurgo dos anexos do Chat, SPEC-029): sem nenhum
+    # token, como fora desses ambientes ela vem so com o token de servico.
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment(env)
+
+    assert _call(api, "issueFileReadUrl", file_id).status_code == 409
+    assert _call(api, "getFileSummary", file_id).status_code == 200
+    assert _call(api, "unlinkFile", file_id).status_code == 204
+
+
 def test_CriacaoDoRegistroNaoDependeDoAmbiente(api: ContractContext) -> None:
     _use_environment("production")
 

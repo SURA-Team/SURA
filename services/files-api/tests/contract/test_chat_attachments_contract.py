@@ -213,8 +213,9 @@ def test_ResumoDeArquivoInexistenteRetorna404(api: ContractContext) -> None:
     assert _error(response)["code"] == "FILE_NOT_FOUND"
 
 
-def test_ResumoSemTokenValidoRetorna401(api: ContractContext) -> None:
-    assert api.summary("file-1", token=None).status_code == 401
+def test_ResumoComTokenInvalidoRetorna401(api: ContractContext) -> None:
+    # Sem nenhum token, em `local` e `test`, e a chamada interna sem usuario
+    # (test_internal_operations_environment).
     assert api.summary("file-1", token=INVALID_TOKEN).status_code == 401
 
 

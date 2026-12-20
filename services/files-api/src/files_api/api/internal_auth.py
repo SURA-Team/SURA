@@ -7,7 +7,8 @@ quando vem, e validado como qualquer access token.
 
 Em `local` e `test` o token de servico nao e exigido. Enquanto os servicos chamadores nao
 enviam `X-Forwarded-Authorization`, o access token do usuario continua sendo lido de
-`Authorization` nesses dois ambientes, como antes do ADR-031.
+`Authorization` nesses dois ambientes, como antes do ADR-031. A chamada sem nenhum token
+nesses dois ambientes e a chamada interna sem usuario, e passa (SPEC-029).
 """
 
 from __future__ import annotations
@@ -118,6 +119,12 @@ def require_internal_consumer(operation_id: str) -> Callable[..., None]:
             user_authorization = (
                 forwarded_authorization if forwarded_authorization is not None else authorization
             )
+            if user_authorization is None:
+                # Sem token de servico nesses ambientes, a chamada interna sem usuario
+                # (rotina de fundo, como a verificacao e o expurgo dos anexos do Chat,
+                # SPEC-029) chega sem cabecalho nenhum, como fora deles ela chega so com
+                # o token de servico. O token presente continua validado.
+                return
 
         user_token = extract_bearer_token(user_authorization)
         if user_token is None:
