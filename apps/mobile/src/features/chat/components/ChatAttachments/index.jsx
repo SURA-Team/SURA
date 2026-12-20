@@ -227,7 +227,19 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
 
 /** As folhas e telas de anexo da conversa. */
 export function ChatAttachmentLayer({ attach, conversationTitle }) {
-  if (!attach.enabled) return null;
+  // A tela cheia (CHAT 29.08) é de todo participante: quem não pode anexar
+  // também abre a imagem que recebeu (História 1, cenário 6).
+  const viewer = (
+    <ImageViewer
+      authorName={attach.viewer?.authorName}
+      caption={attach.viewer?.caption}
+      onClose={attach.closeViewer}
+      url={attach.viewer?.url}
+      visible={Boolean(attach.viewer)}
+      when={attach.viewer?.when}
+    />
+  );
+  if (!attach.enabled) return viewer;
 
   return (
     <>
@@ -246,14 +258,7 @@ export function ChatAttachmentLayer({ attach, conversationTitle }) {
         onSend={attach.sendImages}
         visible={attach.images.length > 0}
       />
-      <ImageViewer
-        authorName={attach.viewer?.authorName}
-        caption={attach.viewer?.caption}
-        onClose={attach.closeViewer}
-        url={attach.viewer?.url}
-        visible={Boolean(attach.viewer)}
-        when={attach.viewer?.when}
-      />
+      {viewer}
       <AttachPermissionModal kind={attach.permission} onClose={attach.closePermission} />
     </>
   );
