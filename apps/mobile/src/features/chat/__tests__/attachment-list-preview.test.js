@@ -1,7 +1,8 @@
 // Texto da última mensagem de anexo na lista de conversas (SPEC-029, plano,
-// pendência 5): "Foto", "Documento" e "Áudio"; a imagem com legenda mostra a
-// legenda, e a mensagem apagada segue como antes.
+// pendência 5): "Foto" ("Fotos" no álbum), "Documento" e "Áudio"; a imagem com
+// legenda mostra a legenda, e a mensagem apagada segue como antes.
 const {
+  ALBUM_PREVIEW_TEXT,
   ATTACHMENT_PREVIEW_TEXT,
   previewOf,
 } = require("@/features/chat/conversation-presentation");
@@ -27,6 +28,12 @@ describe("Prévia do anexo na lista de conversas", () => {
     const conversation = { type: "direct", lastMessage: { id: "m1", kind: "audio", authorId: "user-2", authorName: "Ana" } };
 
     expect(previewOf(conversation, VIEWER)).toBe("Áudio");
+  });
+
+  it("o álbum mostra \"Fotos\"; a imagem sozinha, \"Foto\"", () => {
+    expect(previewOf(groupWith({ kind: "image", attachmentCount: 3 }), VIEWER)).toBe(`Ana: ${ALBUM_PREVIEW_TEXT}`);
+    expect(previewOf(groupWith({ kind: "image", attachmentCount: 1 }), VIEWER)).toBe("Ana: Foto");
+    expect(previewOf(groupWith({ kind: "image", attachmentCount: 3, body: "Quartos" }), VIEWER)).toBe("Ana: Quartos");
   });
 
   it("a imagem com legenda mostra a legenda", () => {

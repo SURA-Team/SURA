@@ -62,7 +62,12 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import DeletionReason, MessageKind, preview_body
+from chat_api.domain.message import (
+    ATTACHMENT_KINDS,
+    DeletionReason,
+    MessageKind,
+    preview_body,
+)
 from chat_api.domain.mute import ConversationMute
 from chat_api.domain.participation import LeftReason, Participation, visible_ranges
 from chat_api.domain.permissions import (
@@ -114,6 +119,8 @@ class MessagePreviewView:
     kind: MessageKind = MessageKind.TEXT
     deletion_reason: DeletionReason | None = None
     deleted_at: datetime | None = None
+    # SPEC-029: quantos anexos quem le recebe, so na mensagem de anexo nao excluida.
+    attachment_count: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -592,6 +599,13 @@ def _preview(
             (message.deletion_reason or DeletionReason.AUTHOR) if message.is_deleted else None
         ),
         deleted_at=message.deleted_at,
+        attachment_count=(
+            facts.last_message_attachment_count
+            if message.kind in ATTACHMENT_KINDS
+            and not message.is_deleted
+            and facts.last_message_attachment_count > 0
+            else None
+        ),
     )
 
 

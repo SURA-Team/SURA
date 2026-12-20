@@ -702,7 +702,7 @@ function presentSummary(conversation, context) {
     readOnly,
     lastActivityAt: activityOf(conversation, viewerId),
     viewer: viewerOf(conversation, period, readOnly, context),
-    ...(lastMessage ? { lastMessage: presentPreview(lastMessage) } : {}),
+    ...(lastMessage ? { lastMessage: presentPreview(lastMessage, viewerId) } : {}),
     lastSeq: former ? period.leftSeq ?? 0 : conversation.lastSeq ?? 0,
     hasUnread: !former && hasUnreadFor(conversation, period, viewerId),
     // SPEC-028: contador e silêncio vigente (`notification-state` no fim do arquivo).
@@ -767,7 +767,10 @@ function activityOf(conversation, viewerId) {
  * `MessagePreview`: o começo do texto sem a marcação, até 200 pontos de
  * código. Como no servidor, a limpeza vem antes do corte (SPEC-032, cenário 1.7).
  */
-function presentPreview(message) {
+function presentPreview(message, viewerId) {
+  // SPEC-029: quantos anexos quem consulta recebe (`attachmentCount`).
+  const attachmentCount =
+    message.attachments && !message.deletion ? presentAttachments(message, viewerId).length : 0;
   return {
     id: message.id,
     seq: message.seq,
@@ -779,6 +782,7 @@ function presentPreview(message) {
       : {
           body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
         }),
+    ...(attachmentCount > 0 ? { attachmentCount } : {}),
     createdAt: message.createdAt,
   };
 }

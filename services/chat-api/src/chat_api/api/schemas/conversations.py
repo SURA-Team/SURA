@@ -235,6 +235,9 @@ def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
     body["kind"] = view.kind.value
     if view.body is None:
         del body["body"]
+    # SPEC-029: so na mensagem de anexo.
+    if view.attachment_count is not None:
+        body["attachmentCount"] = view.attachment_count
     if view.deletion_reason is not None and view.deleted_at is not None:
         body["deletion"] = {
             "by": view.deletion_reason.value,

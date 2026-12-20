@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-19
 # Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-026, SPEC-028, SPEC-029, SPEC-030, SPEC-031, SPEC-032, SPEC-033, SPEC-034
-# Origem da alteração: SPEC-029 — Envio de arquivos, conforme o plano da spec (`specs/029-envio-de-arquivos/plan.md`) e o `contracts/README.md` dela: os tipos de mensagem `image`, `document` e `audio`, o campo `attachments` em `Message` e em `SendMessageInput`, o esquema `MessageAttachment` e a operação `getMessageAttachmentUrl` (`APROVADO_NAO_IMPLEMENTADO`). Versão 0.9.0, a seguinte à da SPEC-030 (junção com a `dev` em 2026-12-19: `image`, `document` e `audio` se somam a `sticker` e `taskCreated` em `MessageKind`, e `attachments` aos campos da SPEC-030 em `Message` e `SendMessageInput`).
+# Origem da alteração: SPEC-029 — Envio de arquivos, conforme o plano da spec (`specs/029-envio-de-arquivos/plan.md`) e o `contracts/README.md` dela: os tipos de mensagem `image`, `document` e `audio`, o campo `attachments` em `Message` e em `SendMessageInput`, o esquema `MessageAttachment`, o campo `attachmentCount` em `MessagePreview` (texto da última mensagem de anexo na lista) e a operação `getMessageAttachmentUrl` (`APROVADO_NAO_IMPLEMENTADO`). Versão 0.9.0, a seguinte à da SPEC-030 (junção com a `dev` em 2026-12-19: `image`, `document` e `audio` se somam a `sticker` e `taskCreated` em `MessageKind`, e `attachments` aos campos da SPEC-030 em `Message` e `SendMessageInput`).
 # Origem da alteração: SPEC-030 — Menções, reações, citações, threads, figurinhas e criar tarefa pelo Chat: reagir (`setMessageReaction`, `removeMessageReaction` e `listMessageReactions`), responder em thread (`listThreadMessages`), abrir a mensagem de origem de uma tarefa (`getMessageReference`) e publicar o aviso de tarefa criada (`publishTaskNotice`); os valores `sticker` e `taskCreated` de `MessageKind`; os campos opcionais `Message.reactions`, `mentions`, `replyTo`, `threadRootId`, `thread`, `sticker` e `task`, e `SendMessageInput.mentions`, `replyToMessageId`, `threadRootId` e `stickerId`, e `EditMessageInput.mentions`; e os códigos `MENTION_NOT_ALLOWED`, `KIND_NOT_EDITABLE` e `TASK_NOT_FOUND`, conforme o plano da spec (`specs/030-mencoes-e-reacoes/plan.md`), a DEC-003 q2, a DEC-006 q3, a DEC-008 q1 e q3, a DEC-034 e a DEC-089 q2. Só acréscimos. Versão 0.8.0, a seguinte à da SPEC-033 e da SPEC-028 (no merge da `dev` de 2026-12-19; a SPEC-030 tinha subido para 0.6.0 em paralelo).
 # Origem da alteração: SPEC-028 — Notificações e silenciar conversa, conforme o plano da spec (`specs/028-notificacoes/plan.md`) e o `contracts/README.md` dela: os campos opcionais `unreadCount` e `mute` em `ConversationSummary` e `Conversation`, o total de não lidas (`getChatUnreadSummary`) e o silêncio das conversas (`muteConversation` e `unmuteConversation`, DEC-006 q3). Só acréscimos; `listConversations` passa a `AJUSTE_APROVADO` até a implementação. Com o código do bloco A da spec (2026-12-18), `listConversations`, `getChatUnreadSummary`, `muteConversation` e `unmuteConversation` passam a `IMPLEMENTADO`. O registro do aparelho e o envio do push são do Serviço de Notificações (SPEC-040; DEC-113). Versão 0.7.0.
 # Origem da alteração: SPEC-033 — Busca no histórico, conforme o plano da spec (`specs/033-busca-no-historico/plan.md`) e o `contracts/README.md` dela: a busca de mensagens (`searchMessages`) e a lista de pessoas do filtro (`listSearchPeople`), as duas já `IMPLEMENTADO`.
@@ -4243,6 +4243,14 @@ components:
             na mensagem excluída e nos tipos sem texto.
         kind:
           $ref: '#/components/schemas/MessageKind'
+        attachmentCount:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: |
+            Quantos anexos de `image`, `document` ou `audio` quem consulta recebe; o
+            reprovado na verificação conta só para o autor (SPEC-029). Ausente nos outros
+            tipos e na mensagem excluída.
         deletion:
           $ref: '#/components/schemas/MessageDeletion'
         createdAt:

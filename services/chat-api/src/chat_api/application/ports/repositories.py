@@ -281,6 +281,9 @@ class ConversationMessageFacts:
 
     last_message: Message | None
     has_unread: bool
+    # SPEC-029: anexos da ultima mensagem que quem le recebe (o reprovado so conta
+    # para o autor), para o `attachmentCount` da previa.
+    last_message_attachment_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)

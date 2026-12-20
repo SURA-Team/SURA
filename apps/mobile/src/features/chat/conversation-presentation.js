@@ -318,18 +318,21 @@ export function firstNameOf(name) {
 /**
  * Texto da última mensagem de anexo na lista (SPEC-029, plano, pendência 5;
  * decisão de quem executa a SPEC-029 em 2026-12-20). A imagem com legenda
- * mostra a legenda. O `MessagePreview` não traz a quantidade de anexos, então
- * o álbum também aparece como "Foto".
+ * mostra a legenda; o álbum (`attachmentCount` acima de 1), "Fotos".
  */
 export const ATTACHMENT_PREVIEW_TEXT = Object.freeze({
   [MESSAGE_KIND.IMAGE]: "Foto",
   [MESSAGE_KIND.DOCUMENT]: "Documento",
   [MESSAGE_KIND.AUDIO]: "Áudio",
 });
+export const ALBUM_PREVIEW_TEXT = "Fotos";
 
 function attachmentPreviewOf(lastMessage) {
   const body = lastMessage.body ?? "";
   if (lastMessage.deletion || body.trim()) return body;
+  if (lastMessage.kind === MESSAGE_KIND.IMAGE && (lastMessage.attachmentCount ?? 1) > 1) {
+    return ALBUM_PREVIEW_TEXT;
+  }
   return ATTACHMENT_PREVIEW_TEXT[lastMessage.kind] ?? body;
 }
 

@@ -27,6 +27,8 @@ function previewFromMessage(message) {
     authorName: message.author?.name,
     // SPEC-030: o tipo vai junto, para a prévia da figurinha (`previewOf`).
     ...(message.kind ? { kind: message.kind } : {}),
+    // SPEC-029: o evento já traz só os anexos que quem lê recebe.
+    ...(message.attachments?.length ? { attachmentCount: message.attachments.length } : {}),
     body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
     createdAt: message.createdAt,
   };

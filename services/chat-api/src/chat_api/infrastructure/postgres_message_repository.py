@@ -363,7 +363,13 @@ class PostgresMessageRepository:
                     FROM v
                     GROUP BY v.conversation_id
                 )
-                SELECT latest.*, unread.has_unread
+                SELECT latest.*, unread.has_unread,
+                       -- SPEC-029: os anexos que quem le recebe; o reprovado, so o autor.
+                       (
+                           SELECT count(*) FROM message_attachments AS a
+                           WHERE a.message_id = latest.id
+                             AND (latest.author_user_id = :user_id OR a.status <> 'rejected')
+                       ) AS attachment_count
                 FROM latest JOIN unread USING (conversation_id)
                 """
             ),
@@ -397,7 +403,9 @@ class PostgresMessageRepository:
                 else None
             )
             facts[conversation_id] = ConversationMessageFacts(
-                last_message=last_message, has_unread=bool(row.has_unread)
+                last_message=last_message,
+                has_unread=bool(row.has_unread),
+                last_message_attachment_count=int(row.attachment_count or 0),
             )
         return facts
 
