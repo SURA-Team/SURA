@@ -1,43 +1,99 @@
-# Envia as Tasks de docs/09-tasks para o Suricato (gestor de tarefas do time).
+# Mantém o Suricato (gestor de tarefas do time) em dia com o repositório:
+#   - PR para a dev: vincula o PR à tarefa da chave que está no título ou na branch e muda o
+#     status dela. O PR da parte 1 ou 2 de uma spec nova cria a spec no Suricato.
+#   - Push na dev em specs/ ou docs/09-tasks/: importa as Tasks, as specs (da 042 em diante) e
+#     as partes da tabela "## Partes" de cada tasks.md.
+#   - Na aba Actions (Run workflow, na branch dev): a mesma importação, quando precisar repetir.
 #
-# A sincronização automática agora é feita por WEBHOOK, sem gastar minutos do GitHub Actions:
-# a cada push na dev e a cada evento de pull request, o GitHub avisa o Suricato
-# (Settings → Webhooks), e o próprio Suricato lê as Tasks pela API do GitHub. As regras são
-# as mesmas destes scripts. Configuração em Suricato → Configurações do workspace → Integrações.
+# Enquanto o webhook do GitHub estiver ligado, ele e este workflow avisam as mesmas coisas, sem
+# duplicar tarefa. Desligue os webhooks do Suricato ANTES do merge da parte 2 da primeira spec em
+# partes: por eles, o merge pode chegar antes de este workflow importar as partes 4 em diante, e
+# a spec iria cedo demais para "Em validação", sem voltar sozinha.
 #
-# Este workflow fica só como reserva, para rodar manualmente pela aba Actions (Run workflow)
-# se o webhook estiver fora do ar. Ele sincroniza todas as Tasks da dev (ADR-038).
 # Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
 # A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
-name: Sincronizar tasks com o Suricato
+# PR com conflito não dispara workflow no GitHub: o aviso sai no primeiro evento depois da correção.
+name: Sincronizar com o Suricato
 
 on:
+  pull_request:
+    branches: [dev]
+    types: [opened, reopened, ready_for_review, converted_to_draft, edited, synchronize, closed]
+  push:
+    branches: [dev]
+    paths:
+      - "specs/**"
+      - "docs/09-tasks/**"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# Uma fila por PR e outra para a importação. O padrão do GitHub guarda só a última execução
+# pendente e descarta as outras; com "queue: max", nenhum aviso, como o de PR fechado, se perde.
+concurrency:
+  group: suricato-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'importacao' }}
+  cancel-in-progress: false
+  queue: max
 
 env:
   SURICATO_URL: https://thnropaactfnztuzmkcc.supabase.co
   SURICATO_PUBLISHABLE_KEY: sb_publishable_0CcGJcXy5VUkqiqjUUmWNw_nWZEBI6r
 
 jobs:
-  sync:
-    # Só as Tasks da dev (aprovadas) vão para o Suricato, mesmo ao rodar manualmente.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+  suricato:
+    name: Avisar o Suricato
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    concurrency:
-      group: suricato-sync
-      cancel-in-progress: false
+    steps:
+      # Sempre a dev, e nunca o código do PR: este job tem o segredo.
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          persist-credentials: false
+      # Até este workflow entrar na dev, os scripts de lá são os antigos: não envia nada.
+      - name: Conferir os scripts da dev
+        id: scripts
+        run: |
+          if [ -f scripts/suricato-comum.mjs ]; then
+            echo "prontos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::A dev ainda não tem os scripts novos do Suricato; nada foi enviado."
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.scripts.outputs.prontos == 'true'
+        with:
+          node-version: 20
+      - name: Instalar dependência
+        if: steps.scripts.outputs.prontos == 'true'
+        run: npm install --no-save --no-package-lock --no-audit --no-fund marked@14.1.4
+      # O título e a branch do PR vêm do arquivo do evento, lido pelo script, e nunca do shell.
+      - name: Avisar sobre o PR
+        if: steps.scripts.outputs.prontos == 'true' && github.event_name == 'pull_request'
+        run: node scripts/suricato-pr.mjs
+        env:
+          SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}
+      - name: Importar Tasks, specs e partes
+        if: steps.scripts.outputs.prontos == 'true' && github.event_name != 'pull_request'
+        run: node scripts/suricato-sync.mjs
+        env:
+          SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}
+
+  testes:
+    name: Testar os scripts
+    # Este job roda o código do PR e, por isso, não recebe o segredo.
+    if: github.event_name == 'pull_request' && contains(fromJSON('["opened", "reopened", "synchronize"]'), github.event.action)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Instalar dependência
         run: npm install --no-save --no-package-lock --no-audit --no-fund marked@14.1.4
-      - name: Enviar tasks
-        run: node scripts/suricato-sync.mjs
-        env:
-          SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}
+      - name: Testar
+        run: node --test scripts/tests/suricato.test.mjs

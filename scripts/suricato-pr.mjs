@@ -1,146 +1,105 @@
-// Avisa o Suricato sobre um pull request que cita Tasks.
+// Avisa o Suricato sobre um pull request que cita tarefas.
 //
-// As Tasks são reconhecidas pelo identificador (TASK-ARQ-001, task-arq-001…) no título do PR,
-// no nome da branch e nos arquivos de Task alterados. O Suricato guarda o link do PR na
-// tarefa e, enquanto ele está aberto e pronto para revisão, move a tarefa para o status de
-// revisão, mas só se todos os critérios de aceite da Task estiverem marcados. Os critérios
-// são lidos do arquivo da Task como está no PR (quando o PR altera o arquivo) ou na dev.
-// Rascunho, merge e PR fechado só atualizam o link: a conclusão continua vindo do arquivo
-// da Task na dev (suricato-sync.mjs), depois do merge.
+// As chaves (TASK-ARQ-001, SPEC-042, SPEC-042-4, AJUSTE-015) vêm só do título e da branch. O
+// Suricato guarda o link do PR e muda o status da parte, do ajuste ou da Task; a spec só recebe
+// o link. Duas situações importam antes de avisar:
+//   - PR de SPEC-NNN-1 ou -2 de uma spec que ainda não está na dev: cria a spec, com nome
+//     provisório, e as partes 1 e 2.
+//   - PR com merge que cita uma spec: importa primeiro o que está na dev. Se a parte 2 fosse
+//     concluída antes de as partes 4 em diante existirem, a spec iria cedo demais para
+//     "Em validação".
 //
 // Uso no GitHub Actions: .github/workflows/suricato-sync.yml (evento pull_request)
 // Teste local sem enviar nada: DRY_RUN=1 GITHUB_EVENT_PATH=evento.json node scripts/suricato-pr.mjs
 
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
+import { readFile } from "node:fs/promises";
+import { REPO, canSend, firstParts, isSyncedSpec, logImport, logPr, parsePart, prKeys, runAsProgram, send, withSha } from "./suricato-comum.mjs";
+import { importFromDev, specFolders } from "./suricato-sync.mjs";
 
-const TASKS_DIR = "docs/09-tasks";
-const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/SURA";
-const API = process.env.GITHUB_API_URL || "https://api.github.com";
-const DRY_RUN = !!process.env.DRY_RUN;
-const TASK_ID = /\btask-([a-z]+(?:-[a-z]+)*)-(\d+)/gi;
+/** Eventos que trazem commit novo. A data do evento serve de data do último commit. */
+const COMMIT_ACTIONS = new Set(["opened", "synchronize"]);
+/** O Suricato move uma TASK até num aviso repetido: nestes eventos, a chave dela não vai. */
+const NO_TASK_ACTIONS = new Set(["edited", "synchronize"]);
 
-/** Identificadores citados em um texto, no formato TASK-ARQ-001. */
-function taskIds(text) {
-  return [...String(text ?? "").matchAll(TASK_ID)].map((m) => `TASK-${m[1]}-${m[2]}`.toUpperCase());
+const prState = (pr) => (pr.merged ? "merged" : pr.state === "closed" ? "closed" : pr.draft ? "draft" : "open");
+
+/** Nome provisório da spec: o assunto do título do PR ou, sem ele, o da branch. */
+export function provisionalName(pr, key) {
+  const step = parsePart(key).part === 1 ? /^especifica[çc][ãa]o( da funcionalidade)?(?![\wÀ-ÿ])/i : /^plano(, contrato e tarefas)?(?![\wÀ-ÿ])/i;
+  const clean = (text) => {
+    const edges = /^[\s:–—-]+|[\s:–—-]+$/g;
+    const rest = text.replace(edges, "");
+    const subject = rest.replace(step, "").replace(edges, "");
+    // "Especificação das conversas" → "conversas".
+    return (subject === rest ? rest : subject.replace(/^d[aeo]s?\s+/i, "")).trim();
+  };
+  const withoutKey = (text) => text.replace(new RegExp(key, "gi"), "");
+  const title = clean(withoutKey(String(pr.title ?? "").replace(/^[a-z]+(\([^)]*\))?!?:\s*/i, "")));
+  const slug = String(pr.head?.ref ?? "").match(new RegExp(`${key}-(.+)$`, "i"))?.[1] ?? "";
+  const name = title || clean(slug.replace(/-/g, " ")) || "Spec nova";
+  return name[0].toUpperCase() + name.slice(1);
 }
 
 /**
- * Critérios de aceite da Task: true quando a seção "Critérios de aceite" tem caixas de
- * seleção e todas estão marcadas; false quando falta marcar alguma ou não há nenhuma.
+ * Cria a spec que ainda não está na dev, com as partes 1 e 2. As partes vão antes, sozinhas: a
+ * spec só é enviada se o Suricato responder que ela não existe. Assim o nome provisório nunca
+ * troca um título que já está lá.
  */
-function criteriaDone(markdown) {
-  let inside = false;
-  let checked = 0;
-  let pending = 0;
-  for (const line of String(markdown).split(/\r?\n/)) {
-    if (/^##\s/.test(line)) {
-      inside = /^##\s+crit[ée]rios de aceite/i.test(line);
-      continue;
-    }
-    const box = inside && line.match(/^\s*[-*+]\s+\[([ xX])\]/);
-    if (box) box[1] === " " ? pending++ : checked++;
-  }
-  return checked > 0 && pending === 0;
+async function importProvisional(pr, key, sender) {
+  const { spec } = parsePart(key);
+  const parts = firstParts(spec, `https://github.com/${REPO}/tree/dev/specs`);
+  const r = await sender("repo_import", { _items: parts });
+  if (!r.parents_not_found?.length) return logImport(r);
+  const item = withSha({
+    key: spec,
+    url: pr.html_url,
+    title: `${spec} — ${provisionalName(pr, key)}`,
+    html: `<p>Nome provisório, tirado do <a href="${pr.html_url}">pull request ${pr.number}</a>. O definitivo vem do <code>spec.md</code>, quando ele entrar na <code>dev</code>.</p>\n`,
+    area: "Specs",
+  });
+  console.log(`${spec} ainda não existe: criando com nome provisório.`);
+  logImport(await sender("repo_import", { _items: [item, ...parts] }));
 }
 
-async function github(url, accept = "application/vnd.github+json") {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) return null;
-  const res = await fetch(`${API}${url}`, { headers: { Authorization: `Bearer ${token}`, Accept: accept } });
-  return res.ok ? res : null;
-}
-
-/** Arquivos de Task alterados no PR (caminhos), pela API do GitHub. */
-async function changedFiles(number) {
-  const files = [];
-  for (let page = 1; page <= 10; page++) {
-    const res = await github(`/repos/${REPO}/pulls/${number}/files?per_page=100&page=${page}`);
-    if (!res) {
-      console.log("::warning::Não foi possível listar os arquivos do PR; usando só o título e a branch.");
-      break;
-    }
-    const batch = await res.json();
-    files.push(...batch.filter((f) => f.status !== "removed").map((f) => f.filename));
-    if (batch.length < 100) break;
-  }
-  return files.filter((f) => f.startsWith(`${TASKS_DIR}/`) && f.endsWith(".md"));
-}
-
-/** Arquivos de Task da dev (checkout do workflow), por identificador. */
-async function mainTaskFiles() {
-  const byKey = new Map();
-  try {
-    for (const rel of await readdir(TASKS_DIR, { recursive: true })) {
-      const key = taskIds(path.basename(rel))[0];
-      if (key && rel.endsWith(".md")) byKey.set(key, path.join(TASKS_DIR, rel));
-    }
-  } catch {
-    // Sem a pasta no checkout: os critérios contam como não marcados.
-  }
-  return byKey;
-}
-
-/** Critérios de aceite de cada Task, lidos do PR quando ele altera o arquivo, senão da dev. */
-async function criteriaByKey(keys, files, headSha) {
-  const inPr = new Map(files.map((f) => [taskIds(path.basename(f))[0], f]));
-  const onMain = await mainTaskFiles();
-  const out = {};
-  for (const key of keys) {
-    let text = null;
-    const prFile = inPr.get(key);
-    if (prFile) {
-      const res = await github(`/repos/${REPO}/contents/${encodeURI(prFile)}?ref=${headSha}`, "application/vnd.github.raw");
-      text = res ? await res.text() : null;
-    }
-    if (text === null && onMain.has(key)) text = await readFile(onMain.get(key), "utf8");
-    out[key] = text !== null && criteriaDone(text);
-  }
-  return out;
-}
-
-async function main() {
-  const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, "utf8"));
+/** Trata um evento de pull request. `sender` e `importDev` são trocados nos testes. */
+export async function handlePr(event, { sender = send, importDev = importFromDev } = {}) {
   const pr = event.pull_request;
   if (!pr) throw new Error("Este script roda só no evento pull_request.");
-
-  const state = pr.merged ? "merged" : pr.state === "closed" ? "closed" : pr.draft ? "draft" : "open";
-  const files = await changedFiles(pr.number);
-  const keys = [...new Set([...taskIds(pr.title), ...taskIds(pr.head?.ref), ...files.flatMap((f) => taskIds(path.basename(f)))])];
-
-  console.log(`PR #${pr.number} (${state}): ${keys.length ? keys.join(", ") : "nenhuma Task citada"}`);
+  const state = prState(pr);
+  const keys = prKeys(pr).filter((k) => !(NO_TASK_ACTIONS.has(event.action) && k.startsWith("TASK-")));
+  console.log(`PR ${pr.number} (${event.action}, ${state}): ${keys.length ? keys.join(", ") : "nenhuma chave a avisar"}`);
   if (!keys.length) return;
 
-  const criteria = await criteriaByKey(keys, files, pr.head?.sha);
-  for (const key of keys) console.log(`  ${key}: critérios de aceite ${criteria[key] ? "todos marcados" : "pendentes"}`);
+  if (state === "merged" && keys.some((k) => k.startsWith("SPEC-"))) {
+    const items = await importDev(sender);
+    for (const plan of keys.filter((k) => parsePart(k)?.part === 2 && isSyncedSpec(parsePart(k).number))) {
+      const { spec } = parsePart(plan);
+      if (!items.some((i) => i.parent === spec && parsePart(i.key).part >= 4)) {
+        throw new Error(
+          `${plan} teve merge, mas o tasks.md de ${spec} na dev não tem uma tabela "## Partes" válida com a parte 4 em diante. ` +
+            "O PR não foi avisado ao Suricato. Corrija o arquivo na dev e rode este job de novo.",
+        );
+      }
+    }
+  }
+
+  // PR fechado sem merge não cria spec.
+  if (state !== "closed") {
+    const onDev = new Set((await specFolders()).map((f) => f.key));
+    const done = new Set();
+    for (const key of keys) {
+      const p = parsePart(key);
+      if (!p || p.part > 2 || !isSyncedSpec(p.number) || onDev.has(p.spec) || done.has(p.spec)) continue;
+      done.add(p.spec);
+      await importProvisional(pr, key, sender);
+    }
+  }
 
   const payload = { url: pr.html_url, number: pr.number, title: pr.title, state };
-  if (DRY_RUN) {
-    console.log(JSON.stringify({ keys, criteria, pr: payload }, null, 2));
-    return;
-  }
-
-  const { SURICATO_URL, SURICATO_PUBLISHABLE_KEY, SURICATO_SYNC_KEY } = process.env;
-  if (!SURICATO_SYNC_KEY) {
-    console.log("::warning::O segredo SURICATO_SYNC_KEY não está disponível; nada foi enviado ao Suricato.");
-    return;
-  }
-  const res = await fetch(`${SURICATO_URL}/rest/v1/rpc/repo_pr`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: SURICATO_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${SURICATO_PUBLISHABLE_KEY}`,
-    },
-    body: JSON.stringify({ _repo: REPO, _key: SURICATO_SYNC_KEY, _keys: keys, _pr: payload, _criteria: criteria }),
-  });
-  const body = await res.text();
-  if (!res.ok) throw new Error(`Suricato respondeu ${res.status}: ${body}`);
-  const r = JSON.parse(body);
-  console.log(`Suricato: ${r.linked} tarefa(s) vinculada(s), ${r.moved} movida(s) para revisão, ${r.closed ?? 0} concluída(s).`);
+  if (COMMIT_ACTIONS.has(event.action)) payload.commit_at = pr.updated_at;
+  logPr(await sender("repo_pr", { _keys: keys, _pr: payload }));
 }
 
-main().catch((e) => {
-  console.error(`::error::${e.message}`);
-  process.exit(1);
+runAsProgram(import.meta.url, async () => {
+  if (canSend()) await handlePr(JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, "utf8")));
 });
