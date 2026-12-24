@@ -15,24 +15,27 @@ O mapa é um plano raso do grupo inteiro, feito antes dos planos de cada spec. E
 ## 1. Prepare
 
 1. Veja as specs do grupo em `python3 scripts/sura_proximo.py techlead`. Se PO ainda vai escrever outra para o grupo, avise: ela pode mudar a ordem.
-2. Trabalhe na branch `docs/mapa-<grupo>`, criada pelo passo 5 da `/sura-proximo`.
+2. Trabalhe na branch `docs/mapa-<grupo>`. Se ela não existe, crie a partir da `dev` atualizada e abra o PR em rascunho.
 
 ## 2. Leia
 
 - O `spec.md` de cada spec do grupo, inteiro. É a fonte principal.
-- A página do módulo, em `docs/03-modulos/`, os contratos que as specs tocam, em `docs/04-contratos/`, e os ADRs citados.
-- Os outros mapas, em `specs/mapas/`, e as decisões já respondidas (`listar_decisoes`).
-- O código, só para saber o que já existe: rotas, tabelas, eventos e componentes de tela.
+- Os ADRs, e não só os citados: a especificação quase nunca cita os que mais decidem.
+  - Os do módulo e os que falam das specs ou das decisões do grupo: `git grep -lE "modulo/<módulo>|SPEC-042|DEC-123" -- docs/02-arquitetura/adrs`. O nome do módulo é o da pasta em `docs/03-modulos/`, e pode ser diferente do nome do grupo.
+  - Os que valem para todos os módulos: ADR-019 (respostas de acesso), ADR-029 (histórico), ADR-030 (permissões por cargo) e ADR-031 (chamada entre serviços).
+- Os contratos que as specs tocam, em `docs/04-contratos/`. São arquivos longos: comece por `grep -nE "operationId|x-sura-status|x-sura-consumidor"`.
+- A página do módulo, se houver, os outros mapas, em `specs/mapas/`, e as decisões, também as que esperam resposta (`listar_decisoes`).
+- O código, só para saber o que já existe: serviços, rotas, tabelas, eventos e componentes de tela.
 
 Não escreva o plano. Se a pergunta é "como fazer", ela é do plano. Se é "quem faz" ou "quem vem antes", é do mapa.
 
 ## 3. Passe história por história
 
-Para **cada história de cada spec**, responda às oito perguntas. Anote o que ela cria e o que ela usa, com a história e a regra de onde veio. É aqui que a dependência escondida aparece, então não pule nenhuma, nem quando parecer óbvia.
+Para **cada história de cada spec**, responda às nove perguntas. Faça o mesmo com o caso de borda e com a regra que não aparecem em nenhuma história: é ali que ficam as dependências mais caras. Não pule nenhuma, nem quando parecer óbvia. Anote para você o que cada uma cria e o que usa, com a fonte; o mapa leva só o resultado.
 
 | Pergunta | O que costuma aparecer |
 | --- | --- |
-| 1. Por onde a pessoa chega a esta tela, e o que ela abre a partir daqui? | Abrir outra tela num ponto exato, que é entrega de outra spec |
+| 1. Por onde a pessoa chega a esta tela, o que ela abre a partir daqui e para onde volta? | Abrir outra tela num ponto exato, que é entrega de outra spec |
 | 2. Quem grava cada dado que ela mostra, filtra ou conta? | Campo que só existe depois de outra spec |
 | 3. O que ela faz com um item editado, apagado, vencido ou de quem saiu? | Estado que outra spec cria |
 | 4. Quem precisa saber na hora que algo mudou? | Evento ou aviso, que várias specs usam |
@@ -40,18 +43,21 @@ Para **cada história de cada spec**, responda às oito perguntas. Anote o que e
 | 6. O que ela pede a outro serviço? A operação existe no contrato e aceita quem vai chamar? | Trabalho em outro módulo, fora do grupo |
 | 7. Que regra ou tratamento de texto, data, filtro ou permissão ela repete? | Função com uma dona só |
 | 8. O que uma regra desta spec apaga, esconde ou bloqueia nas outras? | Exclusão, retenção ou silêncio que as outras precisam respeitar |
+| 9. Quem pode usar isto, e como a permissão chega a essa pessoa? | Permissão que só o `admin` tem até entrar no perfil do cargo. Em serviço novo, também o contrato, o banco e o cadastro na Autenticação |
 
 ## 4. Escolha as donas e a ordem
 
 - **Uma dona para cada coisa:** a spec que não entrega nada sem ela. Se duas empatam, a que mais specs esperam.
 - **Várias specs mudam o mesmo lugar:** a dona cria a forma que aceita crescer, e as outras só acrescentam campos opcionais. Diga isso na linha da dona.
-- **História que precisa de duas specs** fica na que entra por último, numa parte só dela.
-- **Duas specs esperam uma pela outra:** corte o círculo, mudando uma história de lugar ou deixando uma peça para uma parte final. Diga o corte.
+- **História que precisa de duas specs** fica na que entra por último, numa parte só dela. Se a outra é de outro grupo, escreva a mesma linha no mapa dele.
+- **Duas specs esperam uma pela outra:** corte o círculo, mudando uma história de lugar ou deixando uma peça para uma parte final. Escreva o corte na coluna "Observação".
+- **Falta algo em outro serviço, e nenhuma spec cobre:** fica com a primeira spec do grupo que precisa.
+- **Um ADR ou um contrato contradiz a especificação:** vale o ADR, e a correção vai para "Correções no spec.md". ADR que ainda não está na `dev` não é fonte: diga quem vai trazê-lo. Decisão do Suricato mais nova, que contradiz um ADR, vira dúvida.
 - **Dependência fraca,** que só melhora o resultado, não segura ninguém: marque "sem esperar".
 
 ## 5. Escreva `specs/mapas/<grupo>.md`
 
-Até 150 linhas, neste formato. Cada linha das tabelas cita de onde veio, como "033, história 2".
+Até 150 linhas, neste formato. Cada linha das tabelas cita de onde veio, como "033, história 2". "Observação" tem até 2 frases: o detalhe fica no plano.
 
 ```markdown
 # Mapa do grupo: <grupo>
@@ -60,12 +66,12 @@ Até 150 linhas, neste formato. Cada linha das tabelas cita de onde veio, como "
 
 ## Ordem
 
-<!-- Desenho em mermaid, com uma caixa por spec e a seta de quem libera para quem espera. Abaixo, uma linha por história que espera algo. -->
+<!-- Desenho em mermaid, com a seta de quem libera para quem espera. Uma caixa por spec, e outra para a parte que ficou para o fim. Abaixo, uma linha por história que espera algo, também de fora do grupo. -->
 
-| História | Espera | Por quê |
+| História ou parte | Espera | Por quê |
 | --- | --- | --- |
 
-Podem começar juntas: ...
+Podem ser programadas ao mesmo tempo: ...
 
 ## Quem cuida de quê
 
@@ -76,17 +82,27 @@ Podem começar juntas: ...
 
 <!-- O que falta em outro serviço, módulo ou fornecedor. Apague se não houver. -->
 
+| O que falta | Quem faz | Quem espera | Observação |
+| --- | --- | --- | --- |
+
+## Correções no spec.md
+
+<!-- O que o Tech Lead corrige no PR de cada plano. Apague se não houver. -->
+
+| Spec | O que corrigir | Fonte |
+| --- | --- | --- |
+
 ## Dúvidas
 
 | Nº | Dúvida | Recomendação e motivo | Quem decide | Segura o quê | Resposta |
 | --- | --- | --- | --- | --- | --- |
 ```
 
-Só vira dúvida o que muda dona, ordem ou escopo, e a que as fontes não respondem. Decisão fácil de desfazer segue com a recomendação e vai para o plano. Não invente regra: escreva a recomendação e o motivo.
+Vira dúvida só o que as fontes não respondem **e** que muda dona, ordem ou escopo. Decisão que já espera resposta no Suricato não vira outra: cite o id. Decisão fácil de desfazer segue com a recomendação e vai para o plano. Não invente regra: escreva a recomendação e o motivo.
 
 ## 6. Confira antes de mostrar
 
-- Tudo o que uma história espera tem uma linha em "Quem cuida de quê", com uma dona só.
+- Cruze as tabelas: cada item da coluna "Espera" tem uma linha em "Quem cuida de quê", com uma dona só, ou em "Fora do grupo".
 - Cada spec do grupo aparece na ordem, e nenhuma seta forma um círculo.
 - Releia as perguntas 1, 3 e 8 de cada spec. São as que mais escapam.
 

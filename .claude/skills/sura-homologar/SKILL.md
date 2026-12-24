@@ -14,44 +14,48 @@ O QA é uma pessoa só. Ela percorre **uma jornada por vez**, de ponta a ponta, 
 
 ## Montar o roteiro
 
-1. **Veja se o grupo fechou:** `python3 scripts/sura_proximo.py qa`. Se faltam partes e a versão vai sair antes, a jornada cobre só o que já dá para usar. Diga o que ficou de fora.
-2. **Veja se o QA já tem uma jornada aberta:** `buscar_tarefas` com `busca: "Jornada"` e `somente_abertas: true`. Se tem, a próxima é do Tech Lead.
-3. **Leia** as histórias e os cenários do `spec.md` de cada spec do grupo, a coluna "Risco" do `tasks.md` e a parte "Como conferir" dos PRs que entraram.
-4. **Escreva uma história só**, com começo, meio e fim, como a pessoa usaria o app num dia de trabalho. Cada história de cada spec aparece pelo menos uma vez. Prefira um passo que prove duas coisas a dois passos.
-5. **De 15 a 20 passos.** Se passar disso, tire o que um teste automático já cobre, a começar pelo que tem menos risco. Se ainda passar, divida em duas jornadas.
-6. **Detalhe o risco alto** num bloco à parte, dentro do total: login, permissão, dado pessoal e exclusão. Teste também o que **não** pode acontecer: quem não tem a permissão não vê.
+1. **Veja se o grupo fechou:** `python3 scripts/sura_proximo.py qa`. As specs dele estão em `specs/mapas/<grupo>.md`. Se faltam partes e a versão vai sair antes, a jornada cobre só o que já dá para usar. As specs 001 a 041 não aparecem no script: elas fecharam quando o PR entrou na `dev`.
+2. **Veja se o QA já tem uma jornada aberta:** `buscar_tarefas` com `busca: "Jornada"` e `somente_abertas: true`. Se tem, esta fica com o Tech Lead.
+3. **Leia** as histórias e os cenários do `spec.md` de cada spec, a coluna "Risco" do `tasks.md` e "Como conferir" nos PRs que entraram. Copie os nomes dos botões e as mensagens do código do app, para o roteiro dizer o que a pessoa vai ver.
+4. **Escreva um roteiro só**, com começo, meio e fim, como um dia de trabalho. Cada história que tem tela aparece pelo menos uma vez, pelo caminho principal.
+5. **Fica o que só uma pessoa vê:** o caminho principal, o aviso que chega ao celular, duas pessoas ao mesmo tempo e a troca de conta. **Sai** o que o teste automático cobre melhor: variação, limite de campo, erro do servidor e falta de internet.
+6. **De 15 a 20 passos, com até 3 ações em cada um, e até 45 minutos, contando as esperas.** Passou disso, divida em duas jornadas. Se um passo depende da hora, diga quanto esperar e ponha outros passos na espera.
+7. **Detalhe o risco alto** num bloco no fim, dentro do total e com a numeração seguida. O que é risco alto está em "Branches e pull requests", no `AGENTS.md`. Teste também o que **não** pode acontecer. Busca vazia pode ser só busca quebrada: mostre que a mesma ação acha o que a pessoa pode ver.
 
 Use este formato, sem termo técnico:
 
 ```markdown
 # Jornada: <grupo>
 
-**Specs**: SPEC-042 e SPEC-044 · **Tempo**: cerca de 30 minutos
-**Antes de começar**: como abrir o app e que usuários de teste usar, pelo papel (gerente, recepcionista)
+**Specs**: SPEC-042 e SPEC-044 · **Tempo**: cerca de 40 minutos, com as esperas
+**Antes de começar**: quantos celulares, onde está o app, que contas usar, pelo papel, e o que já precisa existir
 
 | Nº | Quem | Faça | Deve aparecer |
 | --- | --- | --- | --- |
+| 1 | Recepcionista | Em Conversas, toque em Nova conversa e escolha a camareira. | A conversa abre vazia, com o nome dela no alto. |
 
 ## Risco alto
 
 | Nº | Quem | Faça | Deve aparecer |
 | --- | --- | --- | --- |
 
-**Não precisa testar**: o que os testes automáticos já cobrem, em uma linha.
-**Achou algo?** Anote o número do passo, o que apareceu e uma foto.
+**Não precisa testar**: o que os testes automáticos cobrem e o que não tem tela, em uma linha.
+**Achou algo?** Comente nesta tarefa o número do passo, o que apareceu e uma foto, sem dado de pessoa real. Passou tudo? Comente "passou".
 ```
 
-Nunca escreva senha, e-mail nem dado de pessoa real no roteiro. Diga onde o QA encontra o acesso.
-
-7. **Mostre o roteiro** a quem pediu e, com um ok só, crie a tarefa no Suricato, na lista Specs, com o título `Jornada — <grupo>`, o roteiro na descrição e o QA como responsável. Sem a conexão, entregue o texto para a pessoa colar.
+8. **Mostre ao Tech Lead**, antes do roteiro e em até 8 linhas:
+   - o que ele precisa deixar pronto: o app de teste, as contas e os dados. Se você não sabe onde ficam, pergunte. Nunca escreva senha nem e-mail no roteiro;
+   - o defeito que você já achou lendo o código, com a recomendação. Ele vira ajuste antes da jornada, ou entra no passo com "já sabemos, não anote";
+   - a história que ficou de fora e o motivo.
+9. **Sem lacuna no roteiro e com um ok só**, crie a tarefa no Suricato, na lista Specs, com o título `Jornada — <grupo>`, o roteiro na descrição e o QA como responsável, ou o Tech Lead, se for o caso do passo 2. Sem a conexão, entregue o texto para a pessoa colar.
 
 ## Fechar a jornada
 
-1. Pergunte o resultado, se a pessoa não disse: quais passos falharam e o que apareceu.
-2. **Cada problema vira um ajuste.** Antes, veja se já existe um igual. A tarefa diz o quê, onde e pronto quando, com o número do passo e a foto. Se o problema mexe em contrato, dado salvo ou permissão nova, é spec, e não ajuste.
+1. **Leia os comentários da tarefa** (`ver_tarefa`) e pergunte só o que faltar: qual passo falhou e o que apareceu.
+2. **Cada problema vira um ajuste.** Antes, veja se já existe um igual. A tarefa diz o quê, onde e pronto quando, com o passo e a foto, e pede o teste automático que o teria pegado. Só é spec se a correção muda o contrato ou o dado salvo, ou se cria uma permissão.
 3. **Diga se segura a versão.** Só segura se atingir login, permissão ou perda de dado, ou se impedir a jornada. O resto entra depois.
-4. **Nada segurando?** Com um ok só, conclua a tarefa da jornada e as specs do grupo no Suricato. **Algo segurando?** Elas continuam em "Em validação", e a pessoa repete só os passos que falharam depois da correção.
-5. O ajuste que corrige um problema leva o teste automático que o teria pegado. Escreva isso no "pronto quando" dele.
+4. **Algo segurando?** As specs continuam em "Em validação". Depois da correção, diga a partir de que passo repetir, porque um depende do outro.
+5. **Nada segurando?** Confira se o `tasks.md` de cada spec não tem item aberto e, com um ok só, conclua a tarefa da jornada e as specs do grupo no Suricato.
 
 ## O que esta skill não faz
 

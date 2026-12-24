@@ -130,7 +130,7 @@ A `/sura-homologar <grupo>` monta o roteiro da jornada e, com o resultado, concl
 ## Fonte de verdade
 
 - Vale o que está na `dev`, em `docs/` e `specs/`, e a resposta decidida na aba Decisões do Suricato. PR aberto é proposta. `docs/dev/` é documentação antiga e não vale.
-- Cada regra mora em um lugar só, e os outros apontam com link. Se duas fontes divergirem, vale nesta ordem: ADR, contrato, regra do módulo e spec. Não escolha em silêncio: aponte o conflito no PR.
+- Cada regra mora em um lugar só, e os outros apontam com link. Se duas fontes divergirem, vale nesta ordem: ADR, contrato, regra do módulo e spec. Decisão do Suricato que contradiz um ADR vai ao Tech Lead. Não escolha em silêncio: aponte o conflito no PR.
 
 ## Documentos
 
