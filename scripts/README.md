@@ -25,6 +25,27 @@ Comportamento:
 - Se ela ja existir, nao duplica o registro e informa isso claramente na saida.
 - O script nao depende de rota HTTP, token, sessao ou permissao previa.
 
+## Partes das specs
+
+Cada spec anda em partes, listadas na tabela `## Partes` do `tasks.md`. As regras estão na seção "Spec-Driven Development" do [`AGENTS.md`](../AGENTS.md).
+
+| Script | O que faz | Quem chama |
+| --- | --- | --- |
+| `partes.py` | Único que lê a tabela. Diz de que cada parte depende e se já entrou na `dev` | Os outros três e a CI |
+| `speckit_conferir.py` | Avisa, antes de cada etapa, sobre número, dependência, branch ou pasta errados | A skill `sura-conferir`, pelos ganchos `before_*` |
+| `sura_proximo.py` | Mostra o próximo passo de cada função | A skill `sura-proximo` |
+| `suricato-sync.mjs` | Cria uma subtarefa por parte no Suricato | O workflow `suricato-sync.yml` |
+
+```bash
+python3 scripts/partes.py --validar
+python3 scripts/speckit_conferir.py before_implement SPEC-042-4
+python3 scripts/sura_proximo.py dev
+```
+
+A CI recusa um `tasks.md` com a tabela errada e diz o que corrigir. A chave do PR, no título e na branch, só gera aviso.
+
+A parte está começada quando tem um PR aberto ou uma branch `feat/SPEC-NNN-N-…` no GitHub, mesmo sem PR. Quem está com ela vem do `gh`; sem o `gh auth login`, os scripts avisam e usam só o que está no Git.
+
 ## Commit por etapa do Spec Kit
 
 `speckit_commit.py` commita o resultado de uma etapa do Spec Kit na branch da spec. Quem o chama é a skill `sura-commit`, pelo gancho `sura.commit` de `.specify/extensions.yml`. As regras estão na seção "Ferramenta" do [`AGENTS.md`](../AGENTS.md).
@@ -36,8 +57,8 @@ python3 scripts/speckit_commit.py after_plan --corpo-arquivo corpo.txt --co-auto
 
 - O primeiro argumento é o evento do gancho: `after_specify`, `after_clarify`, `after_plan`, `after_tasks`, `after_analyze`, `after_checklist`, `after_converge` ou `after_implement`.
 - `--simular` mostra os arquivos e a mensagem sem commitar.
-- A pasta da spec vem de `.specify/feature.json`, e a chave `SPEC-NNN`, da branch ou do número da pasta.
-- Sai com código 2, sem commitar, em `main`, em `dev`, com HEAD destacado ou sem `.specify/feature.json`.
+- A pasta da spec vem de `.specify/feature.json`, e a chave da parte, da branch.
+- Sai com código 2, sem commitar, em `main`, em `dev`, com HEAD destacado, sem `.specify/feature.json` ou quando a pasta é de uma spec e a branch, de outra.
 
 Os testes ficam em `scripts/tests/` e criam repositórios Git temporários:
 
@@ -50,5 +71,16 @@ python -m pytest scripts/tests
 Vieram do antigo repositório `docs-sura` com o monorepo (ADR-038).
 
 - `gerar-visualizacao.ps1` e `gerar-visualizacao.sh`: geram localmente a visualização HTML dos contratos OpenAPI em `docs/04-contratos/visualizacao/`, que não é versionada. Consulte as [Convenções dos contratos OpenAPI](../docs/04-contratos/openapi/README.md).
-- `suricato-sync.mjs`: envia as Tasks de `docs/09-tasks/` da `dev` para o Suricato. Roda pelo workflow manual `.github/workflows/suricato-sync.yml`, reserva do webhook do Suricato.
-- `suricato-pr.mjs`: vincula um pull request à Task citada no título, na branch ou nos arquivos alterados.
+
+## Suricato
+
+O workflow [`suricato-sync.yml`](../.github/workflows/suricato-sync.yml) mantém o gestor de tarefas igual ao que está no GitHub:
+
+- `suricato-sync.mjs`: depois do merge na `dev`, cria e atualiza as tarefas das specs, com uma subtarefa por parte, e as das Tasks de `docs/09-tasks/`.
+- `suricato-pr.mjs`: a cada mudança num pull request, liga o PR à tarefa da chave e muda o status dela.
+
+Os dois só rodam sozinhos quando a variável `SURICATO_PARTES` do repositório é `sim`. Para ligar: o Suricato já entende as chaves `SPEC-NNN-N`, a variável é criada e os webhooks antigos são desligados, no mesmo momento. Teste sem enviar nada:
+
+```bash
+DRY_RUN=1 SURICATO_PARTES=sim node scripts/suricato-sync.mjs
+```
