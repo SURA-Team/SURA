@@ -1,29 +1,17 @@
-# Mantém o Suricato, o gestor de tarefas do time, igual ao que está no GitHub.
+# Envia as Tasks de docs/09-tasks para o Suricato (gestor de tarefas do time).
 #
-# - Push na dev que mexe em specs ou em Tasks: cria e atualiza as tarefas. Cada parte de spec do
-#   tasks.md vira uma subtarefa, com o que ela espera.
-# - Pull request para a dev: liga o PR à tarefa da chave (SPEC-042-4, AJUSTE-015 ou TASK-…) e
-#   muda o status dela. O merge conclui a parte, e não a spec inteira.
+# A sincronização automática agora é feita por WEBHOOK, sem gastar minutos do GitHub Actions:
+# a cada push na dev e a cada evento de pull request, o GitHub avisa o Suricato
+# (Settings → Webhooks), e o próprio Suricato lê as Tasks pela API do GitHub. As regras são
+# as mesmas destes scripts. Configuração em Suricato → Configurações do workspace → Integrações.
 #
-# Os dois só rodam com a variável SURICATO_PARTES do repositório igual a "sim". Enquanto ela não
-# existe, vale o webhook do Suricato, e este workflow fica só para rodar à mão, com as Tasks.
-#
+# Este workflow fica só como reserva, para rodar manualmente pela aba Actions (Run workflow)
+# se o webhook estiver fora do ar. Ele sincroniza todas as Tasks da dev (ADR-038).
 # Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
 # A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
-name: Suricato
+name: Sincronizar tasks com o Suricato
 
 on:
-  push:
-    branches: [dev]
-    paths:
-      - "specs/**"
-      - "docs/09-tasks/**"
-      - "scripts/partes.py"
-      - "scripts/suricato-*.mjs"
-      - ".github/workflows/suricato-sync.yml"
-  pull_request:
-    branches: [dev]
-    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft, closed]
   workflow_dispatch:
 
 permissions:
@@ -32,15 +20,11 @@ permissions:
 env:
   SURICATO_URL: https://thnropaactfnztuzmkcc.supabase.co
   SURICATO_PUBLISHABLE_KEY: sb_publishable_0CcGJcXy5VUkqiqjUUmWNw_nWZEBI6r
-  SURICATO_PARTES: ${{ vars.SURICATO_PARTES }}
 
 jobs:
   sync:
-    name: Criar e atualizar as tarefas
-    # Só o que está na dev vai para o Suricato, mesmo ao rodar à mão.
-    if: >-
-      ${{ github.ref == 'refs/heads/dev' && (github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'push' && vars.SURICATO_PARTES == 'sim')) }}
+    # Só as Tasks da dev (aprovadas) vão para o Suricato, mesmo ao rodar manualmente.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
@@ -53,39 +37,7 @@ jobs:
           node-version: 20
       - name: Instalar dependência
         run: npm install --no-save --no-package-lock --no-audit --no-fund marked@14.1.4
-      - name: Enviar as tarefas
+      - name: Enviar tasks
         run: node scripts/suricato-sync.mjs
         env:
-          SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}
-
-  pull-request:
-    name: Atualizar o status da tarefa
-    # PR de fork não recebe o segredo, e o script só avisa.
-    if: ${{ github.event_name == 'pull_request' && vars.SURICATO_PARTES == 'sim' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    concurrency:
-      group: suricato-pr-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
-    steps:
-      # O script vem da dev, nunca da branch do PR, porque ele recebe a chave do Suricato.
-      # As Tasks da dev servem para ler os critérios de aceite das que o PR não altera.
-      - uses: actions/checkout@v4
-        with:
-          ref: dev
-          sparse-checkout: |
-            scripts/suricato-comum.mjs
-            scripts/suricato-pr.mjs
-            docs/09-tasks
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Avisar o Suricato
-        run: node scripts/suricato-pr.mjs
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
           SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}

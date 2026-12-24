@@ -2,12 +2,14 @@
 """As partes das specs: quais existem, do que dependem e em que situação estão.
 
 Uma spec anda em partes, cada uma com um PR (AGENTS.md, seção "Spec-Driven Development"). A
-lista delas fica na tabela `## Partes` do `tasks.md`. Só este módulo lê essa tabela, para:
+lista delas fica na tabela `## Partes` do `tasks.md`. Este módulo lê a tabela para:
 
 - `speckit_conferir.py`, que confere cada etapa do Spec Kit antes de ela começar;
 - `sura_proximo.py`, que diz o próximo passo de cada função;
-- `suricato-sync.mjs`, que cria as subtarefas no Suricato (`--json`);
 - a CI, que recusa uma tabela que as ferramentas não conseguem ler (`--validar`).
+
+Quem cria as subtarefas no Suricato é o `suricato-sync.mjs`, com um leitor próprio da mesma
+tabela. Mudou o formato aqui, mude lá também.
 
 A situação vem do Git: a parte está pronta quando o PR dela entrou na `dev`, e com alguém
 quando há um PR aberto ou uma branch dela no GitHub. As telas não têm PR. Quem sabe delas é o
@@ -15,7 +17,6 @@ Suricato, e a skill informa por `--telas-prontas`.
 
 Uso:
     python3 scripts/partes.py --validar
-    python3 scripts/partes.py --json
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ from pathlib import Path
 
 # Da SPEC-001 à SPEC-041, uma spec era um PR só, e o tasks.md não tem partes.
 PRIMEIRA_EM_PARTES = 42
+
+# O título da seção, sem mais nada na linha: o leitor do Suricato também exige assim.
+SECAO_DAS_PARTES = r"Partes(?=[ \t]*$)"
 
 DIFICULDADES = ("fácil", "média", "difícil")
 RISCOS = ("normal", "alto")
@@ -305,7 +309,7 @@ def _vazio(texto: str) -> str:
 
 def ler_partes(tasks_md: str) -> tuple[Parte, ...]:
     partes = []
-    for linha in tabela(secao(tasks_md, "Partes")):
+    for linha in tabela(secao(tasks_md, SECAO_DAS_PARTES)):
         achado = CHAVE_DE_PARTE.search(linha.get("parte", ""))
         if achado:
             usa = CHAVE_DE_SPEC.findall(linha.get("usa", ""))
@@ -572,15 +576,18 @@ def validar(specs: Mapping[str, Spec]) -> list[str]:
     for chave, spec in specs.items():
         if not spec.tasks:
             continue
-        linhas = tabela(secao(spec.tasks, "Partes"))
+        linhas = tabela(secao(spec.tasks, SECAO_DAS_PARTES))
         onde = f"{spec.pasta}/tasks.md"
         if not linhas:
-            problemas.append(f'{onde}: falta a tabela da seção "Partes"')
+            problemas.append(f'{onde}: falta a tabela da seção "## Partes"')
             continue
         lidas = ler_partes(spec.tasks)
         if len(lidas) < len(linhas):
             problemas.append(f"{onde}: há linha sem a chave da parte, como {chave}-4")
         chaves_lidas = [parte.chave for parte in lidas]
+        for toda_spec_tem in (f"{chave}-1", f"{chave}-2"):
+            if toda_spec_tem not in chaves_lidas:
+                problemas.append(f"{onde}: falta a linha da {toda_spec_tem}")
         for repetida in sorted({c for c in chaves_lidas if chaves_lidas.count(c) > 1}):
             problemas.append(f"{onde}: {repetida} aparece em duas linhas")
         for parte in lidas:
@@ -640,58 +647,14 @@ def _ciclo(specs: Mapping[str, Spec], inicio: Iterable[str]) -> list[str]:
 # Linha de comando
 
 
-def _para_o_suricato(raiz: Path, specs: Mapping[str, Spec]) -> list[dict]:
-    """As specs e as partes, com o texto em Markdown que vira a descrição da tarefa."""
-
-    saida = []
-    for spec in specs.values():
-        arquivo_da_spec = raiz / spec.pasta / "spec.md"
-        texto_da_spec = (
-            arquivo_da_spec.read_text(encoding="utf-8")
-            if arquivo_da_spec.is_file()
-            else ""
-        )
-        partes = []
-        for parte in spec.partes:
-            arquivo = {1: "spec.md", 2: "plan.md"}.get(parte.numero, "tasks.md")
-            detalhes = [
-                f"**Quem**: {parte.quem}",
-                f"**Dificuldade**: {parte.dificuldade}" if parte.dificuldade else "",
-                f"**Risco**: {parte.risco}" if parte.risco else "",
-            ]
-            texto = " | ".join(item for item in detalhes if item)
-            texto += "\n\n" + secao(spec.tasks, parte.chave)
-            partes.append(
-                {
-                    "chave": parte.chave,
-                    "titulo": parte.entrega,
-                    "usa": list(parte.usa),
-                    "arquivo": f"{spec.pasta}/{arquivo}",
-                    "texto": texto.strip(),
-                }
-            )
-        saida.append(
-            {
-                "chave": spec.chave,
-                "titulo": spec.nome,
-                "arquivo": f"{spec.pasta}/spec.md",
-                "texto": re.sub(r"\A\s*#[^\n]*\n", "", texto_da_spec).strip(),
-                "partes": partes,
-            }
-        )
-    return saida
-
-
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Lê as partes das specs.")
-    modo = parser.add_mutually_exclusive_group(required=True)
-    modo.add_argument("--validar", action="store_true", help="confere as tabelas")
-    modo.add_argument(
-        "--json", action="store_true", help="specs e partes, para o Suricato"
+    parser.add_argument(
+        "--validar", action="store_true", required=True, help="confere as tabelas"
     )
-    argumentos = parser.parse_args(argv)
+    parser.parse_args(argv)
 
     try:
         raiz = raiz_do_repositorio(Path.cwd())
@@ -699,9 +662,6 @@ def main(argv: list[str] | None = None) -> int:
     except ErroDeLeitura as erro:
         print(f"[partes] {erro}", file=sys.stderr)
         return 2
-    if argumentos.json:
-        print(json.dumps(_para_o_suricato(raiz, specs), ensure_ascii=False, indent=2))
-        return 0
 
     problemas = validar(specs)
     for problema in problemas:

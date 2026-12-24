@@ -39,7 +39,7 @@ A spec tem um dev responsável. As partes dela podem ser de devs diferentes: que
 ## 3. Criar tarefas
 
 1. **Procure antes.** Se já houver uma tarefa com a chave, atualize a que existe.
-2. **Spec:** a tarefa da spec nasce com as partes 1 e 2. As outras partes vêm da tabela do `tasks.md`, quando o plano entra na `dev`, com o que cada uma usa.
+2. **Spec:** não crie à mão, para não gerar duplicata. A tarefa da spec nasce sozinha, com as partes 1 e 2, no primeiro PR com a chave `SPEC-042-1` no título ou na branch. As outras partes vêm da tabela do `tasks.md`, quando o plano entra na `dev`, com o que cada uma usa.
 3. **Ajuste:** o quê, em uma frase; onde, com a tela ou o arquivo; e pronto quando, com uma condição que dê para conferir.
 4. **Pela IA:** ela mostra a prévia do conjunto e cria depois de um ok. Prazo e prioridade só entram se quem pediu informar.
 
