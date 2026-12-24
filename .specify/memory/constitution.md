@@ -18,7 +18,7 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 ### I. Spec primeiro
 
 - Funcionalidade ou tela nova, e mudança em contrato, dado salvo ou permissão, MUST começar por uma spec em `specs/NNN-nome/`. Ajuste no que já existe, sem nada disso, MAY ir direto, conforme "Quando precisa de spec" no `AGENTS.md`.
-- A spec MUST andar em partes, cada uma com o próprio PR: primeiro o `spec.md`; depois o `plan.md`, com o contrato e o `tasks.md`; depois o código. Uma parte MUST NOT começar antes de tudo o que ela usa estar pronto: na `dev`, ou no Figma, quando são as telas.
+- A spec MUST andar em partes, cada uma com o próprio PR: primeiro o `spec.md`; depois o `plan.md`, com o contrato e o `tasks.md`; depois o código. Uma parte SHOULD começar só quando tudo o que ela usa está pronto — na `dev`, ou no Figma, quando são as telas — e MUST NOT entrar na `dev` antes disso.
 - O `tasks.md` MUST ser organizado por partes, e não por fases: cada parte com a chave, o que usa, a dificuldade e o risco.
 - O plano é do Tech Lead, que MUST conferi-lo com o `/speckit-analyze` e resolver as brechas antes do merge dele.
 - A spec descreve **o quê** e **por quê**; as decisões de **como** ficam no `plan.md`. O `spec.md` MUST NOT conter detalhe de implementação.
@@ -33,7 +33,7 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 - A spec MUST NOT ter cópia do contrato: a pasta `contracts/` da spec não é criada.
 - O contrato MUST seguir os ADRs de convenção: [ADR-010](../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) (`camelCase`), [ADR-011](../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) (validação HTTP 400), [ADR-012](../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) (prefixo `/api/v1`) e [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (respostas de autorização).
 - Remover ou mudar uma rota ou um campo que outro serviço ou o app publicado nas lojas usa é decisão de mão única e MUST ter ADR. Acrescentar campo opcional não conta.
-- Nos testes e no ambiente local, a dependência entre serviços que ainda não existe MUST ser simulada pelos mocks gerados do contrato, conforme o [ADR-021](../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md). O mock não antecipa o começo de uma parte.
+- Nos testes e no ambiente local, a dependência entre serviços que ainda não existe MUST ser simulada pelos mocks gerados do contrato, conforme o [ADR-021](../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md). O mock não muda a ordem em que as partes entram na `dev`.
 
 **Justificativa:** o app publicado nas lojas não é atualizado junto com o backend, e cada serviço precisa ser implantado sem exigir nova versão dos outros. Com o contrato na `dev` antes do código, as outras specs já planejam sobre ele, e os testes de quem depende usam os mocks, que respondem como o serviço vai responder.
 
