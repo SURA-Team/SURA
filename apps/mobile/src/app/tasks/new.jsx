@@ -109,8 +109,8 @@ const SELF_INITIALS_FALLBACK = "Eu";
  * SPEC-030, história 5 (T079): aberta do Chat, pela ação na mensagem ou pelo
  * /tarefa (este só com `text` e `conversationId`, sem origem), o título é "Criar
  * tarefa" (CHAT 30.16). Depois de criar, pede o aviso "Fulano criou a tarefa X"
- * na conversa (`publishTaskNotice`) e mostra "Tarefa “X” criada." com "Ver tarefa"
- * (CHAT 30.17). A falha mostra o aviso do CHAT 30.18, com "Tentar novamente" na
+ * na conversa (`publishTaskNotice`), menos no lembrete, que só quem criou pode ver
+ * (ADR-047, item 4), e mostra "Tarefa “X” criada." com "Ver tarefa" (CHAT 30.17). A falha mostra o aviso do CHAT 30.18, com "Tentar novamente" na
  * barra; o 403 mostra o pop-up do CHAT 30.19 sobre o formulário, e "Entendi"
  * volta para a conversa.
  */
@@ -169,7 +169,7 @@ export default function NewTaskScreen() {
       const created = await createTask(buildTaskInput(form), form.idempotencyKey, context);
       if (fromChat) {
         // A tarefa já existe: o aviso na conversa não segura a volta (useTaskNotice).
-        publishNotice(noticeConversationId, created?.id);
+        if (!created?.reminder) publishNotice(noticeConversationId, created?.id);
         const taskId = created?.id;
         showTaskNotice(TEXTS.createdFromChat(created?.title ?? form.title.trim()), {
           action: taskId

@@ -2,7 +2,8 @@
 
 Operacao interna sem credencial de usuario, com o Chat como consumidor e o token de
 servico para `gerenciamento-de-tarefas` (ADR-031), que `InternalHttpCaller` envia. O 404
-e resposta valida (tarefa inexistente ou excluida); o resto vira indisponibilidade.
+e resposta valida (tarefa inexistente, excluida ou lembrete); o resto vira
+indisponibilidade.
 O titulo da tarefa nunca vai ao log.
 """
 
