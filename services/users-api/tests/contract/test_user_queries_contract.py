@@ -13,9 +13,10 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from openapi_support import assert_matches, schema_enum
+from openapi_support import assert_matches, component_schema
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
+from sura_common.contract_testing import assert_matches_contract
 
 from users_api.api.dependencies import (
     get_audit_trail,
@@ -736,8 +737,9 @@ def test_convite_pendente_mantem_a_situacao_de_cada_usuario(api: Api) -> None:
 
 
 def test_todo_valor_do_filtro_do_contrato_e_aceito(api: Api) -> None:
-    for value in schema_enum("UserStatusFilter"):
-        assert api.get(status=value).status_code == 200, value
+    schema = component_schema("UserStatusFilter")
+    accepted = [value for value in schema["enum"] if api.get(status=value).status_code == 200]
+    assert_matches_contract(accepted, schema["enum"], schema, "UserStatusFilter")
 
 
 def test_sem_situacao_aparecem_o_convite_cancelado_e_o_bloqueado_e_nenhum_inativo(api: Api) -> None:

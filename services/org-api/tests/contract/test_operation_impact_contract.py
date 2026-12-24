@@ -21,6 +21,7 @@ from inactivation_blocks_support import (
     save_property,
 )
 from structure_integration_support import ADMIN, IntegrationContext
+from sura_common.contract_testing import assert_matches_contract
 
 from org_api.api.dependencies import get_permission_resolver
 from org_api.api.routes import (
@@ -639,4 +640,5 @@ def test_OsStatusConferidosSaoOsDoContrato(contract: dict[str, Any], name: str) 
     if name != "replacePropertyTypeSectors":
         expected |= {"404", "409"}
 
-    assert set(contract["paths"][PREVIEWS[name].contract_path]["get"]["responses"]) == expected
+    operation = contract["paths"][PREVIEWS[name].contract_path]["get"]
+    assert_matches_contract(expected, operation["responses"], operation, name)

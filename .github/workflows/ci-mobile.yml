@@ -1,25 +1,9 @@
 # CI do aplicativo React Native em apps/mobile (antigo repositório sura-app, ADR-038).
+# Quem chama e o ci.yml, quando o aplicativo muda, para tudo terminar no check "CI verde".
 name: CI do aplicativo
 
 on:
-  # PR em rascunho nao roda o CI: ele roda quando o PR passa a pronto para revisao
-  # e a cada push depois disso. Para rodar num rascunho, use o disparo manual.
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [dev, main]
-    paths:
-      - "apps/mobile/**"
-      - ".github/workflows/ci-mobile.yml"
-  push:
-    branches: [dev]
-    paths:
-      - "apps/mobile/**"
-      - ".github/workflows/ci-mobile.yml"
-  workflow_dispatch:
-
-concurrency:
-  group: ci-mobile-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
 
 permissions:
   contents: read
@@ -27,7 +11,6 @@ permissions:
 jobs:
   validar:
     name: Testes, lint e tipos
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:

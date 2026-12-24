@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from sura_common.contract_testing import assert_matches_contract
 
 from auth_api.api.dependencies import (
     get_auth_service,
@@ -628,8 +629,10 @@ def test_CorpoSegueOSchemaDoContrato() -> None:
 
     assert operation["requestBody"]["required"] is False
     assert schema["additionalProperties"] is expected["additionalProperties"] is False
-    assert set(schema["properties"]) == set(expected["properties"]) == {"purpose"}
-    assert purpose["enum"] == expected["properties"]["purpose"]["enum"]
+    assert set(schema["properties"]) == {"purpose"}
+    assert_matches_contract(schema["properties"], expected["properties"], expected)
+    declared = expected["properties"]["purpose"]
+    assert_matches_contract(purpose["enum"], declared["enum"], declared, "purpose")
     assert schema["properties"]["purpose"]["default"] == expected["properties"]["purpose"]["default"]
     assert "required" not in schema and "required" not in expected
 
