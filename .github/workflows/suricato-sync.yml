@@ -6,7 +6,9 @@
 #   - Na aba Actions (Run workflow, na branch dev): a mesma importação, quando precisar repetir.
 #
 # Enquanto o webhook do GitHub estiver ligado, ele e este workflow avisam as mesmas coisas, sem
-# duplicar tarefa. O webhook só é desligado depois da primeira spec feita em partes.
+# duplicar tarefa. Desligue os webhooks do Suricato ANTES do merge da parte 2 da primeira spec em
+# partes: por eles, o merge pode chegar antes de este workflow importar as partes 4 em diante, e
+# a spec iria cedo demais para "Em validação", sem voltar sozinha.
 #
 # Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
 # A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
