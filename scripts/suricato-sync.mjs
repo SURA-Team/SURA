@@ -1,22 +1,26 @@
-// Sincroniza as Tasks de docs/09-tasks com o Suricato.
+// Sincroniza as partes das specs e as Tasks de docs/09-tasks com o Suricato.
 //
-// Lê cada arquivo task-*.md, extrai o bloco de propriedades, o título, as dependências
+// Specs: `partes.py --json` lê a tabela "Partes" de cada tasks.md, e cada spec vira uma tarefa
+// com uma subtarefa por parte, com a dependência entre elas. Só com SURICATO_PARTES=sim.
+//
+// Tasks: lê cada arquivo task-*.md, extrai o bloco de propriedades, o título, as dependências
 // ("Bloqueada por") e converte o corpo em HTML. Só entram Tasks com status aprovado ou
-// obsoleto (esta vira Cancelado no Suricato). Envia tudo para a função repo_import do
-// Suricato, autenticada pela chave SURICATO_SYNC_KEY (segredo do repositório). O Suricato
-// cria ou atualiza as tarefas e só altera as que mudaram.
+// obsoleto (esta vira Cancelado no Suricato).
+//
+// Envia tudo para a função repo_import do Suricato, autenticada pela chave SURICATO_SYNC_KEY
+// (segredo do repositório). O Suricato cria ou atualiza as tarefas e só altera as que mudaram.
 //
 // Uso no GitHub Actions: .github/workflows/suricato-sync.yml
 // Teste local sem enviar nada: DRY_RUN=1 node scripts/suricato-sync.mjs
 
-import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { marked } from "marked";
+import { COM_PARTES, REPO, chamar, comSha, tarefaDaSpec } from "./suricato-comum.mjs";
 
 const TASKS_DIR = "docs/09-tasks";
-const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/SURA";
 const BRANCH = process.env.GITHUB_REF_NAME || "dev";
 const DRY_RUN = !!process.env.DRY_RUN;
 
@@ -138,6 +142,24 @@ function toHtml(md, file) {
   return marked.parse(md, { gfm: true, renderer, async: false });
 }
 
+/** As specs que andam em partes: a tarefa de cada uma, seguida das subtarefas. */
+function specs() {
+  const saida = execFileSync("python3", ["scripts/partes.py", "--json"], { encoding: "utf8" });
+  return JSON.parse(saida).flatMap((spec) => [
+    tarefaDaSpec({ key: spec.chave, title: spec.titulo, path: spec.arquivo, html: toHtml(spec.texto, spec.arquivo) }),
+    ...spec.partes.map((parte) =>
+      tarefaDaSpec({
+        key: parte.chave,
+        parent: spec.chave,
+        title: parte.titulo,
+        path: parte.arquivo,
+        html: toHtml(parte.texto, parte.arquivo),
+        blockers: parte.usa,
+      }),
+    ),
+  ]);
+}
+
 async function main() {
   const files = (await walk(TASKS_DIR)).sort();
   const items = [];
@@ -167,12 +189,15 @@ async function main() {
       execucao: props.execucao ?? "",
       blockers: blockers(body, key),
     };
-    // O sha cobre tudo o que é enviado, e não só o arquivo: renomear a Task ou mudar este script
-    // (conversão, áreas, módulos) também precisa chegar ao Suricato.
-    items.push({ ...item, sha: createHash("sha1").update(JSON.stringify(item)).digest("hex") });
+    items.push(comSha(item));
   }
 
   console.log(`${items.length} tasks encontradas em ${TASKS_DIR}.`);
+  if (COM_PARTES) {
+    const daSpec = specs();
+    items.push(...daSpec);
+    console.log(`${daSpec.filter((i) => i.parent).length} partes de specs encontradas.`);
+  }
   if (skipped.length) console.log(`${skipped.length} ignoradas por não estarem aprovadas: ${skipped.join(", ")}.`);
   if (DRY_RUN) {
     // Fora do repositório, para a prévia nunca entrar num commit.
@@ -182,35 +207,8 @@ async function main() {
     return;
   }
 
-  const { SURICATO_URL, SURICATO_PUBLISHABLE_KEY, SURICATO_SYNC_KEY } = process.env;
-  if (!SURICATO_SYNC_KEY) {
-    console.log("::warning::O segredo SURICATO_SYNC_KEY não está configurado; nada foi enviado ao Suricato.");
-    return;
-  }
-  const res = await fetch(`${SURICATO_URL}/rest/v1/rpc/repo_import`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: SURICATO_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${SURICATO_PUBLISHABLE_KEY}`,
-    },
-    body: JSON.stringify({ _repo: REPO, _key: SURICATO_SYNC_KEY, _items: items }),
-  });
-  const out = await res.text();
-  if (!res.ok) {
-    console.error(`::error::O Suricato recusou a sincronização (${res.status}): ${out}`);
-    process.exit(1);
-  }
-  // A importação já foi aceita: uma resposta em formato inesperado vira aviso, não falha do job.
-  let r = null;
-  try {
-    r = JSON.parse(out);
-  } catch {}
-  if ([r?.created, r?.updated, r?.unchanged].every(Number.isFinite)) {
-    console.log(`Suricato: ${r.created} novas, ${r.updated} atualizadas, ${r.unchanged} sem mudança.`);
-  } else {
-    console.log(`::warning::O Suricato aceitou a sincronização (${res.status}), mas respondeu em formato inesperado: ${out}`);
-  }
+  const r = await chamar("repo_import", { _items: items });
+  if (r) console.log(`Suricato: ${r.created} novas, ${r.updated} atualizadas, ${r.unchanged} sem mudança.`);
 }
 
 main().catch((e) => {
