@@ -33,14 +33,39 @@ NA_044_4 = _contexto("feat/SPEC-044-4-servidor", "specs/044-mensagens")
 # Antes da especificação
 
 
-def test_da_o_proximo_numero_livre_e_os_grupos_em_andamento() -> None:
+def test_da_o_proximo_numero_livre_e_as_specs_em_andamento() -> None:
     projeto = com(prs=(pr(9, "SPEC-047-1 — Avisos", "feat/SPEC-047-1-especificacao"),))
 
     texto = _texto(antes_da_spec(projeto, _contexto("dev")))
 
     assert "O próximo número livre é 048" in texto
     assert "git switch -c feat/SPEC-048-1-especificacao --no-track origin/dev" in texto
-    assert "chat (SPEC-042, SPEC-044); arquivos (SPEC-045, SPEC-046)" in texto
+    assert "grupo chat (SPEC-042 — Conversas, SPEC-044 — Mensagens)" in texto
+    assert "grupo arquivos (SPEC-045 — Favoritos, SPEC-046 — Etiquetas)" in texto
+    assert "em PR (SPEC-047-1 — Avisos)" in texto
+
+
+def test_spec_sozinha_so_aparece_enquanto_esta_aberta() -> None:
+    aberta = replace(PROJETO.specs["SPEC-045"], grupo=None)
+    projeto = com(specs={**PROJETO.specs, "SPEC-045": aberta})
+    pronta = com(projeto, specs={"SPEC-045": replace(aberta, partes=())})
+
+    assert "sozinhas (SPEC-045 — Favoritos)" in _texto(
+        antes_da_spec(projeto, _contexto("dev"))
+    )
+    assert "Em andamento" not in _texto(antes_da_spec(pronta, _contexto("dev")))
+
+
+def test_outra_spec_na_branch_de_uma_ja_escrita_pede_branch_nova() -> None:
+    branch = "feat/SPEC-047-1-especificacao"
+    projeto = com(prs=(pr(9, "SPEC-047-1 — Avisos", branch),), eu="ana")
+
+    escrita = _contexto(branch, escritas=frozenset({"SPEC-047"}))
+    texto = _texto(antes_da_spec(projeto, escrita, "quero marcar mensagens"))
+
+    assert "git switch -c feat/SPEC-048-1-especificacao --no-track origin/dev" in texto
+    assert "A SPEC-047 já está escrita nesta branch" in texto
+    assert not antes_da_spec(projeto, _contexto(branch), "quero avisos").avisos
 
 
 @pytest.mark.parametrize("pedido", ["42", "042", "SPEC-042"])

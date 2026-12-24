@@ -42,9 +42,9 @@ Sem a conexão, responda com o que o script mostrou e diga que faltou o Suricato
 ## 4. Responda
 
 - **Comece por uma recomendação só**, com o motivo em uma frase: "Pegue a SPEC-044-4: é o servidor das mensagens, e o app espera por ele". Com duas funções, vem primeiro o que destrava mais gente. Se a parte é difícil, sugira fazer em par.
-- **Quem já começou uma parte termina antes de pegar outra.** Diga o que falta para o PR dela entrar na `dev`, conforme "Branches e pull requests" do `AGENTS.md`. Se ela está parada, diga o que a destrava.
+- **Dev com uma parte aberta termina antes de pegar outra.** PO, Tech Lead e designer podem ter mais de uma. Diga o que falta para o PR dela entrar na `dev`, conforme "Branches e pull requests" do `AGENTS.md`. Se ela está parada, diga o que a destrava.
 - Depois, até 2 alternativas. Para `techlead`, mostre também quem está com o quê e as partes livres.
-- **Termine com uma pergunta só**, que já diz o que você vai fazer: "Posso criar a branch, abrir o PR em rascunho e pôr você como responsável?". Para as telas: "Posso pôr você como responsável?". Esse ok vale para o passo 5 inteiro.
+- **Termine com uma pergunta só**, que já diz o que você vai fazer: "Posso criar a branch, abrir o PR em rascunho e pôr você como responsável?". Esse ok vale para o passo 5 inteiro. Para as telas: "Posso pôr você como responsável?". Para quem já começou uma parte: "Posso terminar as tarefas que faltam e completar a descrição do PR?".
 
 ## 5. Comece, com o ok da pessoa
 
@@ -53,20 +53,20 @@ Sem a conexão, responda com o que o script mostrou e diga que faltou o Suricato
 | Especificação | `feat/SPEC-042-1-especificacao` | `SPEC-042-1 — Especificação: <nome>` | `/speckit-specify` com o número 042 |
 | Mapa do grupo | `docs/mapa-<grupo>` | `docs: mapa do grupo <grupo>` | Escreva o mapa |
 | Plano | `feat/SPEC-042-2-plano` | `SPEC-042-2 — Plano: <nome>` | `/speckit-plan SPEC-042` |
-| Código de uma parte | A que o script mostrou | `SPEC-042-4 — Servidor das conversas` | `/speckit-implement SPEC-042-4` |
+| Código de uma parte | A que o script ou a `/sura-conferir` mostrou | `SPEC-042-4 — Servidor das conversas` | `/speckit-implement SPEC-042-4` |
 | Ajuste | `fix/AJUSTE-015-<nome-curto>` | `AJUSTE-015 — <o que muda>` | Faça o ajuste |
 | Telas no Figma | Sem branch nem PR: só o item 6 | — | — |
 
 1. `git status`: se houver trabalho sem commit, pare e pergunte o que fazer com ele.
 2. `git fetch origin` e `git switch -c <branch> --no-track origin/dev`. Se a branch já existe e é da pessoa, `git switch <branch>` e pule o que já está feito. Se é de outra pessoa, pare: ela já começou.
-3. Numa spec, grave a pasta em `.specify/feature.json`: `{"feature_directory": "specs/042-conversas"}`. Na especificação, quem grava é o `/speckit-specify`.
+3. Numa spec, grave a pasta em `.specify/feature.json`: `{"feature_directory": "specs/042-conversas"}`. Faça isso a cada troca de branch, também ao voltar para uma parte já começada. Na especificação, quem grava é o `/speckit-specify`.
 4. Commit vazio de início, para a equipe já ver o PR: `git commit --allow-empty -m "feat: SPEC-042-4 — início"`, com `fix:` no ajuste e `docs:` no mapa. Depois, `git push -u origin <branch>`.
-5. PR em rascunho: `gh pr create --draft --base dev --title "<título>" --body-file <arquivo>`. O arquivo segue `.github/pull_request_template.md`. Preencha só "O que mudou", com o que o PR vai entregar, e deixe o resto para o fim.
+5. PR em rascunho: `gh pr create --draft --base dev --title "<título>" --body-file <arquivo>`. O arquivo segue `.github/pull_request_template.md`. Preencha só "O que mudou", com o que o PR vai entregar. O resto se completa no fim, pelo passo 7 da `/sura-commit`.
 6. No Suricato, `atualizar_tarefa` com a pessoa (`quem_sou_eu`) como responsável e o status "Em andamento". Se a subtarefa não existe, crie com `criar_tarefa`, na lista Specs, dentro da tarefa da spec, com o título do PR. O mapa não tem tarefa. Sem a conexão, peça à pessoa para fazer isso na tela.
 7. Diga o que ficou pronto, o que falhou e o comando seguinte.
 
 ## O que esta skill não faz
 
-- Não faz merge, não liga o merge automático e não tira o PR do rascunho.
+- Não faz merge nem liga o merge automático. Só tira o PR do rascunho se a pessoa pedir.
 - Não muda tarefa de outra pessoa nem responde decisão.
 - Não define a ordem dos grupos: ela é do Tech Lead com PO.

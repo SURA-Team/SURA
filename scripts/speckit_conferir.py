@@ -74,6 +74,8 @@ class Contexto:
     branch: str
     pasta: str | None = None
     textos: dict[str, str] = field(default_factory=dict)
+    # As specs que já têm `spec.md` nesta cópia, mesmo sem estar na dev.
+    escritas: frozenset[str] = frozenset()
     # Diz se a branch atual já tem um commit da dev.
     tem_commit: Callable[[str], bool] = lambda commit: True
 
@@ -198,8 +200,16 @@ def antes_da_spec(
     projeto: Projeto, contexto: Contexto, pedido: str = ""
 ) -> Conferencia:
     conferencia = Conferencia("escrever a especificação")
-    da_branch = contexto.chave_da_branch
-    achado = re.search(r"\d{2,4}", pedido) or re.search(r"\d{2,4}", da_branch or "")
+    da_branch = contexto.chave_da_branch or ""
+    achado = re.search(r"\d{2,4}", pedido)
+    if achado is None and spec_da(da_branch) in contexto.escritas:
+        # A branch já cumpriu o papel dela: o pedido é de outra funcionalidade.
+        conferencia.notas.append(
+            f"A {spec_da(da_branch)} já está escrita nesta branch. Se o pedido é mudar "
+            "ela, altere o spec.md, sem o /speckit-specify."
+        )
+    elif achado is None:
+        achado = re.search(r"\d{2,4}", da_branch)
     numero = int(achado.group()) if achado else None
 
     meus = projeto.meus()
@@ -223,17 +233,31 @@ def antes_da_spec(
         numero = livre
     _conferir_branch(conferencia, projeto, contexto, f"SPEC-{numero:03d}-1")
 
-    abertos = [
-        f"{grupo} ({', '.join(spec.chave for spec in specs)})"
-        for grupo, specs in projeto.grupos().items()
-        if not all(projeto.pronta(spec.chave) for spec in specs)
-    ]
-    if abertos:
+    andamento = _specs_em_andamento(projeto, contexto)
+    if andamento:
         conferencia.notas.append(
-            f"Grupos em andamento: {'; '.join(abertos)}. Se a spec usa algo de um deles, ou "
-            'o contrário, ela entra no grupo. Se não, o campo Grupo é "sozinha".'
+            f"Em andamento: {'; '.join(andamento)}. Se uma delas já trata do pedido, avise "
+            "antes de escrever outra. Se a spec usa algo de um grupo, ou o contrário, ela "
+            'entra nele. Se não, o campo Grupo é "sozinha".'
         )
     return conferencia
+
+
+def _specs_em_andamento(projeto: Projeto, contexto: Contexto) -> list[str]:
+    abertas = [s for s in projeto.specs.values() if not projeto.pronta(s.chave)]
+    listas = {
+        f"grupo {grupo}": list(map(str, specs))
+        for grupo, specs in projeto.grupos().items()
+        if any(spec in abertas for spec in specs)
+    }
+    listas["sozinhas"] = [str(spec) for spec in abertas if not spec.grupo]
+    listas["em PR"] = [
+        pr.titulo or pr.branch
+        for pr in projeto.prs
+        if pr.branch != contexto.branch
+        and any(c.startswith("SPEC-") and c.endswith("-1") for c in pr.chaves)
+    ]
+    return [f"{nome} ({', '.join(itens)})" for nome, itens in listas.items() if itens]
 
 
 def antes_do_plano(
@@ -491,7 +515,11 @@ def _ler_contexto(raiz: Path) -> Contexto:
             return False
         return True
 
-    return Contexto(branch, pasta, textos, tem_commit)
+    escritas = frozenset(
+        f"SPEC-{arquivo.parent.name.split('-', 1)[0]}"
+        for arquivo in (raiz / "specs").glob("[0-9]*-*/spec.md")
+    )
+    return Contexto(branch, pasta, textos, escritas, tem_commit)
 
 
 def _mostrar(conferencia: Conferencia) -> None:

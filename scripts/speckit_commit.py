@@ -141,7 +141,8 @@ def chave_da_spec(branch: str, pasta: str) -> str:
     if da_pasta and spec_da(chave) != da_pasta:
         raise RecusaError(
             f"a branch {branch} é da {spec_da(chave)}, mas .specify/feature.json aponta para"
-            f" {pasta}: troque pela pasta da {spec_da(chave)}"
+            f" {pasta}. Se o trabalho é da {da_pasta}, leve-o para a branch dela. Se é da"
+            f" {spec_da(chave)}, troque pela pasta da {spec_da(chave)}"
         )
     return chave
 

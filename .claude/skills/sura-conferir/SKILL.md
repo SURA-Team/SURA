@@ -25,12 +25,12 @@ Esta skill roda quando uma skill `speckit-*` começa e encontra o gancho `sura.c
    ```
 
 3. **As linhas sem "Atenção" são para você.** A que começa por "Faça só" é o limite da etapa: programe só aquelas tarefas e pare, mesmo que o `tasks.md` tenha outras abertas.
-4. **As linhas com "Atenção" são para a pessoa.** Diga o que falta e o caminho, em poucas palavras. Sem nenhuma, siga a etapa sem comentar a conferência.
+4. **As linhas com "Atenção" são para a pessoa.** Diga o que falta e o caminho, em poucas palavras. Para PO, designer e QA, sem comando nem termo do Git: "esta spec precisa de uma branch própria. Posso criar?". Sem nenhuma, siga a etapa sem comentar a conferência, nem os títulos em inglês que o Spec Kit manda mostrar, como "Extension Hooks".
    - **Branch, pasta ou número errado:** proponha a correção e a faça com o ok dela, antes de seguir. Se há trabalho sem commit (`git status`), pergunte o que fazer com ele antes de trocar de branch.
    - **Parte que espera outra:** recomende o que o script indicou no lugar dela.
    - **Telas:** procure a subtarefa no Suricato com `buscar_tarefas`. Se está concluída, rode de novo com `--telas-prontas`. Sem a conexão, pergunte à pessoa.
    - **Falta o mapa ou o plano:** diga quem faz e mostre o PR, se houver.
-5. **Se ela quiser adiantar mesmo assim**, avise que o PR só entra quando o que ele usa estiver na `dev`. Comece a parte pelo passo 5 da `/sura-proximo`, com branch e PR próprios, para o código não entrar no PR de outra. Pergunte o motivo e anote em "Decisões" no PR.
+5. **Se ela quiser adiantar mesmo assim**, siga, inclusive se já tiver outra parte aberta. Antes, avise que o PR só entra quando o que ele usa estiver na `dev` e recomende terminar a parte aberta. Comece a parte pelo passo 5 da `/sura-proximo`, com branch e PR próprios, para o código não entrar no PR de outra. Pergunte o motivo e anote em "Decisões" no PR.
 
 ## O que esta skill não faz
 
