@@ -505,7 +505,6 @@ jobs:
 
       - name: Rodar os testes dos scripts
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund marked@14.1.4
           python -m pip install pytest
           python -m pytest scripts/tests
 

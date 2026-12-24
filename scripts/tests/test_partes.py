@@ -226,7 +226,10 @@ def test_tabela_certa_nao_tem_problema() -> None:
 @pytest.mark.parametrize(
     ("trecho", "troca", "esperado"),
     [
-        ("## Partes\n", "## Outra\n", 'falta a tabela da seção "Partes"'),
+        ("## Partes\n", "## Outra\n", 'falta a tabela da seção "## Partes"'),
+        ("## Partes\n", "## Partes da spec\n", 'falta a tabela da seção "## Partes"'),
+        ("| SPEC-044-1 |", "| SPEC-044-6 |", "falta a linha da SPEC-044-1"),
+        ("| SPEC-044-2 |", "| SPEC-044-6 |", "falta a linha da SPEC-044-2"),
         ("| SPEC-044-4 |", "| Servidor |", "há linha sem a chave da parte"),
         ("| SPEC-044-5 |", "| SPEC-044-4 |", "SPEC-044-4 aparece em duas linhas"),
         ("| SPEC-044-5 |", "| SPEC-042-9 |", "SPEC-042-9 é de outra spec"),

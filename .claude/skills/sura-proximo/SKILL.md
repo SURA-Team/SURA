@@ -63,7 +63,7 @@ Sem a conexão, responda com o que o script mostrou e diga que faltou o Suricato
 3. Numa spec, grave a pasta em `.specify/feature.json`: `{"feature_directory": "specs/042-conversas"}`. Faça isso a cada troca de branch, também ao voltar para uma parte já começada. Na especificação, quem grava é o `/speckit-specify`.
 4. Commit vazio de início, para a equipe já ver o PR: `git commit --allow-empty -m "feat: SPEC-042-4 — início"`, com `fix:` no ajuste e `docs:` no mapa. Depois, `git push -u origin <branch>`.
 5. PR em rascunho: `gh pr create --draft --base dev --title "<título>" --body-file <arquivo>`. O arquivo segue `.github/pull_request_template.md`. Preencha só "O que mudou", com o que o PR vai entregar. O resto se completa no fim, pelo passo 7 da `/sura-commit`.
-6. No Suricato, `atualizar_tarefa` com a pessoa (`quem_sou_eu`) como responsável e o status "Em andamento". Se a subtarefa não existe, crie com `criar_tarefa`, na lista Specs, dentro da tarefa da spec, com o título do PR. O mapa não tem tarefa. Sem a conexão, peça à pessoa para fazer isso na tela.
+6. No Suricato, ponha a pessoa (`quem_sou_eu`) como responsável pela tarefa, com `atualizar_tarefa`. O status muda sozinho com o PR; só nas telas, que não têm PR, ponha "Em andamento". Não crie a spec nem as partes à mão, para não duplicar: a spec e as partes 1 e 2 nascem com o primeiro PR dela, e as outras, com o merge do plano. Se a tarefa ainda não aparece, espere o check "Avisar o Suricato" do PR, que leva alguns segundos. O mapa não tem tarefa. Sem a conexão, peça à pessoa para fazer isso na tela.
 7. Diga o que ficou pronto, o que falhou e o comando seguinte.
 
 ## O que esta skill não faz

@@ -31,10 +31,9 @@ Cada spec anda em partes, listadas na tabela `## Partes` do `tasks.md`. As regra
 
 | Script | O que faz | Quem chama |
 | --- | --- | --- |
-| `partes.py` | Único que lê a tabela. Diz de que cada parte depende e se já entrou na `dev` | Os outros três e a CI |
+| `partes.py` | Lê a tabela. Diz de que cada parte depende e se já entrou na `dev` | Os outros dois e a CI |
 | `speckit_conferir.py` | Avisa, antes de cada etapa, sobre número, dependência, branch ou pasta errados | A skill `sura-conferir`, pelos ganchos `before_*` |
 | `sura_proximo.py` | Mostra o próximo passo de cada função | A skill `sura-proximo` |
-| `suricato-sync.mjs` | Cria uma subtarefa por parte no Suricato | O workflow `suricato-sync.yml` |
 | `telas.py` | Desenha a página que mostra, em cada frame, de que spec é cada peça | A skill `sura-telas` |
 
 ```bash
@@ -72,16 +71,5 @@ python -m pytest scripts/tests
 Vieram do antigo repositório `docs-sura` com o monorepo (ADR-038).
 
 - `gerar-visualizacao.ps1` e `gerar-visualizacao.sh`: geram localmente a visualização HTML dos contratos OpenAPI em `docs/04-contratos/visualizacao/`, que não é versionada. Consulte as [Convenções dos contratos OpenAPI](../docs/04-contratos/openapi/README.md).
-
-## Suricato
-
-O workflow [`suricato-sync.yml`](../.github/workflows/suricato-sync.yml) mantém o gestor de tarefas igual ao que está no GitHub:
-
-- `suricato-sync.mjs`: depois do merge na `dev`, cria e atualiza as tarefas das specs, com uma subtarefa por parte, e as das Tasks de `docs/09-tasks/`.
-- `suricato-pr.mjs`: a cada mudança num pull request, liga o PR à tarefa da chave e muda o status dela.
-
-Os dois só rodam sozinhos quando a variável `SURICATO_PARTES` do repositório é `sim`. Para ligar: o Suricato já entende as chaves `SPEC-NNN-N`, a variável é criada e os webhooks antigos são desligados, no mesmo momento. Teste sem enviar nada:
-
-```bash
-DRY_RUN=1 SURICATO_PARTES=sim node scripts/suricato-sync.mjs
-```
+- `suricato-sync.mjs`: envia as Tasks de `docs/09-tasks/` da `dev` para o Suricato. Roda pelo workflow manual `.github/workflows/suricato-sync.yml`, reserva do webhook do Suricato.
+- `suricato-pr.mjs`: vincula um pull request à Task citada no título, na branch ou nos arquivos alterados.

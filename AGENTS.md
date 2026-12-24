@@ -124,7 +124,7 @@ A `/sura-homologar <grupo>` monta o roteiro da jornada e, com o resultado, concl
 ## Tarefas no Suricato
 
 - Os status, as listas e as chaves estão no [Guia de tarefas no Suricato](docs/00-governanca/guia-de-tarefas-no-suricato.md).
-- Enquanto o Suricato não cria as subtarefas nem muda o status sozinho, a IA faz isso pela conexão: mostra a prévia e pede um ok só para o conjunto.
+- As specs e as partes nascem e mudam de status sozinhas, pela chave no título ou na branch do PR. À mão ficam o responsável, as telas e a conclusão da spec. Se o aviso falhar, a IA mostra a prévia e corrige pela conexão, com um ok só.
 - Peça o ok antes de alterar ou comentar em tarefa de outra pessoa.
 
 ## Fonte de verdade
