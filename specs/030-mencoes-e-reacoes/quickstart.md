@@ -27,12 +27,13 @@ Roteiro para provar de ponta a ponta o que a spec promete. Não repete código n
 | História 3, cenários 4 e 5 | Bruno responde em tópico a uma mensagem da Ana | A resposta não aparece na lista principal; a original mostra `thread.replyCount` 1; Ana recebe o aviso; Carla (que não participou) não |
 | História 3, cenário 6 | Carla tenta responder em tópico no canal geral, direto na API | HTTP 403 `FORBIDDEN` |
 | História 4 | Enviar `sura-03` | Os participantes recebem `kind: sticker`; `sura-99` dá HTTP 400 |
-| História 5, cenários 1 e 2 | Ana usa "Criar tarefa" numa mensagem, e depois `/tarefa Conferir o estoque` | O formulário abre preenchido; ao salvar, o aviso "Ana criou a tarefa X" aparece para todos |
+| História 5, cenários 1 e 2 | Ana usa "Criar tarefa" numa mensagem, e depois `/tarefa Conferir o estoque`, e nas duas escolhe um colega como responsável | O formulário abre preenchido; ao salvar, o aviso "Ana criou a tarefa X" aparece para todos |
 | História 5, cenário 3 | Carlos (de outra conversa) abre a tarefa de origem | Vê só "Mensagem do Chat", sem link (`getMessageReference` 404) |
 | História 5, cenário 4 | Carla tenta criar tarefa | Aviso de sem permissão (HTTP 403 do `tasks-api`) |
 | História 5, cenário 5 | Digitar `/tarefas` e enviar | Aviso de comando inexistente; nada enviado; texto mantido |
 | História 5, cenário 6 | Apagar a mensagem de origem e abrir a tarefa | O aviso "mensagem apagada" (ou "removida pela moderação"); a tarefa continua |
-| N9 | `publishTaskNotice` com tarefa de outra pessoa, com tarefa de 20 minutos atrás e com origem em outra conversa | HTTP 404 `TASK_NOT_FOUND` nos três; repetição da tarefa válida devolve 200 sem duplicar |
+| História 5, cenário 7 | Ana usa `/tarefa Comprar o presente` e salva sem trocar o responsável | O lembrete é criado, e nada aparece na conversa |
+| N9 | `publishTaskNotice` com tarefa de outra pessoa, com tarefa de 20 minutos atrás, com origem em outra conversa e com um lembrete | HTTP 404 `TASK_NOT_FOUND` nos quatro; repetição da tarefa válida devolve 200 sem duplicar |
 
 ## Verificações automáticas
 
