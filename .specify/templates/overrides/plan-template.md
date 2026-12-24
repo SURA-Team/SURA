@@ -1,113 +1,92 @@
 # Plano de implementação: [FUNCIONALIDADE]
 
-**Branch da spec**: `feat/[CHAVE-DA-TAREFA]-[nome-curto]` | **Data**: [DATA] | **Spec**: [link]
+**Chave**: SPEC-[NNN] | **Data**: [DATA] | **Spec**: [spec.md](spec.md) | **Mapa do grupo**: [link, ou "spec sozinha"]
 
-**Entrada**: especificação da funcionalidade em `specs/[###-nome-da-funcionalidade]/spec.md`
+<!--
+  Este arquivo é do Tech Lead. Escreva em português do Brasil. As decisões de "como"
+  ficam aqui; o "o quê" fica no spec.md. Correção na especificação vai neste mesmo PR.
 
-**Observação**: este modelo é preenchido pelo comando `/speckit-plan`. Escreva em português do Brasil. Este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste.
+  Saída esperada da skill, no SURA:
+  - research.md: só quando a comparação de alternativas não couber em "Decisões técnicas".
+  - data-model.md: só quando os dados não couberem na seção "Dados".
+  - contracts/ e quickstart.md: NÃO crie. O contrato oficial fica em docs/04-contratos/.
+-->
 
 ## Resumo
 
-[Extraia da spec: o requisito principal e a abordagem técnica que saiu da pesquisa]
+[Até 5 linhas: o que será feito e a abordagem.]
+
+## Donos e dependências
+
+<!--
+  Venha do mapa do grupo. Cada dado, rota, evento e peça de tela tem UMA spec dona.
+  A dependência aponta para a PARTE (SPEC-022-4), e não para a spec inteira. Se este
+  plano descobriu algo novo, corrija o mapa neste mesmo PR.
+-->
+
+| Dado, rota, evento ou peça de tela | Dona | Parte que entrega |
+| --- | --- | --- |
+| [o que esta spec cria] | Esta spec | SPEC-[NNN]-4 |
+| [o que esta spec usa] | SPEC-022 | SPEC-022-4 |
+
+## Contratos
+
+<!--
+  Altere o contrato de docs/04-contratos/ neste PR, com a marca x-sura-status, conforme
+  "Contrato antes do código" em docs/04-contratos/openapi/README.md.
+-->
+
+- [arquivo do contrato]: [rota, campo ou evento que muda, em uma linha cada]
+
+## Dados
+
+<!--
+  Só o que será gravado e não está no contrato: limites, obrigatoriedade, unicidade e
+  mudança de estado. Se não couber numa tela, crie o data-model.md e deixe aqui o link.
+-->
+
+| Entidade | Campos e limites | Quem grava |
+| --- | --- | --- |
+| [Entidade] | [campo: tipo, limite, obrigatório] | [serviço] |
+
+## Decisões técnicas
+
+<!--
+  Só o que alguém poderia ter feito de outro jeito. Decisão de mão única vira ADR em
+  docs/02-arquitetura/adrs/, neste mesmo PR, e aqui fica o link.
+-->
+
+| Decisão | Motivo | Como desfazer |
+| --- | --- | --- |
+| **D1**: [decisão] | [motivo] | [como desfazer, ou link do ADR] |
 
 ## Contexto técnico
 
 <!--
-  AÇÃO NECESSÁRIA: substitua o conteúdo desta seção pelos detalhes técnicos da
-  funcionalidade. A estrutura abaixo é uma orientação para o preenchimento.
-  O que já está decidido no acervo é citado pelo identificador, sem copiar.
+  Só o que foge do padrão do repositório, que está na constituição: linguagem,
+  dependência nova, meta de desempenho, volume de dados, migração de dado existente.
 -->
 
-**Linguagem e versão**: [por exemplo: Python 3.12, TypeScript, ou NEEDS CLARIFICATION]
-
-**Dependências principais**: [por exemplo: FastAPI, Expo, React, ou NEEDS CLARIFICATION]
-
-**Armazenamento**: [se houver, por exemplo: PostgreSQL do próprio serviço (ADR-001), armazenamento de objetos (ADR-003), ou N/A]
-
-**Testes**: [por exemplo: pytest em tests/unit, tests/contract e tests/integration; Jest no app; ou NEEDS CLARIFICATION]
-
-**Plataforma alvo**: [por exemplo: serviço em contêiner gerenciado (ADR-002), app Android e iOS, web, ou NEEDS CLARIFICATION]
-
-**Partes afetadas**: [por exemplo: services/users-api, apps/mobile, ou NEEDS CLARIFICATION]
-
-**Metas de desempenho**: [do domínio, por exemplo: p95 abaixo de 200 ms, ou NEEDS CLARIFICATION]
-
-**Restrições**: [do domínio, por exemplo: funcionar offline, LGPD, ou NEEDS CLARIFICATION]
-
-**Escala e escopo**: [do domínio, por exemplo: número de propriedades, usuários ou telas, ou NEEDS CLARIFICATION]
+- **Partes do repositório**: [por exemplo: services/chat-api e apps/mobile]
+- **Migração**: [o que muda no banco e o que acontece com o dado já salvo, ou "nenhuma"]
+- **Risco alto**: [login, sessão, permissão, dado pessoal ou exclusão que esta spec toca, ou "nenhum"]
 
 ## Verificação da constituição
 
-*BLOQUEIO: precisa passar antes da pesquisa da Fase 0. Confira de novo depois do desenho da Fase 1.*
+*BLOQUEIO: precisa passar antes do `/speckit-tasks`.*
 
-[Verificações definidas a partir de `.specify/memory/constitution.md`]
+[Uma linha por princípio que esta spec toca, com "atende" ou com a violação.]
 
-## Contratos e decisões do acervo
-
-<!--
-  O contrato oficial fica em docs/04-contratos/. Quando a funcionalidade cria ou
-  muda uma rota, um campo ou um evento, ele é alterado nesta branch, junto com
-  este plano, antes do código (princípio II da constituição). A pasta contracts/ desta
-  spec não substitui o contrato do acervo. Decisão de mão única vira ADR em docs/02-arquitetura/adrs/
-  (ADR-032).
--->
-
-- **Contratos**: [links para os arquivos de docs/04-contratos/ afetados e o que muda em cada um]
-- **ADRs**: [ADRs vigentes que esta funcionalidade segue, e ADR novo se houver decisão de mão única]
-
-## Estrutura do projeto
-
-### Documentação (desta funcionalidade)
+## Estrutura do código
 
 ```text
-specs/[###-funcionalidade]/
-├── spec.md              # Especificação (comando /speckit-specify)
-├── plan.md              # Este arquivo (saída do comando /speckit-plan)
-├── research.md          # Saída da Fase 0 (comando /speckit-plan)
-├── data-model.md        # Saída da Fase 1 (comando /speckit-plan)
-├── quickstart.md        # Saída da Fase 1 (comando /speckit-plan)
-├── contracts/           # Saída da Fase 1 (comando /speckit-plan); o oficial fica em docs/04-contratos/
-└── tasks.md             # Saída da Fase 2 (comando /speckit-tasks, NÃO criado pelo /speckit-plan)
+[Só os arquivos e as pastas que serão criados ou alterados, com os caminhos reais]
 ```
-
-### Código-fonte (raiz do repositório)
-
-<!--
-  AÇÃO NECESSÁRIA: substitua a árvore abaixo pelos caminhos reais desta
-  funcionalidade. Apague as partes que não forem usadas e detalhe as que forem.
-  O plano entregue não deve conter os rótulos "Parte".
--->
-
-```text
-# [REMOVA SE NÃO FOR USADA] Parte 1: serviço Python
-services/<nome-do-servico>/
-├── src/<pacote_do_servico>/
-│   ├── api/
-│   ├── application/
-│   ├── domain/
-│   └── infrastructure/
-└── tests/
-    ├── contract/
-    ├── integration/
-    └── unit/
-
-# [REMOVA SE NÃO FOR USADA] Parte 2: aplicativo React Native (Expo)
-apps/mobile/src/
-├── app/
-├── features/
-└── services/
-
-# [REMOVA SE NÃO FOR USADA] Parte 3: pacote comum Python
-packages/python/sura-common/
-```
-
-**Decisão de estrutura**: [Registre a estrutura escolhida e cite os diretórios reais acima]
 
 ## Acompanhamento de complexidade
 
-> **Preencha SOMENTE se a verificação da constituição tiver violações que precisem ser justificadas**
+> **Preencha só se a verificação da constituição tiver violação a justificar.**
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
-|----------|----------------------|--------------------------------------------|
-| [por exemplo: serviço novo] | [necessidade atual] | [por que os serviços existentes não bastam] |
-| [por exemplo: acesso ao banco de outro serviço] | [problema específico] | [por que a API do outro serviço não basta] |
+| --- | --- | --- |
+| [violação] | [necessidade] | [motivo] |

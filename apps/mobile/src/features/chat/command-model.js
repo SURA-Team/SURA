@@ -4,7 +4,7 @@
 // existe, como /tarefas, não é enviado e o texto fica no campo (cenário 5.5).
 //
 // É só o reconhecimento do texto, sem tela: o aviso de comando inexistente não tem
-// frame e fica para a UX/UI desenhar (AGENTS.md, Spec-Driven Development, regra 8).
+// frame e fica para a designer desenhar (AGENTS.md, seção "Telas").
 
 export const TASK_COMMAND = "/tarefa";
 

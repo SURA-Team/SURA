@@ -8,16 +8,15 @@ carrega quando a tarefa combina com a descrição dela. As skills deste
 repositório ficam em [`.claude/skills/`](../.claude/skills/) e as versões estão
 registradas em [`skills-lock.json`](../skills-lock.json).
 
-## O que vale mais: skill, `AGENTS.md` ou `docs-sura`
+## O que vale mais: skill, `AGENTS.md` ou `docs/`
 
 As skills são **referência técnica genérica**: ensinam *como* escrever código
 FastAPI, testes, logs, workflows e Compose. Elas não conhecem o SURA.
 
 Em caso de conflito, vale esta ordem:
 
-1. ADRs, contratos OpenAPI, regras e Tasks aprovados no
-   [`docs-sura`](https://github.com/SURA-Team/docs-sura);
-2. [`AGENTS.md`](../AGENTS.md) deste repositório;
+1. ADRs, contratos e regras de [`docs/`](README.md);
+2. [`AGENTS.md`](../AGENTS.md) e a [constituição](../.specify/memory/constitution.md);
 3. o padrão já usado no código do serviço;
 4. a skill.
 
@@ -26,14 +25,14 @@ Exemplos de conflitos conhecidos:
 | Skill sugere | No SURA |
 | --- | --- |
 | Retornar o modelo direto na rota (`-> Item`) | As respostas usam o envelope do `sura-common` e seguem o contrato OpenAPI |
-| SQLModel no lugar de SQLAlchemy | Os serviços usam SQLAlchemy; trocar exige Task e ADR |
-| `uv`, `ty` e OpenTelemetry nativo | Só com decisão registrada no `docs-sura` |
+| SQLModel no lugar de SQLAlchemy | Os serviços usam SQLAlchemy; trocar exige ADR |
+| `uv`, `ty` e OpenTelemetry nativo | Só com decisão registrada em ADR |
 | Pastas `test_unit/`, `test_e2e/` | `tests/unit`, `tests/contract` e `tests/integration` |
 | Nomes de teste e docstrings em inglês | Português do Brasil, citando o identificador (`RN-AUTH-12`) |
 | Prefixos de versão como `/v2` | `/api/v1`, conforme o ADR-012 |
 
 Quando a sugestão de uma skill parecer boa mas mudar a estrutura do projeto,
-ela vira uma Task no `docs-sura`; não entra de carona em outra entrega.
+leve ao Tech Lead como proposta; ela não entra de carona em outra entrega.
 
 ## Skills disponíveis
 
@@ -42,7 +41,7 @@ ela vira uma Task no `docs-sura`; não entra de carona em outra entrega.
 | `fastapi` | Rotas, schemas Pydantic e dependências em `services/*/src/*/api/` | `fastapi/fastapi` (oficial) |
 | `python-testing-patterns` | Testes com pytest: fixtures, parametrização, mocks, `monkeypatch`, freezegun | `wshobson/agents` |
 | `python-observability` | Logs estruturados em JSON e propagação do identificador de correlação | `wshobson/agents` |
-| `openapi-spec-generation` | Comparar o OpenAPI gerado pelo FastAPI com o contrato do `docs-sura`; lint de spec | `wshobson/agents` |
+| `openapi-spec-generation` | Comparar o OpenAPI gerado pelo FastAPI com o contrato de `docs/04-contratos/`; lint de spec | `wshobson/agents` |
 | `github-actions-templates` | Alterações em `.github/workflows/` | `wshobson/agents` |
 | `docker-patterns` | Alterações em `infra/compose/` e Dockerfiles | `affaan-m/ecc` |
 
@@ -52,8 +51,8 @@ Observações:
   `Annotated` (`ServiceDep = Annotated[...]`) e as rotas síncronas com `def`.
   Use-a principalmente para prefixo, tags e dependências no `APIRouter`, para
   schemas Pydantic sem `...` e para HTTPX nos clientes entre serviços.
-- **`openapi-spec-generation`:** no SURA o contrato é escrito primeiro, no
-  `docs-sura`. Use a skill para **conferir** o código contra o contrato, nunca
+- **`openapi-spec-generation`:** no SURA o contrato é escrito primeiro, em
+  `docs/04-contratos/`. Use a skill para **conferir** o código contra o contrato, nunca
   para gerar um contrato novo a partir do código.
 - **`docker-patterns`:** a seção "Hardened CLI Installer Harnesses" trata do
   repositório de origem da skill (comandos `ecc`, `codex login`, arquivos em
@@ -64,10 +63,23 @@ Observações:
 As skills `speckit-*` (`speckit-specify`, `speckit-clarify`, `speckit-plan`,
 `speckit-tasks`, `speckit-analyze`, `speckit-checklist`, `speckit-implement`,
 `speckit-converge` e `speckit-constitution`) foram instaladas pelo Spec Kit e
-conduzem o ciclo de Spec-Driven Development do ADR-039. Elas não estão no
-`skills-lock.json`: são atualizadas pelo próprio Spec Kit, conforme a seção
-"Spec-Driven Development" do [`AGENTS.md`](../AGENTS.md), e não por
-`npx skills update`.
+conduzem as partes de uma spec, conforme a seção "Spec-Driven Development" do
+[`AGENTS.md`](../AGENTS.md). Elas não estão no `skills-lock.json`: são
+atualizadas pelo próprio Spec Kit, e não por `npx skills update`.
+
+A versão instalada está em
+[`.specify/init-options.json`](../.specify/init-options.json). Para atualizar,
+rode num PR próprio:
+
+```bash
+uvx --from git+https://github.com/github/spec-kit.git@<versão> specify init --here --force --non-interactive --integration claude --script py --ignore-agent-tools
+```
+
+Depois, confira no diff que `.specify/templates/overrides/`,
+`.specify/memory/constitution.md`, `.specify/extensions.yml` e
+`.claude/skills/sura-commit/` foram preservados. A extensão de Git do Spec Kit
+fica desligada: ela cria branches numeradas, faz `git add .` e não protege
+`main` nem `dev`.
 
 A skill `sura-commit` é do próprio SURA e também fica fora do
 `skills-lock.json`. O gancho `sura.commit` de
@@ -88,20 +100,20 @@ escrever testes carrega a `python-testing-patterns`.
 
 Para garantir que uma skill seja usada, cite-a no pedido:
 
-> Implemente a TASK-ORG-0XX no org-api. Use as skills fastapi e
+> Implemente a parte 4 da SPEC-042 no org-api. Use as skills fastapi e
 > python-testing-patterns e, nos logs, a python-observability.
 
 No Claude Code também é possível chamar uma skill pelo nome, como
 `/python-testing-patterns`.
 
-### Fluxo recomendado em uma Task
+### Fluxo recomendado em uma parte de spec
 
-1. O agente lê a Task no `docs-sura` e segue os links para regras, requisitos,
-   ADRs e contrato.
+1. O agente lê o `spec.md`, o `plan.md` e a parte no `tasks.md` e segue os links
+   para regras, ADRs e contrato.
 2. Implementa no padrão `api/application/domain/infrastructure` do serviço,
    usando as skills para os detalhes técnicos.
 3. Escreve os testes na pasta certa (`unit`, `contract` ou `integration`).
-4. Roda as verificações da seção "Validação" do [`AGENTS.md`](../AGENTS.md).
+4. Roda as verificações da seção "Código" do [`AGENTS.md`](../AGENTS.md).
 
 ## Exercícios para aprender
 
@@ -113,13 +125,13 @@ jeito de ver o que cada skill sabe e onde ela não se aplica ao SURA.
 | `github-actions-templates` | "Use a skill github-actions-templates para revisar `.github/workflows/ci.yml` e `cd.yml`: cache, versões fixas das actions, permissões e segredos. Só o relatório." |
 | `docker-patterns` | "Use a skill docker-patterns para revisar o `infra/compose/docker-compose.yml`. Liste o que melhoraria, sem alterar nada, e aponte o que conflita com o ADR-022." |
 | `python-observability` | "Use a skill python-observability para revisar os logs do org-api. O identificador de correlação chega às chamadas ao auth-api e ao files-api? Algum log expõe token ou segredo?" |
-| `openapi-spec-generation` | "Use a skill openapi-spec-generation para comparar o OpenAPI gerado pelo org-api com o contrato no `docs-sura`. Liste as divergências." |
+| `openapi-spec-generation` | "Use a skill openapi-spec-generation para comparar o OpenAPI gerado pelo org-api com o contrato de `docs/04-contratos/`. Liste as divergências." |
 | `fastapi` e `python-testing-patterns` | "Revise as rotas e os testes de `services/org-api` com as skills fastapi e python-testing-patterns. O que está bom e o que faria diferente?" |
 
 Ao ler o relatório, separe as sugestões em três grupos:
 
 - **Já fazemos:** confirma que o padrão do SURA está certo.
-- **Vale adotar:** vira uma Task no `docs-sura`.
+- **Vale adotar:** vira uma proposta ao Tech Lead.
 - **Conflita com ADR ou com o `AGENTS.md`:** a skill perde.
 
 Na dúvida, pergunte ao agente: "isso conflita com algum ADR?".

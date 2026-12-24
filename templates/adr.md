@@ -2,7 +2,7 @@
 tipo: modelo
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-06
+atualizado_em: 2026-12-24
 tags:
   - tipo/modelo
   - status/aprovado
@@ -15,7 +15,7 @@ Use este template em `docs/02-arquitetura/adrs/ADR-<NNN>-<titulo>.md` para regis
 
 Um ADR que decide algo de um módulo específico recebe `modulo` e a tag `modulo/<modulo>`. Um ADR que vale para todo o SURA permanece sem `modulo`.
 
-Só decisões de mão única viram ADR, de 1 página. O ADR nasce com `decisao: aceito` no PR: quem executa a tarefa decide, e o merge, depois da revisão, é a aceitação, conforme o [ADR-032 — Quem decide e como se aprova](../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md).
+Só decisão de mão única vira ADR, de 1 página, no PR que precisa dela. Ele nasce com `decisao: aceito`, conforme a seção "Decisão que falta" do [AGENTS.md](../AGENTS.md).
 
 ```markdown
 ---
@@ -40,7 +40,7 @@ tags:
 | --- | --- |
 | Status | Aceito |
 | Data | AAAA-MM-DD |
-| Decisores | <quem decide, conforme o ADR-032> |
+| Decisores | <papel de quem decide, como Tech Lead ou PO> |
 | Decisão no Suricato | <id `DEC-xxx`> na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
 
 ## Contexto

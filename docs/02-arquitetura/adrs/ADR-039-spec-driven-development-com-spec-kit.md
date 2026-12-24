@@ -1,22 +1,24 @@
 ---
 tipo: adr
-status: aprovado
+status: obsoleto
 identificador: ADR-039
-decisao: aceito
+decisao: substituido
 area: arquitetura
-atualizado_em: 2026-12-07
+atualizado_em: 2026-12-24
 tags:
   - tipo/adr
-  - status/aprovado
-  - decisao/aceito
+  - status/obsoleto
+  - decisao/substituido
   - area/arquitetura
 ---
 
 # ADR-039 — Spec-Driven Development com o Spec Kit
 
+> **Substituído pelo [ADR-065 — Specs em partes e `dev` liberada pela CI](ADR-065-specs-em-partes-e-dev-liberada-pela-ci.md) em 2026-12-24.** Fica como histórico. As regras de hoje estão no [AGENTS.md](../../../AGENTS.md).
+
 | Campo | Valor |
 |---|---|
-| Status | Aceito |
+| Status | Substituído pelo ADR-065 |
 | Data | 2026-11-16 |
 | Decisores | Tech Lead |
 
@@ -63,7 +65,7 @@ Hoje o [AGENTS.md](../../../AGENTS.md) manda documentar depois do código, salvo
 ## Consequências
 
 - O Spec Kit cria no `SURA` a pasta de configuração `.specify/` e uma pasta por funcionalidade, além dos comandos do agente em `.claude/`.
-- O `AGENTS.md`, o [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md) e as [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md) precisam registrar a regra do item 3, o ciclo de quatro etapas e as propriedades dos arquivos do Spec Kit.
+- O `AGENTS.md`, o Guia de execução de tasks e as [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md) precisam registrar a regra do item 3, o ciclo de quatro etapas e as propriedades dos arquivos do Spec Kit.
 - As Tasks de `docs/09-tasks/` já em andamento continuam sincronizadas com o Suricato até serem concluídas, e as não iniciadas viram specs, conforme o item 1; trabalho novo não cria arquivos nessa pasta.
 - Os primeiros módulos a nascer no novo formato são Chat e Gerenciamento de Tarefas, que ainda não têm documentos em `docs/`. O inventário de funcionalidades de cada módulo, que define o recorte do MVP, passa a ser a entrada dos primeiros `spec.md`.
 - O Tech Lead passa a ser etapa obrigatória de toda funcionalidade nova no planejamento (`plan.md`, `tasks.md` e `/speckit-analyze`). Se isso atrasar as entregas, deve aparecer no lead time.
