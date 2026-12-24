@@ -30,11 +30,20 @@ jobs:
       common_python: ${{ steps.filter.outputs.common_python }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
       aplicativo: ${{ steps.filter.outputs.aplicativo }}
+      scripts: ${{ steps.filter.outputs.scripts }}
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # So avisa: a chave no titulo e na branch liga o PR a subtarefa (AGENTS.md).
+      - name: Conferir a chave do PR
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          TITULO: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/speckit_conferir.py pr --titulo "$TITULO" --branch "$BRANCH"
 
       - name: Calcular areas afetadas
         id: filter
@@ -85,6 +94,7 @@ jobs:
           # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.
           DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/docker/|services/(auth-api|users-api)/pyproject\.toml|packages/python/sura-common/pyproject\.toml)')"
           APLICATIVO="$(changed '^apps/mobile/')"
+          SCRIPTS="$(changed '^(scripts/|specs/|\.specify/)')"
           CI_CONFIG="$(changed '^\.github/workflows/')"
 
           if [[ "$CI_CONFIG" == "true" ]]; then
@@ -98,6 +108,7 @@ jobs:
             COMMON_PYTHON="true"
             DOCKER_IMAGES="true"
             APLICATIVO="true"
+            SCRIPTS="true"
           fi
 
           {
@@ -111,6 +122,7 @@ jobs:
             echo "common_python=$COMMON_PYTHON"
             echo "docker_images=$DOCKER_IMAGES"
             echo "aplicativo=$APLICATIVO"
+            echo "scripts=$SCRIPTS"
           } >> "$GITHUB_OUTPUT"
 
   # Um job so para os pacotes Python sem dependencias externas: cada job e cobrado
@@ -473,6 +485,30 @@ jobs:
     if: ${{ needs.changes.outputs.aplicativo == 'true' }}
     uses: ./.github/workflows/ci-mobile.yml
 
+  # Os scripts do processo e a tabela "Partes" de cada tasks.md, que eles leem.
+  scripts:
+    name: Partes das specs e scripts
+    needs: changes
+    if: ${{ needs.changes.outputs.scripts == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Conferir a tabela das partes
+        run: python scripts/partes.py --validar
+
+      - name: Rodar os testes dos scripts
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund marked@14.1.4
+          python -m pip install pytest
+          python -m pytest scripts/tests
+
   # O unico check a exigir na protecao da dev e da main: passa quando nenhum job falhou. Job
   # pulado e de area que o PR nao mexe.
   ci-verde:
@@ -487,6 +523,7 @@ jobs:
       - python-notifications-api
       - docker-images
       - aplicativo
+      - scripts
     runs-on: ubuntu-latest
     steps:
       - name: Conferir o resultado de cada job
