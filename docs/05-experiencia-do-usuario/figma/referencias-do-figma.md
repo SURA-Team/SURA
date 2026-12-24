@@ -2,7 +2,7 @@
 tipo: ux
 status: aprovado
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-24
 tags:
   - tipo/ux
   - status/aprovado
@@ -81,4 +81,4 @@ A conclusão da TASK-UX-010 é registrada na própria Task e no índice de Tasks
 
 - [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](../../09-tasks/ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) — aprovado.
 - [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md) — em revisão, ainda não validado nesta branch.
-- [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md) — em revisão, ainda não validado.
+- [Processo de desenvolvimento do SURA](../../../AGENTS.md).
