@@ -56,7 +56,7 @@ Specs que se relacionam andam em **grupos** de 2 a 5, na ordem definida pelo Tec
 ### Mapa e dependências
 
 1. O mapa fica em `specs/mapas/<grupo>.md`. Cada dado, rota, evento e peça de tela tem **uma** spec dona, e as outras só usam.
-2. A dependência é entre partes, e não entre specs: "usa SPEC-022-4". Uma parte começa quando tudo o que ela usa está na `dev`, sem branch em cima de branch. As telas contam como prontas quando a designer conclui a subtarefa. Enquanto espera, pegue outra parte livre.
+2. A dependência é entre partes, e não entre specs: "usa SPEC-022-4". Comece uma parte quando tudo o que ela usa estiver na `dev`, sem branch em cima de branch: ela não entra antes disso, e quem adianta assume o retrabalho. As telas contam como prontas quando a designer conclui a subtarefa. Enquanto espera, pegue outra parte livre.
 3. História que precisa de duas specs fica na que entra por último, numa parte só dela, para não segurar o resto.
 4. Se o plano descobrir uma dependência nova, ele corrige o mapa no mesmo PR.
 5. Uma parte só entra se funcionar com o que já está na `dev`. Se duas criarem migração no mesmo serviço, quem faz o segundo merge ajusta a sequência.
