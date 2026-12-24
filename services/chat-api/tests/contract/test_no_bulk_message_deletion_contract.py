@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from sura_common.contract_testing import implemented_paths
 
 from chat_api.main import create_app
 
@@ -41,21 +42,21 @@ def _deletes(paths: dict[str, Any], prefix: str = "") -> dict[str, dict[str, Any
 
 
 def test_o_contrato_so_exclui_uma_mensagem_por_pedido() -> None:
-    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    paths = implemented_paths(yaml.safe_load(CONTRACT.read_text(encoding="utf-8")))
 
-    deletes = _deletes(contract["paths"])
+    deletes = _deletes(paths)
 
     assert list(deletes) == [MESSAGE_PATH]
     operation = deletes[MESSAGE_PATH]
     assert operation["operationId"] == "deleteMessage"
     assert "requestBody" not in operation
     # Os parametros sao so os do caminho: nenhum de consulta com lista de identificadores.
-    path_parameters = contract["paths"][MESSAGE_PATH].get("parameters", [])
+    path_parameters = paths[MESSAGE_PATH].get("parameters", [])
     assert all(p.get("in") != "query" for p in path_parameters + operation.get("parameters", []))
     # Nenhuma outra operacao do contrato recebe uma lista de mensagens para excluir. A
     # exclusao de uma solicitacao de conversa (`deleteConversationRequest`, SPEC-023) nao
     # apaga mensagens e fica fora da conferencia.
-    for path, item in contract["paths"].items():
+    for path, item in paths.items():
         for method, op in item.items():
             if method == "parameters" or op["operationId"] == "deleteConversationRequest":
                 continue
