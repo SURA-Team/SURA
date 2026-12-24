@@ -25,6 +25,27 @@ Comportamento:
 - Se ela ja existir, nao duplica o registro e informa isso claramente na saida.
 - O script nao depende de rota HTTP, token, sessao ou permissao previa.
 
+## Partes das specs
+
+Cada spec anda em partes, listadas na tabela `## Partes` do `tasks.md`. As regras estão na seção "Spec-Driven Development" do [`AGENTS.md`](../AGENTS.md).
+
+| Script | O que faz | Quem chama |
+| --- | --- | --- |
+| `partes.py` | Lê a tabela. Diz de que cada parte depende e se já entrou na `dev` | Os outros dois e a CI |
+| `speckit_conferir.py` | Avisa, antes de cada etapa, sobre número, dependência, branch ou pasta errados | A skill `sura-conferir`, pelos ganchos `before_*` |
+| `sura_proximo.py` | Mostra o próximo passo de cada função | A skill `sura-proximo` |
+| `telas.py` | Desenha a página que mostra, em cada frame, de que spec é cada peça | A skill `sura-telas` |
+
+```bash
+python3 scripts/partes.py --validar
+python3 scripts/speckit_conferir.py before_implement SPEC-042-4
+python3 scripts/sura_proximo.py dev
+```
+
+A CI recusa um `tasks.md` com a tabela errada e diz o que corrigir. A chave do PR, no título e na branch, só gera aviso.
+
+A parte está começada quando tem um PR aberto ou uma branch `feat/SPEC-NNN-N-…` no GitHub, mesmo sem PR. Quem está com ela vem do `gh`; sem o `gh auth login`, os scripts avisam e usam só o que está no Git.
+
 ## Commit por etapa do Spec Kit
 
 `speckit_commit.py` commita o resultado de uma etapa do Spec Kit na branch da spec. Quem o chama é a skill `sura-commit`, pelo gancho `sura.commit` de `.specify/extensions.yml`. As regras estão na seção "Ferramenta" do [`AGENTS.md`](../AGENTS.md).
@@ -36,8 +57,8 @@ python3 scripts/speckit_commit.py after_plan --corpo-arquivo corpo.txt --co-auto
 
 - O primeiro argumento é o evento do gancho: `after_specify`, `after_clarify`, `after_plan`, `after_tasks`, `after_analyze`, `after_checklist`, `after_converge` ou `after_implement`.
 - `--simular` mostra os arquivos e a mensagem sem commitar.
-- A pasta da spec vem de `.specify/feature.json`, e a chave `SPEC-NNN`, da branch ou do número da pasta.
-- Sai com código 2, sem commitar, em `main`, em `dev`, com HEAD destacado ou sem `.specify/feature.json`.
+- A pasta da spec vem de `.specify/feature.json`, e a chave da parte, da branch.
+- Sai com código 2, sem commitar, em `main`, em `dev`, com HEAD destacado, sem `.specify/feature.json` ou quando a pasta é de uma spec e a branch, de outra.
 
 Os testes ficam em `scripts/tests/` e criam repositórios Git temporários:
 

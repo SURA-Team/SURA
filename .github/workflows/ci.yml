@@ -1,18 +1,16 @@
 name: CI
 
 on:
-  # PR em rascunho nao roda o CI: ele roda quando o PR passa a pronto para revisao
-  # e a cada push depois disso. Para rodar num rascunho, use o disparo manual.
+  # Roda em todo PR, inclusive em rascunho, e depois de cada merge na dev e na main.
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches:
-      - main
-      - develop
-      - "feature/**"
-      - "release/**"
-      - "hotfix/**"
+    branches: [dev, main]
   workflow_dispatch:
+
+# Push novo no mesmo PR cancela a execucao anterior. Na dev e na main, cada merge tem a sua.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -20,8 +18,6 @@ permissions:
 jobs:
   changes:
     name: Detectar mudancas
-    # Os demais jobs dependem deste: com ele pulado, o rascunho nao gasta minutos.
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     outputs:
       auth_api: ${{ steps.filter.outputs.auth_api }}
@@ -33,11 +29,21 @@ jobs:
       notifications_api: ${{ steps.filter.outputs.notifications_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
+      aplicativo: ${{ steps.filter.outputs.aplicativo }}
+      scripts: ${{ steps.filter.outputs.scripts }}
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # So avisa: a chave no titulo e na branch liga o PR a subtarefa (AGENTS.md).
+      - name: Conferir a chave do PR
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          TITULO: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/speckit_conferir.py pr --titulo "$TITULO" --branch "$BRANCH"
 
       - name: Calcular areas afetadas
         id: filter
@@ -46,8 +52,9 @@ jobs:
           set -euo pipefail
 
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            # So o que o PR muda, e nao o que entrou na base depois que a branch saiu dela.
             HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+            BASE_SHA="$(git merge-base "${{ github.event.pull_request.base.sha }}" "$HEAD_SHA")"
           elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             # Disparo manual: compara a branch com o ponto em que saiu da dev.
             HEAD_SHA="${{ github.sha }}"
@@ -72,17 +79,22 @@ jobs:
             fi
           }
 
-          AUTH_API="$(changed '^(services/auth-api/|packages/python/sura-common/)')"
-          ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
-          USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
-          FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
-          CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|docs/04-contratos/websocket/|infra/compose/mocks/)')"
-          TASKS_API="$(changed '^(services/tasks-api/|packages/python/sura-common/|docs/04-contratos/openapi/|infra/compose/mocks/)')"
-          NOTIFICATIONS_API="$(changed '^(services/notifications-api/|packages/python/sura-common/|docs/04-contratos/openapi/)')"
+          # Todo servico tem teste que compara o codigo com um contrato, as vezes o de outro
+          # servico: mudanca em contrato roda os sete.
+          COMUM='packages/python/sura-common/|docs/04-contratos/(openapi|websocket)/.*\.yaml$'
+          AUTH_API="$(changed "^(services/auth-api/|$COMUM)")"
+          ORG_API="$(changed "^(services/org-api/|$COMUM)")"
+          USERS_API="$(changed "^(services/users-api/|$COMUM)")"
+          FILES_API="$(changed "^(services/files-api/|$COMUM)")"
+          CHAT_API="$(changed "^(services/chat-api/|infra/compose/mocks/|$COMUM)")"
+          TASKS_API="$(changed "^(services/tasks-api/|infra/compose/mocks/|$COMUM)")"
+          NOTIFICATIONS_API="$(changed "^(services/notifications-api/|$COMUM)")"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
           # As imagens so sao montadas quando muda o que pode quebrar o build: Dockerfile,
           # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.
           DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/docker/|services/(auth-api|users-api)/pyproject\.toml|packages/python/sura-common/pyproject\.toml)')"
+          APLICATIVO="$(changed '^apps/mobile/')"
+          SCRIPTS="$(changed '^(scripts/|specs/|\.specify/)')"
           CI_CONFIG="$(changed '^\.github/workflows/')"
 
           if [[ "$CI_CONFIG" == "true" ]]; then
@@ -95,6 +107,8 @@ jobs:
             NOTIFICATIONS_API="true"
             COMMON_PYTHON="true"
             DOCKER_IMAGES="true"
+            APLICATIVO="true"
+            SCRIPTS="true"
           fi
 
           {
@@ -107,6 +121,8 @@ jobs:
             echo "notifications_api=$NOTIFICATIONS_API"
             echo "common_python=$COMMON_PYTHON"
             echo "docker_images=$DOCKER_IMAGES"
+            echo "aplicativo=$APLICATIVO"
+            echo "scripts=$SCRIPTS"
           } >> "$GITHUB_OUTPUT"
 
   # Um job so para os pacotes Python sem dependencias externas: cada job e cobrado
@@ -463,6 +479,58 @@ jobs:
       - name: Build users-api
         run: docker build -f infra/docker/users-api.Dockerfile -t sura-users-api:ci .
 
+  aplicativo:
+    name: Aplicativo
+    needs: changes
+    if: ${{ needs.changes.outputs.aplicativo == 'true' }}
+    uses: ./.github/workflows/ci-mobile.yml
+
+  # Os scripts do processo e a tabela "Partes" de cada tasks.md, que eles leem.
+  scripts:
+    name: Partes das specs e scripts
+    needs: changes
+    if: ${{ needs.changes.outputs.scripts == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Conferir a tabela das partes
+        run: python scripts/partes.py --validar
+
+      - name: Rodar os testes dos scripts
+        run: |
+          python -m pip install pytest
+          python -m pytest scripts/tests
+
+  # O unico check a exigir na protecao da dev e da main: passa quando nenhum job falhou. Job
+  # pulado e de area que o PR nao mexe.
+  ci-verde:
+    name: CI verde
+    # Precisa do always(): este job pulado contaria como aprovado.
+    if: ${{ always() }}
+    needs:
+      - changes
+      - python
+      - python-chat-api
+      - python-tasks-api
+      - python-notifications-api
+      - docker-images
+      - aplicativo
+      - scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir o resultado de cada job
+        env:
+          RESULTADOS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTADOS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTADOS" > /dev/null
 
   dependency-scan:
     name: Scanning de dependencias

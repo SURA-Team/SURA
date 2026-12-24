@@ -23,6 +23,7 @@ from history_reading_support import (
     history_reading,
     item_ids,
 )
+from sura_common.contract_testing import assert_matches_contract
 
 from org_api.api.schemas.history import HistoryExportQuery, HistoryListQuery
 from org_api.application.history_recorder import NO_HISTORY
@@ -211,10 +212,11 @@ def test_PaginaForaDoLimiteRetorna400(
 
 @pytest.mark.parametrize("operation_id", OPERATIONS)
 def test_ParametrosSaoOsDoContrato(operation_id: str) -> None:
-    contract_names = {resolve(item)["name"] for item in operation(operation_id)["parameters"]}
+    declared = operation(operation_id)
+    contract_names = {resolve(item)["name"] for item in declared["parameters"]}
     model: Any = HistoryExportQuery if operation_id == EXPORT else HistoryListQuery
 
-    assert set(model.model_fields) == contract_names
+    assert_matches_contract(model.model_fields, contract_names, declared, operation_id)
 
 
 def test_RegistroInativoTemHistorico(reading: HistoryReading) -> None:

@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-24
 tags:
   - tipo/ux
   - status/aprovado
@@ -26,7 +26,7 @@ tags:
 > - `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100`, no PR #48;
 > - contrato de Usuários, no PR #39.
 >
-> Pelo [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md), eles só valem como decisão do projeto depois do merge. Até lá, são citados pelo identificador, sem link.
+> Eles só valem como decisão do projeto depois do merge. Até lá, são citados pelo identificador, sem link.
 
 ## 1. Objetivo e escopo
 

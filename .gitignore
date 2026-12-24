@@ -55,6 +55,8 @@ Thumbs.db
 
 # Tooling
 .cache/
+# Imagens e páginas da skill sura-telas: o repositório é público
+.sura/
 .cursorignore
 .cursorindexingignore
 

@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import yaml
 from contract_schemas import OPENAPI_PATH
+from sura_common.contract_testing import assert_matches_contract
 
 from chat_api.api.schemas.conversations import (
     present_conversation,
@@ -115,10 +116,9 @@ def test_todo_motivo_de_saida_tem_valor_no_contrato() -> None:
     # `inactivated` entrou pela decisao da Tech Lead de 2026-12-14: quem foi inativado e
     # reativado recebe `leftReason`, e nao so `leftAt`.
     contract = yaml.safe_load(OPENAPI_PATH.read_text(encoding="utf-8"))
-    enum = contract["components"]["schemas"]["ConversationViewer"]["properties"]["leftReason"][
-        "enum"
-    ]
-    assert {_LEFT_REASONS[reason] for reason in LeftReason} == set(enum)
+    schema = contract["components"]["schemas"]["ConversationViewer"]["properties"]["leftReason"]
+    reasons = {_LEFT_REASONS[reason] for reason in LeftReason}
+    assert_matches_contract(reasons, schema["enum"], schema, "leftReason")
     assert _LEFT_REASONS[LeftReason.INACTIVATED] == "inactivated"
 
 

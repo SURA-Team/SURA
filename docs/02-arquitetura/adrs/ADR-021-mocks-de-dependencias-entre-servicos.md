@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-021
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-24
 tags:
   - tipo/adr
   - status/aprovado
@@ -69,7 +69,9 @@ O Toxiproxy fica entre o consumidor e o mock, e foi criado exatamente para esse 
 
 Quando o serviço dependente ainda não tiver contrato OpenAPI, o mock e o contrato nascem na **mesma entrega**. Quem precisa do mock escreve o OpenAPI de rascunho das operações consumidas, em `rascunhos/04-contratos/openapi/`, e gera o mock a partir dele.
 
-A revisão do contrato de rascunho acontece na **revisão do próprio PR que o origina**, pela pessoa responsável pela validação em `rascunhos/`, conforme o fluxo de aprovação descrito em [Rascunhos](../../../rascunhos/README.md). Não existe mock sem contrato escrito e revisado.
+A revisão do contrato de rascunho acontece na **revisão do próprio PR que o origina**, pela pessoa responsável pela validação em `rascunhos/`, conforme o fluxo de aprovação de `rascunhos/`. Não existe mock sem contrato escrito e revisado.
+
+> **Desde 2026-12-24:** a pasta `rascunhos/` não existe mais. O contrato entra na `dev` com o plano, e o mock sai dele, conforme o [ADR-065 — Specs em partes e `dev` liberada pela CI](ADR-065-specs-em-partes-e-dev-liberada-pela-ci.md).
 
 O consumidor registra essa dependência em dois lugares: na **Task** que a consumiu e no **mapa do módulo dependente**, como pendência. É o que os mapas de [Usuários](../../00-governanca/areas/modulo-usuarios.md) e de [Arquivos](../../00-governanca/areas/modulo-arquivos.md) já fazem.
 

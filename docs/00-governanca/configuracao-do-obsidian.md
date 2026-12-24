@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-23
+atualizado_em: 2026-12-24
 tags:
   - tipo/governanca
   - status/aprovado
@@ -66,15 +66,14 @@ Grupos, na ordem configurada:
 | 1 | Obsoletos | `tag:#status/obsoleto` | Cinza `#6b6b75` |
 | 2 | Tasks concluídas | `tag:#execucao/concluida` | Cinza escuro `#55555e` |
 | 3 | Destaques | `tag:#destaque` | Melancia `#ee4266` |
-| 4 | Tasks em rascunho | `tag:#tipo/task path:rascunhos/` | Verde apagado `#509141` |
-| 5 | Tasks ativas | `tag:#tipo/task` | Verde `#7cdf64` |
-| 6 | Decisão | `tag:#tipo/adr` | Violeta `#7668ff` |
-| 7 | Arquitetura | `tag:#tipo/hld OR tag:#tipo/requisito-nao-funcional` | Azul-acinzentado `#6375b3` |
-| 8 | Produto | `tag:#tipo/overview OR tag:#tipo/produto OR tag:#tipo/feature OR tag:#tipo/requisito OR tag:#tipo/regra` | Azul-céu `#72ddf7` |
-| 9 | Integração e experiência | `tag:#tipo/contrato OR tag:#tipo/ux` | Verde-água `#77deae` |
-| 10 | Apoio | `tag:#tipo/indice OR tag:#tipo/governanca OR tag:#tipo/referencia OR tag:#tipo/modelo` | Cinza-claro `#c8c8d0` |
+| 4 | Tasks ativas | `tag:#tipo/task` | Verde `#7cdf64` |
+| 5 | Decisão | `tag:#tipo/adr` | Violeta `#7668ff` |
+| 6 | Arquitetura | `tag:#tipo/hld OR tag:#tipo/requisito-nao-funcional` | Azul-acinzentado `#6375b3` |
+| 7 | Produto | `tag:#tipo/overview OR tag:#tipo/produto OR tag:#tipo/feature OR tag:#tipo/requisito OR tag:#tipo/regra` | Azul-céu `#72ddf7` |
+| 8 | Integração e experiência | `tag:#tipo/contrato OR tag:#tipo/ux` | Verde-água `#77deae` |
+| 9 | Apoio | `tag:#tipo/indice OR tag:#tipo/governanca OR tag:#tipo/referencia OR tag:#tipo/modelo` | Cinza-claro `#c8c8d0` |
 
-**A ordem importa**: o Obsidian pinta cada nó com o primeiro grupo que o reconhece. Por isso os cinzas vêm primeiro — um ADR obsoleto ou uma Task concluída ficam cinza, independentemente do tipo — e a Task em rascunho vem antes da ativa. Uma Task ativa é a que está em `docs/` sem `execucao/concluida`. A categoria da Task (backend, frontend etc.) não muda a cor: ela está nas tags `area/`.
+**A ordem importa**: o Obsidian pinta cada nó com o primeiro grupo que o reconhece. Por isso os cinzas vêm primeiro — um ADR obsoleto ou uma Task concluída ficam cinza, independentemente do tipo. Uma Task ativa é a que está em `docs/` sem `execucao/concluida`. A categoria da Task (backend, frontend etc.) não muda a cor: ela está nas tags `area/`.
 
 A cor dos nós de tag está no fim de `.obsidian/snippets/sura-tags.css`, que precisa estar ativo, conforme a seção 1.
 
