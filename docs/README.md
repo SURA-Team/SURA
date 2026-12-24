@@ -46,7 +46,6 @@ Princípio de leitura:
 │   │   ├── convencoes-do-vault-obsidian.md
 │   │   ├── configuracao-do-obsidian.md
 │   │   ├── guia-de-tarefas-no-suricato.md
-│   │   ├── guia-de-tarefas-no-clickup.md   (obsoleto)
 │   │   ├── definicoes-de-pronto-e-preparado.md
 │   │   ├── fluxo-de-alteracao-do-acervo.md
 │   │   ├── guia-de-execucao-de-tasks.md
