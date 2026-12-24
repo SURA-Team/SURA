@@ -47,8 +47,6 @@ Não há tabela de indicação. O responsável e os revisores são combinados no
 
 Ninguém revisa a própria entrega. Antes de atribuir, o agente confirma com quem pediu quem é quem no Suricato. Quem aprova e faz o merge segue a seção 6.
 
-> **PENDENTE:** decidir se as brincadeiras por pessoa da [seção 7 do Guia de tarefas no ClickUp](guia-de-tarefas-no-clickup.md#7-brincadeiras) continuam nas tarefas do Suricato.
-
 ## 5. Branch e pull request
 
 - O nome da branch é um prefixo (`feat/`, `fix/`, `docs/` ou `chore/`) seguido da chave da tarefa no Suricato e de um resumo curto: `feat/TASK-ORG-053-regiao`. Um Retoque também usa a chave da tarefa dele.
