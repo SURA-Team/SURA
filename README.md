@@ -721,10 +721,16 @@ Jobs principais:
 - `Python lint/test tasks-api`: job próprio, porque sobe PostgreSQL e os mocks.
 - `Python lint/test notifications-api`: job próprio, porque sobe PostgreSQL (SPEC-040).
 - `Aplicativo`: testes, lint e tipos de `apps/mobile/` (`ci-mobile.yml`).
+- `Partes das specs e scripts`: confere a tabela de partes de cada `tasks.md` e
+  testa os scripts de `scripts/`.
 - `Build de imagens Docker`: roda quando um Dockerfile, o `.dockerignore` ou as
   dependências dos projetos empacotados por imagem mudam.
 - `Scanning de dependencias`: job preparado, mas desativado ate a base de
   dependencias estabilizar.
+
+O workflow `Suricato` (`suricato-sync.yml`) leva as partes das specs e o status
+dos PRs para o gestor de tarefas, conforme o
+[README de `scripts/`](scripts/README.md).
 
 O workflow `CD` deve promover ambientes sempre nesta ordem:
 

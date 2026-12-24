@@ -77,16 +77,23 @@ uvx --from git+https://github.com/github/spec-kit.git@<versão> specify init --h
 
 Depois, confira no diff que `.specify/templates/overrides/`,
 `.specify/memory/constitution.md`, `.specify/extensions.yml` e
-`.claude/skills/sura-commit/` foram preservados. A extensão de Git do Spec Kit
+`.claude/skills/sura-*/` foram preservados. A extensão de Git do Spec Kit
 fica desligada: ela cria branches numeradas, faz `git add .` e não protege
 `main` nem `dev`.
 
-A skill `sura-commit` é do próprio SURA e também fica fora do
-`skills-lock.json`. O gancho `sura.commit` de
-[`.specify/extensions.yml`](../.specify/extensions.yml) a aciona ao fim de cada
-etapa do Spec Kit, e ela commita o resultado na branch da spec com
-[`scripts/speckit_commit.py`](../scripts/speckit_commit.py). As regras do commit
-estão na seção "Ferramenta" do [`AGENTS.md`](../AGENTS.md).
+### Skills do SURA
+
+São do próprio repositório e também ficam fora do `skills-lock.json`:
+
+| Skill | O que faz | Quando roda |
+| --- | --- | --- |
+| `sura-proximo` | Diz o próximo passo da sua função e, com o seu ok, começa a parte | Quando você digita `/sura-proximo dev`, ou `techlead`, `po`, `designer` ou `qa` |
+| `sura-conferir` | Avisa se falta algo para começar a etapa | Sozinha, antes de `/speckit-specify`, `/speckit-plan`, `/speckit-tasks` e `/speckit-implement` |
+| `sura-commit` | Commita o resultado da etapa | Sozinha, ao fim de cada etapa |
+
+As duas últimas são acionadas pelos ganchos de
+[`.specify/extensions.yml`](../.specify/extensions.yml). Os scripts que elas usam
+estão no [README de `scripts/`](../scripts/README.md).
 
 ## Como usar
 

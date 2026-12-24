@@ -15,6 +15,8 @@ Este é o único lugar das regras de processo do **SURA — Sistema Unificado Re
 
 **O merge é sempre de uma pessoa**, mesmo que peçam à IA. Ela termina o trabalho, diz o que falta para o PR entrar e não liga o merge automático.
 
+**Não sabe o que fazer agora?** `/sura-proximo dev` mostra o próximo passo e, com o seu ok, cria a branch, abre o PR em rascunho e põe você como responsável. No lugar de `dev`, use a sua função: `techlead`, `po`, `designer` ou `qa`.
+
 ## Quando precisa de spec
 
 | O que muda | Caminho |
@@ -38,10 +40,10 @@ Specs que se relacionam andam em **grupos** de 2 a 5, na ordem definida pelo Tec
 | Mapa do grupo | Tech Lead pede à IA e responde às dúvidas | As especificações do grupo estão na `dev` | — | `docs/mapa-<grupo>` |
 | 2. Plano, contrato e tarefas | Tech Lead | A parte 1 está na `dev`, e o mapa também, se houver grupo | `/speckit-plan`, `/speckit-tasks` e `/speckit-analyze` | `feat/SPEC-042-2-plano` |
 | 3. Telas no Figma | Designer | A parte 2 está na `dev` | — | Sem PR |
-| 4 em diante: servidor | Dev | A parte 2 está na `dev` | `/speckit-implement parte 4` | `feat/SPEC-042-4-servidor` |
-| Últimas: app, uma por história | Dev | As telas da história estão no Figma, e o servidor dela, na `dev` | `/speckit-implement parte 5` | `feat/SPEC-042-5-app-lista` |
+| 4 em diante: servidor | Dev | A parte 2 está na `dev` | `/speckit-implement SPEC-042-4` | `feat/SPEC-042-4-servidor` |
+| Últimas: app, uma por história | Dev | As telas da história estão no Figma, e o servidor dela, na `dev` | `/speckit-implement SPEC-042-5` | `feat/SPEC-042-5-app-lista` |
 
-1. **Número e pasta.** Use o próximo número livre, contando as pastas de `specs/` na `dev` e os PRs abertos. Informe ao `/speckit-specify` o número e um nome curto, sem acento: `specs/042-conversas/`.
+1. **Número e pasta.** Use o próximo número livre, que a conferência da etapa mostra. Informe ao `/speckit-specify` o número e um nome curto, sem acento: `specs/042-conversas/`.
 2. **Três arquivos:** `spec.md`, `plan.md` e `tasks.md`. Crie `data-model.md` ou `research.md` só quando o plano não couber sem eles. Não crie `checklists/`, `contracts/` nem `quickstart.md`, mesmo que a skill peça.
 3. **`spec.md` em até 2 páginas, cerca de 100 linhas:** problema, regras, histórias com cenários de aceite e o que cada tela mostra e permite, em palavras. Sem detalhe técnico.
 4. **`tasks.md` dividido em partes.** A tabela do começo diz o que cada parte usa, a dificuldade e o risco. A IA sugere, e o Tech Lead confirma. Servidor grande vira uma parte por história; spec pequena pode juntar servidor e app.
@@ -63,7 +65,8 @@ Specs que se relacionam andam em **grupos** de 2 a 5, na ordem definida pelo Tec
 
 - As skills `speckit-*` chamam `python3`, na versão 3.11 ou mais recente. Os modelos ficam em `.specify/templates/overrides/`; os originais em inglês não são editados. Como atualizar está no [guia das skills](docs/skills.md).
 - Ao começar uma parte, aponte `.specify/feature.json`, que é local, para a pasta da spec: `{"feature_directory": "specs/042-conversas"}`.
-- Cada etapa termina com um commit da skill `sura-commit`. Ele leva só a pasta da spec, `docs/` e, na implementação, o código; recusa `main` e `dev`; e não faz push. A extensão de Git do Spec Kit fica desligada.
+- Cada etapa começa pela skill `sura-conferir`, que olha o número, as dependências, a branch e a pasta. Ela avisa e mostra o caminho, sem travar.
+- Cada etapa termina com um commit da skill `sura-commit`. Ele leva só a pasta da spec, os mapas, `docs/` e, na implementação, o código; recusa `main`, `dev` e a pasta de outra spec; e pergunta antes de enviar. A extensão de Git do Spec Kit fica desligada.
 
 ## Decisão que falta
 
