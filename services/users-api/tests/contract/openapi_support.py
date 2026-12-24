@@ -40,10 +40,10 @@ def assert_matches(value: Any, schema_name: str) -> None:
     assert not errors, errors
 
 
-def schema_enum(schema_name: str) -> list[str]:
-    """Valores do `enum` de `components.schemas.<nome>`."""
+def component_schema(schema_name: str) -> dict[str, Any]:
+    """`components.schemas.<nome>`."""
 
-    return _contract()["components"]["schemas"][schema_name]["enum"]
+    return _contract()["components"]["schemas"][schema_name]
 
 
 def _resolve(schema: dict[str, Any]) -> dict[str, Any]:

@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: aprovado
 area: contratos
-atualizado_em: 2026-12-17
+atualizado_em: 2026-12-24
 tags:
   - tipo/contrato
   - status/aprovado
@@ -195,7 +195,7 @@ repositório sem duplicar conteúdo:
 
 | Extensão | Onde | Finalidade |
 | --- | --- | --- |
-| `x-sura-status` | Operação | Situação de implementação, conforme a tabela abaixo |
+| `x-sura-status` | Operação e esquema | Situação de implementação, conforme a tabela abaixo |
 | `x-sura-permissao` | Operação | Permissão exigida, validada no servidor |
 | `x-sura-consumidor` | Operação | Serviço consumidor de uma operação de consumo interno, como `estrutura-organizacional`; operação sem a extensão é chamada pelos clientes |
 | `x-sura-requisitos` | Operação | Requisitos funcionais relacionados, por identificador |
@@ -214,6 +214,21 @@ repositório sem duplicar conteúdo:
 
 Lacunas que impedem a implementação são registradas como `PENDENTE`, nas extensões
 `x-sura-pendencia` ou na descrição do campo correspondente.
+
+### Contrato antes do código
+
+O contrato entra na `dev` antes do código, para o servidor e o aplicativo andarem em
+paralelo. A marca diz aos testes de contrato o que ainda falta implementar:
+
+| O que é novo | O que marcar |
+| --- | --- |
+| Rota | A operação, com `APROVADO_NAO_IMPLEMENTADO` |
+| Código de resposta ou consumidor interno de uma rota que já existe | A operação, com `AJUSTE_APROVADO` |
+| Campo ou valor de `enum` de um esquema que já existe | O esquema, com `AJUSTE_APROVADO`. O campo novo de resposta entra fora de `required` |
+
+O PR que implementa troca a marca da operação para `IMPLEMENTADO`, tira a do esquema e passa
+o campo para `required`, quando ele for sempre enviado. Quando a marca falta num trecho que um
+teste de contrato compara com o código, o teste falha e diz o que marcar.
 
 ## Responsabilidades entre serviços
 

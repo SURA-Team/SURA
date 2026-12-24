@@ -19,6 +19,7 @@ from notifications_app import (
     build_verifier,
     service_headers,
 )
+from sura_common.contract_testing import assert_matches_contract, implemented_paths
 from sura_common.service_auth import SERVICE_TOKEN_USE_CLAIM
 
 from notifications_api.api.dependencies import (
@@ -54,18 +55,24 @@ def _client(settings: NotificationsSettings = PROTECTED_SETTINGS) -> TestClient:
     return TestClient(app)
 
 
-def _contract_consumers() -> dict[str, set[str]]:
+def _internal_operations() -> dict[str, dict]:
     contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
-    consumers = {}
-    for item in contract["paths"].values():
-        for operation in item.values():
-            if "x-sura-consumidor" in operation:
-                consumers[operation["operationId"]] = set(operation["x-sura-consumidor"])
-    return consumers
+    return {
+        operation["operationId"]: operation
+        for item in implemented_paths(contract).values()
+        for operation in item.values()
+        if "x-sura-consumidor" in operation
+    }
 
 
 def test_lista_de_consumidores_igual_a_do_contrato() -> None:
-    assert INTERNAL_OPERATION_CONSUMERS == _contract_consumers()
+    internal = _internal_operations()
+    assert set(INTERNAL_OPERATION_CONSUMERS) == set(internal)
+    for operation_id, consumers in INTERNAL_OPERATION_CONSUMERS.items():
+        operation = internal[operation_id]
+        assert_matches_contract(
+            consumers, operation["x-sura-consumidor"], operation, operation_id
+        )
     assert SERVICE_IDENTIFIER == "notificacoes"
 
 

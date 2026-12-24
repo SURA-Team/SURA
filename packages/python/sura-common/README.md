@@ -6,6 +6,7 @@ Pacote Python comum aos serviços do SURA. Guarda só código transversal pequen
 
 | Módulo | O que oferece |
 | --- | --- |
+| `sura_common.contract_testing` | Só para os testes: compara o código com um contrato OpenAPI, respeitando a marca `x-sura-status` do contrato que entra antes do código |
 | `sura_common.errors` | `SuraError`, o erro base com código, mensagem e detalhes |
 | `sura_common.formats` | Normalização e validação de CNPJ, CEP e telefone do Brasil |
 | `sura_common.notifications` | Cliente de `publishNotifications`, do Serviço de Notificações (SPEC-040): os eventos em lotes e um resultado por evento (`NotificationPublisher`) |

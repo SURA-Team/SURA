@@ -18,6 +18,7 @@ import yaml
 from contract_schema import CONTRACT, assert_error_example, assert_matches
 from fastapi.testclient import TestClient
 from memory_uow import MemoryUnitOfWork
+from sura_common.contract_testing import assert_matches_contract
 from sura_common.service_auth import ServiceTokenError
 
 from tasks_api.api.dependencies import get_tasks_settings, get_unit_of_work
@@ -151,4 +152,5 @@ def test_consumidores_iguais_ao_contrato() -> None:
     operation = contract["paths"]["/tasks/{taskId}/summary"]["get"]
 
     assert operation["security"] == [{"serviceToken": []}]
-    assert set(operation["x-sura-consumidor"]) == INTERNAL_OPERATION_CONSUMERS["getTaskSummary"]
+    consumers = INTERNAL_OPERATION_CONSUMERS["getTaskSummary"]
+    assert_matches_contract(consumers, operation["x-sura-consumidor"], operation)
