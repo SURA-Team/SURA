@@ -217,13 +217,13 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 
 ### Contrato antes do código
 
-O contrato entra na `dev` antes do código, para o servidor e o aplicativo andarem em
-paralelo. A marca diz aos testes de contrato o que ainda falta implementar:
+O contrato entra na `dev` antes do código, para as outras specs já planejarem sobre ele.
+A marca diz aos testes de contrato o que ainda falta implementar:
 
 | O que é novo | O que marcar |
 | --- | --- |
 | Rota | A operação, com `APROVADO_NAO_IMPLEMENTADO` |
-| Código de resposta ou consumidor interno de uma rota que já existe | A operação, com `AJUSTE_APROVADO` |
+| Parâmetro opcional, código de resposta ou consumidor interno de uma rota que já existe | A operação, com `AJUSTE_APROVADO` |
 | Campo ou valor de `enum` de um esquema que já existe | O esquema, com `AJUSTE_APROVADO`. O campo novo de resposta entra fora de `required` |
 
 O PR que implementa troca a marca da operação para `IMPLEMENTADO`, tira a do esquema e passa
