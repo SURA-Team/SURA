@@ -704,16 +704,12 @@ terminal do Ubuntu aberto enquanto usa o ambiente.
 
 Os workflows ficam em `.github/workflows/`.
 
-Os workflows `CI` e `CI do aplicativo` não rodam em PR em rascunho: rodam
-quando o PR passa a pronto para revisão e a cada push depois disso. Para rodar
-o CI num rascunho, dispare o workflow à mão na aba Actions (`Run workflow`) ou
-com `gh workflow run CI --ref <branch>`. O disparo manual só fica disponível
-depois que esta versão dos workflows chega à `main`, a branch padrão do
-repositório; até lá, marque o PR como pronto para revisão.
+O workflow `CI` roda em todo PR, inclusive em rascunho, e depois de cada merge
+na `dev` e na `main`. Um push novo no mesmo PR cancela a execução anterior.
 
-O workflow `CI` detecta mudancas por area antes de executar os jobs. Quando
-possivel, somente os projetos afetados rodam lint, testes, build ou build de
-imagem Docker.
+Ele detecta as áreas que mudaram e roda só o que elas pedem. Mudança num
+contrato de `docs/04-contratos/` roda os sete serviços. No fim, o check
+`CI verde` resume o resultado: passa quando nenhum job falhou.
 
 Jobs principais:
 
@@ -722,11 +718,19 @@ Jobs principais:
   um serviço roda quando o serviço ou `packages/python/sura-common/` muda. Os
   testes de contrato da `auth-api` rodam dentro do passo dela.
 - `Python lint/test chat-api`: job próprio, porque sobe PostgreSQL e os mocks.
+- `Python lint/test tasks-api`: job próprio, porque sobe PostgreSQL e os mocks.
 - `Python lint/test notifications-api`: job próprio, porque sobe PostgreSQL (SPEC-040).
+- `Aplicativo`: testes, lint e tipos de `apps/mobile/` (`ci-mobile.yml`).
+- `Partes das specs e scripts`: confere a tabela de partes de cada `tasks.md` e
+  testa os scripts de `scripts/`.
 - `Build de imagens Docker`: roda quando um Dockerfile, o `.dockerignore` ou as
   dependências dos projetos empacotados por imagem mudam.
 - `Scanning de dependencias`: job preparado, mas desativado ate a base de
   dependencias estabilizar.
+
+O workflow `Suricato` (`suricato-sync.yml`) leva as partes das specs e o status
+dos PRs para o gestor de tarefas, conforme o
+[README de `scripts/`](scripts/README.md).
 
 O workflow `CD` deve promover ambientes sempre nesta ordem:
 

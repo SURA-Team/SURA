@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
+from sura_common.contract_testing import assert_matches_contract
 
 from tasks_api.api.schemas import Task, TaskSourceOutput
 
@@ -46,10 +47,9 @@ def _schemas() -> dict:
 def test_task_do_contrato_so_tem_os_campos_da_tarefa() -> None:
     schemas = _schemas()
 
-    assert set(schemas["Task"]["properties"]) == TASK_FIELDS
-    assert schemas["Task"]["additionalProperties"] is False
-    assert set(schemas["TaskSource"]["properties"]) == SOURCE_FIELDS
-    assert schemas["TaskSource"]["additionalProperties"] is False
+    for name, fields in (("Task", TASK_FIELDS), ("TaskSource", SOURCE_FIELDS)):
+        assert_matches_contract(fields, schemas[name]["properties"], schemas[name], name)
+        assert schemas[name]["additionalProperties"] is False
 
 
 def test_resposta_do_app_so_tem_os_campos_da_tarefa() -> None:

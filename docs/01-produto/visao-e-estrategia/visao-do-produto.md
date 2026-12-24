@@ -4,7 +4,7 @@ aliases:
   - Visão do Produto — SURA
 status: aprovado
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-24
 tags:
   - tipo/produto
   - status/aprovado
@@ -253,7 +253,7 @@ Os principais riscos para a realização da visão precisam ser acompanhados por
 | `DOC-20260122-WA0003.pdf` — Briefing do Projeto S.U.R.A., fornecido como anexo em 2026-09-30 e mantido fora do repositório | Fonte externa; sem propriedade `status` do vault | Visão geral, propósito, públicos, problemas, necessidades e diferencial estratégico |
 | [Pesquisa S.U.R.A — formulário](https://docs.google.com/forms/d/18UxDGJTrgedm2Eej6SKpj6caFtdfHAbv4pBpQ1Em5pw/edit?hl=pt-br#responses) e [planilha de respostas](https://docs.google.com/spreadsheets/d/19NK02KO4xeuPMiEAJqpBgFIKQntbxcJrdZSkqlmBZJ0/edit) | Fonte externa; sem propriedade `status` do vault | Metodologia, perfil dos 48 participantes, canais atuais, problemas percebidos, expectativas sobre o Chat, segurança, facilidade de uso e limitações da amostra |
 | [README do acervo](../../README.md) | `em-revisao` | Hierarquia documental, finalidade da Visão do Produto e organização inicial do acervo |
-| [Guia para agentes de IA](../../../docs/00-governanca/guia-para-agentes-de-ia.md) | `em-revisao` | Contexto conhecido, componentes técnicos inicialmente apresentados e limites dos documentos de Produto |
+| Guia para agentes de IA, apagado em 2026-12-24 (ADR-065) | `em-revisao` | Contexto conhecido, componentes técnicos inicialmente apresentados e limites dos documentos de Produto |
 | [Convenções do vault Obsidian](../../../docs/00-governanca/convencoes-do-vault-obsidian.md) | `em-revisao` | Propriedades, tags, localização, links e fluxo de aprovação |
 | [TASK-DOC-016 — Elaborar a Visão do Produto do SURA](../../../docs/09-tasks/documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | `aprovado` | Escopo, fora do escopo, entregáveis e critérios de aceite desta elaboração |
 | [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md) | `em-revisao` | Contexto de uso, clientes previstos, microsserviços, responsabilidades técnicas de alto nível e direcionadores técnicos |
