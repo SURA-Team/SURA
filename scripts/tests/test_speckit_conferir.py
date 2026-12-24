@@ -45,14 +45,16 @@ def test_da_o_proximo_numero_livre_e_as_specs_em_andamento() -> None:
     assert "em PR (SPEC-047-1 — Avisos)" in texto
 
 
-def test_spec_sozinha_so_aparece_enquanto_esta_aberta() -> None:
-    aberta = replace(PROJETO.specs["SPEC-045"], grupo=None)
-    projeto = com(specs={**PROJETO.specs, "SPEC-045": aberta})
-    pronta = com(projeto, specs={"SPEC-045": replace(aberta, partes=())})
+@pytest.mark.parametrize(
+    ("grupo", "trecho"),
+    [(None, "sozinhas (SPEC-045 — "), ("arquivos", "grupo arquivos (SPEC-045 — ")],
+)
+def test_a_spec_so_aparece_enquanto_esta_aberta(grupo: str | None, trecho: str) -> None:
+    aberta = replace(PROJETO.specs["SPEC-045"], grupo=grupo)
+    projeto = com(specs={"SPEC-045": aberta})
+    pronta = com(specs={"SPEC-045": replace(aberta, partes=())})
 
-    assert "sozinhas (SPEC-045 — Favoritos)" in _texto(
-        antes_da_spec(projeto, _contexto("dev"))
-    )
+    assert trecho in _texto(antes_da_spec(projeto, _contexto("dev")))
     assert "Em andamento" not in _texto(antes_da_spec(pronta, _contexto("dev")))
 
 
@@ -61,10 +63,17 @@ def test_outra_spec_na_branch_de_uma_ja_escrita_pede_branch_nova() -> None:
     projeto = com(prs=(pr(9, "SPEC-047-1 — Avisos", branch),), eu="ana")
 
     escrita = _contexto(branch, escritas=frozenset({"SPEC-047"}))
-    texto = _texto(antes_da_spec(projeto, escrita, "quero marcar mensagens"))
+    outra = _texto(antes_da_spec(projeto, escrita, "quero marcar mensagens"))
+    com_numero = _texto(antes_da_spec(projeto, escrita, "048"))
+    a_mesma = antes_da_spec(projeto, escrita, "047")
 
-    assert "git switch -c feat/SPEC-048-1-especificacao --no-track origin/dev" in texto
-    assert "A SPEC-047 já está escrita nesta branch" in texto
+    nova = "git switch -c feat/SPEC-048-1-especificacao --no-track origin/dev"
+    assert nova in outra
+    assert "A SPEC-047 já está escrita nesta branch" in outra
+    assert nova in com_numero
+    assert "já está escrita" not in com_numero
+    assert "A SPEC-047 já está escrita nesta branch" in _texto(a_mesma)
+    assert not a_mesma.avisos
     assert not antes_da_spec(projeto, _contexto(branch), "quero avisos").avisos
 
 

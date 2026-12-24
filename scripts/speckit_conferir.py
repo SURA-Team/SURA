@@ -200,17 +200,17 @@ def antes_da_spec(
     projeto: Projeto, contexto: Contexto, pedido: str = ""
 ) -> Conferencia:
     conferencia = Conferencia("escrever a especificação")
-    da_branch = contexto.chave_da_branch or ""
     achado = re.search(r"\d{2,4}", pedido)
-    if achado is None and spec_da(da_branch) in contexto.escritas:
-        # A branch já cumpriu o papel dela: o pedido é de outra funcionalidade.
-        conferencia.notas.append(
-            f"A {spec_da(da_branch)} já está escrita nesta branch. Se o pedido é mudar "
-            "ela, altere o spec.md, sem o /speckit-specify."
-        )
-    elif achado is None:
-        achado = re.search(r"\d{2,4}", da_branch)
     numero = int(achado.group()) if achado else None
+    da_branch = contexto.chave_da_branch
+    if da_branch and numero in (None, numero_da(da_branch)):
+        if spec_da(da_branch) in contexto.escritas:
+            conferencia.notas.append(
+                f"A {spec_da(da_branch)} já está escrita nesta branch. Se o pedido é "
+                "mudar ela, altere o spec.md, sem o /speckit-specify."
+            )
+        else:
+            numero = numero_da(da_branch)
 
     meus = projeto.meus()
     de_outros = {
