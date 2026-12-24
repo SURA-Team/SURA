@@ -164,7 +164,8 @@ class Projeto:
 
     specs: Mapping[str, Spec] = field(default_factory=dict)
     numeros: frozenset[int] = frozenset()
-    mapas: frozenset[str] = frozenset()
+    # O grupo de cada mapa e a ordem dos planos que ele definiu.
+    mapas: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     # Chave de parte, ou de spec antiga, e o commit que a levou para a dev.
     entregas: Mapping[str, str] = field(default_factory=dict)
     # O que está com alguém: PR aberto ou branch no GitHub.
@@ -350,6 +351,14 @@ def ler_spec(pasta: str, arquivos: Mapping[str, str]) -> Spec:
     )
 
 
+def ler_ordem(mapa_md: str) -> tuple[str, ...]:
+    """A linha `**Ordem dos planos**: SPEC-042, SPEC-044` do mapa de um grupo."""
+
+    linha = re.search(r"\*\*Ordem dos planos\*\*:(.*)", mapa_md)
+    citadas = CHAVE_DE_SPEC.findall(linha.group(1)) if linha else []
+    return tuple(dict.fromkeys(map(spec_da, citadas)))
+
+
 # Leitura do repositório
 
 
@@ -517,16 +526,16 @@ def carregar(raiz: Path, ref: str, telas_prontas: Iterable[str] = ()) -> Projeto
     """O que está na `dev`, sem perguntar nada ao GitHub."""
 
     nomes = _arquivos(raiz, ref)
+    mapas = [nome for nome in nomes if nome.startswith("specs/mapas/")]
     formato = "--format=%H%x1f%s%x1f%b%x1e"
     historico = git(raiz, "log", ref, "--first-parent", "--reverse", formato)
     return Projeto(
         specs=_ler_specs(raiz, ref, nomes),
         numeros=frozenset(int(a.group(1)) for a in map(_PASTA.match, nomes) if a),
-        mapas=frozenset(
-            nome.rsplit("/", 1)[1][:-3]
-            for nome in nomes
-            if nome.startswith("specs/mapas/")
-        ),
+        mapas={
+            Path(nome).stem: ler_ordem(texto)
+            for nome, texto in _textos_da_ref(raiz, ref, mapas).items()
+        },
         entregas=ler_entregas(historico.decode("utf-8", "replace")),
         telas_prontas=frozenset(chave.upper() for chave in telas_prontas),
     )

@@ -119,7 +119,25 @@ def test_plano_sem_o_mapa_do_grupo() -> None:
     texto = _texto(antes_do_plano(PROJETO, _contexto("feat/SPEC-045-2-plano")))
 
     assert 'o grupo "arquivos" ainda não tem mapa na dev' in texto
-    assert "specs/mapas/arquivos.md" in texto
+    assert "rode /sura-mapa arquivos antes do plano" in texto
+
+
+def test_plano_de_spec_que_entrou_no_grupo_depois_do_mapa() -> None:
+    projeto = com(mapas={"arquivos": ("SPEC-045",)})
+    contexto = _contexto("feat/SPEC-046-2-plano", "specs/046-etiquetas")
+    corrigido = replace(contexto, mapas={"arquivos": ("SPEC-045", "SPEC-046")})
+
+    texto = _texto(antes_do_plano(projeto, contexto))
+
+    assert 'a SPEC-046 entrou no grupo "arquivos" depois do mapa dele' in texto
+    assert "rode /sura-mapa arquivos para incluir a spec, no PR do plano" in texto
+    assert not antes_do_plano(projeto, corrigido).avisos
+
+
+def test_mapa_sem_a_ordem_nao_gera_aviso() -> None:
+    contexto = _contexto("feat/SPEC-046-2-plano", "specs/046-etiquetas")
+
+    assert not antes_do_plano(com(mapas={"arquivos": ()}), contexto).avisos
 
 
 def test_plano_de_grupo_com_uma_spec_so_nao_exige_o_mapa() -> None:
@@ -134,7 +152,7 @@ def test_plano_de_grupo_com_uma_spec_so_nao_exige_o_mapa() -> None:
 @pytest.mark.parametrize("pedido", ["SPEC-045", "045", "spec-045 com o tech lead"])
 def test_plano_confere_a_spec_pedida_e_nao_a_da_branch(pedido: str) -> None:
     contexto = _contexto("feat/SPEC-046-1-especificacao", "specs/046-etiquetas")
-    projeto = com(mapas=frozenset({"arquivos"}))
+    projeto = com(mapas={"arquivos": ("SPEC-045", "SPEC-046")})
 
     texto = _texto(antes_do_plano(projeto, contexto, pedido))
 
@@ -146,7 +164,7 @@ def test_plano_confere_a_spec_pedida_e_nao_a_da_branch(pedido: str) -> None:
 
 
 def test_plano_com_tudo_na_dev() -> None:
-    projeto = com(mapas=frozenset({"chat", "arquivos"}))
+    projeto = com(mapas={"arquivos": ("SPEC-045", "SPEC-046")})
     contexto = _contexto("feat/SPEC-045-2-plano", "specs/045-favoritos")
 
     assert not antes_do_plano(projeto, contexto).avisos
@@ -279,6 +297,13 @@ def test_diz_a_ia_quais_tarefas_fazer_e_onde_parar() -> None:
         "Faça só as tarefas da seção SPEC-044-4 do tasks.md (T007 a T008) e pare."
         in texto
     )
+
+
+def test_so_a_parte_com_telas_manda_conferir_os_frames() -> None:
+    app = _contexto("feat/SPEC-042-5-app-lista", "specs/042-conversas")
+
+    assert "siga a /sura-telas SPEC-042-5" in _texto(antes_do_codigo(PROJETO, app))
+    assert "/sura-telas" not in _texto(antes_do_codigo(PROJETO, NA_044_4))
 
 
 def test_so_faltam_as_telas_manda_conferir_no_suricato() -> None:

@@ -35,6 +35,7 @@ Cada spec anda em partes, listadas na tabela `## Partes` do `tasks.md`. As regra
 | `speckit_conferir.py` | Avisa, antes de cada etapa, sobre número, dependência, branch ou pasta errados | A skill `sura-conferir`, pelos ganchos `before_*` |
 | `sura_proximo.py` | Mostra o próximo passo de cada função | A skill `sura-proximo` |
 | `suricato-sync.mjs` | Cria uma subtarefa por parte no Suricato | O workflow `suricato-sync.yml` |
+| `telas.py` | Desenha a página que mostra, em cada frame, de que spec é cada peça | A skill `sura-telas` |
 
 ```bash
 python3 scripts/partes.py --validar

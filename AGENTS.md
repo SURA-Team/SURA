@@ -37,11 +37,11 @@ Specs que se relacionam andam em **grupos** de 2 a 5, na ordem definida pelo Tec
 | Parte | Quem | Começa quando | Comando | Branch |
 | --- | --- | --- | --- | --- |
 | 1. Especificação | PO | A spec entrou na ordem | `/speckit-specify` e `/speckit-clarify` | `feat/SPEC-042-1-especificacao` |
-| Mapa do grupo | Tech Lead pede à IA e responde às dúvidas | As especificações do grupo estão na `dev` | — | `docs/mapa-<grupo>` |
+| Mapa do grupo | Tech Lead pede à IA e responde às dúvidas | As especificações do grupo estão na `dev` | `/sura-mapa <grupo>` | `docs/mapa-<grupo>` |
 | 2. Plano, contrato e tarefas | Tech Lead | A parte 1 está na `dev`, e o mapa também, se houver grupo | `/speckit-plan`, `/speckit-tasks` e `/speckit-analyze` | `feat/SPEC-042-2-plano` |
 | 3. Telas no Figma | Designer | A parte 2 está na `dev` | — | Sem PR |
 | 4 em diante: servidor | Dev | A parte 2 está na `dev` | `/speckit-implement SPEC-042-4` | `feat/SPEC-042-4-servidor` |
-| Últimas: app, uma por história | Dev | As telas da história estão no Figma, e o servidor dela, na `dev` | `/speckit-implement SPEC-042-5` | `feat/SPEC-042-5-app-lista` |
+| Últimas: app, uma por história | Dev | As telas da história estão no Figma, e o servidor dela, na `dev` | `/sura-telas SPEC-042-5` e `/speckit-implement SPEC-042-5` | `feat/SPEC-042-5-app-lista` |
 
 1. **Número e pasta.** Use o próximo número livre, que a conferência da etapa mostra. Informe ao `/speckit-specify` o número e um nome curto, sem acento: `specs/042-conversas/`.
 2. **Três arquivos:** `spec.md`, `plan.md` e `tasks.md`. Crie `data-model.md` ou `research.md` só quando o plano não couber sem eles. Não crie `checklists/`, `contracts/` nem `quickstart.md`, mesmo que a skill peça.
@@ -87,7 +87,7 @@ Não invente requisito, regra, rota, prazo nem responsável, e não leve uma per
 
 ## Telas
 
-Antes do código, abra o frame pelo MCP do Figma e compare **por peça**, e não pela tela inteira. O frame pode mostrar a tela completa, com exemplos de outras specs.
+Antes do código, compare com o frame **por peça**, e não pela tela inteira, com a `/sura-telas`. O frame pode mostrar a tela completa, com exemplos de outras specs. Antes do merge, a mesma skill compara a foto do app com o frame, só nas peças da spec.
 
 | A peça é... | O que fazer |
 | --- | --- |
@@ -119,7 +119,7 @@ Antes do código, abra o frame pelo MCP do Figma e compare **por peça**, e não
 | QA | Percorre a jornada do grupo em 15 a 20 passos e detalha só o risco alto | Quando o grupo fecha, uma jornada por vez |
 | Tech Lead | Assume a próxima jornada, se o QA já tiver uma | Quando precisar |
 
-Uma spec sozinha conta como um grupo. Se a versão sair antes de o grupo fechar, a jornada cobre o que já dá para usar. O problema encontrado vira `AJUSTE-NNN` e só segura a versão se atingir login, permissão ou perda de dado, ou se impedir a jornada.
+A `/sura-homologar <grupo>` monta o roteiro da jornada e, com o resultado, conclui as specs. Uma spec sozinha conta como um grupo. Se a versão sair antes de o grupo fechar, a jornada cobre o que já dá para usar. O problema encontrado vira `AJUSTE-NNN` e só segura a versão se atingir login, permissão ou perda de dado, ou se impedir a jornada.
 
 ## Tarefas no Suricato
 

@@ -86,7 +86,7 @@ SPECS = [
 PROJETO = Projeto(
     specs={spec.chave: spec for spec in SPECS},
     numeros=frozenset({1, 22, 24, 42, 44, 45, 46}),
-    mapas=frozenset({"chat"}),
+    mapas={"chat": ("SPEC-042", "SPEC-044")},
     entregas={
         "SPEC-022": "c022",
         "SPEC-042-1": "c1",

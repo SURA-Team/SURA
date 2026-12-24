@@ -294,7 +294,8 @@ def test_le_as_specs_o_mapa_e_o_historico_da_dev(tmp_path: Path) -> None:
             "042",
             ["SPEC-042-4 | Servidor das conversas | Dev | SPEC-022-4 | média | alto"],
         ),
-        "specs/mapas/chat.md": "# Mapa",
+        "specs/mapas/chat.md": "**Ordem dos planos**: SPEC-044, SPEC-042\n\nSPEC-099",
+        "specs/mapas/antigo.md": "# Mapa sem a ordem",
     }
     for caminho, texto in arquivos.items():
         (tmp_path / caminho).parent.mkdir(parents=True, exist_ok=True)
@@ -306,7 +307,7 @@ def test_le_as_specs_o_mapa_e_o_historico_da_dev(tmp_path: Path) -> None:
     projeto = carregar(tmp_path, "dev")
 
     assert projeto.numeros == {22, 42}
-    assert projeto.mapas == {"chat"}
+    assert projeto.mapas == {"chat": ("SPEC-044", "SPEC-042"), "antigo": ()}
     assert projeto.specs["SPEC-042"].nome == "Conversas"
     assert projeto.specs["SPEC-042"].tem_plano
     assert _livres(projeto) == ["SPEC-042-4"]
