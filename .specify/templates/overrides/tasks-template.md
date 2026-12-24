@@ -14,25 +14,27 @@ description: "Modelo da lista de tarefas, dividida em partes"
   1. A organização é por PARTES, e não pelas fases da skill (Setup, Foundational,
      User Story, Polish). Cada parte é um PR, uma branch e uma subtarefa no Suricato.
      - Setup e Foundational entram na parte do servidor que precisa deles.
-     - Polish entra na última parte: atualizar a página do módulo e limpar o código.
+     - Polish entra na última parte. A página do módulo é atualizada só na última parte
+       do grupo; numa spec sozinha, na última parte dela.
      - Não crie as seções de dependências, paralelismo e estratégia: a tabela já diz.
   2. As partes 1, 2 e 3 são sempre as da tabela. Sem tela nova, apague a parte 3 e
      mantenha a numeração das outras.
   3. O servidor é uma parte só. Se ficar grande para uma pessoa ler de uma vez, vira
      uma parte por história. O app é uma parte por história. Spec pequena pode juntar
-     servidor e app.
+     servidor e app. Se só uma história depende de outra spec, ponha o servidor e o app
+     dela em partes próprias, para a dependência não segurar as outras.
   4. Cada parte funciona sozinha com o que já está na dev, inclusive os testes dela.
   5. "Usa" lista as PARTES que precisam estar na dev antes, desta spec ou de outra
      (SPEC-022-4). Não liste a spec inteira nem o que não impede de começar.
   6. "Dificuldade" é fácil, média ou difícil, para quem está aprendendo. "Risco" é alto
-     quando a parte toca login, sessão, permissão, dado pessoal ou exclusão; senão,
-     normal. Sugira os dois: o Tech Lead confirma.
+     ou normal, conforme "Risco alto" em "Branches e pull requests" do AGENTS.md. Sugira
+     os dois: o Tech Lead confirma.
   7. O número T001 segue em sequência pela spec inteira. Cada tarefa tem a caixa, o
      número, [P] se puder rodar em paralelo, [US1] se for de uma história e o caminho
      do arquivo.
   8. Cada cenário de aceite do spec.md aparece em ao menos uma tarefa de teste, com o
-     número dele: "cenário 2 da US1". Se não der para automatizar, a tarefa descreve a
-     verificação manual.
+     número dele: "cenário 2 da US1". A regra se testa no servidor, e o que a pessoa vê,
+     no app. Se não der para automatizar, a tarefa descreve a verificação manual.
   ============================================================================
 -->
 

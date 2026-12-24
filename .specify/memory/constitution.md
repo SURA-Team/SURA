@@ -18,10 +18,10 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 ### I. Spec primeiro
 
 - Funcionalidade ou tela nova, e mudança em contrato, dado salvo ou permissão, MUST começar por uma spec em `specs/NNN-nome/`. Ajuste no que já existe, sem nada disso, MAY ir direto, conforme "Quando precisa de spec" no `AGENTS.md`.
-- A spec MUST andar em partes, cada uma com o próprio PR: primeiro o `spec.md`; depois o `plan.md`, com o contrato e o `tasks.md`; depois o código. Uma parte MUST NOT começar antes de tudo o que ela usa estar na `dev`.
+- A spec MUST andar em partes, cada uma com o próprio PR: primeiro o `spec.md`; depois o `plan.md`, com o contrato e o `tasks.md`; depois o código. Uma parte MUST NOT começar antes de tudo o que ela usa estar pronto: na `dev`, ou no Figma, quando são as telas.
 - O `tasks.md` MUST ser organizado por partes, e não por fases: cada parte com a chave, o que usa, a dificuldade e o risco.
 - O plano é do Tech Lead, que MUST conferi-lo com o `/speckit-analyze` e resolver as brechas antes do merge dele.
-- A spec descreve **o quê** e **por quê**; as decisões de **como** ficam no `plan.md`. O `spec.md` MUST NOT conter detalhe de implementação e SHOULD caber em 2 páginas.
+- A spec descreve **o quê** e **por quê**; as decisões de **como** ficam no `plan.md`. O `spec.md` MUST NOT conter detalhe de implementação.
 - Código que diverge da spec é bug. Se o comportamento desejado muda durante o código, o `spec.md` e o `plan.md` MUST mudar no PR da própria parte, com o ok do Tech Lead.
 - Quando o trabalho novo mexe em algo que já existe, a spec MUST apontar para a página do módulo, as regras e o contrato atuais e descrever só o que muda, sem copiá-los.
 
@@ -29,13 +29,13 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 
 ### II. Contrato primeiro e compatível
 
-- Toda rota, campo ou evento MUST estar no contrato oficial em `docs/04-contratos/` (OpenAPI para REST; contrato próprio para o WebSocket do Chat). Quando a funcionalidade cria ou muda um deles, o contrato MUST entrar na `dev` no PR do plano, antes do código, com a marca `x-sura-status`. O PR que implementa MUST atualizar a marca.
+- Toda rota, campo ou evento MUST estar no contrato oficial em `docs/04-contratos/` (OpenAPI para REST; contrato próprio para o WebSocket do Chat). Quando a funcionalidade cria ou muda um deles, o contrato MUST entrar na `dev` no PR do plano, antes do código, com a marca `x-sura-status`. O PR que implementa MUST atualizar a marca. Correção descoberta durante o código MAY entrar no PR da própria parte, com o ok do Tech Lead.
 - A spec MUST NOT ter cópia do contrato: a pasta `contracts/` da spec não é criada.
 - O contrato MUST seguir os ADRs de convenção: [ADR-010](../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) (`camelCase`), [ADR-011](../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) (validação HTTP 400), [ADR-012](../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) (prefixo `/api/v1`) e [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (respostas de autorização).
 - Remover ou mudar uma rota ou um campo que outro serviço ou o app publicado nas lojas usa é decisão de mão única e MUST ter ADR. Acrescentar campo opcional não conta.
-- Enquanto o serviço de que depende não existe, o consumidor MUST usar os mocks gerados do contrato, conforme o [ADR-021](../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
+- Nos testes e no ambiente local, a dependência entre serviços que ainda não existe MUST ser simulada pelos mocks gerados do contrato, conforme o [ADR-021](../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md). O mock não antecipa o começo de uma parte.
 
-**Justificativa:** o app publicado nas lojas não é atualizado junto com o backend, e cada serviço precisa ser implantado sem exigir nova versão dos outros. Com o contrato na `dev` antes do código, servidor e app trabalham em paralelo, os mocks já respondem como o serviço vai responder, e as outras specs podem usá-lo na hora.
+**Justificativa:** o app publicado nas lojas não é atualizado junto com o backend, e cada serviço precisa ser implantado sem exigir nova versão dos outros. Com o contrato na `dev` antes do código, as outras specs já planejam sobre ele, e os testes de quem depende usam os mocks, que respondem como o serviço vai responder.
 
 ### III. Serviços donos dos próprios dados
 
@@ -70,8 +70,8 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 
 - Domínio e casos de uso MUST ter testes unitários (`tests/unit`); as respostas HTTP MUST ter testes de contrato conferidos contra o contrato oficial (`tests/contract`); banco e integrações MUST ter testes de integração controlados (`tests/integration`).
 - Cada cenário de aceite do `spec.md` MUST ter ao menos um teste automatizado, na parte que o entrega. Quando o cenário não puder ser automatizado, como um detalhe visual, a tarefa MUST descrever a verificação manual, e o resultado MUST ir na descrição do PR da parte.
-- Os testes são escritos junto com o código, e uma parte não está concluída sem eles passando. Para entrar na `dev`, o PR MUST ter a CI verde e o contrato igual ao código.
-- Antes de ir à `main`, as jornadas da versão MUST ser homologadas, e o código de risco alto — login, sessão, permissão, dado pessoal e exclusão — MUST ser revisado pelo Tech Lead, conforme "Homologação" no `AGENTS.md`.
+- Os testes são escritos junto com o código, e uma parte não está concluída sem eles passando. Para entrar na `dev`, o PR MUST ter a CI verde e o contrato igual ao código, salvo o que está marcado com `x-sura-status`.
+- Antes de ir à `main`, as jornadas da versão MUST ser homologadas, e o código de risco alto MUST ser revisado pelo Tech Lead, conforme "Branches e pull requests" no `AGENTS.md`.
 
 **Justificativa:** os cenários de aceite são o que a spec promete, e o teste de cada um é o que permite entrar na `dev` sem esperar por uma pessoa. Código gerado com IA pode funcionar e ainda assim ser inseguro, por isso o risco alto tem revisão dedicada. Testes por camada mostram rápido se a falha é de domínio, de contrato ou de integração.
 
@@ -80,7 +80,7 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 - O `spec.md` MUST dizer, em palavras, o que cada tela mostra e permite, inclusive a confirmação, o sucesso e os estados que só ela tem. Os estados comuns — carregando, vazio, erro, sem conexão e sem permissão — MUST usar os componentes que já existem.
 - As telas são desenhadas depois do plano. O link do frame fica no `tasks.md`, e nenhum documento copia propriedades visuais.
 - A conferência com o Figma MUST ser feita por peça, e não pela tela inteira, conforme "Telas" no `AGENTS.md`.
-- Tela, fluxo e layout são decididos pela designer.
+- Tela e fluxo novos são decididos pela designer. Detalhe que dá para desfazer segue com a recomendação, conforme "Decisão que falta" no `AGENTS.md`.
 
 **Justificativa:** com as telas desenhadas depois do plano, a designer já sabe quais telas e dados existem, e não falta tela no meio do código. A conferência por peça evita tratar como erro o que é de outra spec.
 
