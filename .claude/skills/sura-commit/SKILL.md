@@ -24,7 +24,7 @@ Esta skill roda quando uma skill `speckit-*` termina e encontra o gancho `sura.c
    ```
 
 5. **Informe o resultado** em uma ou duas linhas: o commit criado ou "nada a commitar", os arquivos que ficaram de fora e o motivo de uma recusa.
-6. **Ofereça enviar, com um ok só.** O commit está só nesta máquina: sem o envio, a equipe não o vê, e o número da spec não fica reservado. São dois comandos: `git push -u origin <branch>` e, se a branch ainda não tem PR, `gh pr create --draft --base dev --title "<chave — assunto>" --body-file <arquivo>`, com o modelo `.github/pull_request_template.md`. Se a parte ainda não tem subtarefa no Suricato, inclua no mesmo ok o item 6 do passo 5 da `/sura-proximo`.
+6. **Ofereça enviar, com um ok só.** O commit está só nesta máquina: sem o envio, a equipe não o vê, e o número da spec não fica reservado. São dois comandos: `git push -u origin <branch>` e, se a branch ainda não tem PR, `gh pr create --draft --base dev --title "<chave — assunto>" --body-file <arquivo>`, com o modelo `.github/pull_request_template.md`. Se a tarefa da parte ainda não tem responsável no Suricato, inclua no mesmo ok o item 6 do passo 5 da `/sura-proximo`.
 7. **Diga o próximo passo:** a etapa que vem depois ou o que falta para o PR entrar na `dev`, conforme "Branches e pull requests" do `AGENTS.md`. No código, são as tarefas abertas da parte, o `/code-review` e a foto da tela. Quando as tarefas acabarem, complete a descrição com `gh pr edit --body-file <arquivo>`: "O que mudou" no passado, "Como conferir", "Decisões" e só as caixas verdadeiras. Pergunte à pessoa "O que eu aprendi" e escreva as palavras dela. O PR sai do rascunho quando ela pedir, e o merge é sempre dela.
 
 ## O que o script garante
