@@ -54,7 +54,7 @@ export default function FolderAccessList({ grants = [], onRemove, showEmptyUnits
                           <Avatar name={title} size={38} />
                         ) : (
                           <View style={styles.iconBox}>
-                            <Icon color={colors.brand.primary} name={grantIcon(grant)} size={18} />
+                            <Icon color={colors.brand.primary} name={grantIcon(grant)} size={20} />
                           </View>
                         )}
                         <View style={styles.texts}>

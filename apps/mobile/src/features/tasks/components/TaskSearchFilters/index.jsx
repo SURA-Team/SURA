@@ -89,7 +89,7 @@ function Option({ label, selected, onPress }) {
         pressed && styles.pressed,
       ]}
     >
-      {selected ? <Icon color={colors.brand.primary} name="check-thin" size={16} /> : null}
+      {selected ? <Icon color={colors.brand.primary} name="check" size={16} /> : null}
       <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{label}</Text>
     </Pressable>
   );
@@ -176,7 +176,6 @@ export default function TaskSearchFilters({
             label={texts.clear}
             onPress={onClear}
             size={BUTTON_SIZES.LARGE}
-            {...taskButtonStyles({ buttonStyle: BUTTON_STYLES.CLEAR })}
           />
         </>
       }

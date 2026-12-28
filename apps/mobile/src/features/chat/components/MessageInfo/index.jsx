@@ -60,11 +60,11 @@ function Body({ status, info, onRetry, now }) {
     return (
       <View accessibilityLabel="Carregando informações da mensagem" accessibilityState={{ busy: true }} style={styles.content}>
         <SectionLabel>LIDA POR</SectionLabel>
-        <ListCard style={styles.list}>
+        <ListCard>
           <LoadingRows count={2} />
         </ListCard>
         <SectionLabel>ENTREGUE A</SectionLabel>
-        <ListCard style={styles.list}>
+        <ListCard>
           <LoadingRows count={1} />
         </ListCard>
       </View>
@@ -77,7 +77,7 @@ function Body({ status, info, onRetry, now }) {
       <StateCard
         action={{ label: MESSAGE_INFO_RETRY_LABEL, onPress: onRetry }}
         description={isOffline ? MESSAGE_INFO_OFFLINE_DESCRIPTION : MESSAGE_INFO_ERROR_DESCRIPTION}
-        icon={isOffline ? "offline" : "alert-circle"}
+        icon={isOffline ? "wifi-off" : "alert-circle"}
         title={isOffline ? MESSAGE_INFO_OFFLINE_TITLE : MESSAGE_INFO_ERROR_TITLE}
         tone={STATE_CARD_TONES.WARNING}
         variant="frame"
@@ -104,7 +104,7 @@ function RecipientSection({ label, recipients, withTime, now }) {
   return (
     <>
       <SectionLabel>{`${label} · ${recipients.length}`}</SectionLabel>
-      <ListCard style={styles.list}>
+      <ListCard>
         {recipients.map((recipient, index) => (
           <Fragment key={recipient.profile?.id ?? index}>
             {index > 0 ? <View style={styles.divider} /> : null}
@@ -165,7 +165,6 @@ function LoadingRows({ count }) {
 // Valores do CHAT 25.05 e 25.06.
 const styles = StyleSheet.create({
   content: { gap: 16 },
-  list: { paddingVertical: 4 },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   name: {

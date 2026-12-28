@@ -10,9 +10,9 @@ export const FIELD_APPEARANCES = Object.freeze({
   DEFAULT: "default",
   // Edição: campo já preenchido, com a borda mais escura (PROP 04.x).
   EDIT: "edit",
-  // Frames da página SPEC 007 — CARGOS (CARG 07.14 a 07.21): rótulo cinza de
-  // 13, campo de raio 12 com texto de 16, ajuda de 13 e erro em #B3261E. Só
-  // nas telas de cargo (SPEC-007, D18).
+  // Frames das páginas por spec, como CARG 07.14 a 07.21 (SPEC-007, D18) e PROP
+  // 05.02 a 05.07: rótulo cinza de 13, campo de raio 12 com texto de 16, ajuda de
+  // 13 e erro em #B3261E.
   FRAME: "frame",
 });
 
@@ -74,7 +74,7 @@ export const HINT_TONES = Object.freeze({
 
 const HINT_TONE_STYLES = {
   [HINT_TONES.INFO]: { icon: "alert-circle", color: colors.brand.primary },
-  [HINT_TONES.SUCCESS]: { icon: "check", color: colors.status.successText },
+  [HINT_TONES.SUCCESS]: { icon: "check-circle", iconSize: 16, color: colors.status.successText },
   [HINT_TONES.KEPT]: { icon: "check-circle", iconSize: 16, color: colors.status.successText },
 };
 
@@ -94,26 +94,41 @@ export function FieldLabel({ label, optional = false, style }) {
 }
 
 /** Dica abaixo do campo; com tom, ganha o ícone e a cor dele. */
-export function FieldHint({ hint, tone }) {
+export function FieldHint({ hint, tone, appearance = FIELD_APPEARANCES.DEFAULT }) {
+  const isFrame = appearance === FIELD_APPEARANCES.FRAME;
   const toneStyle = HINT_TONE_STYLES[tone];
-  if (!toneStyle) return <Text style={styles.hintText}>{hint}</Text>;
+  if (!toneStyle) {
+    return <Text style={[styles.hintText, isFrame && frameFieldStyles.hintText]}>{hint}</Text>;
+  }
+
+  // PROP 05.07: "Endereço encontrado" em 13, sem negrito.
+  const color = isFrame && tone === HINT_TONES.SUCCESS ? colors.frames.successText : toneStyle.color;
 
   return (
     <View accessibilityLiveRegion="polite" style={styles.hintRow}>
-      <Icon color={toneStyle.color} name={toneStyle.icon} size={toneStyle.iconSize ?? 14} />
-      <Text style={[styles.hintText, styles.hintToneText, { color: toneStyle.color }]}>{hint}</Text>
+      <Icon color={color} name={toneStyle.icon} size={toneStyle.iconSize ?? 14} />
+      <Text
+        style={[
+          styles.hintText,
+          styles.hintToneText,
+          isFrame && frameFieldStyles.hintText,
+          { color },
+        ]}
+      >
+        {hint}
+      </Text>
     </View>
   );
 }
 
 /** Um campo que não tem dica própria, com a dica abaixo dele; sem dica, só o campo. */
-export function HintedField({ hint, hintTone, children }) {
+export function HintedField({ hint, hintTone, appearance, children }) {
   if (!hint) return children;
 
   return (
     <View style={styles.container}>
       {children}
-      <FieldHint hint={hint} tone={hintTone} />
+      <FieldHint appearance={appearance} hint={hint} tone={hintTone} />
     </View>
   );
 }
@@ -168,16 +183,15 @@ export default function TextField({
     invalid: Boolean(error || accessibilityState?.invalid),
   };
   const isFrame = appearance === FIELD_APPEARANCES.FRAME;
+  const aside = labelAside ?? (isFrame && optional ? "Opcional" : undefined);
   const resolvedLabelStyle = [styles.label, isFrame && frameFieldStyles.label, labelStyle];
 
   return (
     <View style={[styles.container, style]}>
-      {hideLabel ? null : labelAside ? (
-        <View style={styles.labelRow}>
+      {hideLabel ? null : aside ? (
+        <View style={[styles.labelRow, isFrame && frameFieldStyles.labelRow]}>
           <Text style={[resolvedLabelStyle, styles.labelFlex]}>{label}</Text>
-          <Text style={[styles.labelAside, isFrame && frameFieldStyles.hintText]}>
-            {labelAside}
-          </Text>
+          <Text style={[styles.labelAside, isFrame && frameFieldStyles.hintText]}>{aside}</Text>
         </View>
       ) : optional ? (
         <FieldLabel label={label} optional style={labelStyle} />
@@ -189,24 +203,34 @@ export default function TextField({
         <View
           accessibilityLabel={`${label}: ${value}. Não pode ser alterado.`}
           accessible
-          style={[styles.input, styles.locked]}
+          style={[styles.input, styles.locked, isFrame && frameFieldStyles.locked]}
         >
-          <Text numberOfLines={1} style={styles.lockedText}>
+          <Text
+            numberOfLines={isFrame ? undefined : 1}
+            style={[styles.lockedText, isFrame && frameFieldStyles.lockedText]}
+          >
             {value}
           </Text>
-          <Icon color={colors.palette.grey[500]} name="lock" size={16} />
+          <Icon
+            color={isFrame ? colors.text.black : colors.palette.grey[500]}
+            name="lock"
+            size={isFrame ? 20 : 16}
+          />
         </View>
       ) : iconLeft ? (
         // Ícone à esquerda, dentro da borda do campo (ex.: calendário, ARQ 01.33).
         <View
           style={[
             styles.input,
+            isFrame && frameFieldStyles.input,
             error && styles.inputError,
             error && errorTone === "warning" && styles.inputWarning,
+            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
+            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputErrorSingleLine,
             disabled && styles.inputDisabled,
           ]}
         >
-          <Icon color={colors.palette.grey[500]} name={iconLeft} size={18} />
+          <Icon color={colors.palette.grey[500]} name={iconLeft} size={isFrame ? 20 : 18} />
           <TextInput
             accessibilityLabel={label}
             accessibilityState={inputState}
@@ -216,7 +240,13 @@ export default function TextField({
             placeholder={placeholder}
             placeholderTextColor={colors.palette.grey[500]}
             ref={effectiveRef}
-            style={[styles.inputText, styles.inputWithIcon, inputStyle]}
+            style={[
+              styles.inputText,
+              styles.inputWithIcon,
+              inputStyle,
+              isFrame && frameFieldStyles.inputText,
+              isFrame && disabled && frameFieldStyles.inputTextDisabled,
+            ]}
             value={value}
             {...textInputProps}
             editable={disabled ? false : textInputProps.editable}
@@ -283,7 +313,7 @@ export default function TextField({
                 tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
               />
             ) : hint ? (
-              <FieldHint hint={hint} tone={hintTone} />
+              <FieldHint appearance={appearance} hint={hint} tone={hintTone} />
             ) : null}
           </View>
           <Text style={styles.counter}>{counter}</Text>
@@ -294,11 +324,7 @@ export default function TextField({
           tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
         />
       ) : hint ? (
-        HINT_TONE_STYLES[hintTone] ? (
-          <FieldHint hint={hint} tone={hintTone} />
-        ) : (
-          <Text style={[styles.hintText, isFrame && frameFieldStyles.hintText]}>{hint}</Text>
-        )
+        <FieldHint appearance={appearance} hint={hint} tone={hintTone} />
       ) : null}
     </View>
   );
@@ -357,9 +383,12 @@ export const frameFieldStyles = StyleSheet.create({
   // Entrada de 51: 13 em cima e embaixo, texto de 16 e a borda.
   input: { height: 51, paddingHorizontal: 14, borderRadius: 12 },
   inputText: { fontSize: 16, color: colors.palette.grey[900] },
+  // Cresce até 6 linhas; depois, o texto rola dentro do campo. A tela não acompanha a
+  // digitação: sem o limite, as últimas linhas ficariam atrás do teclado.
   inputMultiline: {
     height: undefined,
     minHeight: 74,
+    maxHeight: 166,
     paddingTop: 13,
     paddingBottom: 13,
     lineHeight: 23,
@@ -371,6 +400,12 @@ export const frameFieldStyles = StyleSheet.create({
   inputErrorSingleLine: { height: 53 },
   // Campo travado: texto cinza 600 sobre o fundo cinza (TAR 36.19).
   inputTextDisabled: { color: colors.palette.grey[600] },
+  // Valor só para leitura, com cadeado (PROP 05.07). Como não dá para rolar o
+  // texto, o valor comprido quebra a linha e a caixa cresce.
+  locked: { height: "auto", minHeight: 51, paddingVertical: 13, borderRadius: 12 },
+  lockedText: { fontSize: 16, lineHeight: 23, color: colors.palette.grey[600] },
+  // Cabe "COMPLEMENTO" e "Opcional" em meia linha, numa tela de 360.
+  labelRow: { gap: 4 },
   hintText: {
     ...fontVariants.inter.regular,
     fontSize: 13,
@@ -382,7 +417,8 @@ export const frameFieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
-  inputWithIcon: { flex: 1, height: "100%", padding: 0 },
+  // Sem o `minWidth`, no navegador o campo estreito tirava a largura do ícone.
+  inputWithIcon: { flex: 1, minWidth: 0, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   counterRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   counterMessage: { flex: 1 },

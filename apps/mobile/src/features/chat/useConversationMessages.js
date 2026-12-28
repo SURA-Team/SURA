@@ -88,7 +88,7 @@ import { applyReactionsEvent, keepReactions } from "./reaction-model";
  * `linkPreviewId` (SPEC-032) e `mentions` (SPEC-030) quando há, ou a
  * figurinha (`stickerId`, SPEC-030, T061), sem texto.
  */
-function sendInputOf(entry) {
+export function sendInputOf(entry) {
   // SPEC-029: o anexo vai pelos `fileId` já enviados ao armazenamento.
   if (entry.attachments) {
     return {
@@ -112,6 +112,22 @@ function sendInputOf(entry) {
   }
 
   return { clientMessageId: entry.clientMessageId, body: entry.body, ...linkPreviewOf(entry) };
+}
+
+/** Os anexos escolhidos, no formato da mensagem ainda não confirmada (SPEC-029). */
+export function pendingAttachmentsOf(items) {
+  return items.map((item) => ({
+    localUri: item.uri,
+    uri: item.uri,
+    name: item.name,
+    contentType: item.contentType,
+    sizeBytes: item.sizeBytes,
+    ...(Number.isInteger(item.durationSeconds) ? { durationSeconds: item.durationSeconds } : {}),
+    sentBytes: 0,
+    totalBytes: item.sizeBytes ?? 0,
+    fileId: null,
+    pendingUpload: null,
+  }));
 }
 
 /**
@@ -802,18 +818,7 @@ export function createConversationMessagesStore(conversationId, context, options
           clientMessageId,
           kind,
           body,
-          attachments: items.map((item) => ({
-            localUri: item.uri,
-            uri: item.uri,
-            name: item.name,
-            contentType: item.contentType,
-            sizeBytes: item.sizeBytes,
-            ...(Number.isInteger(item.durationSeconds) ? { durationSeconds: item.durationSeconds } : {}),
-            sentBytes: 0,
-            totalBytes: item.sizeBytes ?? 0,
-            fileId: null,
-            pendingUpload: null,
-          })),
+          attachments: pendingAttachmentsOf(items),
           createdAt: new Date().toISOString(),
           status: rejection ? MESSAGE_STATUS.FAILED : MESSAGE_STATUS.SENDING,
           canRetry: false,

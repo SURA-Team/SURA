@@ -27,13 +27,13 @@ export default function TeamIndicators({ indicators }) {
     <View style={styles.grid}>
       <View style={styles.row}>
         <Indicator
-          icon="task-square"
+          icon="task"
           iconColor={colors.brand.primary}
           label="Abertas"
           value={String(open)}
         />
         <Indicator
-          icon="clock-outline"
+          icon="clock"
           iconColor={colors.tasks.overdue}
           isOverdue
           label="Atrasadas"
@@ -57,7 +57,7 @@ export default function TeamIndicators({ indicators }) {
         ) : (
           <Indicator
             accessibilityValue="sem dado"
-            icon="task-square"
+            icon="task"
             iconColor={colors.brand.primary}
             label="Concluídas no prazo · sem dado"
             value="—"
