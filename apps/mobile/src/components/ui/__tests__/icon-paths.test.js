@@ -63,6 +63,7 @@ describe("desenho do Figma (AJUSTE-002)", () => {
     ["chevron-down", "caret-down"],
     ["chevron-up", "caret-up"],
     ["clock", "clock"],
+    ["copy", "copy"],
     ["dots-vertical", "dots-three-vertical"],
     ["download", "download-simple"],
     ["eye-off", "eye-slash"],

@@ -103,7 +103,7 @@ export function TransferActionBar({ backLabel, onBack, label, onPress, disabled 
 
 const styles = StyleSheet.create({
   searchRow: { flexDirection: "row" },
-  search: { borderRadius: 12 },
+  search: { flex: 1, borderRadius: 12 },
   searchActive: { borderWidth: 2, borderColor: colors.brand.primary },
   mark: {
     width: 22,

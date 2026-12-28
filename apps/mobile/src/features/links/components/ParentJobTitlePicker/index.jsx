@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import BottomSheet from "@/components/ui/BottomSheet";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
@@ -17,7 +17,7 @@ const TREE_INDENT = 20;
 
 /**
  * Bloco "Árvore de cargos" (VINC 08.50): uma linha por cargo, recuada pelo
- * nível, com "↳" abaixo do topo e o próprio cargo destacado com "Este cargo".
+ * nível, com a seta abaixo do topo e o próprio cargo destacado com "Este cargo".
  * `rows` vem de `buildJobTitleTree`.
  */
 export function JobTitleTree({ rows = [] }) {
@@ -32,7 +32,9 @@ export function JobTitleTree({ rows = [] }) {
             row.isCurrent && styles.treeRowCurrent,
           ]}
         >
-          {row.depth > 0 ? <Text style={styles.treeBranch}>↳</Text> : null}
+          {row.depth > 0 ? (
+            <Icon color={colors.palette.grey[400]} name="arrow-elbow-down-right" size={16} />
+          ) : null}
           <Text
             numberOfLines={1}
             style={[styles.treeName, row.isCurrent && styles.treeNameCurrent]}
@@ -50,8 +52,17 @@ export function JobTitleTree({ rows = [] }) {
  * Campo "Cargo superior" (VINC 08.50, 08.55 e 08.56): rótulo, a caixa com a
  * escolha e a seta, que abre a folha, a ajuda e o erro do campo. Sem
  * `onPress`, mostra só o valor, para quem não pode editar.
+ *
+ * @param {boolean} [changed] a escolha difere da gravada: borda roxa (VINC
+ *   08.52). O erro prevalece.
  */
-export function ParentJobTitleField({ valueLabel, onPress, error, disabled = false }) {
+export function ParentJobTitleField({
+  valueLabel,
+  onPress,
+  error,
+  changed = false,
+  disabled = false,
+}) {
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{PARENT_FIELD_LABEL.toUpperCase()}</Text>
@@ -65,6 +76,7 @@ export function ParentJobTitleField({ valueLabel, onPress, error, disabled = fal
           onPress={onPress}
           style={({ pressed }) => [
             styles.fieldBox,
+            changed && !error && styles.fieldBoxChanged,
             error && styles.fieldBoxError,
             pressed && styles.pressed,
           ]}
@@ -94,127 +106,111 @@ export function ParentJobTitleField({ valueLabel, onPress, error, disabled = fal
  * @param {(value: string) => void} onConfirm
  */
 export function ParentJobTitleSheet({ options = [], value, onConfirm, onClose }) {
-  const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState(value);
 
   return (
-    <Modal
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
-      transparent
-      visible
-    >
-      <Pressable accessibilityLabel="Fechar" onPress={onClose} style={styles.overlay}>
-        {/* O toque dentro da folha não pode fechar o modal junto com o de fora. */}
-        <Pressable
-          onPress={() => {}}
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
-        >
-          <View style={styles.handle} />
-          <View style={styles.sheetHeader}>
-            <Text accessibilityRole="header" style={styles.sheetTitle}>
-              {PARENT_FIELD_LABEL}
-            </Text>
-            <Pressable
-              accessibilityLabel="Fechar"
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={onClose}
-            >
-              <Icon color={colors.palette.grey[900]} name="x" size={20} />
-            </Pressable>
-          </View>
-          <Text style={styles.sheetSubtitle}>{PARENT_SHEET_SUBTITLE.toUpperCase()}</Text>
-
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false} style={styles.sheetList}>
-            <View accessibilityRole="radiogroup" style={styles.optionsCard}>
-              {options.map((option, index) => {
-                const checked = option.value === draft;
-
-                return (
-                  <Pressable
-                    accessibilityLabel={option.label}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked }}
-                    key={option.value || "none"}
-                    onPress={() => setDraft(option.value)}
-                    style={({ pressed }) => [
-                      styles.option,
-                      index > 0 && styles.optionDivider,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={[styles.optionText, checked && styles.optionTextChecked]}>
-                      {option.label}
-                    </Text>
-                    <View style={[styles.radio, checked && styles.radioChecked]}>
-                      {checked ? <View style={styles.radioDot} /> : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </ScrollView>
-
-          <Text style={styles.help}>{PARENT_SHEET_HELP}</Text>
+    <BottomSheet
+      footer={
+        <>
+          <Text style={[styles.help, styles.sheetHelp]}>{PARENT_SHEET_HELP}</Text>
           <Button
             label="Confirmar"
             onPress={() => onConfirm(draft)}
             size={BUTTON_SIZES.LARGE}
             style={styles.confirm}
+            textStyle={styles.confirmText}
           />
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </>
+      }
+      onClose={onClose}
+      title={PARENT_FIELD_LABEL}
+      visible
+    >
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>{PARENT_SHEET_SUBTITLE.toUpperCase()}</Text>
+        <View accessibilityRole="radiogroup" style={styles.optionsCard}>
+          {options.map((option, index) => {
+            const checked = option.value === draft;
+
+            return (
+              <Pressable
+                accessibilityLabel={option.label}
+                accessibilityRole="radio"
+                accessibilityState={{ checked }}
+                key={option.value || "none"}
+                onPress={() => setDraft(option.value)}
+                style={({ pressed }) => [
+                  styles.option,
+                  index > 0 && styles.optionDivider,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.optionText, checked && styles.optionTextChecked]}>
+                  {option.label}
+                </Text>
+                <View style={[styles.radio, checked && styles.radioChecked]}>
+                  {checked ? <View style={styles.radioDot} /> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  tree: { gap: 4 },
+  tree: { gap: 8 },
   treeRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 36,
+    minHeight: 32,
+    paddingVertical: 6,
     paddingRight: 10,
     borderRadius: 8,
   },
   treeRowCurrent: { backgroundColor: colors.palette.primary[50] },
-  treeBranch: { fontSize: 14, color: colors.palette.grey[400] },
   treeName: {
     flex: 1,
     fontSize: 14,
     lineHeight: 20,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[900],
   },
-  treeNameCurrent: { ...fontVariants.inter.semiBold, color: colors.brand.deep },
-  treeCurrentTag: { fontSize: 11, ...fontVariants.inter.semiBold, color: colors.brand.primary },
-  field: { gap: 8 },
-  fieldLabel: {
-    fontSize: 12,
+  treeNameCurrent: { ...fontVariants.inter.bold, color: colors.brand.deep },
+  treeCurrentTag: {
+    paddingHorizontal: 8,
+    fontSize: 11,
     lineHeight: 16,
-    letterSpacing: 0.4,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primary,
+  },
+  field: { gap: 6 },
+  fieldLabel: {
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.semiBold,
     color: colors.palette.grey[600],
   },
   fieldBox: {
-    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 14,
+    paddingVertical: 13,
     borderWidth: 1,
     borderRadius: 12,
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
+  fieldBoxChanged: { borderWidth: 2, borderColor: colors.brand.primary },
   fieldBoxError: { borderColor: colors.status.danger },
   fieldValue: {
     flex: 1,
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 23,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[900],
   },
@@ -225,62 +221,34 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   help: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
+  // A ajuda fica a 6 da lista, e o rodapé da folha dá 12 (VINC 08.51).
+  sheetHelp: { marginTop: -6 },
   pressed: { opacity: 0.72 },
-  overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay.modal },
-  sheet: {
-    maxHeight: "80%",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    backgroundColor: colors.surface.default,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    alignSelf: "center",
-    backgroundColor: colors.border.default,
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 4,
-  },
-  sheetTitle: { fontSize: 18, lineHeight: 26, ...fontVariants.inter.bold, color: colors.palette.grey[900] },
-  sheetSubtitle: {
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.4,
-    ...fontVariants.inter.semiBold,
-    color: colors.palette.grey[600],
-  },
-  sheetList: { flexGrow: 0 },
   optionsCard: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     borderColor: colors.palette.grey[200],
     paddingHorizontal: 16,
+    paddingVertical: 4,
+    backgroundColor: colors.surface.default,
   },
   option: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 48,
-    paddingVertical: 10,
+    minHeight: 47,
+    paddingVertical: 12,
   },
   optionDivider: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
   optionText: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[900],
   },
@@ -289,12 +257,13 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.palette.grey[400],
     alignItems: "center",
     justifyContent: "center",
   },
   radioChecked: { borderColor: colors.brand.primary },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.primary },
-  confirm: { width: "100%", borderRadius: 12 },
+  confirm: { borderRadius: 12 },
+  confirmText: { ...fontVariants.inter.semiBold, lineHeight: 20 },
 });

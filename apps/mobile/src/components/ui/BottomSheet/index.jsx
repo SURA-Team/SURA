@@ -19,7 +19,7 @@ const KEYBOARD_HIDE_EVENT = Platform.OS === "ios" ? "keyboardWillHide" : "keyboa
  * O conteúdo fica num componente próprio para ser desmontado com a folha: cada
  * abertura começa sem a posição de um teclado anterior.
  */
-function SheetContent({ title, onClose, children, footer }) {
+function SheetContent({ title, titleInset, onClose, children, footer }) {
   const insets = useContext(InsetsContext);
   const [overlayLayout, setOverlayLayout] = useState(null);
   const [keyboardTop, setKeyboardTop] = useState(null);
@@ -77,7 +77,7 @@ function SheetContent({ title, onClose, children, footer }) {
         testID="bottom-sheet"
       >
         <View style={styles.handle} />
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={[styles.title, titleInset && styles.titleInset]}>
           {title}
         </Text>
 
@@ -116,8 +116,10 @@ function SheetContent({ title, onClose, children, footer }) {
  * lista que escolhe no primeiro toque, use o `OptionSheet`.
  *
  * @param {React.ReactNode} [footer] ações, uma abaixo da outra.
+ * @param {boolean} [titleInset] título recuado, como nos filtros de Usuários
+ *   (USR 15.06); com `false`, ele se alinha ao conteúdo (CHAT 29.01 e 33.05).
  */
-export default function BottomSheet({ visible, title, onClose, children, footer }) {
+export default function BottomSheet({ visible, title, titleInset = true, onClose, children, footer }) {
   return (
     <Modal
       animationType="fade"
@@ -127,7 +129,7 @@ export default function BottomSheet({ visible, title, onClose, children, footer 
       transparent
       visible={visible}
     >
-      <SheetContent footer={footer} onClose={onClose} title={title}>
+      <SheetContent footer={footer} onClose={onClose} title={title} titleInset={titleInset}>
         {children}
       </SheetContent>
     </Modal>
@@ -156,15 +158,15 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     backgroundColor: colors.palette.grey[300],
   },
-  // As margens laterais livram o "x", que fica por cima, à direita.
+  // A margem da direita livra o "x", que fica por cima.
   title: {
-    marginLeft: 20,
     marginRight: 32,
     fontSize: 18,
     lineHeight: 26,
     ...fontVariants.inter.bold,
     color: colors.palette.grey[900],
   },
+  titleInset: { marginLeft: 20 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { gap: 12 },
   footer: { gap: 12 },

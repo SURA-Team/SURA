@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import { fieldStyles } from "@/components/ui/TextField";
 import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
@@ -58,9 +58,9 @@ export function formatManagersCount(count) {
  * @param {boolean} [isEditing] edição da propriedade ativa: o último
  *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
  *   confirmação (PROP 13.14).
- * @param {"default" | "frame"} [variant] `frame` é o campo dentro do pop-up de
- *   reativação (PROP 13.18 e 13.19): rótulo em 13, sem espaçamento entre as
- *   letras, contagem e orientação em cinza 500 e 8 entre os blocos.
+ * @param {"default" | "frame"} [variant] `frame` é o campo do cadastro (PROP 13.03) e
+ *   do pop-up de reativação (PROP 13.18 e 13.19): rótulo em 13, sem espaçamento
+ *   entre as letras, contagem e orientação em cinza 500 e 8 entre os blocos.
  */
 export default function PropertyManagersField({
   managers = [],
@@ -74,6 +74,7 @@ export default function PropertyManagersField({
   variant = "default",
 }) {
   const isFrame = variant === "frame";
+  const errorTone = isFrame ? FIELD_ERROR_TONES.FRAME : FIELD_ERROR_TONES.ERROR;
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [pendingPrimaryId, setPendingPrimaryId] = useState(null);
   const [initialCandidates, setInitialCandidates] = useState(null);
@@ -149,8 +150,13 @@ export default function PropertyManagersField({
     return (
       <View style={[styles.container, isFrame && frameStyles.container]}>
         {renderHeader()}
-        <View accessibilityState={{ disabled: true }} style={styles.unavailable}>
-          <Text style={styles.unavailableText}>Indisponível</Text>
+        <View
+          accessibilityState={{ disabled: true }}
+          style={[styles.unavailable, isFrame && frameStyles.unavailable]}
+        >
+          <Text style={[styles.unavailableText, isFrame && frameStyles.unavailableText]}>
+            Indisponível
+          </Text>
           <Icon color={colors.palette.grey[500]} name="alert-circle" size={18} />
         </View>
         <FieldError message={MANAGER_CANDIDATES_UNAVAILABLE} tone="warning" />
@@ -165,7 +171,7 @@ export default function PropertyManagersField({
       {count === 0 ? (
         <>
           {error ? (
-            <FieldError message={error} />
+            <FieldError message={error} tone={errorTone} />
           ) : (
             <Text style={[styles.hint, isFrame && frameStyles.hint]}>{emptyHint}</Text>
           )}
@@ -178,9 +184,10 @@ export default function PropertyManagersField({
             onRemove={(id) => onChange(removePropertyManager(managers, id))}
             onSetPrimary={handleSetPrimary}
             removeDisabled={isOnlyManager}
+            variant={variant}
           />
           {error ? (
-            <FieldError message={error} />
+            <FieldError message={error} tone={errorTone} />
           ) : isOnlyManager ? (
             <Text style={[styles.hint, isFrame && frameStyles.hint]}>
               Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa
@@ -241,7 +248,7 @@ export default function PropertyManagersField({
   );
 }
 
-// Valores do PROP 13.18 e do PROP 13.19 ("Campo — Responsáveis").
+// Valores do PROP 13.03, do PROP 13.18 e do PROP 13.19 ("Campo — Responsáveis").
 const frameStyles = StyleSheet.create({
   container: { gap: 8 },
   label: {
@@ -252,6 +259,9 @@ const frameStyles = StyleSheet.create({
   },
   count: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   hint: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
+  // Na mesma altura e com os cantos dos campos do cadastro.
+  unavailable: { minHeight: 51, paddingHorizontal: 14, borderRadius: 12 },
+  unavailableText: { fontSize: 16, lineHeight: 23 },
 });
 
 const styles = StyleSheet.create({

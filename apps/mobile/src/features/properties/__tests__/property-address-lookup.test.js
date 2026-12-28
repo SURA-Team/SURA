@@ -156,7 +156,7 @@ describe("endereço da propriedade pelo CEP", () => {
     expect(field("CEP").findAllByType(Icon).map((icon) => icon.props.name)).toContain(
       "check-circle",
     );
-    expect(field("Estado").props).toEqual(expect.objectContaining({ locked: true, value: "SP — São Paulo" }));
+    expect(field("Estado").props).toEqual(expect.objectContaining({ locked: true, value: "São Paulo" }));
     expect(field("Cidade").props).toEqual(expect.objectContaining({ locked: true, value: "São Paulo" }));
     expect(field("Logradouro").props).toEqual(
       expect.objectContaining({ locked: true, value: "Avenida Paulista" }),

@@ -242,7 +242,6 @@ export default function NewConversationScreen() {
           onChangeText={handleSearchChange}
           onClear={clearSearch}
           placeholder="Buscar colega pelo nome"
-          style={styles.search}
           value={search}
         />
         {openNotice ? (
@@ -280,8 +279,6 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     gap: 16,
   },
-  // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   notice: { gap: 12 },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });
