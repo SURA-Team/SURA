@@ -209,11 +209,11 @@ export default function LinkJobTitlesScreen() {
     if (rolesCount === 0) badges.push(WITHOUT_ROLES_BADGE);
 
     return (
-      // VINC 08.44: ícone de maleta, cargo superior sob o nome, "N perfis" no
+      // VINC 08.44: ícone de pessoa, cargo superior sob o nome, "N perfis" no
       // rodapé e os selos à direita.
       <LinkCard
         badges={badges}
-        icon="briefcase"
+        icon="user"
         key={jobTitle.id}
         lines={[
           // Cargo superior que não foi possível ler: a linha fica de fora.
@@ -239,7 +239,7 @@ export default function LinkJobTitlesScreen() {
       return (
         <StateCard
           description="Cadastre um cargo para definir a árvore de cargos."
-          icon="briefcase"
+          icon="user"
           title="Nenhum cargo cadastrado ainda"
         />
       );
@@ -254,7 +254,7 @@ export default function LinkJobTitlesScreen() {
               ? `Não encontramos cargos com “${debouncedSearch}”.`
               : "Não encontramos cargos com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum cargo encontrado"
         />
       );

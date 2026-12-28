@@ -43,7 +43,7 @@ export default function AlbumPreview({ images, selectedIndex, onSelect, onAddMor
             style={[styles.thumb, styles.addTile]}
             testID="album-add-more"
           >
-            <Icon color={colors.text.onBrand} name="plus-phosphor" size={20} />
+            <Icon color={colors.text.onBrand} name="plus" size={20} />
           </Pressable>
         ) : null}
       </ScrollView>

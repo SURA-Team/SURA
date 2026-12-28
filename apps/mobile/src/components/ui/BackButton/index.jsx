@@ -8,14 +8,17 @@ import { colors, fontVariants, typography } from "@/theme";
  * Só cuida da aparência: o espaçamento em volta fica com quem usa, já que cada
  * tela o encaixa numa margem diferente.
  *
- * @param {"default" | "frame"} [variant] `frame` segue o "Voltar" dos frames de
- *   Arquivos (ARQ 01.23 a 01.31): seta e texto em roxo escuro, Inter 16.
+ * @param {"default" | "frame" | "entry"} [variant] `frame` segue o "Voltar" dos
+ *   frames de Arquivos (ARQ 01.23 a 01.31): seta e texto em roxo escuro, Inter
+ *   16. `entry` segue o da entrada e do primeiro acesso (AUTH 02 e USR 17.08).
+ * @param {number} [iconSize] tamanho da seta.
  */
 export default function BackButton({
   onPress,
   label = "Voltar",
   accessibilityLabel,
   variant = "default",
+  iconSize = 20,
   style,
 }) {
   const isFrame = variant === "frame";
@@ -28,8 +31,16 @@ export default function BackButton({
       onPress={onPress}
       style={[styles.button, style]}
     >
-      <Icon name="arrow-left" size={20} color={isFrame ? colors.brand.deep : colors.brand.primary} />
-      <Text style={[styles.label, isFrame && styles.frameLabel]}>{label}</Text>
+      <Icon name="arrow-left" size={iconSize} color={isFrame ? colors.brand.deep : colors.brand.primary} />
+      <Text
+        style={[
+          styles.label,
+          isFrame && styles.frameLabel,
+          variant === "entry" && styles.entryLabel,
+        ]}
+      >
+        {label}
+      </Text>
     </TouchableOpacity>
   );
 }
@@ -53,4 +64,5 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: colors.brand.deep,
   },
+  entryLabel: { ...fontVariants.inter.semiBold },
 });

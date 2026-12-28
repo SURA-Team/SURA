@@ -112,7 +112,7 @@ function HistoryState({ loadState, texts, onRetry, onHome, onNotFound }) {
             ? "O sistema não respondeu. Tente novamente em alguns instantes."
             : "Confira sua internet e tente novamente."
       }
-      icon="alert"
+      icon="alert-triangle"
       title={
         isOffline
           ? "Sem conexão"
@@ -300,7 +300,7 @@ export default function HistoryScreen({
       return (
         <StateCard
           description={texts.empty}
-          icon="clock-outline"
+          icon="clock"
           title={texts.emptyTitle}
           tone={STATE_CARD_TONES.NEUTRAL}
           variant="frame"

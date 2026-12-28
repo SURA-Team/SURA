@@ -21,7 +21,7 @@ const READ_ONLY_BADGE = Object.freeze({
 // fundo de "Só consulta" (#F1F2F4) não tem token; o grey 100 é o mais próximo.
 const TYPE_EDITABLE_BADGE = Object.freeze({
   ...EDITABLE_BADGE,
-  icon: "edit",
+  icon: "pencil",
   background: colors.palette.green[50],
   color: colors.palette.green[800],
 });

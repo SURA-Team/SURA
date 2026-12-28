@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SearchField from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard from "@/components/ui/StateCard";
@@ -206,6 +206,7 @@ export default function NewConversationScreen() {
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar às conversas"
           onBack={leave}
           title="Nova conversa"
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.

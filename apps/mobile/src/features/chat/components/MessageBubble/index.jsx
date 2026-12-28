@@ -53,7 +53,7 @@ export const LINK_PREVIEW_UNAVAILABLE_NOTE = "Sem prévia. A mensagem foi enviad
 // lida. O verde do frame ainda não está nas escalas do tema.
 const READ_ICON_COLOR = "#81CF92";
 export const DELIVERY_INDICATORS = Object.freeze({
-  [MESSAGE_DELIVERY_STATUS.SENT]: { icon: "check-thin", label: "enviada", color: colors.palette.primary[100] },
+  [MESSAGE_DELIVERY_STATUS.SENT]: { icon: "check", label: "enviada", color: colors.palette.primary[100] },
   [MESSAGE_DELIVERY_STATUS.DELIVERED]: { icon: "check-check", label: "entregue", color: colors.palette.primary[100] },
   [MESSAGE_DELIVERY_STATUS.READ]: { icon: "check-check", label: "lida", color: READ_ICON_COLOR },
 });
@@ -274,7 +274,7 @@ export default function MessageBubble({
           style={inactiveAuthor && styles.inactiveAvatar}
           testID={inactiveAuthor ? "inactive-author-avatar" : undefined}
         >
-          <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+          <Avatar colored name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
         </View>
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
@@ -361,7 +361,7 @@ export default function MessageBubble({
                   <Text style={[styles.time, isSticker ? styles.timeReceived : styles.timeOwn]}>{pendingLabel}</Text>
                   <Icon
                     color={isSticker ? colors.palette.grey[500] : colors.palette.primary[100]}
-                    name="clock-outline"
+                    name="clock"
                     size={12}
                   />
                 </>

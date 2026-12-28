@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -14,6 +14,7 @@ import {
   SEARCH_TEXTS,
   emptyDescriptionOf,
   hasActiveFilters,
+  initialSearchFiltersOf,
   periodLabelOf,
   resultRouteOf,
   resultsCountLabelOf,
@@ -121,15 +122,22 @@ function FilterChip({ icon, label, value, disabled, onOpen, onRemove }) {
  *
  * Tocar num resultado abre a conversa em volta da mensagem, pelo `aroundSeq`
  * da SPEC-026 (CHAT 33.07); o resultado de solicitação abre a solicitação, sem
- * aceitá-la. A porta de entrada desta tela depende da UX/UI (pendência 5 do
- * plano): a rota `/chat/search` fica pronta, sem botão que a abra.
+ * aceitá-la.
+ *
+ * A lupa da conversa e o "Buscar" do detalhe abrem esta tela já filtrada pela
+ * conversa (`searchRouteOf`, AJUSTE-006); voltar retorna para onde a pessoa
+ * estava.
  */
 export default function MessageSearchScreen() {
   const context = useServiceContext();
-  const leave = useBackTo("/chat");
+  const params = useLocalSearchParams();
+  const [openingFilters] = useState(() => initialSearchFiltersOf(params));
+  const origin = openingFilters.conversation;
+  // Sem histórico (recarga na web), volta à conversa de onde a busca partiu.
+  const leave = useBackTo(origin ? `/chat/${encodeURIComponent(origin.id)}` : "/chat");
   const { isOffline } = useRealtimeStatus();
   const [text, setText] = useState("");
-  const [filters, setFilters] = useState(EMPTY_SEARCH_FILTERS);
+  const [filters, setFilters] = useState(openingFilters);
   const [sheetOpen, setSheetOpen] = useState(false);
   const search = useMessageSearch(context, text, filters, { enabled: !isOffline });
   const filtered = hasActiveFilters(filters);
@@ -275,7 +283,7 @@ export default function MessageSearchScreen() {
       >
         {isOffline ? <OfflineBanner message={SEARCH_TEXTS.offline} /> : null}
         <PageHeading
-          backAccessibilityLabel="Voltar ao Chat"
+          backAccessibilityLabel={origin ? "Voltar" : "Voltar ao Chat"}
           onBack={leave}
           subtitle={SEARCH_TEXTS.subtitle}
           title={SEARCH_TEXTS.title}
@@ -312,7 +320,7 @@ export default function MessageSearchScreen() {
           />
           <FilterChip
             disabled={isOffline}
-            icon="chat"
+            icon="thread"
             label="Conversa"
             onOpen={() => setSheetOpen(true)}
             onRemove={() => removeFilter({ conversation: null })}
