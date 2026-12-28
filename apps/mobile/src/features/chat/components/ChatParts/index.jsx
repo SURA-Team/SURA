@@ -269,16 +269,14 @@ export function SkeletonRows({ count = 3 }) {
 
 /**
  * Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02).
- *
- * @param {object} [style] opcional: ajuste do texto.
  */
-export function ListLoadingCaption({ label, style }) {
+export function ListLoadingCaption({ label }) {
   return (
     <Text
       accessibilityLiveRegion="polite"
       accessibilityRole="progressbar"
       accessibilityState={{ busy: true }}
-      style={[styles.caption, style]}
+      style={styles.caption}
     >
       {label}
     </Text>
@@ -393,7 +391,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
     overflow: "hidden",
   },
-  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  // Com a letra grande do sistema, o texto da direita desce inteiro para a linha de baixo.
+  sectionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
   sectionLabel: {
     ...DETAIL_TEXT,
     ...fontVariants.inter.semiBold,

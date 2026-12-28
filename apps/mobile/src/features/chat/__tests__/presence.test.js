@@ -56,7 +56,8 @@ const ConversationHeader = require("@/features/chat/components/ConversationHeade
 const ParticipantRow = require("@/features/chat/components/ParticipantRow").default;
 const PresenceIndicator = require("@/features/chat/components/PresenceIndicator").default;
 const { AvatarPresenceDot } = require("@/features/chat/components/PresenceIndicator");
-const { createPresenceStore } = require("@/features/chat/presence-store");
+const { createPresenceStore, presenceStore } = require("@/features/chat/presence-store");
+const usePresence = require("@/features/chat/usePresence").default;
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const { REALTIME_STATUS, realtimeClient } = require("@/services/chat/realtime/realtime-client");
 const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
@@ -271,6 +272,26 @@ describe("busca de colegas (T033 e T043; CHAT 27.03)", () => {
     expect(["online", "away"]).toContain(camila?.props.presence);
     const notices = screen.root.findAllByType(InlineAlert).map((alert) => alert.props.description);
     expect(notices).not.toContain(RESTRICTED_PRESENCE_NOTICE);
+  });
+});
+
+describe("lista de conversas (AJUSTE-009)", () => {
+  it("os mesmos colegas em outra ordem não refazem a assinatura", () => {
+    const claim = jest.spyOn(presenceStore, "claim");
+    const Probe = ({ ids }) => {
+      usePresence(ids);
+      return null;
+    };
+    let tree;
+    act(() => {
+      tree = create(React.createElement(Probe, { ids: ["u-2", "u-1"] }));
+    });
+    act(() => tree.update(React.createElement(Probe, { ids: ["u-1", "u-2"] })));
+    expect(claim).toHaveBeenCalledTimes(1);
+
+    act(() => tree.update(React.createElement(Probe, { ids: ["u-1", "u-3"] })));
+    expect(claim).toHaveBeenCalledTimes(2);
+    act(() => tree.unmount());
   });
 });
 

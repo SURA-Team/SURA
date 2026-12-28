@@ -121,7 +121,7 @@ export default function CategoryMessagesScreen() {
 
     return (
       <>
-        <ListCard accessibilityLabel={category?.name ?? "Mensagens da categoria"} style={styles.list}>
+        <ListCard accessibilityLabel={category?.name ?? "Mensagens da categoria"}>
           {saved.items.map((item, index) => (
             <SavedMessageRow
               canMark={saved.canMark}
