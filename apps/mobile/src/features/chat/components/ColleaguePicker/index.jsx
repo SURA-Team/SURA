@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import SearchField from "@/components/ui/SearchField";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
@@ -14,7 +14,7 @@ import {
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
 import { CHAT_SEARCH_MAX_LENGTH } from "@/features/chat/new-conversation-model";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const OFFLINE_SEARCH_DESCRIPTION =
   "Verifique sua internet. A busca de colegas volta assim que a conexão voltar.";
@@ -48,7 +48,7 @@ export function SelectedColleagues({ picker, label = "Participantes", error, dis
           ))}
         </View>
       ) : null}
-      <FieldError message={error} />
+      <FieldError message={error} tone={FIELD_ERROR_TONES.FRAME} />
     </View>
   );
 }
@@ -144,6 +144,8 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
     <View style={styles.results}>
       <SearchField
         accessibilityLabel="Buscar colega pelo nome"
+        appearance={SEARCH_FIELD_APPEARANCES.FRAME}
+        highlightOnFocus
         maxLength={CHAT_SEARCH_MAX_LENGTH}
         onChangeText={picker.setSearch}
         onClear={() => picker.setSearch("")}
@@ -157,11 +159,11 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
 }
 
 const styles = StyleSheet.create({
-  selected: { gap: 12 },
+  selected: { gap: 16 },
   label: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.semiBold,
-    letterSpacing: 0.4,
     color: colors.text.secondary,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

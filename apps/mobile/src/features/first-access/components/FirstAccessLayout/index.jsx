@@ -73,17 +73,18 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },
   withoutBack: { paddingTop: 28 },
   content: { width: "100%", maxWidth: 560, alignSelf: "center" },
-  // Mesma barra do cadastro de propriedade (PROP 02.1).
+  // "Barra de ação fixa" dos frames USR 17.01 a 17.20. O frame deixa 28 embaixo
+  // contando a barra do celular, que aqui já fica na área segura.
   footer: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
+    borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
     shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
     elevation: 8,
   },
   footerContent: {
@@ -92,6 +93,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
   },
 });

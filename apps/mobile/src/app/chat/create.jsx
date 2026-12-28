@@ -6,7 +6,7 @@ import Avatar from "@/components/ui/Avatar";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
-import TextField from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import {
   ActionBar,
   ListCard,
@@ -269,9 +269,11 @@ export default function CreateConversationScreen() {
         ) : null}
         <View style={styles.formCard}>
           <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
             autoCapitalize="sentences"
             editable={!isSubmitting}
             error={errors.name}
+            highlightOnFocus
             label={config.nameLabel.toUpperCase()}
             maxLength={CONVERSATION_NAME_MAX_LENGTH}
             onChangeText={handleNameChange}

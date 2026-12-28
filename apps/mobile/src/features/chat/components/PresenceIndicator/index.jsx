@@ -40,11 +40,15 @@ export default function PresenceIndicator({ presence }) {
   );
 }
 
-/** Ponto no canto do avatar, no cabeçalho da conversa 1 pra 1 (CHAT 27.01 e 27.02). */
+/**
+ * Ponto no canto do avatar, no cabeçalho da conversa 1 pra 1 (CHAT 27.01 e 27.02) e na
+ * lista de conversas (CHAT 22.01).
+ */
 export function AvatarPresenceDot({ presence, size }) {
   if (!PRESENCE_LABEL[presence]) return null;
 
-  const diameter = Math.round(size * 0.3);
+  // 12, com a borda, nos avatares de 40 e de 48 dos frames.
+  const diameter = Math.min(12, Math.round(size * 0.3));
 
   return (
     <View

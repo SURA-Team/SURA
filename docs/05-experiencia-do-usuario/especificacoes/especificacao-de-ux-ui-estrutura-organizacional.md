@@ -602,10 +602,10 @@ Os frames do histórico do setor na propriedade são o [HIST 12.26](https://www.
 
 1. O colaborador abre "Setores" ("Veja em quantos hotéis ou sedes cada setor está presente.").
 2. O gráfico "Presença nos hotéis e sedes" compara os setores por "Propriedades" ou "Colaboradores" (`getSectorPresenceRanking`, métricas `properties` e `collaborators`).
-3. Em "Todos os setores", cada card mostra nome, situação, "Presente em", "Hotéis/sedes", "Colaboradores" e "Ver detalhes", em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
-4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Tipo de propriedade" (Hotel ou Sede, pelo filtro `presence`), "Tipo de setor" ("Todos os tipos") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> setores", que aplica os filtros (4.4).
+3. Abaixo do gráfico ([SET 06.01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3120-4593)), cada card mostra nome, situação, "Presente em", "Hotéis/sedes" e "Colaboradores", e abre o detalhe ao toque. A lista vem em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
+4. "Buscar setor" e "Filtros", no topo da tela, refinam a lista. O painel "Filtrar setores" sobe do rodapé ([SET 06.13 · Filtros](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3120-6556)) e oferece "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), "Tipo de propriedade" (botões Hotel e Sede, pelo filtro `presence`) e "Tipo de setor" ("Todos os tipos"), com "Limpar" e o botão "Ver <N> setores", que aplica os filtros (4.4).
 5. "Exportar relatório" gera o CSV com os mesmos filtros, sem paginação (6.6).
-6. "Adicionar setor" abre o cadastro (`structures.sectors.create`).
+6. "Cadastrar setor" abre o cadastro (`structures.sectors.create`).
 
 **Presença:** é uma lista derivada dos tipos de propriedade aos quais o setor está vinculado e pode estar vazia (ADR-017). "Presente em" mostra "Hotéis", "Sedes" ou "Hotéis e sedes"; um setor sem vínculo mostra presença vazia, com o texto da seção 5.1 das Mensagens.
 

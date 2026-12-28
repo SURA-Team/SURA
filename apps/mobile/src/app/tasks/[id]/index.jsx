@@ -492,7 +492,7 @@ export default function TaskDetailScreen() {
       >
         <PageHeading onBack={leave} variant="frame" />
         <View style={styles.statusRow}>
-          {detailBadgesOf(task, { isTeam }).map((badge) => (
+          {detailBadgesOf(task).map((badge) => (
             <TaskStatusBadge badge={badge} key={badge} />
           ))}
           <Text numberOfLines={1} style={styles.box}>
@@ -614,7 +614,8 @@ const styles = StyleSheet.create({
   },
   // O "Voltar" dos frames TAR 38.13 e 38.14 já tem 13 em cima do texto: 11 + 13 dão os 24.
   contentFromTeam: { paddingTop: 11 },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  // Com a letra grande do sistema, os dois selos e a aba não cabem numa linha só.
+  statusRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   box: {
     ...fontVariants.inter.medium,
     flexShrink: 1,
