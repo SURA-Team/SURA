@@ -137,11 +137,12 @@ O colaborador cria uma tarefa no Gerenciamento de Tarefas a partir do Chat, de d
 **Cenários de aceite**:
 
 1. **Dado** uma mensagem, **quando** o colaborador escolhe "Criar tarefa", **então** abre a criação de tarefa com o texto da mensagem preenchido e o link para ela (CHAT 30.01 e 30.16). Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, como no cenário 2 (DEC-034; cenário 3.4 da SPEC-035).
-2. **Dado** o campo de mensagem, **quando** o colaborador digita /tarefa seguido de um texto e envia, **então** abre a criação de tarefa com esse texto (CHAT 30.20 e 30.16), e nada é enviado na conversa até ele concluir ou cancelar. Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, para todos os participantes (decisão da PO de 2026-11-26).
+2. **Dado** o campo de mensagem, **quando** o colaborador digita /tarefa seguido de um texto e envia, **então** abre a criação de tarefa com esse texto (CHAT 30.20 e 30.16), e nada é enviado na conversa até ele concluir ou cancelar. Ao concluir, aparece na conversa o aviso "Fulano criou a tarefa X", com o link, para todos os participantes (decisão da PO de 2026-11-26), menos no lembrete (cenário 7).
 3. **Dado** uma tarefa criada a partir de uma mensagem, **quando** alguém abre a tarefa, **então** encontra o link para a mensagem de origem, que só abre para quem participa da conversa. Quem não participa vê só "Mensagem do Chat", sem link e sem o conteúdo da conversa (DEC-034; TAR 35.17).
 4. **Dado** um colaborador sem permissão de criar tarefa no Gerenciamento de Tarefas, **quando** ele usa a ação ou o comando, **então** a criação é recusada com aviso (CHAT 30.19).
 5. **Dado** o comando digitado errado, como /tarefas, **quando** o colaborador envia, **então** o Chat avisa que o comando não existe, não envia e mantém o texto no campo (decisão da PO de 2026-11-26).
 6. **Dado** a mensagem de origem apagada ou removida pela moderação, **quando** alguém abre o link da tarefa, **então** vê o aviso "mensagem apagada" ou "removida pela moderação" da SPEC-031, e a tarefa continua, com o texto que foi copiado na criação (DEC-034; cenário 3.7 da SPEC-035; TAR 35.18 e 35.19).
+7. **Dado** a criação aberta do Chat, **quando** o colaborador salva um lembrete, em que ele mesmo é o responsável, **então** nada aparece na conversa, porque só quem criou pode ver o lembrete ([ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md), item 4).
 
 ---
 
