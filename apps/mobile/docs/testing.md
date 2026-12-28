@@ -486,7 +486,8 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
       "Inativas"; as inativas só aparecem com "Inativas", e os filtros
       aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
       mesmo vale para setores e cargos. Na lista de propriedades, a situação
-      aparece em chips no painel (PROP 01.1, TASK-ORG-029).
+      fica na pílula "Situação: Todas", fora do painel, e "Todas" é o padrão
+      (PROP 19.01, SPEC-019).
 - [ ] O painel "Filtrar propriedades" sobe do rodapé, com todas as regiões à
       vista, e o "x" fecha sem aplicar. "Ver N propriedades" mostra quantas a
       busca e as escolhas do painel vão trazer antes de aplicar; "Limpar (n)"

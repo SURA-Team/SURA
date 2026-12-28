@@ -276,9 +276,9 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 **Fluxo:**
 
 1. O colaborador abre "Propriedades" ("Gerencie todas as propriedades cadastradas.").
-2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
+2. A lista é um cartão só, com uma linha por propriedade ([PROP 11.01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4724)): nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
 3. O colaborador busca em "Buscar propriedade" por nome ou CNPJ, sem diferenciar maiúsculas, acentos e máscara do CNPJ.
-4. Em "Filtros", o painel "Filtrar propriedades" sobe do rodapé ([PROP 05.50 · Filtros](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7412)) e oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
+4. Em "Filtros", o painel "Filtrar propriedades" sobe do rodapé ([PROP 05.50 · Filtros](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7412)) e oferece "Tipo de propriedade" ("Todos os tipos") e "Região" ("Todas as regiões"), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4). "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1) fica na própria lista, e não no painel (`DEC-114`; [PROP 19.01 · Situação na lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4593)).
 5. O colaborador abre o detalhe da propriedade ou, com permissão de edição, a edição pelo ícone de lápis.
 6. "Cadastrar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
 
