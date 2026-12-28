@@ -73,9 +73,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.text.secondary,
   },
-  segments: { flexDirection: "row", gap: 6 },
+  segments: { flexDirection: "row", gap: 8 },
   segment: { flex: 1, gap: 8 },
-  bar: { height: 4, borderRadius: 2, backgroundColor: colors.border.default },
+  bar: { height: 5, borderRadius: 3, backgroundColor: colors.frames.stepTrack },
   barFilled: { backgroundColor: colors.brand.primary },
   label: {
     ...fontVariants.inter.medium,
