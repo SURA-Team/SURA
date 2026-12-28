@@ -40,13 +40,15 @@ describe("letra do Avatar", () => {
   const { act, create } = require("react-test-renderer");
   const Avatar = require("../Avatar").default;
 
-  function fontSizeOf(props) {
+  function initialsOf(props) {
     let renderer;
     act(() => {
       renderer = create(React.createElement(Avatar, { name: "Ana Souza", ...props }));
     });
-    return StyleSheet.flatten(renderer.root.findByType(Text).props.style).fontSize;
+    return renderer.root.findByType(Text).props;
   }
+
+  const fontSizeOf = (props) => StyleSheet.flatten(initialsOf(props).style).fontSize;
 
   it.each([
     [32, 16],
@@ -59,5 +61,12 @@ describe("letra do Avatar", () => {
   it("no lilás, a letra não muda", () => {
     expect(fontSizeOf({ size: 24 })).toBe(10);
     expect(fontSizeOf({ size: 48 })).toBe(12);
+  });
+
+  it("no colorido, as iniciais não quebram com a letra grande do sistema nem com letras largas", () => {
+    const { allowFontScaling, style } = initialsOf({ colored: true, name: "Marcos Moura", size: 32 });
+
+    expect(allowFontScaling).toBe(false);
+    expect(StyleSheet.flatten(style)).toMatchObject({ width: 64, textAlign: "center" });
   });
 });

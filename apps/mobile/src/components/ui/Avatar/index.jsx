@@ -62,7 +62,16 @@ export default function Avatar({ name, uri, size = 36, borderWidth = 0, colored 
       {uri ? (
         <Image contentFit="cover" source={{ uri }} style={StyleSheet.absoluteFill} />
       ) : (
-        <Text style={[styles.initials, colored && styles.initialsOnColor, { fontSize: initialsSize }]}>
+        // As iniciais coloridas quase enchem o círculo: com a letra grande do sistema, ou
+        // com duas letras largas ("MM"), elas quebrariam em duas linhas.
+        <Text
+          allowFontScaling={!colored}
+          style={[
+            styles.initials,
+            colored && [styles.initialsOnColor, { width: size * 2 }],
+            { fontSize: initialsSize },
+          ]}
+        >
           {getInitials(name)}
         </Text>
       )}
@@ -79,5 +88,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.wireframe.avatarInitials,
   },
   initials: { ...fontVariants.inter.semiBold, color: colors.brand.deep },
-  initialsOnColor: { color: colors.text.onBrand },
+  initialsOnColor: { textAlign: "center", color: colors.text.onBrand },
 });
