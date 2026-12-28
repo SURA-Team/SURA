@@ -35,6 +35,7 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const { StyleSheet, Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
+const Icon = require("@/components/ui/Icon").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const { ALERT_TONES } = require("@/components/ui/InlineAlert");
 const SearchField = require("@/components/ui/SearchField").default;
@@ -56,6 +57,7 @@ const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
+const { fontVariants } = require("@/theme");
 const ConversationListScreen = require("../../../app/chat/index").default;
 const NewConversationScreen = require("../../../app/chat/new").default;
 const CreateConversationScreen = require("../../../app/chat/create").default;
@@ -319,6 +321,24 @@ describe("detalhe do grupo", () => {
 });
 
 describe("escolher o novo dono (cenário 3.6, CHAT 22.17)", () => {
+  it("\"Transferir e sair\" tem o vermelho e a letra do frame", async () => {
+    await render(ChooseNewOwnerScreen, ADMIN, IDS.group);
+
+    const button = buttonWithLabel("Transferir e sair");
+    const { style } = button.find((node) => typeof node.props.style === "function").props;
+    expect(StyleSheet.flatten(style({ pressed: false }))).toMatchObject({
+      backgroundColor: "#A9302D",
+      borderColor: "#A9302D",
+      borderRadius: 12,
+    });
+    expect(StyleSheet.flatten(button.findByType(Text).props.style)).toMatchObject({
+      ...fontVariants.inter.semiBold,
+      fontSize: 16,
+      lineHeight: 20,
+      color: "#FFFFFF",
+    });
+  });
+
   it("lista só os outros participantes e exige a escolha antes da confirmação", async () => {
     const leave = jest.spyOn(chatService, "leaveConversation");
 
@@ -525,6 +545,11 @@ describe("criar grupo", () => {
     await search("Rafael");
     await pick(RAFAEL_ID);
     expect(texts()).toContain("PARTICIPANTES · 1 SELECIONADO");
+    // O "x" da pílula de quem foi escolhido, de 20 (CHAT 22.07; AJUSTE-002).
+    const chips = renderer.root.findAll(
+      (node) => node.props.accessibilityLabel === "Participantes escolhidos",
+    )[0];
+    expect(chips.findByType(Icon).props).toMatchObject({ name: "x", size: 20 });
 
     await press(buttonWithLabel("Criar grupo"));
 

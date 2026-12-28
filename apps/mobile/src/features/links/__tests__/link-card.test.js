@@ -23,15 +23,15 @@ function texts(renderer) {
 describe("LinkCard", () => {
   it("com ícone, mostra o ícone do tipo, o selo com ícone e a contagem", () => {
     const renderer = render({
-      icon: "grid",
+      icon: "list",
       lines: ["Cargos de cada setor"],
-      badges: [{ label: "Pode editar", icon: "edit" }],
+      badges: [{ label: "Pode editar", icon: "pencil" }],
       meta: "24 setores",
     });
     const iconNames = renderer.root.findAllByType(Icon).map((icon) => icon.props.name);
 
-    expect(iconNames).toEqual(expect.arrayContaining(["grid", "edit", "chevron-right"]));
-    expect(renderer.root.findByType(StatusBadge).props.icon).toBe("edit");
+    expect(iconNames).toEqual(expect.arrayContaining(["list", "pencil", "chevron-right"]));
+    expect(renderer.root.findByType(StatusBadge).props.icon).toBe("pencil");
     // Rodapé: a contagem à esquerda e o selo à direita (VINC 02 e 03.1).
     expect(texts(renderer)).toEqual(["Setores", "Cargos de cada setor", "24 setores", "Pode editar"]);
     expect(renderer.root.findByProps({ accessibilityRole: "button" }).props.accessibilityLabel).toBe(

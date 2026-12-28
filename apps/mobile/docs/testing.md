@@ -176,8 +176,8 @@ pede 10 propriedades por vez, junta a página seguinte às já carregadas e, se 
 carga falhar, mantém as carregadas com "Tentar novamente";
 `property-list-pages.test.js` cobre a junção das páginas e "Mostrando X de Y
 propriedades". O mesmo `property-list-states.test.js` cobre o painel de
-filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
-fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
+filtros (tipo, lista de regiões, "Ver N propriedades" e "Limpar (n)") e o botão
+fixo "Cadastrar propriedade". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
 esta ação" (PROP 05.42); na web, abrir essas URLs direto reinicia o app e
 pede login.
@@ -476,7 +476,7 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Acima da lista aparecem o total ("70 propriedades", ou "3 propriedades
       encontradas" com busca ou filtros) e "Ordenar: A–Z"; tocar nele inverte a
       ordem dos nomes e mostra "Ordenar: Z–A" (PROP 01 e 01.8, TASK-ORG-029).
-- [ ] "Adicionar propriedade" fica numa barra fixa no rodapé enquanto a lista
+- [ ] "Cadastrar propriedade" fica numa barra fixa no rodapé enquanto a lista
       rola, e não aparece no estado vazio, que traz o botão no cartão
       (PROP 01 e 01.3, TASK-ORG-029).
 - [ ] A lista mostra 10 propriedades e "Mostrando 10 de <total> propriedades";
@@ -486,19 +486,21 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
       "Inativas"; as inativas só aparecem com "Inativas", e os filtros
       aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
       mesmo vale para setores e cargos. Na lista de propriedades, a situação
-      aparece em chips no painel (PROP 01.1, TASK-ORG-029).
-- [ ] No painel "Filtrar propriedades", "Ver N propriedades" mostra quantas a
+      fica na pílula "Situação: Todas", fora do painel, e "Todas" é o padrão
+      (PROP 19.01, SPEC-019).
+- [ ] O painel "Filtrar propriedades" sobe do rodapé, com todas as regiões à
+      vista, e o "x" fecha sem aplicar. "Ver N propriedades" mostra quantas a
       busca e as escolhas do painel vão trazer antes de aplicar; "Limpar (n)"
-      conta tipo, região e "Inativas", volta tudo ao padrão e já aplica na
-      lista (PROP 01.1, TASK-ORG-029).
+      conta tipo e região, volta os dois ao padrão e já aplica na lista
+      (PROP 05.50, TASK-ORG-029).
 - [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
       "Limpar busca" limpa a busca e os filtros (PROP 01.2).
 - [ ] O CNPJ é encontrado com e sem máscara.
-- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade" nem as ações
+- [ ] Com o perfil `employee`, não aparecem "Cadastrar propriedade" nem as ações
       do detalhe.
-- [ ] O cartão mostra a seta, abre o detalhe ao toque e não tem o lápis; a
-      propriedade inativa aparece esmaecida, com o selo "Inativa" (PROP 01,
-      TASK-ORG-029).
+- [ ] A lista é um cartão só. Cada linha mostra o ícone, o selo ao lado do nome
+      e a seta, abre o detalhe ao toque e não tem o lápis; a propriedade inativa
+      tem o nome em cinza e o selo "Inativa" (PROP 11.01 e 19.01).
 - [ ] O cadastro mostra "Etapa X de 4 · cerca de 2 min", começa pelo CNPJ e
       tem a barra fixa no rodapé com "Cancelar" (ou "Voltar") e "Continuar:
       <próxima etapa>", e "Cadastrar propriedade" na última (PROP 02.1 a 02.4,

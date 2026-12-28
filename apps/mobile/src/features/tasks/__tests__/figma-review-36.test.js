@@ -4,6 +4,11 @@
 const React = require("react");
 const { StyleSheet, Text, TextInput, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
+const {
+  default: Button,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} = require("@/components/ui/Button");
 const Icon = require("@/components/ui/Icon").default;
 const TextField = require("@/components/ui/TextField").default;
 const { FIELD_APPEARANCES } = require("@/components/ui/TextField");
@@ -86,15 +91,44 @@ describe("OfflineBanner", () => {
 });
 
 describe("taskButtonStyles", () => {
-  it("o texto dos botões das tarefas é Inter SemiBold com linha de 20 (TAR 36.09)", () => {
-    expect(flat(taskButtonStyles().textStyle)).toMatchObject({
-      ...fontVariants.inter.semiBold,
-      lineHeight: 20,
-    });
-    expect(flat(taskButtonStyles({ disabled: true }).textStyle)).toMatchObject({
-      ...fontVariants.inter.semiBold,
-      color: colors.palette.grey[400],
-    });
+  const LABEL = "Editar";
+  const stylesOf = (options) => {
+    const renderer = render(
+      React.createElement(Button, {
+        ...options,
+        label: LABEL,
+        size: BUTTON_SIZES.LARGE,
+        ...taskButtonStyles(options),
+      }),
+    );
+    const pressable = renderer.root.find((node) => typeof node.props.style === "function");
+
+    return {
+      button: flat(pressable.props.style({ pressed: false })),
+      label: flat(textNode(renderer, LABEL).props.style),
+    };
+  };
+  const FRAME_LABEL = { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 };
+  const GREY = colors.palette.grey[200];
+
+  it("os botões das tarefas têm a letra, o raio e a borda dos frames (TAR 36.09 e 36.14)", () => {
+    const outline = stylesOf({ buttonStyle: BUTTON_STYLES.OUTLINE });
+    expect(outline.button).toMatchObject({ borderRadius: 12, borderWidth: 1.5 });
+    expect(outline.label).toMatchObject(FRAME_LABEL);
+
+    const danger = stylesOf({ buttonStyle: BUTTON_STYLES.OUTLINE, isDanger: true });
+    expect(danger.button).toMatchObject({ borderWidth: 1.5, borderColor: colors.palette.red[700] });
+    expect(danger.label).toMatchObject({ ...FRAME_LABEL, color: colors.palette.red[700] });
+  });
+
+  it("indisponíveis, ficam cinza, sem esmaecer (TAR 36.16)", () => {
+    const filled = stylesOf({ disabled: true });
+    expect(filled.button).toMatchObject({ opacity: 1, borderRadius: 12, backgroundColor: GREY });
+    expect(filled.label).toMatchObject({ ...FRAME_LABEL, color: colors.palette.grey[400] });
+
+    const outline = stylesOf({ buttonStyle: BUTTON_STYLES.OUTLINE, disabled: true });
+    expect(outline.button).toMatchObject({ opacity: 1, borderWidth: 1.5, borderColor: GREY });
+    expect(outline.label).toMatchObject({ ...FRAME_LABEL, color: colors.palette.grey[400] });
   });
 });
 

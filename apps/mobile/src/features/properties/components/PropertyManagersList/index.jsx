@@ -13,7 +13,7 @@ import { colors, fontVariants } from "@/theme";
 export function PrimaryManagerBadge() {
   return (
     <View accessibilityLabel="Principal" style={styles.badge}>
-      <Icon color={colors.brand.primary} name="star" size={14} />
+      <Icon color={colors.brand.primary} name="star" size={16} />
       <Text style={styles.badgeText}>Principal</Text>
     </View>
   );
@@ -136,7 +136,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
-  frameInvalid: { borderColor: colors.wireframe.errorStrong },
+  // PROP 13.05 e USR 15.57.
+  frameInvalid: { borderColor: colors.frames.error },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   row: { minHeight: 64, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   texts: { flex: 1, minWidth: 0, gap: 2 },

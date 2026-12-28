@@ -7,8 +7,7 @@ import { colors, fontVariants, typography } from "@/theme";
 export const SEARCH_FIELD_APPEARANCES = Object.freeze({
   DEFAULT: "default",
   // Busca dos frames de cargo (CARG 07.01, 07.09 e 07.13): raio 12, lupa e
-  // texto de exemplo em #6D717F, texto digitado em #131927 e o "x" de 20 em
-  // #9EA2AE (SPEC-007, D18).
+  // texto de exemplo em #6D717F e texto digitado em #131927 (SPEC-007, D18).
   FRAME: "frame",
 });
 
@@ -20,14 +19,14 @@ export const SEARCH_FIELD_APPEARANCES = Object.freeze({
  *
  * @param {(value: string) => void} [onSubmit] chamado com o valor atual quando o
  *   teclado confirma a busca.
- * @param {() => void} [onClear] com ele, o campo preenchido mostra o "x" que
- *   apaga a busca (CHAT 22.04 e 22.05).
+ * @param {() => void} [onClear] com ele, o campo preenchido mostra o "x" num
+ *   círculo vazado cinza 400, de 20, que apaga a busca (CHAT 22.04; CARG 07.09).
  * @param {boolean} [highlightOnFocus] com foco, a moldura fica roxa e mais
  *   grossa, sem o contorno do navegador na web (CARG 07.09 e 07.13).
  * @param {"default" | "frame"} [appearance] `SEARCH_FIELD_APPEARANCES`.
  * @param {"default" | "frame"} [variant] `frame` segue o "Campo de busca" das
- *   páginas SPEC 009 e SPEC 013 do Figma (PROP 09.15 e 09.48): lupa cinza 500,
- *   texto cinza 900 e o "x" num círculo vazado cinza 400, de 20.
+ *   páginas SPEC 009 e SPEC 013 do Figma (PROP 09.15 e 09.48): lupa cinza 500
+ *   e texto cinza 900.
  */
 export default function SearchField({
   value = "",
@@ -46,7 +45,7 @@ export default function SearchField({
   ...textInputProps
 }) {
   // Os frames de cargo (`appearance`) e os das SPEC 009 e 013 (`variant`)
-  // dividem as cores; o raio 12 e o "x" cheio são só dos de cargo.
+  // dividem as cores; o raio 12 é só dos de cargo.
   const isCargoFrame = appearance === SEARCH_FIELD_APPEARANCES.FRAME;
   const isVariantFrame = variant === "frame";
   const isFrame = isCargoFrame || isVariantFrame;
@@ -95,18 +94,10 @@ export default function SearchField({
         <Pressable
           accessibilityLabel="Limpar busca"
           accessibilityRole="button"
-          hitSlop={isFrame ? 12 : 8}
+          hitSlop={12}
           onPress={onClear}
         >
-          {isVariantFrame ? (
-            <Icon color={colors.palette.grey[400]} name="x-circle" size={20} />
-          ) : (
-            <Icon
-              color={isFrame ? colors.palette.grey[400] : colors.icon.subtle}
-              name="close-circle-fill"
-              size={isFrame ? 20 : 18}
-            />
-          )}
+          <Icon color={colors.palette.grey[400]} name="x-circle" size={20} />
         </Pressable>
       ) : null}
     </View>

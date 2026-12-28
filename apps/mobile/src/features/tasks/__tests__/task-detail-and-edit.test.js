@@ -80,6 +80,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { StyleSheet, Text, TextInput, View } = require("react-native");
 const Button = require("@/components/ui/Button").default;
+const Icon = require("@/components/ui/Icon").default;
 const PageHeading = require("@/components/ui/PageHeading").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const AssigneePicker = require("@/features/tasks/components/AssigneePicker").default;
@@ -314,6 +315,11 @@ describe("detalhe", () => {
     expect(texts().some((text) => text.includes("14:00"))).toBe(true);
     expect(texts().some((text) => text.startsWith("Criada hoje às "))).toBe(true);
     expect(screen().findByType(TaskSourceLink).props.source).toEqual(SOURCE);
+    // Os ícones das linhas de dados, na ordem do frame (AJUSTE-002).
+    const icons = screen().findAllByType(Icon).map((icon) => icon.props.name);
+    expect(icons).toEqual(
+      expect.arrayContaining(["calendar", "user", "user-plus", "thread", "clock"]),
+    );
   });
 
   it("o aviso de quem não criou, o Voltar e o prazo atrasado seguem os frames", async () => {
@@ -817,6 +823,19 @@ describe("edição", () => {
     );
     expect(texts().some((text) => text.includes("14:30"))).toBe(true);
     expect(texts()).not.toContain(CHANGED_MESSAGE);
+  });
+
+  it("\"Salvar alterações\" e \"Cancelar\" usam a mesma letra (TAR 36.17)", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+
+    for (const label of ["Salvar alterações", "Cancelar"]) {
+      expect(StyleSheet.flatten(button(label).findByType(Text).props.style)).toMatchObject({
+        ...fontVariants.inter.semiBold,
+        fontSize: 16,
+        lineHeight: 20,
+      });
+    }
   });
 
   it("envia só o que mudou; sem mudança, volta sem pedido", async () => {

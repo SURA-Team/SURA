@@ -483,7 +483,7 @@ export default function FolderScreen() {
             ) : null}
             {remaining ? (
               <View accessibilityRole="alert" style={styles.emergencyBanner}>
-                <Icon color={colors.palette.yellow[800]} name="clock-outline" size={18} />
+                <Icon color={colors.palette.yellow[800]} name="clock" size={18} />
                 <View style={styles.emergencyTexts}>
                   <Text style={styles.emergencyTitle}>Acesso de emergência aberto</Text>
                   <Text style={styles.emergencyText}>{`${remaining}. Cada arquivo aberto fica registrado.`}</Text>

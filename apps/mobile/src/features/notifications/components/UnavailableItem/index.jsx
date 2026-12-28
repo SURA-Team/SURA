@@ -16,7 +16,7 @@ export default function UnavailableItem({ onBackToCenter, style }) {
     <StateCard
       action={{ label: UNAVAILABLE_ITEM_TEXTS.action, onPress: onBackToCenter }}
       description={UNAVAILABLE_ITEM_TEXTS.description}
-      icon="lock-key"
+      icon="lock"
       style={style}
       title={UNAVAILABLE_ITEM_TEXTS.title}
       tone={STATE_CARD_TONES.BRAND}

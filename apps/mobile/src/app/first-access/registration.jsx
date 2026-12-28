@@ -486,7 +486,7 @@ export default function RegistrationScreen() {
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  progress: { marginTop: -12 },
+  progress: { marginTop: -20 },
   secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
   primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
   dimmed: { opacity: 0.5 },

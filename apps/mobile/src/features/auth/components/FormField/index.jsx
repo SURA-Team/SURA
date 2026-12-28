@@ -14,11 +14,18 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como no
  *   complemento do USR 17.08.
  * @param {string} [iconRightColor] cor de `iconRight`; o padrão é a da marca.
+ * @param {number} [iconRightSize] tamanho de `iconRight`.
+ * @param {string} [placeholderTextColor] cor do exemplo; o padrão é a dos frames
+ *   do primeiro acesso (USR 17.01).
+ * @param {object} [labelStyle] acrescentado ao estilo do rótulo.
+ * @param {number} [eyeSize] tamanho do olho da senha; o padrão é o do AUTH 03.3.
+ * @param {string} [eyeColor] cor do olho da senha.
  */
 export default function FormField({
   label,
   optional = false,
   iconRightColor = colors.brand.primary,
+  iconRightSize = 20,
   placeholder,
   value,
   onChangeText,
@@ -31,6 +38,10 @@ export default function FormField({
   error,
   inputContainerStyle,
   inputStyle,
+  labelStyle,
+  placeholderTextColor = colors.palette.grey[500],
+  eyeSize = 24,
+  eyeColor = colors.text.secondary,
   accessibilityState,
   ...textInputProps
 }) {
@@ -43,11 +54,11 @@ export default function FormField({
     <View style={styles.container}>
       {optional ? (
         <View style={styles.labelRow}>
-          <Text style={[styles.label, styles.labelText]}>{label}</Text>
+          <Text style={[styles.label, styles.labelText, labelStyle]}>{label}</Text>
           <Text style={styles.optional}>Opcional</Text>
         </View>
       ) : (
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, labelStyle]}>{label}</Text>
       )}
       <View
         style={[
@@ -60,7 +71,7 @@ export default function FormField({
           ref={effectiveRef}
           style={[styles.input, inputStyle]}
           placeholder={placeholder}
-          placeholderTextColor={colors.text.input}
+          placeholderTextColor={placeholderTextColor}
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
@@ -84,10 +95,11 @@ export default function FormField({
             }
             onPress={() => setIsPasswordVisible((currentValue) => !currentValue)}
           >
+            {/* O olho mostra como a senha está; o rótulo diz o que o toque faz. */}
             <Icon
-              name={isPasswordVisible ? "eye-off" : "eye"}
-              size={21}
-              color={colors.icon.muted}
+              name={isPasswordVisible ? "eye" : "eye-off"}
+              size={eyeSize}
+              color={eyeColor}
             />
           </TouchableOpacity>
         )}
@@ -95,7 +107,7 @@ export default function FormField({
         {!secureTextEntry && iconRight ? (
           <Icon
             name={iconRight}
-            size={20}
+            size={iconRightSize}
             color={iconRightColor}
             style={styles.trailingIcon}
           />
@@ -115,16 +127,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
+    fontSize: 16,
+    lineHeight: 24,
     color: colors.text.input,
   },
-  labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  labelText: { flex: 1 },
+  // Com a letra grande do sistema, "Opcional" desce em vez de partir o rótulo.
+  labelRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
+  labelText: { flexGrow: 1 },
   optional: {
-    ...typography.small,
-    ...fontVariants.montserrat.regular,
-    color: colors.text.secondary,
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
   inputContainer: {
     flexDirection: "row",
@@ -132,7 +147,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderWidth: 1,
     borderColor: colors.brand.primary,
-    borderRadius: 14,
+    borderRadius: 12,
     paddingHorizontal: 12,
   },
   inputContainerError: {
@@ -140,8 +155,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   input: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    fontSize: 15,
+    lineHeight: 20,
     flex: 1,
     height: "100%",
     color: colors.text.input,
@@ -149,15 +165,17 @@ const styles = StyleSheet.create({
   iconButton: {
     alignItems: "center",
     justifyContent: "center",
+    width: 44,
     height: "100%",
-    marginRight: -2,
+    // O centro do olho fica a 24 da ponta do campo, como nos frames.
+    marginRight: -11,
   },
   trailingIcon: {
     marginLeft: 8,
   },
   errorText: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     marginTop: -2,
     color: colors.status.dangerText,
   },
