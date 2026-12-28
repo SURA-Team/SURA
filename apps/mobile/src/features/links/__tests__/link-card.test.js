@@ -147,8 +147,23 @@ describe("listas de Setores e de Cargos", () => {
 
     expect(renderer.root.findAllByType(LinkCard)).toHaveLength(3);
     expect(views.filter((style) => style.borderWidth === 1 && style.borderRadius === 16)).toHaveLength(1);
-    expect(views.filter((style) => style.borderTopWidth === 1)).toHaveLength(2);
+    expect(views.filter((style) => style.height === 1 && style.marginHorizontal === 16)).toHaveLength(2);
     expect(views.some((style) => style.elevation)).toBe(false);
+    // O toque vale até as bordas: o respiro lateral é da linha, e não do cartão.
+    expect(views.find((style) => style.borderRadius === 16).paddingHorizontal).toBeUndefined();
+    expect(cardStyle(render(row)).paddingHorizontal).toBe(16);
+  });
+
+  it.each([
+    ["uma linha, como nos Cargos", undefined, 1],
+    ["duas linhas, como nos Setores", 2, 2],
+  ])("o texto de apoio pode ter %s", (_name, lineLimit, expected) => {
+    const renderer = render({ ...row, lineLimit });
+    const line = renderer.root.find(
+      (node) => node.type === "Text" && node.props.children === "Setor do tipo Hotéis",
+    );
+
+    expect(line.props.numberOfLines).toBe(expected);
   });
 
   it.each([

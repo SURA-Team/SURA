@@ -13,7 +13,6 @@ import { colors, fontVariants } from "@/theme";
  * @param {object} [textStyle] estilo do rótulo, por cima do padrão, para a tela
  *   que segue outro frame (como os perfis do cargo, CARG 07.16 e 07.27, e os
  *   setores do PROP 05.12 e do PROP 09.01).
- * @param {string} [removeIconName] ícone do "x" do filtro aplicado.
  * @param {string} [removeIconColor] cor do "x" do filtro aplicado.
  * @param {number} [removeIconSize] tamanho do "x" do filtro aplicado.
  */
@@ -22,7 +21,6 @@ export default function Chip({
   onPress,
   onRemove,
   removeLabel,
-  removeIconName = "x",
   removeIconColor = colors.brand.deep,
   removeIconSize = 12,
   style,
@@ -38,7 +36,7 @@ export default function Chip({
           hitSlop={10}
           onPress={onRemove}
         >
-          <Icon color={removeIconColor} name={removeIconName} size={removeIconSize} />
+          <Icon color={removeIconColor} name="x" size={removeIconSize} />
         </Pressable>
       </View>
     );

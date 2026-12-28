@@ -85,7 +85,7 @@ export default function CategoryMessagesScreen() {
           accessibilityState={{ busy: true }}
           style={[styles.card, styles.list]}
         >
-          <SkeletonRows count={3} />
+          <SkeletonRows avatarSize={40} count={3} />
         </View>
       );
     }
@@ -121,7 +121,7 @@ export default function CategoryMessagesScreen() {
 
     return (
       <>
-        <ListCard accessibilityLabel={category?.name ?? "Mensagens da categoria"} style={styles.list}>
+        <ListCard accessibilityLabel={category?.name ?? "Mensagens da categoria"}>
           {saved.items.map((item, index) => (
             <SavedMessageRow
               canMark={saved.canMark}
@@ -133,7 +133,7 @@ export default function CategoryMessagesScreen() {
               showCategories={false}
             />
           ))}
-          {saved.isLoadingMore ? <SkeletonRows count={2} /> : null}
+          {saved.isLoadingMore ? <SkeletonRows avatarSize={40} count={2} /> : null}
         </ListCard>
         {loadMoreFailure ? (
           // Padrão do CHAT 22 (Suricato ef322258, 034-10).
