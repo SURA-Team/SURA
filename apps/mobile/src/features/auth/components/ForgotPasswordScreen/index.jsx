@@ -54,7 +54,7 @@ export default function ForgotPasswordScreen({
       await forgotPassword({ email: normalizedEmail });
       onCodeRequested?.(normalizedEmail);
       setDialog({
-        iconName: "confirmed",
+        iconName: "confirmed-bold",
         title: PASSWORD_RESET_MESSAGES.REQUEST_SENT_TITLE,
         description: PASSWORD_RESET_MESSAGES.REQUEST_SENT_DESCRIPTION,
         primaryAction: { label: PASSWORD_RESET_MESSAGES.REQUEST_SENT_ACTION, onPress: onEnterCode },
@@ -66,7 +66,7 @@ export default function ForgotPasswordScreen({
         setEmailError(feedback.message);
       } else {
         setDialog({
-          iconName: "error",
+          iconName: "error-bold",
           title: feedback.title,
           description: feedback.description,
           primaryAction: { label: feedback.actionLabel },
@@ -112,6 +112,7 @@ export default function ForgotPasswordScreen({
             size={BUTTON_SIZES.LARGE}
             buttonStyle={BUTTON_STYLES.OUTLINE}
             onPress={onEnterCode}
+            style={styles.outlineButton}
           />
         ) : null}
         <Button
@@ -119,6 +120,7 @@ export default function ForgotPasswordScreen({
           size={BUTTON_SIZES.LARGE}
           buttonStyle={BUTTON_STYLES.OUTLINE}
           onPress={onBackToLogin}
+          style={styles.outlineButton}
         />
       </View>
 
@@ -140,4 +142,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginVertical: 20,
   },
+  // Nos frames da entrada, o contorno é mais fino que no resto do app (AUTH 03.1).
+  outlineButton: { borderWidth: 1 },
 });

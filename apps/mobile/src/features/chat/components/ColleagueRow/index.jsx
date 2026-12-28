@@ -36,6 +36,9 @@ export const COLLEAGUE_SELECTION = Object.freeze({
  * `presence` (SPEC-027, CHAT 27.03): `"online"` ou `"away"` mostra "Online" ou
  * "Ausente" no lugar da seta, na linha que abre a conversa; `null` mantém a
  * seta, sem indicador.
+ *
+ * `variant="frame"` segue a linha do TAR 35.11: avatar colorido de 48, nome em 16 e
+ * cargo em 13. Sem ele, a linha fica como nas telas do Chat.
  */
 export default function ColleagueRow({
   profile,
@@ -49,8 +52,10 @@ export default function ColleagueRow({
   accessibilityHint,
   tag,
   presence = null,
+  variant = "default",
 }) {
   const { name, detail, avatar } = describeColleague(profile);
+  const isFrame = variant === "frame";
   const isSelectable = typeof selected === "boolean";
   const isLocked = Boolean(note);
   const presenceLabel = !isSelectable && !tag && !isLocked ? PRESENCE_LABEL[presence] : undefined;
@@ -83,10 +88,10 @@ export default function ColleagueRow({
         ((disabled && !busy) || isLocked) && styles.disabled,
       ]}
     >
-      <Avatar name={avatar.name} size={44} uri={avatar.uri} />
+      <Avatar colored={isFrame} name={avatar.name} size={isFrame ? 48 : 44} uri={avatar.uri} />
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <Text numberOfLines={1} style={styles.name}>
+          <Text numberOfLines={1} style={[styles.name, isFrame && styles.nameFrame]}>
             {name}
           </Text>
           {tag ? (
@@ -98,7 +103,7 @@ export default function ColleagueRow({
           ) : null}
         </View>
         {note || detail ? (
-          <Text numberOfLines={2} style={styles.detail}>
+          <Text numberOfLines={2} style={[styles.detail, isFrame && styles.detailFrame]}>
             {note || detail}
           </Text>
         ) : null}
@@ -137,6 +142,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.text.primary,
   },
+  nameFrame: { fontSize: 16, lineHeight: 23, color: colors.palette.grey[900] },
   tag: {
     flexShrink: 0,
     paddingHorizontal: 10,
@@ -155,4 +161,5 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.text.muted,
   },
+  detailFrame: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
 });

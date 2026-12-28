@@ -23,8 +23,8 @@ export default function AccordionItem({
       >
         <Text style={styles.question}>{question}</Text>
         <Icon
-          name={isOpen ? "arrow-up" : "arrow-down"}
-          size={20}
+          name={isOpen ? "chevron-up" : "chevron-down"}
+          size={16}
           color={colors.brand.primary}
         />
       </TouchableOpacity>

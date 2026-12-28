@@ -110,7 +110,7 @@ As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, d
 
 | Lista | Opções de "Ordenar" | Padrão |
 | --- | --- | --- |
-| Usuários (`listUsers`) | "Nome" (`name`) e "Data" (`createdAt`), com a seta para cima (`asc`) ou para baixo (`desc`) | "Nome" com a seta para cima, de A a Z |
+| Usuários (`listUsers`) | "Nome" (`name`) e "Data" (`createdAt`), com a seta "⌄" na ordem inicial de cada um (de A a Z, `asc`; mais recentes primeiro, `desc`) e "⌃" na inversa | "Nome" com "⌄", de A a Z |
 | Convites pendentes (`listInvitations`) | "Nome" e "Data", com a seta, depois da mudança no contrato abaixo | Do mais recente para o mais antigo (seção 6) |
 
 > **PENDENTE:** `listInvitations` não tem `sortBy` nem `sortOrder`. A ordenação na lista de convites pendentes foi decidida por Eduardo Kipper em 2026-10-29 e exige mudança no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) (Tech Lead).

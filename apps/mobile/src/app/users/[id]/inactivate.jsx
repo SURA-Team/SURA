@@ -6,7 +6,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import FormSection from "@/components/ui/FormSection";
 import SkeletonList from "@/components/ui/SkeletonList";
-import TextField from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import { LoadErrorState, UserUnavailableState } from "@/features/users/components/LoadStates";
 import NewPrimaryManagersField from "@/features/users/components/NewPrimaryManagersField";
 import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
@@ -254,12 +254,15 @@ export default function InactivateUserScreen() {
         ) : null}
 
         <FormSection
+          appearance={FIELD_APPEARANCES.FRAME}
           description="Informe por que o acesso está sendo encerrado."
           title="Motivo da inativação"
         >
           <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
             editable={!isSubmitting}
             error={reasonError}
+            frameInputStyle={styles.reason}
             label="Motivo"
             multiline
             onChangeText={(text) => {
@@ -405,6 +408,7 @@ export default function InactivateUserScreen() {
 
 // Valores dos USR 15.44 a 15.48.
 const styles = StyleSheet.create({
+  reason: { minHeight: 96 },
   footnote: {
     ...fontVariants.inter.regular,
     fontSize: 13,

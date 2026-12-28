@@ -65,7 +65,8 @@ export default function ContactSupportScreen({ onSubmit }) {
         value={subject}
         onChangeText={updateField("subject", setSubject)}
         error={fieldErrors.subject}
-        iconRight="arrow-down"
+        iconRight="chevron-down"
+        iconRightSize={16}
       />
       <FormField
         label="E-mail para contato"
