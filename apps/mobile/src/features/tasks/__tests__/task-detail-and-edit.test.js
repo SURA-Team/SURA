@@ -80,6 +80,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { StyleSheet, Text, TextInput, View } = require("react-native");
 const Button = require("@/components/ui/Button").default;
+const Icon = require("@/components/ui/Icon").default;
 const PageHeading = require("@/components/ui/PageHeading").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const AssigneePicker = require("@/features/tasks/components/AssigneePicker").default;
@@ -216,6 +217,10 @@ const texts = () =>
     .findAllByType(Text)
     .map((node) => node.props.children)
     .filter((value) => typeof value === "string");
+const badgeLabels = () =>
+  screen()
+    .findAllByType(TaskStatusBadge)
+    .map((node) => node.findByType(Text).props.children);
 const badgeLabel = () => screen().findByType(TaskStatusBadge).findByType(Text).props.children;
 const titles = () =>
   screen()
@@ -310,6 +315,11 @@ describe("detalhe", () => {
     expect(texts().some((text) => text.includes("14:00"))).toBe(true);
     expect(texts().some((text) => text.startsWith("Criada hoje às "))).toBe(true);
     expect(screen().findByType(TaskSourceLink).props.source).toEqual(SOURCE);
+    // Os ícones das linhas de dados, na ordem do frame (AJUSTE-002).
+    const icons = screen().findAllByType(Icon).map((icon) => icon.props.name);
+    expect(icons).toEqual(
+      expect.arrayContaining(["calendar", "user", "user-plus", "thread", "clock"]),
+    );
   });
 
   it("o aviso de quem não criou, o Voltar e o prazo atrasado seguem os frames", async () => {
@@ -348,6 +358,29 @@ describe("detalhe", () => {
         return style?.color === colors.tasks.overdue && style.fontSize === 14;
       });
     expect(StyleSheet.flatten(due.props.style)).toMatchObject(fontVariants.inter.semiBold);
+  });
+
+  it("a tarefa vencida mostra Atrasada no topo, e a concluída, não (TAR 36.21)", async () => {
+    const task = await createTask({
+      title: "Levar berço",
+      assigneeId: BRUNO.id,
+      dueDate: "2020-01-06",
+    });
+    await render(BRUNO);
+    await press(pressable("Levar berço"));
+
+    expect(badgeLabels()).toEqual(["A fazer", "Atrasada"]);
+    expect(texts()).toContain("Recebida");
+    // Com a letra grande, a aba passa para a linha de baixo em vez de sair da tela.
+    const row = screen().find(
+      (node) =>
+        node.type === View && node.props.children?.[0]?.[0]?.type === TaskStatusBadge,
+    );
+    expect(StyleSheet.flatten(row.props.style).flexWrap).toBe("wrap");
+
+    await press(button("Concluir tarefa"));
+    expect(path()).toBe(detailPath(task));
+    expect(badgeLabels()).toEqual(["Concluída"]);
   });
 
   it("mostra o cargo de cada pessoa (D23)", async () => {
@@ -824,6 +857,56 @@ describe("edição", () => {
     await press(button("Salvar alterações"));
     expect(updateTask.mock.calls[0][1]).toEqual({ dueDate: null });
     expect(texts()).toContain("Sem prazo");
+  });
+
+  describe("aviso do novo prazo (TAR 36.17)", () => {
+    const DUE_HINT = "Sem hora, o prazo vence no fim do dia.";
+    const dueNotices = () => texts().filter((text) => text.endsWith("avisado do novo prazo."));
+
+    it("mudar o prazo da tarefa de um colega diz que ele vai ser avisado", async () => {
+      const name = await nameOf(BRUNO.id);
+      tasksMock.resetTasksMock();
+      const task = await createTask({
+        title: "Levar berço",
+        assigneeId: BRUNO.id,
+        dueDate: "2099-12-04",
+        dueTime: "14:00",
+      });
+      await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+      expect(dueNotices()).toEqual([]);
+      expect(texts()).toContain(DUE_HINT);
+
+      await type("Data do prazo, DD/MM/AAAA", "05122099");
+      expect(dueNotices()).toEqual([`${name} vai ser avisado do novo prazo.`]);
+      expect(texts()).not.toContain(DUE_HINT);
+
+      // De volta ao prazo de antes, não há o que avisar.
+      await type("Data do prazo, DD/MM/AAAA", "04122099");
+      expect(dueNotices()).toEqual([]);
+      expect(texts()).toContain(DUE_HINT);
+    });
+
+    it("com o prazo que já passou, os dois avisos aparecem", async () => {
+      const name = await nameOf(BRUNO.id);
+      tasksMock.resetTasksMock();
+      const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+      await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+
+      await type("Data do prazo, DD/MM/AAAA", "06012020");
+
+      expect(texts()).toContain("Esse prazo já passou. A tarefa vai ficar atrasada.");
+      expect(dueNotices()).toEqual([`${name} vai ser avisado do novo prazo.`]);
+    });
+
+    it("no lembrete, a frase não aparece", async () => {
+      const task = await createTask({ title: "Comprar pilhas" });
+      await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+
+      await type("Data do prazo, DD/MM/AAAA", "05122099");
+
+      expect(dueNotices()).toEqual([]);
+      expect(texts()).toContain(DUE_HINT);
+    });
   });
 
   it("(cenário 3.5) colega no lembrete avisa e, ao salvar, o item sai de Lembretes", async () => {

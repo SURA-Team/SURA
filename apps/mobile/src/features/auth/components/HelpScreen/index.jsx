@@ -34,6 +34,7 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        support
         eyebrow="Central de ajuda"
         title="Como podemos ajudar?"
         description="Veja as dúvidas mais comuns ou fale com o suporte se não encontrar o que precisa."
@@ -73,10 +74,10 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
 const styles = StyleSheet.create({
   container: { gap: 12 },
   sectionTitle: {
-    ...typography.h4,
-    ...fontVariants.montserrat.semiBold,
+    ...typography.h5,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
-    marginTop: -12,
+    marginTop: -8,
   },
   list: { gap: 12 },
   supportCard: {
@@ -89,15 +90,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   supportCopy: { flexDirection: "row", alignItems: "center", gap: 12 },
-  supportTextContainer: { flex: 1, gap: 2 },
+  supportTextContainer: { flex: 1, gap: 4 },
   supportTitle: {
     ...typography.h6,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
   },
   supportDescription: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
 });

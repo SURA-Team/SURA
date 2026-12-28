@@ -69,7 +69,7 @@ export default function PropertyChangesView({
           <StateCard
             action={{ label: "Tentar novamente", onPress: onRetry }}
             description="Confira sua internet e tente novamente."
-            icon="alert"
+            icon="alert-triangle"
             title="Não foi possível carregar a versão atual"
             tone={STATE_CARD_TONES.WARNING}
             variant="frame"

@@ -64,7 +64,7 @@ describe("indicador do status no balão próprio (T024)", () => {
     renderBubble({ message: message({ deliveryStatus: "sent" }) });
 
     expect(indicators()).toHaveLength(1);
-    expect(indicators()[0].props.name).toBe("check-thin");
+    expect(indicators()[0].props.name).toBe("check");
     expect(indicators()[0].props.color).toBe(DELIVERY_INDICATORS.sent.color);
     expect(bubbleLabel()).toMatch(/, enviada$/);
   });

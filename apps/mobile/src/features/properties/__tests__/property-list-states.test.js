@@ -29,6 +29,7 @@ jest.mock("@/services/properties/properties-service", () => ({
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const StateCard = require("@/components/ui/StateCard").default;
 const { useUserPermissionsState } = require("@/hooks/useUserPermissions");
 const {
   getPropertyFormOptions,
@@ -167,6 +168,7 @@ describe("estados da lista de propriedades", () => {
 
     expect(hasText("Nenhuma propriedade encontrada")).toBe(true);
     expect(hasText("“inexistente”")).toBe(true);
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("search");
     expect(hasText("Limpar busca")).toBe(true);
     expect(hasText("Mostrando")).toBe(false);
   });

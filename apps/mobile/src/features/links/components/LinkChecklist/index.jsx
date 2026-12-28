@@ -5,10 +5,13 @@ import LinkSection from "@/features/links/components/LinkSection";
 import { SELECTION_BADGES, formatSelectionCounter } from "@/features/links/link-messages";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Cores dos selos das seleções (FR-021; VINC 08.07, 08.11 e 08.13).
+// Cores dos selos das seleções (FR-021; VINC 08.07, 08.13 e 08.31).
 const BADGE_STYLES = Object.freeze({
   added: { background: colors.palette.primary[50], color: colors.brand.primary },
-  removed: { background: colors.status.warningBackground, color: colors.status.warningText },
+  removed: {
+    background: colors.wireframe.badgePendingSurface,
+    color: colors.wireframe.badgePendingText,
+  },
   created: { background: colors.status.successBackground, color: colors.status.successText },
 });
 
@@ -96,7 +99,7 @@ export function ChecklistAddLink({ label, onPress }) {
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      hitSlop={8}
+      hitSlop={12}
       onPress={onPress}
       style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
     >
@@ -158,7 +161,7 @@ export default function LinkChecklist({
             accessibilityRole="button"
             accessibilityState={{ disabled: disabled || selectedIds.length === 0 }}
             disabled={disabled || selectedIds.length === 0}
-            hitSlop={8}
+            hitSlop={13}
             onPress={onClear}
           >
             <Text
@@ -199,11 +202,12 @@ export default function LinkChecklist({
 }
 
 const styles = StyleSheet.create({
-  // "4 de 6 selecionados": 12 px, seminegrito, roxo (VINC 08.06 e 08.29).
+  // "4 de 6 selecionados": 13 px, seminegrito, roxo escuro (VINC 08.06 e 08.29).
   counter: {
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
+    color: colors.brand.deep,
   },
   counterRow: {
     flexDirection: "row",
@@ -211,9 +215,21 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  addLink: { alignSelf: "flex-start", paddingVertical: 8 },
-  addLinkText: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.brand.primary },
-  clearText: { ...fontVariants.inter.semiBold, fontSize: 12, color: colors.brand.primary },
+  // Os dois links de texto chegam a 44 de toque com o `hitSlop`, como a "Área de
+  // toque 44" do VINC 08.06.
+  addLink: { alignSelf: "flex-start" },
+  addLinkText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.brand.primary,
+  },
+  clearText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.brand.primary,
+  },
   clearTextDisabled: { color: colors.palette.grey[400] },
   options: { gap: 10 },
   // Linha da seleção múltipla (VINC 08.06): traço entre as linhas, caixa à
@@ -222,27 +238,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 48,
-    paddingVertical: 10,
+    minHeight: 44,
+    paddingVertical: 12,
   },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
   rowTexts: { flex: 1, gap: 2 },
   rowTitleLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
   rowText: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[900],
   },
   rowTextChecked: { ...fontVariants.inter.semiBold },
   rowDescription: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  badgeText: { ...fontVariants.inter.medium, fontSize: 11, lineHeight: 16 },
+  badgeText: { ...fontVariants.inter.semiBold, fontSize: 11, lineHeight: 16 },
   option: {
     flexDirection: "row",
     alignItems: "center",
@@ -255,12 +271,12 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 6,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.palette.grey[400],
     alignItems: "center",
     justifyContent: "center",
   },
-  boxChecked: { backgroundColor: colors.palette.primary[500], borderColor: colors.palette.primary[500] },
+  boxChecked: { backgroundColor: colors.brand.primary, borderColor: colors.brand.primary },
   boxCheckedDisabled: { opacity: 0.45 },
   radio: {
     width: 22,

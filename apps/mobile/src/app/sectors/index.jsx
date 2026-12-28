@@ -339,7 +339,7 @@ export default function SectorsScreen() {
         <StateCard
           action={{ label: "Tentar novamente", onPress: handleRetry }}
           description={OFFLINE_DESCRIPTION}
-          icon="offline"
+          icon="wifi-off"
           title={OFFLINE_TITLE}
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -378,7 +378,7 @@ export default function SectorsScreen() {
               : undefined
           }
           description="Cadastre o primeiro setor para começar a organizar a estrutura da rede."
-          icon="sector"
+          icon="list"
           title="Nenhum setor cadastrado ainda"
         />
       );
@@ -393,7 +393,7 @@ export default function SectorsScreen() {
               ? `Não encontramos setores para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos setores com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum setor encontrado"
         />
       );
