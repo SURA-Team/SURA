@@ -6,11 +6,22 @@ import { colors, fontVariants, typography } from "@/theme";
  * acesso. O título tem 26, como na maioria dos frames; `large` é o de 28 do
  * login (AUTH 02), e `support` põe 8 acima e abaixo do título, como na ajuda e
  * no suporte (AUTH 04.1 e 04.2).
+ *
+ * @param {React.ReactNode} [notice] aviso entre a linha de cima e o título
+ *   (AUTH 06.3).
  */
-export default function AuthScreenHeader({ eyebrow, title, description, large = false, support = false }) {
+export default function AuthScreenHeader({
+  eyebrow,
+  title,
+  description,
+  notice,
+  large = false,
+  support = false,
+}) {
   return (
     <View style={styles.container}>
       <Text style={[styles.eyebrow, support && styles.eyebrowSupport]}>{eyebrow}</Text>
+      {notice}
       <Text style={[styles.title, large && styles.titleLarge, support && styles.titleSupport]}>{title}</Text>
       {description ? (
         <Text style={styles.description}>{description}</Text>

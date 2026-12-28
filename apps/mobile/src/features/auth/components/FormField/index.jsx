@@ -18,6 +18,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {string} [placeholderTextColor] cor do exemplo; o padrão é a dos frames
  *   do primeiro acesso (USR 17.01).
  * @param {object} [labelStyle] acrescentado ao estilo do rótulo.
+ * @param {number} [eyeSize] tamanho do olho da senha; o padrão é o do AUTH 03.3.
+ * @param {string} [eyeColor] cor do olho da senha.
  */
 export default function FormField({
   label,
@@ -38,6 +40,8 @@ export default function FormField({
   inputStyle,
   labelStyle,
   placeholderTextColor = colors.palette.grey[500],
+  eyeSize = 24,
+  eyeColor = colors.text.secondary,
   accessibilityState,
   ...textInputProps
 }) {
@@ -91,10 +95,11 @@ export default function FormField({
             }
             onPress={() => setIsPasswordVisible((currentValue) => !currentValue)}
           >
+            {/* O olho mostra como a senha está; o rótulo diz o que o toque faz. */}
             <Icon
-              name={isPasswordVisible ? "eye-off" : "eye"}
-              size={21}
-              color={colors.icon.muted}
+              name={isPasswordVisible ? "eye" : "eye-off"}
+              size={eyeSize}
+              color={eyeColor}
             />
           </TouchableOpacity>
         )}
@@ -160,8 +165,10 @@ const styles = StyleSheet.create({
   iconButton: {
     alignItems: "center",
     justifyContent: "center",
+    width: 44,
     height: "100%",
-    marginRight: -2,
+    // O centro do olho fica a 24 da ponta do campo, como nos frames.
+    marginRight: -11,
   },
   trailingIcon: {
     marginLeft: 8,
