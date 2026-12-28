@@ -12,10 +12,10 @@ import InlineNotice, { NOTICE_APPEARANCES, NOTICE_TONES } from "@/components/ui/
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import SummaryCard from "@/components/ui/SummaryCard";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import { getFormErrorNotice } from "@/features/properties/property-form-model";
 import SectorDataFields from "@/features/sectors/components/SectorDataFields";
-import SectorEditSummary from "@/features/sectors/components/SectorEditSummary";
 import {
   sectorChangesDialog,
   sectorConflictDialog,
@@ -27,6 +27,7 @@ import {
 import {
   describeSectorVersionChanges,
   getSectorStatusPresentation,
+  getSectorTypeLabel,
   hasSectorNameChanged,
 } from "@/features/sectors/sector-presentation";
 import {
@@ -84,6 +85,7 @@ export default function EditSectorScreen() {
   // disso enviaria a edição duas vezes.
   const isSubmittingRef = useRef(false);
   const [showSaved, setShowSaved] = useState(false);
+  const scrollRef = useRef(null);
   const [dialog, setDialog] = useState(null);
 
   useEffect(() => {
@@ -111,6 +113,12 @@ export default function EditSectorScreen() {
       isMounted = false;
     };
   }, [reloadKey, roles, sectorId]);
+
+  // Com os botões na barra fixa, dá para salvar com o topo fora da vista: o
+  // resultado aparece lá, e a tela volta até ele.
+  useEffect(() => {
+    if (showSaved || submitError) scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, [showSaved, submitError]);
 
   const sector = record?.sector;
   const canUpdate = Boolean(permissions?.includes(PERMISSIONS.SECTORS_UPDATE));
@@ -319,12 +327,14 @@ export default function EditSectorScreen() {
   }
 
   const canShowForm = loadState === "ready" && canUpdate;
+  const statusLabel = sector ? getSectorStatusPresentation(sector.status).label : undefined;
 
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         extraBottomInset={24}
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -345,21 +355,26 @@ export default function EditSectorScreen() {
               />
             ) : null}
 
-            <SectorEditSummary sector={sector} />
+            {submitError ? (
+              <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={submitError} />
+            ) : null}
+
+            {/* SET 06.49: os dados salvos, e não os que estão sendo digitados. */}
+            <SummaryCard
+              caption={`${getSectorTypeLabel(sector.type)} • ${statusLabel}`}
+              icon="building"
+              title={sector.name}
+            />
 
             <SectorDataFields
               errors={errors}
               isEditing
               notice={getFormErrorNotice(errors)}
               onChange={updateValue}
-              statusLabel={getSectorStatusPresentation(sector.status).label}
+              statusLabel={statusLabel}
               typeOptions={options.types}
               values={values}
             />
-
-            {submitError ? (
-              <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={submitError} />
-            ) : null}
 
             <Text style={styles.footnote}>As mudanças ficam no histórico do setor.</Text>
           </>

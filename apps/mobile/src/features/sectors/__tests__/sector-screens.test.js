@@ -8,6 +8,7 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(20000);
 
 const mockSession = { user: { roles: ["admin"] }, params: {} };
+const mockScrollTo = jest.fn();
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -28,8 +29,12 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { createElement, useImperativeHandle } = require("react");
   const { View } = require("react-native");
-  return ({ children }) => require("react").createElement(View, null, children);
+  return function MockKeyboardAwareScrollView({ children, ref }) {
+    useImperativeHandle(ref, () => ({ scrollTo: mockScrollTo }));
+    return createElement(View, null, children);
+  };
 });
 jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
@@ -62,8 +67,8 @@ const { colors } = require("@/theme");
 const AppModal = require("@/components/ui/AppModal").default;
 const ButtonModule = require("@/components/ui/Button");
 const StepperModule = require("@/components/ui/Stepper");
+const SummaryCard = require("@/components/ui/SummaryCard").default;
 const SectorDataFields = require("@/features/sectors/components/SectorDataFields").default;
-const SectorEditSummary = require("@/features/sectors/components/SectorEditSummary").default;
 const SectorReviewModule = require("@/features/sectors/components/SectorReview");
 const SectorSummary = require("@/features/sectors/components/SectorSummary").default;
 const SectorDetailsScreenModule = require("../../../app/sectors/[id]/index");
@@ -157,6 +162,7 @@ afterEach(() => {
   resetItemHandoff();
   router.back.mockClear();
   router.replace.mockClear();
+  mockScrollTo.mockClear();
 });
 
 // SPEC-006, história 3 (SET 06.32 a 06.48; D14 e D15).
@@ -956,7 +962,7 @@ describe("edição de setor — dados gerais (SPEC-006, história 4)", () => {
     await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
     await typeName("Recepção Central");
 
-    const summary = renderer.root.findByType(SectorEditSummary);
+    const summary = renderer.root.findByType(SummaryCard);
     expect(summary.findAllByType(Text).map((node) => node.props.children)).toEqual([
       "Recepção",
       "Operacional • Ativo",
@@ -1095,8 +1101,12 @@ describe("edição de setor — dados gerais (SPEC-006, história 4)", () => {
     });
     await pressButton("Salvar alterações");
 
-    expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+    const failure = "Sem conexão. Verifique a internet e tente novamente.";
+    expect(texts()).toContain(failure);
     expect(renderer.root.findByType(SectorDataFields).props.values.type).toBe(otherType);
+    // No fim da rolagem, a barra fixa cobriria o aviso (AJUSTE-023).
+    expect(texts().indexOf(failure)).toBeLessThan(texts().indexOf("Dados gerais"));
+    expect(mockScrollTo).toHaveBeenLastCalledWith({ y: 0, animated: true });
   });
 });
 
