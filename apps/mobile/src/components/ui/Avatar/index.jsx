@@ -22,6 +22,10 @@ export function avatarColor(name = "") {
   return palette[hash % palette.length];
 }
 
+// Letra do avatar `colored` nos frames, pelo diâmetro (PROP 09, TAR 35.01 e 35.11).
+// Nos diâmetros que os frames não mostram, 45%, como no de 40.
+const COLORED_INITIALS_SIZES = { 32: 16, 40: 18, 48: 24 };
+
 /**
  * Avatar circular: a foto, quando houver, ou as iniciais sobre o lilás dos
  * wireframes (PROP 05). Decorativo para leitores de tela: o nome sempre
@@ -44,7 +48,10 @@ export default function Avatar({ name, uri, size = 36, borderWidth = 0, colored 
     borderWidth,
     ...(colored ? { backgroundColor: avatarColor(name) } : null),
   };
-  const initialsSize = colored ? Math.round(size * 0.45) : size <= 24 ? 10 : 12;
+  const defaultInitialsSize = size <= 24 ? 10 : 12;
+  const initialsSize = colored
+    ? (COLORED_INITIALS_SIZES[size] ?? Math.round(size * 0.45))
+    : defaultInitialsSize;
 
   return (
     <View
