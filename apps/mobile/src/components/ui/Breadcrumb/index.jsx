@@ -1,10 +1,13 @@
 import { Fragment } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
+
+// Linha de 19, com 13 em cima e embaixo: 45 de toque.
+const LINK_HIT_SLOP = { top: 13, bottom: 13, left: 2, right: 2 };
 
 /**
- * Trilha de navegação: os níveis percorridos até a tela atual.
+ * Trilha de navegação: os níveis percorridos até a tela atual, todos em cinza e
+ * separados por "›" (ARQ 02.02 e 02.03).
  *
  * O último item é o lugar onde se está, então é cabeçalho, não link — mesmo que
  * receba `onPress`. Os anteriores levam de volta e só viram link quando de fato
@@ -26,20 +29,23 @@ export default function Breadcrumb({ items = [], accessibilityLabel, style }) {
         return (
           <Fragment key={key}>
             {index > 0 ? (
-              <Icon color={colors.text.subtle} name="chevron-right" size={10} />
+              <Text
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={styles.item}
+              >
+                ›
+              </Text>
             ) : null}
 
             {isCurrent || !item.onPress ? (
-              <Text
-                accessibilityRole={isCurrent ? "header" : undefined}
-                style={isCurrent ? styles.current : styles.item}
-              >
+              <Text accessibilityRole={isCurrent ? "header" : undefined} style={styles.item}>
                 {item.label}
               </Text>
             ) : (
               <Pressable
                 accessibilityRole="link"
-                hitSlop={6}
+                hitSlop={LINK_HIT_SLOP}
                 onPress={item.onPress}
                 style={({ pressed }) => pressed && styles.pressed}
               >
@@ -56,20 +62,16 @@ export default function Breadcrumb({ items = [], accessibilityLabel, style }) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
+    // O caminho longo continua na linha de baixo, como o texto do frame.
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
+    columnGap: 4,
   },
   item: {
-    ...typography.small,
     ...fontVariants.inter.medium,
     fontSize: 13,
-    color: colors.text.subtle,
-  },
-  current: {
-    ...typography.small,
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    color: colors.brand.deep,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
   pressed: { opacity: 0.6 },
 });

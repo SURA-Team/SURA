@@ -46,7 +46,7 @@ jest.mock("expo-image-picker", () => ({
 }));
 
 const React = require("react");
-const { Text } = require("react-native");
+const { Dimensions, StyleSheet, Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const StateCard = require("@/components/ui/StateCard").default;
 const FilesScreen = require("@/app/files/index").default;
@@ -54,6 +54,7 @@ const FilePreviewScreen = require("@/app/files/[id]/index").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
 const { MOCK_FILE_UPLOADERS } = require("@/services/mocks/fixtures/files-fixtures");
 const { ROLES } = require("@/services/permissions/roles");
+const { colors } = require("@/theme");
 
 // A primeira renderização das telas de arquivos pode passar dos 5 s padrão
 // em máquinas mais lentas.
@@ -432,6 +433,48 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
 
     await pressByAccessibilityLabel("Remover o filtro Tipo: PNG");
     expect(hasText("Tipo: PNG")).toBe(false);
+    expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
+  });
+
+  it("a folha de filtros tem o calendário nas datas e os campos do frame (ARQ 01.33)", async () => {
+    await render(FilesScreen);
+    await openFilters();
+    const flat = (node) => {
+      const { style } = node.props;
+      return StyleSheet.flatten(typeof style === "function" ? style({ pressed: false }) : style) ?? {};
+    };
+    const box = { height: 51, borderRadius: 12 };
+
+    for (const label of ["De", "Até"]) {
+      const calendar = dateField(label).findAll((node) => node.props.name === "calendar")[0];
+      expect(calendar.props).toMatchObject({ size: 20, color: colors.palette.grey[500] });
+      expect(flat(calendar.parent)).toMatchObject(box);
+      // Sem isso, no navegador o campo estreito esconde o ícone.
+      expect(flat(dateField(label).findByType(TextInput))).toMatchObject({ minWidth: 0, fontSize: 16 });
+      // Com a letra do sistema maior, o campo pede mais largura e passa para a linha de baixo.
+      const { fontScale } = Dimensions.get("window");
+      const field = dateField(label).findAll((node) => node.props.iconLeft === "calendar")[0];
+      expect(flat(field).flexBasis).toBe(58 + 95 * fontScale);
+    }
+    const typeTrigger = renderer.root.findAll(
+      (node) => node.props.accessibilityLabel === "Tipo de arquivo" && typeof node.props.onPress === "function",
+    )[0];
+    expect(flat(typeTrigger)).toMatchObject(box);
+
+    for (const label of ["Tipo de arquivo", "Responsável pelo envio", "De", "Até"]) {
+      const name = renderer.root.findAllByType(Text).find((node) => node.props.children === label);
+      expect(flat(name)).toMatchObject({ fontSize: 13, letterSpacing: 0, color: colors.palette.grey[600] });
+    }
+  });
+
+  it("fechar a folha de filtros não muda a lista", async () => {
+    await render(FilesScreen);
+    await openFilters();
+    await typeDates("01011990", "02011990");
+    await pressByAccessibilityLabel("Fechar");
+
+    expect(hasText("Filtrar arquivos")).toBe(false);
+    expect(hasText("Data de envio:")).toBe(false);
     expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
   });
 
