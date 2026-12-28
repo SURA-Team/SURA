@@ -123,17 +123,20 @@ está no [ADR-013 — Identidade e papéis na autenticação](https://github.com
 
 ### Tratamento atual de erros de login
 
-| Condição | Mensagem apresentada |
-| --- | --- |
-| HTTP 400 ou 401 | Usuário ou senha inválidos |
-| HTTP 403 ou indicação de conta inativa/bloqueada | Usuário sem acesso ativo |
-| Timeout ou falha de rede | Não foi possível conectar ao servidor |
-| Demais falhas | Não foi possível realizar o login |
+O título e o texto do pop-up vêm de `getLoginErrorFeedback`
+(`services/http/errors.js`), pelo `status` e pelo `code`. A `message` da resposta
+nunca é exibida.
 
-O app também procura textos conhecidos na mensagem. Os códigos de erro oficiais
-estão no contrato de Autenticação e Acessos e no
-[ADR-019 — Respostas e erros de autorização](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
-a troca da busca por texto pelos códigos ainda não foi feita no app.
+| Condição | Título | Texto |
+| --- | --- | --- |
+| HTTP 400, 401 ou 403 | Não foi possível entrar | Confira seu e-mail e sua senha. |
+| `AUTH_TEMPORARY_PASSWORD_EXPIRED` | Não foi possível entrar | Orientação para quem tem a senha temporária vencida |
+| HTTP 429 | Muitas tentativas | Aguarde alguns minutos e tente novamente. |
+| Timeout ou falha de rede, sem resposta | Não foi possível conectar | Verifique sua internet e tente novamente. |
+| Demais falhas, como HTTP 500 e 503 | Não foi possível entrar agora | Tente novamente em alguns instantes. |
+
+Só a primeira linha também marca os dois campos em erro. O aviso é o mesmo para
+e-mail inexistente, senha errada e conta sem acesso (`RNF-SEG-07`).
 
 ## Redefinição de senha em três etapas
 
