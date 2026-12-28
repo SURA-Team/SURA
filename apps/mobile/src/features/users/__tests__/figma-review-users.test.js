@@ -246,7 +246,10 @@ describe("Convidar (USR 15.18, 15.19, 15.23 e 19.05)", () => {
       lineHeight: 23,
       color: grey[900],
     });
-    expect(iconsOf()).toEqual(Array(3).fill(["chevron-down", 20, grey[500]]));
+    expect(iconsOf()).toEqual([
+      ...Array(3).fill(["chevron-down", 20, grey[500]]),
+      ["calendar", 20, grey[500]],
+    ]);
   });
 
   it("o campo com erro tem a borda de 2 e a mensagem sem negrito, no vermelho do frame", async () => {

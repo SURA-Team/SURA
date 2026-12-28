@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
+import DateField, { CALENDAR_SIDES } from "@/components/ui/DateField";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import TextField, {
@@ -223,15 +224,14 @@ export default function TaskFormFields({
       </View>
       <View style={styles.field}>
         <View style={styles.dueRow}>
-          <TextField
+          <DateField
             accessibilityLabel="Data do prazo, DD/MM/AAAA"
-            appearance={FIELD_APPEARANCES.FRAME}
+            calendarLabel="Abrir o calendário do prazo"
+            calendarSide={CALENDAR_SIDES.LEFT}
             disabled={isSubmitting}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueDate]}
             highlightOnFocus
-            icon="calendar"
-            keyboardType="number-pad"
             label="PRAZO"
             onChangeText={(value) => onChange("dueDate", maskDate(value))}
             placeholder={TEXTS.datePlaceholder}

@@ -44,6 +44,7 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
 const React = require("react");
 const { Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const FolderAccessScreen = require("@/app/files/folders/[id]/access").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
 const foldersMock = require("@/services/files/folders-service.mock");
@@ -200,6 +201,26 @@ describe("acesso por pessoa (ARQ 02.29 a 02.34)", () => {
     const access = await foldersMock.getFolderAccess(IDS.CONTRACTS, FINANCE);
     const created = access.grants.find((grant) => grant.userName === "Carlos Menezes");
     expect(created).toMatchObject({ type: "user", reason: "Revisão dos contratos de 2026.", expired: false });
+  });
+
+  it("a validade também vem do calendário, a partir de hoje (ARQ 02.29)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+    const nextYear = new Date().getFullYear() + 1;
+
+    const calendar = await pickDate(
+      renderer.root,
+      "Abrir o calendário: VÁLIDO ATÉ",
+      new Date(nextYear, 11, 31),
+    );
+
+    expect(calendar.minimumDate.toDateString()).toBe(new Date().toDateString());
+    expect(calendar.maximumDate).toBeUndefined();
+    const field = renderer.root
+      .findAllByType(TextInput)
+      .find((node) => node.props.accessibilityLabel === "VÁLIDO ATÉ");
+    expect(field.props.value).toBe(nextYearDate());
+    expect(hasText("O acesso termina sozinho nesta data.")).toBe(true);
   });
 
   it("na falha, mantém o que foi preenchido (ARQ 02.32)", async () => {

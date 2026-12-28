@@ -10,9 +10,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import CalendarField, { CALENDAR_SIDES } from "@/components/ui/DateField";
 import Icon from "@/components/ui/Icon";
 import SelectField from "@/components/ui/SelectField";
-import TextField, { FieldLabel, fieldStyles } from "@/components/ui/TextField";
+import { FieldLabel, fieldStyles } from "@/components/ui/TextField";
 import {
   CONTENT_TYPE_CHIP_OPTIONS,
   contentTypeFromChipKey,
@@ -195,12 +196,10 @@ function UploaderRadioList({ label, options, value, onChange }) {
 /** Campo de data com o calendário à esquerda (ARQ 01.33). */
 function DateField({ label, value, error, onChangeText }) {
   return (
-    <TextField
+    <CalendarField
+      calendarSide={CALENDAR_SIDES.LEFT}
       error={error}
-      iconLeft="calendar"
-      keyboardType="number-pad"
       label={label}
-      maxLength={10}
       onChangeText={onChangeText}
       placeholder={TEXTS.datePlaceholder}
       style={styles.dateField}

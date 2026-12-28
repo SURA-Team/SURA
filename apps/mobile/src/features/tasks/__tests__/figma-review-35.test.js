@@ -17,8 +17,10 @@ const { StyleSheet, Text, TextInput, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const Avatar = require("@/components/ui/Avatar").default;
 const { avatarColor } = require("@/components/ui/Avatar");
+const DateField = require("@/components/ui/DateField").default;
 const Icon = require("@/components/ui/Icon").default;
 const TextField = require("@/components/ui/TextField").default;
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const { ListCard } = require("@/features/chat/components/ChatParts");
 const TaskFormFields = require("@/features/tasks/components/TaskFormFields").default;
 const { colors, fontVariants } = require("@/theme");
@@ -92,6 +94,20 @@ describe("Nova tarefa (TAR 35.01)", () => {
 
   it("o prazo tem os ícones de calendário e de relógio", () => {
     expect(iconNames()).toEqual(expect.arrayContaining(["calendar", "clock"]));
+  });
+
+  it("o ícone do prazo abre o calendário, e a hora continua digitada", async () => {
+    const calendar = await pickDate(
+      screen(),
+      "Abrir o calendário do prazo",
+      new Date(2099, 11, 4),
+    );
+
+    // O prazo não tem limite: a data que já passou só mostra um aviso.
+    expect([calendar.minimumDate, calendar.maximumDate]).toEqual([undefined, undefined]);
+    expect(input("Data do prazo, DD/MM/AAAA").props.value).toBe("04/12/2099");
+    expect(screen().findAllByType(DateField)).toHaveLength(1);
+    expect(input("Hora do prazo, HH:MM").props.value).toBe("");
   });
 
   it("os campos têm a altura, o canto e a letra do frame", () => {

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import BottomSheet from "@/components/ui/BottomSheet";
+import DateField from "@/components/ui/DateField";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineSelect from "@/components/ui/InlineSelect";
-import TextField, { FieldLabel, fieldStyles } from "@/components/ui/TextField";
+import { FieldLabel, fieldStyles } from "@/components/ui/TextField";
 import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
 import OptionsLoadingField from "@/features/users/components/OptionsLoadingField";
 import UserActionButton from "@/features/users/components/UserActionButton";
@@ -265,18 +266,13 @@ export default function UserFilterPanel({
 
             // O erro é um só, abaixo das duas datas (USR 15.08).
             return (
-              <TextField
+              <DateField
                 accessibilityHint={isInvalid ? shownError : undefined}
                 accessibilityLabel={`Data de cadastro, ${label.toLowerCase()}`}
-                inputStyle={[styles.dateInput, isInvalid && styles.dateInputInvalid]}
+                invalid={isInvalid}
                 key={key}
-                keyboardType="number-pad"
                 label={label}
-                labelStyle={styles.label}
-                maxLength={10}
                 onChangeText={(text) => change(key, maskDate(text))}
-                placeholder="dd/mm/aaaa"
-                style={styles.date}
                 value={draft[key]}
               />
             );
@@ -333,15 +329,8 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   period: { gap: 6 },
-  dates: { flexDirection: "row", gap: 10 },
-  date: { flex: 1, minWidth: 0 },
-  dateInput: { height: 50, borderRadius: 12, fontSize: 16, color: colors.palette.grey[900] },
-  // A borda cresce para dentro: o texto não se move.
-  dateInputInvalid: {
-    paddingHorizontal: 13,
-    borderWidth: 2,
-    borderColor: colors.wireframe.alertErrorText,
-  },
+  // Com a letra do sistema maior, uma data fica abaixo da outra, para caber inteira.
+  dates: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   error: { flexDirection: "row", alignItems: "center", gap: 6 },
   errorText: {
     ...fontVariants.inter.regular,

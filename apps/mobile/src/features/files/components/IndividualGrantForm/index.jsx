@@ -3,12 +3,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import AutocompleteField from "@/components/ui/AutocompleteField";
 import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import DateField, { CALENDAR_SIDES } from "@/components/ui/DateField";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import TextField from "@/components/ui/TextField";
 import {
   GRANT_REASON_MAX_LENGTH,
   describePerson,
+  getGrantDateLimits,
   individualGrantServerErrors,
   maskDate,
   validateIndividualGrant,
@@ -151,18 +153,17 @@ export default function IndividualGrantForm({
             placeholder="Por que esta pessoa precisa de acesso?"
             value={reason}
           />
-          <TextField
+          <DateField
+            calendarSide={CALENDAR_SIDES.LEFT}
             error={errors.expiresAt}
+            fullWidth
+            getLimits={getGrantDateLimits}
             hint={errors.expiresAt ? undefined : "O acesso termina sozinho nesta data."}
-            iconLeft="calendar"
-            keyboardType="number-pad"
             label="VÁLIDO ATÉ"
-            maxLength={10}
             onChangeText={(text) => {
               setExpiresAt(maskDate(text));
               setErrors((current) => ({ ...current, expiresAt: undefined }));
             }}
-            placeholder="dd/mm/aaaa"
             value={expiresAt}
           />
         </View>

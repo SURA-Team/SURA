@@ -49,6 +49,7 @@ const React = require("react");
 const { Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const StateCard = require("@/components/ui/StateCard").default;
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const FilesScreen = require("@/app/files/index").default;
 const FilePreviewScreen = require("@/app/files/[id]/index").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
@@ -494,6 +495,18 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     } finally {
       searchSpy.mockRestore();
     }
+  });
+
+  it("as datas também vêm do calendário (ARQ 01.33)", async () => {
+    await render(FilesScreen);
+    await openFilters();
+
+    await pickDate(renderer.root, "Abrir o calendário: De", new Date(2024, 8, 1));
+    await pickDate(renderer.root, "Abrir o calendário: Até", new Date(2024, 8, 30));
+
+    expect(dateField("De").props.value).toBe("01/09/2024");
+    expect(dateField("Até").props.value).toBe("30/09/2024");
+    expect(button("Limpar (1)")).toBeDefined();
   });
 
   it("recusa ao aplicar a data incompleta", async () => {

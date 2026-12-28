@@ -3,7 +3,9 @@
 const React = require("react");
 const { StyleSheet, Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
+const Icon = require("@/components/ui/Icon").default;
 const InlineSelect = require("@/components/ui/InlineSelect").default;
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const OptionsLoadingField = require("../components/OptionsLoadingField").default;
 const UserFilterPanel = require("../components/UserFilterPanel").default;
 const { OPTIONS_STATE } = require("../structure-options-state");
@@ -141,6 +143,20 @@ describe("UserFilterPanel", () => {
       createdFrom: "01/11/2026",
       createdTo: "30/11/2026",
     });
+  });
+
+  it("o ícone de calendário preenche as duas datas (USR 15.06)", async () => {
+    await render();
+    const icons = renderer.root
+      .findAllByType(Icon)
+      .filter((node) => node.props.name === "calendar");
+    expect(icons).toHaveLength(2);
+
+    await pickDate(renderer.root, "Abrir o calendário: Data de cadastro, de", new Date(2026, 10, 1));
+    await pickDate(renderer.root, "Abrir o calendário: Data de cadastro, até", new Date(2026, 10, 30));
+
+    expect(dateInputs().map((input) => input.props.value)).toEqual(["01/11/2026", "30/11/2026"]);
+    expect(texts()).toContain("Limpar (1)");
   });
 
   it("com o período invertido, marca as datas, não consulta e não aplica", async () => {

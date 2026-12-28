@@ -726,6 +726,10 @@ ambiente.
   precisa de um build novo.
 - `expo-clipboard` (AJUSTE-007), de "Copiar texto" no menu da mensagem, é módulo
   nativo: depois desta mudança o dev client precisa de um build novo.
+- `@react-native-community/datetimepicker` (AJUSTE-031), do calendário dos campos
+  de data (`components/ui/DateField`), é módulo nativo: depois desta mudança o dev
+  client precisa de um build novo. O Expo Go já o traz. Na web, o ícone é só
+  enfeite, e a data é digitada.
 - `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
   client precisa de um build novo. O push só chega com as contas do FCM e do
   APNs, ainda `PENDENTE`. O `google-services.json` fica fora do repositório, e o

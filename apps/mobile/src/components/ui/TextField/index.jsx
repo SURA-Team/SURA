@@ -61,6 +61,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [highlightOnFocus] com foco, a borda fica roxa e mais grossa, sem
  *   mexer no texto nem na altura (TAR 38.15), como no `SearchField`. O erro vale sobre
  *   ela. Não vale para o campo com `iconLeft`.
+ * @param {React.ReactNode} [overlay] o que fica por cima da caixa do campo, como o botão
+ *   do calendário do `DateField`. A posição dele e o recuo do texto são de quem usa.
+ *   Não vale para o campo travado nem para o com `iconLeft`.
  * @param {string} [counter] opcional: contador à direita da linha do erro ou
  *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
  *   34.19). Sem ele, a linha abaixo do campo fica como antes.
@@ -145,6 +148,7 @@ export default function TextField({
   labelStyle,
   inputStyle,
   frameInputStyle,
+  overlay,
   iconLeft,
   hideLabel = false,
   ...textInputProps
@@ -264,6 +268,7 @@ export default function TextField({
               <Icon color={colors.palette.grey[500]} name={icon} size={20} />
             </View>
           ) : null}
+          {overlay}
           {isFocused && !error && !disabled ? (
             <View
               pointerEvents="none"
