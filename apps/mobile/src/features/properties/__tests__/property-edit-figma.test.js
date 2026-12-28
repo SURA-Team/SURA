@@ -81,9 +81,9 @@ function button(label) {
 }
 
 /** Estilo que chega à caixa do botão, já com o estado desligado. */
-function buttonBox(label) {
+function buttonBox(label, pressed = false) {
   const pressable = button(label).find((node) => typeof node.props.style === "function");
-  return flat(pressable.props.style({ pressed: false }));
+  return flat(pressable.props.style({ pressed }));
 }
 
 function textNode(content) {
@@ -274,6 +274,12 @@ describe("botões do rodapé (SET 06.49 e PROP 13.15)", () => {
     });
     expect(button("Salvar alterações").props.disabled).toBe(false);
     expect(buttonBox("Salvar alterações").backgroundColor).toBe(colors.brand.primary);
+  });
+
+  it("\"Cancelar\" continua clareando ao toque", async () => {
+    await renderScreen();
+
+    expect(buttonBox("Cancelar", true).opacity).toBe(0.8);
   });
 
   it("ao salvar, \"Salvando…\" e \"Cancelar\" ficam cinza", async () => {

@@ -289,7 +289,7 @@ export default function PropertyEditForm({
             label="Cancelar"
             onPress={onCancel}
             size={BUTTON_SIZES.LARGE}
-            style={styles.secondaryAction}
+            style={[styles.secondaryAction, isSubmitting && styles.disabledAction]}
             textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
           />
           <Button
@@ -348,8 +348,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   // O texto começa a 28 da borda da tela, e a borda do botão conta 1 (PROP 05.29).
-  // Ao salvar, só o texto fica cinza (PROP 13.15).
-  secondaryAction: { alignSelf: "auto", paddingHorizontal: 11, opacity: 1 },
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 11 },
+  // Ao salvar, "Cancelar" não esmaece: só o texto fica cinza (PROP 13.15).
+  disabledAction: { opacity: 1 },
   primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   disabledText: { color: colors.palette.grey[400] },
