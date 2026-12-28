@@ -33,6 +33,8 @@ export const PHOSPHOR_REGULAR_PATHS = Object.freeze({
     "M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z",
   "arrow-down":
     "M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z",
+  "arrow-elbow-down-right":
+    "M221.66,181.66l-48,48a8,8,0,0,1-11.32-11.32L196.69,184H72a8,8,0,0,1-8-8V32a8,8,0,0,1,16,0V168H196.69l-34.35-34.34a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,221.66,181.66Z",
   "arrow-left":
     "M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z",
   "arrow-right":
@@ -174,6 +176,7 @@ export const PHOSPHOR_NAME_BY_ICON = Object.freeze({
   "alert-triangle": "warning",
   archive: "archive",
   "arrow-down": "arrow-down",
+  "arrow-elbow-down-right": "arrow-elbow-down-right",
   "arrow-left": "arrow-left",
   "arrow-right": "arrow-right",
   "arrow-up": "arrow-up",
