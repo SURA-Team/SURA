@@ -181,8 +181,8 @@ export function restrictedContactCardOf(profile) {
   const firstName = firstNameOf(profile?.name) || "esta pessoa";
 
   return {
-    title: `Para falar com a ${firstName}, fale com sua liderança`,
-    description: `Para assuntos de RH, fale com o seu gerente. Ele leva o assunto até a ${firstName}.`,
+    title: `Para falar com ${firstName}, fale com sua liderança`,
+    description: `Sua liderança leva o assunto até ${firstName}.`,
   };
 }
 

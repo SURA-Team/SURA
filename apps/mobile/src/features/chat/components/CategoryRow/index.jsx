@@ -88,7 +88,7 @@ export default function CategoryRow({ category, first = false, canEdit = true, o
         onPress={() => onDelete?.(category)}
         style={({ pressed }) => [styles.action, !canEdit && styles.disabled, pressed && styles.pressed]}
       >
-        <Icon color={colors.palette.red[700]} name="trash-regular" size={20} />
+        <Icon color={colors.palette.red[700]} name="trash" size={20} />
       </Pressable>
     </View>
   );

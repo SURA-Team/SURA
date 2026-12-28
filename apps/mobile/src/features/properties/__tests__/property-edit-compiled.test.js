@@ -35,7 +35,7 @@ const path = require("path");
 const { transformFileSync } = require("@babel/core");
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const SectionSelect = require("@/components/ui/SectionSelect").default;
+const SelectField = require("@/components/ui/SelectField").default;
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 
 const APP_ROOT = path.resolve(__dirname, "../../../..");
@@ -82,6 +82,8 @@ describe("edição de propriedade com o React Compiler", () => {
       renderer = create(React.createElement(EditPropertyScreen));
     });
 
-    expect(renderer.root.findAllByType(SectionSelect)).toHaveLength(1);
+    expect(
+      renderer.root.findAllByType(SelectField).map((select) => select.props.label),
+    ).toEqual(["O que editar"]);
   });
 });

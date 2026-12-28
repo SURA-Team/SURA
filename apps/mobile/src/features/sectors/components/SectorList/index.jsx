@@ -21,7 +21,7 @@ export default function SectorList({ sectors, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 16 },
+  list: { gap: 12 },
   emptyText: {
     ...typography.p,
     ...fontVariants.inter.regular,

@@ -35,7 +35,7 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
 jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
 
 const React = require("react");
-const { Text, TextInput } = require("react-native");
+const { StyleSheet, Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const EmergencyScreen = require("@/app/files/folders/[id]/emergency").default;
 const FolderScreen = require("@/app/files/folders/[id]/index").default;
@@ -48,6 +48,7 @@ const foldersMock = require("@/services/files/folders-service.mock");
 const { resetFoldersMockState } = require("@/services/files/folders-mock-state");
 const { MOCK_FOLDER_IDS, MOCK_FOLDER_USERS } = require("@/services/mocks/fixtures/folders-fixtures");
 const { ROLES } = require("@/services/permissions/roles");
+const { fontVariants } = require("@/theme");
 
 jest.setTimeout(20000);
 
@@ -96,11 +97,36 @@ async function press(label) {
   await flush();
 }
 
-async function typeReason(value) {
-  const input = renderer.root
+function reasonInput() {
+  return renderer.root
     .findAllByType(TextInput)
     .find((node) => node.props.placeholder === "Descreva a manutenção que precisa fazer");
-  await act(async () => input.props.onChangeText(value));
+}
+
+async function typeReason(value) {
+  await act(async () => reasonInput().props.onChangeText(value));
+}
+
+function flatStyle(node) {
+  const { style } = node.props;
+  return StyleSheet.flatten(typeof style === "function" ? style({ pressed: false }) : style) ?? {};
+}
+
+function textNode(start) {
+  return renderer.root
+    .findAllByType(Text)
+    .find((node) => [].concat(node.props.children).join("").startsWith(start));
+}
+
+function icon(name) {
+  return renderer.root.findAll((node) => node.props.name === name && node.props.size !== undefined)[0];
+}
+
+/** Estilo do primeiro contêiner acima do nó que tem cor de fundo. */
+function surfaceStyle(node) {
+  let current = node.parent;
+  while (current && !flatStyle(current).backgroundColor) current = current.parent;
+  return flatStyle(current);
 }
 
 function signIn(context) {
@@ -131,6 +157,62 @@ describe("formulário do acesso de emergência (ARQ 02.36 a 02.39 e 02.42)", () 
     expect(hasText("O acesso abre na hora e vale 1 hora. Não dá para estender.")).toBe(true);
     expect(hasText("A abertura, o motivo e cada arquivo aberto ficam registrados.")).toBe(true);
     expect(texts()).toContain("Os responsáveis da unidade são avisados.");
+  });
+
+  it("\"Voltar\", o título e a frase têm a letra do frame (ARQ 02.36)", async () => {
+    await render(EmergencyScreen);
+
+    expect(flatStyle(textNode("Voltar"))).toMatchObject({
+      ...fontVariants.inter.medium,
+      fontSize: 16,
+      color: "#1A1265",
+    });
+    expect(flatStyle(textNode("Acesso de emergência"))).toMatchObject({
+      ...fontVariants.inter.bold,
+      fontSize: 22,
+      lineHeight: 32,
+      color: "#131927",
+    });
+    expect(flatStyle(textNode("Para manutenção da pasta"))).toMatchObject({ fontSize: 14, color: "#6D717F" });
+  });
+
+  it("as regras têm o amarelo do frame, e \"Motivo\" não tem letras espaçadas (ARQ 02.36)", async () => {
+    await render(EmergencyScreen);
+
+    expect(surfaceStyle(textNode("O acesso abre na hora"))).toMatchObject({
+      backgroundColor: "#FFF3D6",
+      borderColor: "#EDC74D",
+      borderRadius: 16,
+      padding: 16,
+    });
+    for (const name of ["clock", "bell", "shield"]) {
+      expect(icon(name).props).toMatchObject({ color: "#B26A00", size: 16 });
+    }
+    expect(flatStyle(textNode("MOTIVO"))).toMatchObject({
+      ...fontVariants.inter.semiBold,
+      fontSize: 13,
+      letterSpacing: 0,
+      color: "#4D5461",
+    });
+    // Mínimo, e não altura fixa: o campo cresce com o texto.
+    const input = flatStyle(reasonInput());
+    expect(input).toMatchObject({ fontSize: 16, borderRadius: 12, minHeight: 97 });
+    expect(input.height).toBeUndefined();
+  });
+
+  it("\"Cancelar\" tem a área de toque do frame e volta sem abrir (ARQ 02.36)", async () => {
+    await render(EmergencyScreen);
+    const cancel = renderer.root.findAll(
+      (node) =>
+        typeof node.props.onPress === "function" &&
+        node.findAll((child) => child.type === Text && child.props.children === "Cancelar").length === 1,
+    );
+    const button = cancel[cancel.length - 1];
+
+    expect(flatStyle(button).minHeight).toBe(48);
+    await act(async () => button.props.onPress());
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it("sem motivo, não abre (ARQ 02.37, US5-c3)", async () => {
@@ -207,6 +289,17 @@ describe("pasta com o acesso de emergência (ARQ 02.40 e 02.41)", () => {
     expect(pressable("Ações da pasta")).toBeUndefined();
     expect(hasText("Do setor Financeiro")).toBe(false);
     expect(pressable("Enviar arquivo")).toBeUndefined();
+  });
+
+  it("o aviso de acesso aberto tem o amarelo do frame (ARQ 02.40)", async () => {
+    await foldersMock.openFolderEmergencyAccess(IDS.CONTRACTS, { reason: "Manutenção" }, ADMIN);
+    await render(FolderScreen);
+
+    const title = textNode("Acesso de emergência aberto");
+    expect(surfaceStyle(title)).toMatchObject({ backgroundColor: "#FFF3D6", borderRadius: 12 });
+    expect(flatStyle(title)).toMatchObject({ ...fontVariants.inter.semiBold, fontSize: 14, color: "#7A4A00" });
+    expect(flatStyle(textNode("Termina às"))).toMatchObject({ fontSize: 13, color: "#7A4A00" });
+    expect(icon("clock").props).toMatchObject({ color: "#7A4A00", size: 20 });
   });
 
   it("abre a subpasta sem pedir outro acesso, com o mesmo prazo (ARQ 02.40, US5-c6)", async () => {
