@@ -1,7 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
+import { ATTACH_OFFLINE_NOTICE } from "@/features/chat/attachment-model";
+import { ChatAttachmentLayer, useChatAttachments } from "@/features/chat/components/ChatAttachments";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
+import { OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
 import { ThreadHeader } from "@/features/chat/components/ConversationHeader";
 import MessageBubble from "@/features/chat/components/MessageBubble";
@@ -16,16 +19,20 @@ import {
   composerStateOf,
   CONVERSATION_KIND,
   conversationKindOf,
+  describeConversation,
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
 import { isFormerParticipant } from "@/features/chat/history-access";
 import { rememberedMessageOf } from "@/features/chat/message-info-model";
 import { replyCountOf } from "@/features/chat/thread-model";
+import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useThreadMessages from "@/features/chat/useThreadMessages";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { getConversation } from "@/services/chat/chat-service";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors } from "@/theme";
 
 function firstParam(value) {
@@ -38,7 +45,8 @@ function firstParam(value) {
  * contagem e as respostas, da mais antiga para a mais recente. Carregando,
  * "Carregando respostas…" e os blocos cinza (30.14); sem respostas, o convite
  * (30.13). O campo de escrever, com "Responder no tópico", segue a regra da
- * conversa: só para quem escreve nela (cenário 3.6).
+ * conversa: só para quem escreve nela (cenário 3.6). O "+" anexa e o `smile`
+ * abre os emojis e as figurinhas, como na conversa (AJUSTE-010; CHAT 30.12).
  *
  * A mensagem de origem aparece desde a abertura quando veio da conversa (a
  * mesma guarda em memória das informações da mensagem); depois, a que
@@ -71,6 +79,16 @@ export default function ThreadScreen() {
         }
       : null;
 
+  const { isOffline } = useRealtimeStatus();
+  const { can } = usePermissionsState();
+  const attach = useChatAttachments({
+    enabled: canWrite && can(PERMISSIONS.FILES_CHAT_ATTACHMENTS_CREATE),
+    context,
+    isOffline,
+    viewerId: context?.userId,
+    sendAttachments: thread.sendAttachments,
+  });
+
   const rows = rowsOf(thread, root);
 
   function renderItem({ item }) {
@@ -96,8 +114,10 @@ export default function ThreadScreen() {
           <MessageBubble
             canRetry={Boolean(item.pending?.canRetry)}
             context={context}
+            isOffline={isOffline}
             isOwn={item.pending ? true : item.message.author?.id === context.userId}
             message={item.message}
+            onOpenImage={item.pending ? undefined : attach.openImage}
             onRetry={item.pending ? () => thread.retry(item.pending.clientMessageId) : undefined}
             showAuthor={!isDirect}
             status={item.pending ? item.pending.status : undefined}
@@ -109,6 +129,7 @@ export default function ThreadScreen() {
   return (
     <View style={styles.screen}>
       <ThreadHeader conversation={conversation} onBack={leave} />
+      {attach.offlineAttempt ? <OfflineBanner message={ATTACH_OFFLINE_NOTICE} /> : null}
       <FlatList
         contentContainerStyle={styles.content}
         data={rows}
@@ -119,7 +140,17 @@ export default function ThreadScreen() {
         style={styles.list}
       />
       {canWrite && thread.status === "ready" ? (
-        <Composer context={context} mention={mentionTarget} onSend={thread.send} placeholder={THREAD_PLACEHOLDER} />
+        <Composer
+          attachments={attach.composer}
+          context={context}
+          mention={mentionTarget}
+          onSend={thread.send}
+          onSendSticker={thread.sendSticker}
+          placeholder={THREAD_PLACEHOLDER}
+        />
+      ) : null}
+      {conversation ? (
+        <ChatAttachmentLayer attach={attach} conversationTitle={describeConversation(conversation).title} />
       ) : null}
     </View>
   );

@@ -136,7 +136,8 @@ describe("faixa \"Respondendo a\" (CHAT 30.10)", () => {
   it("na thread, o campo diz \"Responder no tópico\"", () => {
     render(React.createElement(Composer, { onSend: jest.fn(), placeholder: THREAD_PLACEHOLDER }));
 
-    expect(renderer.root.findByType(TextInput).props.placeholder).toBe("Responder no tópico");
+    expect(texts()).toContain("Responder no tópico");
+    expect(renderer.root.findByType(TextInput).props.accessibilityLabel).toBe("Responder no tópico");
   });
 });
 
@@ -193,7 +194,8 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
     await renderThread(root.id);
 
     expect(texts()).toEqual(expect.arrayContaining(["Tópico", root.body, THREAD_EMPTY_DIVIDER, THREAD_EMPTY_TEXT]));
-    expect(renderer.root.findByType(TextInput).props.placeholder).toBe("Responder no tópico");
+    expect(texts()).toContain("Responder no tópico");
+    expect(renderer.root.findByType(TextInput).props.accessibilityLabel).toBe("Responder no tópico");
   });
 
   it("preenchida: a origem, \"{n} respostas\" e as respostas em ordem (30.12)", async () => {

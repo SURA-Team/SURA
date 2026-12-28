@@ -202,6 +202,7 @@ export default function SearchFilterSheet({ filters, context, onApply, onClose }
       }
       onClose={onClose}
       title="Filtros"
+      titleInset={false}
       visible
     >
       <SelectBox
