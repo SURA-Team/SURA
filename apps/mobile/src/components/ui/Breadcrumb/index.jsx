@@ -2,8 +2,9 @@ import { Fragment } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, fontVariants } from "@/theme";
 
-// Linha de 19, com 13 em cima e embaixo: 45 de toque.
-const LINK_HIT_SLOP = { top: 13, bottom: 13, left: 2, right: 2 };
+// Linha de 19, com 44 de toque. A folga fica quase toda embaixo: quando o caminho
+// ocupa duas linhas, a de cima de um link cobriria o texto da linha anterior.
+const LINK_HIT_SLOP = { top: 4, bottom: 21, left: 2, right: 2 };
 
 /**
  * Trilha de navegação: os níveis percorridos até a tela atual, todos em cinza e

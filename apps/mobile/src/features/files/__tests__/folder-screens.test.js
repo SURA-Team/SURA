@@ -307,6 +307,12 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
           node.findAllByType(Text).some((text) => text.props.children === label),
       )[0];
 
+    // 44 de toque, sem alcançar o meio da linha de cima quando o caminho ocupa duas.
+    const lineHeight = textStyles("Contratos")[0].lineHeight;
+    const { top, bottom } = link("Contratos").props.hitSlop;
+    expect(top + lineHeight + bottom).toBeGreaterThanOrEqual(44);
+    expect(top).toBeLessThan(lineHeight / 2);
+
     act(() => link("Contratos").props.onPress());
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: "/files/folders/[id]",
