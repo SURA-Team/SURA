@@ -314,18 +314,28 @@ export default function ConversationDetailsScreen() {
   }
 
   async function confirmMute(duration) {
-    const result = await mute.muteFor(duration);
-    setMuteSheetOpen(false);
-    setMuteNotice(muteSuccessOf(result));
+    setNotice(null);
+
+    try {
+      const result = await mute.muteFor(duration);
+      setMuteNotice(muteSuccessOf(result));
+    } catch (caught) {
+      showFailure(caught, { errorTitle: "Não foi possível silenciar a conversa" });
+    } finally {
+      // A folha cobre a tela: fecha também na falha, para o aviso aparecer.
+      setMuteSheetOpen(false);
+    }
   }
 
   async function activateNotifications() {
+    setNotice(null);
     setIsUnmuting(true);
+
     try {
       await mute.unmute();
       setMuteNotice(UNMUTE_SUCCESS);
-    } catch {
-      // Na falha, a ação continua ali para repetir, como na faixa da conversa.
+    } catch (caught) {
+      showFailure(caught, { errorTitle: "Não foi possível ativar os avisos" });
     } finally {
       setIsUnmuting(false);
     }

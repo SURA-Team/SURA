@@ -51,6 +51,7 @@ const {
   normalizeConversationName,
   validateGroupForm,
 } = require("@/features/chat/group-model");
+const { initialSearchFiltersOf } = require("@/features/chat/search-model");
 const chatService = require("@/services/chat/chat-service");
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const { ApiRequestError } = require("@/services/http/errors");
@@ -210,7 +211,7 @@ describe("detalhe do grupo", () => {
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/chat/search",
-      params: { conversationId: IDS.group, conversationTitle: "Turno da noite" },
+      params: { conversationId: IDS.group },
     });
   });
 
@@ -421,8 +422,10 @@ describe("conversa do grupo", () => {
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/chat/search",
-      params: { conversationId: id, conversationTitle: title },
+      params: { conversationId: id },
     });
+    // O nome não vai no endereço: o filtro o recebe pela memória.
+    expect(initialSearchFiltersOf({ conversationId: id }).conversation).toEqual({ id, title });
   });
 
   it("(cenário 3.5) os demais veem o aviso de quem saiu, do mais antigo ao mais recente", () => {
