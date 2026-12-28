@@ -142,7 +142,11 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     backgroundColor: colors.overlay.modal,
   },
+  // No computador, a folha para na largura do conteúdo das telas.
   sheet: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
     maxHeight: "90%",
     paddingHorizontal: 16,
     paddingTop: 10,

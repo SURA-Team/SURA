@@ -230,6 +230,16 @@ describe("etapa Endereço (PROP 05.07)", () => {
     expect(flat(field("Número").props.style).width).toBeUndefined();
   });
 
+  it("numa tela de 360, só Estado e Cidade ficam um embaixo do outro, para o nome não quebrar", async () => {
+    Object.assign(mockWindow, { width: 360 });
+    await render(PropertyAddressStep);
+
+    ["Estado", "Cidade"].forEach((label) => expect(rowStyle(label)).toEqual({ gap: 16 }));
+    ["Número", "Complemento"].forEach((label) =>
+      expect(rowStyle(label)).toMatchObject({ flexDirection: "row", gap: 10 }),
+    );
+  });
+
   it("um estado de nome comprido aparece inteiro na meia linha", async () => {
     await render(PropertyAddressStep, { values: { ...VALUES, stateCode: "RN" } });
 

@@ -94,16 +94,21 @@ describe("ToggleSwitch", () => {
       const preventDefault = jest.fn();
 
       act(() => button().props.onKeyDown({ key: "a", preventDefault }));
+      act(() => button().props.onKeyUp({ key: "a" }));
+      expect(preventDefault).not.toHaveBeenCalled();
       expect(onChange).not.toHaveBeenCalled();
 
+      // Segurar a tecla repete o `onKeyDown`: nada muda até soltar, e a página não rola.
       act(() => button().props.onKeyDown({ key: " ", preventDefault }));
-      act(() => button().props.onKeyDown({ key: " ", repeat: true, preventDefault }));
-      expect(onChange.mock.calls).toEqual([[true]]);
+      act(() => button().props.onKeyDown({ key: " ", preventDefault }));
       expect(preventDefault).toHaveBeenCalledTimes(2);
+      expect(onChange).not.toHaveBeenCalled();
+      act(() => button().props.onKeyUp({ key: " " }));
+      expect(onChange.mock.calls).toEqual([[true]]);
       act(() => renderer.unmount());
 
       render({ value: false, onChange, disabled: true });
-      act(() => button().props.onKeyDown({ key: " ", preventDefault }));
+      act(() => button().props.onKeyUp({ key: " " }));
       expect(onChange).toHaveBeenCalledTimes(1);
     } finally {
       replaced.restore();

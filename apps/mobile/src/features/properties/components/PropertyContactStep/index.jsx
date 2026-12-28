@@ -81,7 +81,6 @@ export default function PropertyContactStep({
             onAvailabilityChange={onManagersAvailabilityChange}
             onChange={handleManagersChange}
             onSearch={searchManagers}
-            variant="frame"
           />
         </HintedField>
       )}

@@ -60,11 +60,11 @@ function Body({ status, info, onRetry, now }) {
     return (
       <View accessibilityLabel="Carregando informações da mensagem" accessibilityState={{ busy: true }} style={styles.content}>
         <SectionLabel>LIDA POR</SectionLabel>
-        <ListCard style={styles.list}>
+        <ListCard>
           <LoadingRows count={2} />
         </ListCard>
         <SectionLabel>ENTREGUE A</SectionLabel>
-        <ListCard style={styles.list}>
+        <ListCard>
           <LoadingRows count={1} />
         </ListCard>
       </View>
@@ -104,7 +104,7 @@ function RecipientSection({ label, recipients, withTime, now }) {
   return (
     <>
       <SectionLabel>{`${label} · ${recipients.length}`}</SectionLabel>
-      <ListCard style={styles.list}>
+      <ListCard>
         {recipients.map((recipient, index) => (
           <Fragment key={recipient.profile?.id ?? index}>
             {index > 0 ? <View style={styles.divider} /> : null}
@@ -165,7 +165,6 @@ function LoadingRows({ count }) {
 // Valores do CHAT 25.05 e 25.06.
 const styles = StyleSheet.create({
   content: { gap: 16 },
-  list: { paddingVertical: 4 },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   name: {
