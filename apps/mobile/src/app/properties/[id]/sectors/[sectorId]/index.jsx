@@ -273,7 +273,6 @@ export default function PropertySectorScreen() {
                 canEditManagers && !isPropertyInactive ? (
                   <Button
                     buttonStyle={BUTTON_STYLES.CLEAR}
-                    hitSlop={12}
                     label="Editar"
                     onPress={() =>
                       router.push(propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "edit"))
@@ -322,7 +321,6 @@ export default function PropertySectorScreen() {
                 team.state === "ready" && team.totalItems > SECTOR_DETAIL_COLLABORATORS ? (
                   <Button
                     buttonStyle={BUTTON_STYLES.CLEAR}
-                    hitSlop={12}
                     label={`Ver todos (${team.totalItems})`}
                     onPress={() =>
                       router.push(
@@ -439,8 +437,16 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  // Encostado à direita e da altura do título; o `hitSlop` completa os 44 de toque.
-  headerLink: { height: "auto", minHeight: 23, paddingHorizontal: 0, borderWidth: 0 },
+  // Encostado à direita e da altura do título: as margens descontam o respiro dos 44 de
+  // toque, que no navegador não podem vir do `hitSlop`.
+  headerLink: {
+    height: "auto",
+    minHeight: 44,
+    marginVertical: -10.5,
+    paddingHorizontal: 12,
+    marginHorizontal: -12,
+    borderWidth: 0,
+  },
   linkText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   historyButton: { borderRadius: 8 },
 });

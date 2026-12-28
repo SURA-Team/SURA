@@ -42,6 +42,16 @@ describe("BottomSheet", () => {
     expect(texts()).toContain("Ver 4 usuários");
   });
 
+  it("numa janela larga, para em 720 e fica no meio", () => {
+    render();
+
+    expect(flat(byTestId("bottom-sheet"))).toMatchObject({
+      width: "100%",
+      maxWidth: 720,
+      alignSelf: "center",
+    });
+  });
+
   it("fechada, não mostra nada", () => {
     render({ visible: false });
 
