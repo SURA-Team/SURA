@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import DateField from "@/components/ui/DateField";
 import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
 import SelectField from "@/components/ui/SelectField";
@@ -11,6 +12,7 @@ import OptionsLoadingField from "@/features/users/components/OptionsLoadingField
 import {
   INVITATION_FIELDS,
   describeLockedFields,
+  getAdmissionDateLimits,
   getInvitationChoices,
   getLockedFields,
 } from "@/features/users/invitation-form-model";
@@ -244,15 +246,13 @@ export default function InvitationForm({
             </View>
           )}
 
-          <TextField
-            appearance={FIELD_APPEARANCES.FRAME}
+          <DateField
             editable={!disabled}
             error={errors[INVITATION_FIELDS.ADMISSION_DATE]?.message}
-            keyboardType="number-pad"
+            fullWidth
+            getLimits={getAdmissionDateLimits}
             label="Data de admissão"
-            maxLength={10}
             onChangeText={(text) => onChange(INVITATION_FIELDS.ADMISSION_DATE, text)}
-            placeholder="dd/mm/aaaa"
             value={values.admissionDate}
           />
         </View>

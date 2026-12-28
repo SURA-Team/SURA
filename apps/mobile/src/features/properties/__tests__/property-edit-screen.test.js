@@ -41,7 +41,7 @@ jest.mock("@/services/properties/properties-service", () => {
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const Icon = require("@/components/ui/Icon").default;
-const SectionSelect = require("@/components/ui/SectionSelect").default;
+const SelectField = require("@/components/ui/SelectField").default;
 const TextField = require("@/components/ui/TextField").default;
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const propertiesService = require("@/services/properties/properties-service");
@@ -82,9 +82,16 @@ function propertyWith(status, index = 0) {
   return MOCK_PROPERTIES.filter((property) => property.status === status)[index];
 }
 
+/** O campo "O que editar", ausente durante a revisão do conflito. */
+function sectionSelects() {
+  return renderer.root
+    .findAllByType(SelectField)
+    .filter((select) => select.props.label === "O que editar");
+}
+
 async function openSection(key) {
   await act(async () => {
-    renderer.root.findByType(SectionSelect).props.onChange(key);
+    sectionSelects()[0].props.onChange(key);
   });
 }
 
@@ -272,7 +279,7 @@ describe("edição de propriedade — seções e estados (SPEC-005, história 4)
   it("mostra o resumo, o seletor com as quatro seções e a barra fixa (cenário 1; PROP 05.29; FR-027)", async () => {
     const property = propertyWith("active", 3);
     await render({ id: property.id });
-    const select = renderer.root.findByType(SectionSelect).props;
+    const select = sectionSelects()[0].props;
     const Button = require("@/components/ui/Button").default;
     const ScrollView = require("@/components/layout/KeyboardAwareScrollView");
     const save = renderer.root.find(

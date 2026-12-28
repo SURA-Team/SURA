@@ -45,8 +45,12 @@ export function fitWebField(node, maxHeight) {
   // cresce por um instante e, no navegador que não a corrige, sai do fim a cada letra.
   const box = node.parentElement;
   if (box) box.style.height = `${box.offsetHeight}px`;
+  // Com a altura zerada, o navegador do computador mostra a barra de rolagem, que
+  // estreita o texto e somaria uma linha: ela fica escondida durante a medida.
+  node.style.overflowY = "hidden";
   node.style.height = "0px";
   const border = node.offsetHeight - node.clientHeight;
   node.style.height = `${composerHeight(node.scrollHeight + border, maxHeight)}px`;
+  node.style.overflowY = "";
   if (box) box.style.height = "";
 }

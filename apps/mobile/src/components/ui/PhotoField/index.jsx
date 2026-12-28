@@ -9,9 +9,13 @@ export const PHOTO_FIELD_MODES = Object.freeze({
   // Cadastro: área tracejada, pré-visualização com nome e tamanho (PROP 02.4 e
   // 02.5 · Foto — Pré-visualização).
   CREATE: "create",
-  // Edição: foto atual com selo e ações lado a lado (PROP 04.4 e 04.9).
+  // Edição: "Foto atual" ou "Nova foto" acima da imagem e ações uma embaixo da
+  // outra (PROP 05.33, 05.44 e 05.47).
   EDIT: "edit",
 });
+
+// Ícone no lugar da foto que não carregou (PROP 05.33).
+const EDIT_PLACEHOLDER_ICON_COLOR = "#A9A4EC";
 
 /** "1,8 MB" ou "820 KB". */
 export function formatFileSize(bytes) {
@@ -21,25 +25,15 @@ export function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
-function OutlineAction({ icon, label, onPress, danger, compact, style }) {
+function OutlineAction({ label, onPress, danger }) {
   return (
     <Button
       buttonStyle={BUTTON_STYLES.OUTLINE}
-      iconColor={danger ? colors.palette.red[700] : colors.brand.primary}
-      iconLeft={icon}
-      iconSize={14}
       label={label}
       onPress={onPress}
       size={BUTTON_SIZES.LARGE}
-      style={[
-        styles.outlineAction,
-        danger && styles.dangerAction,
-        style,
-      ]}
-      textStyle={[
-        compact && styles.compactActionText,
-        danger && styles.dangerActionText,
-      ]}
+      style={[styles.outlineAction, danger && styles.dangerAction]}
+      textStyle={danger && styles.dangerActionText}
     />
   );
 }
@@ -91,11 +85,11 @@ export default function PhotoField({
       return (
         <View style={styles.container}>
           <View style={styles.emptyEdit}>
-            <Icon color={colors.brand.primary} name="image" size={36} />
+            <Icon color={colors.palette.grey[400]} name="image" size={32} />
             <Text style={styles.emptyTitle}>Nenhuma foto adicionada</Text>
             <Text style={styles.emptyHint}>JPEG, PNG, WebP ou HEIC, até 10 MB</Text>
           </View>
-          <OutlineAction compact icon="upload" label="Adicionar foto" onPress={onPick} />
+          <OutlineAction label="Adicionar foto" onPress={onPick} />
         </View>
       );
     }
@@ -121,13 +115,12 @@ export default function PhotoField({
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <Icon color={colors.brand.primary} name="image" size={40} />
+        <Icon
+          color={isEdit ? EDIT_PLACEHOLDER_ICON_COLOR : colors.brand.primary}
+          name="image"
+          size={isEdit ? 32 : 40}
+        />
       )}
-      {isEdit ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{photo.isCurrent ? "Foto atual" : "Nova foto"}</Text>
-        </View>
-      ) : null}
       {isUploading ? (
         <View style={styles.uploading}>
           <Loading accessibilityLabel="Enviando foto" color={colors.text.onBrand} />
@@ -143,24 +136,17 @@ export default function PhotoField({
   if (isEdit) {
     return (
       <View style={styles.container}>
+        <Text style={styles.photoLabel}>{photo.isCurrent ? "Foto atual" : "Nova foto"}</Text>
         {preview}
         {!photo.isCurrent && fileInfo && !isUploading ? (
-          <View style={styles.fileRow}>
-            <Icon color={colors.palette.green[700]} name="check" size={18} />
-            <Text numberOfLines={1} style={styles.fileText}>
-              {fileInfo}
-            </Text>
-          </View>
+          <Text style={styles.fileInfo}>{fileInfo}</Text>
         ) : null}
-        <View style={styles.actionsRow}>
+        <View style={styles.actions}>
           <OutlineAction
-            compact
-            icon="upload"
             label={photo.isCurrent ? "Substituir foto" : "Trocar foto"}
             onPress={onPick}
-            style={styles.flex}
           />
-          <OutlineAction compact danger icon="trash" label="Remover foto" onPress={onRemove} style={styles.flex} />
+          <OutlineAction danger label="Remover foto" onPress={onRemove} />
         </View>
       </View>
     );
@@ -192,7 +178,6 @@ export default function PhotoField({
 
 const styles = StyleSheet.create({
   container: { gap: 16 },
-  flex: { flex: 1 },
   dropZone: {
     padding: 16,
     alignItems: "center",
@@ -221,28 +206,26 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   emptyEdit: {
-    minHeight: 160,
-    padding: 16,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: colors.wireframe.emptyPhotoBorder,
+    gap: 6,
     borderRadius: 12,
-    backgroundColor: colors.wireframe.emptyPhotoSurface,
+    backgroundColor: colors.palette.grey[100],
   },
   emptyTitle: {
     ...fontVariants.inter.semiBold,
     fontSize: 14,
-    lineHeight: 18,
-    color: colors.palette.grey[900],
+    lineHeight: 20,
+    color: colors.palette.grey[600],
+    textAlign: "center",
   },
   emptyHint: {
     ...fontVariants.inter.regular,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.palette.grey[500],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
+    textAlign: "center",
   },
   preview: {
     width: "100%",
@@ -253,20 +236,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.wireframe.photoPlaceholder,
   },
   previewCreate: { height: 180 },
-  previewEdit: { height: 160 },
-  badge: {
-    position: "absolute",
-    top: 12,
-    left: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 100,
-    backgroundColor: colors.wireframe.photoBadge,
-  },
-  badgeText: {
-    ...typography.small,
+  previewEdit: { height: 160, backgroundColor: colors.palette.primary[50] },
+  photoLabel: {
     ...fontVariants.inter.semiBold,
-    color: colors.text.onBrand,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
   uploading: {
     ...StyleSheet.absoluteFillObject,
@@ -282,14 +257,19 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.palette.grey[800],
   },
-  actionsRow: { flexDirection: "row", gap: 10 },
+  fileInfo: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  actions: { gap: 12 },
   outlineAction: {
     paddingHorizontal: 16,
     backgroundColor: colors.surface.default,
   },
   dangerAction: { borderColor: colors.palette.red[700] },
-  compactActionText: { ...fontVariants.inter.semiBold, fontSize: 12, lineHeight: 16 },
-  dangerActionText: { color: colors.palette.red[900] },
+  dangerActionText: { color: colors.palette.red[700] },
   removeText: {
     height: 40,
     flexDirection: "row",

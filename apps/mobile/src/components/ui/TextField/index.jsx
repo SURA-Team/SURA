@@ -56,11 +56,13 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [hideLabel] sem o rótulo visível, para campos que o frame
  *   desenha só com o texto de exemplo, como "De" e "Até" (TAR 39.07). `label`
  *   continua sendo o nome do campo para o leitor de tela.
- *   O `iconLeft` desenha o ícone dentro da borda, numa linha com o campo.
  *   O erro e o campo indisponível valem sobre o `inputStyle` (TAR 36.21).
  * @param {boolean} [highlightOnFocus] com foco, a borda fica roxa e mais grossa, sem
  *   mexer no texto nem na altura (TAR 38.15), como no `SearchField`. O erro vale sobre
- *   ela. Não vale para o campo com `iconLeft`.
+ *   ela.
+ * @param {React.ReactNode} [overlay] o que fica por cima da caixa do campo, como o botão
+ *   do calendário do `DateField`. A posição dele e o recuo do texto são de quem usa.
+ *   Não vale para o campo travado.
  * @param {string} [counter] opcional: contador à direita da linha do erro ou
  *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
  *   34.19). Sem ele, a linha abaixo do campo fica como antes.
@@ -122,13 +124,13 @@ export function FieldHint({ hint, tone, appearance = FIELD_APPEARANCES.DEFAULT }
 }
 
 /** Um campo que não tem dica própria, com a dica abaixo dele; sem dica, só o campo. */
-export function HintedField({ hint, hintTone, children }) {
+export function HintedField({ hint, hintTone, appearance, children }) {
   if (!hint) return children;
 
   return (
     <View style={styles.container}>
       {children}
-      <FieldHint hint={hint} tone={hintTone} />
+      <FieldHint appearance={appearance} hint={hint} tone={hintTone} />
     </View>
   );
 }
@@ -160,7 +162,7 @@ export default function TextField({
   labelStyle,
   inputStyle,
   frameInputStyle,
-  iconLeft,
+  overlay,
   hideLabel = false,
   ...textInputProps
 }) {
@@ -217,41 +219,6 @@ export default function TextField({
             size={isFrame ? 20 : 16}
           />
         </View>
-      ) : iconLeft ? (
-        // Ícone à esquerda, dentro da borda do campo (ex.: calendário, ARQ 01.33).
-        <View
-          style={[
-            styles.input,
-            isFrame && frameFieldStyles.input,
-            error && styles.inputError,
-            error && errorTone === "warning" && styles.inputWarning,
-            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
-            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputErrorSingleLine,
-            disabled && styles.inputDisabled,
-          ]}
-        >
-          <Icon color={colors.palette.grey[500]} name={iconLeft} size={isFrame ? 20 : 18} />
-          <TextInput
-            accessibilityLabel={label}
-            accessibilityState={inputState}
-            onBlur={handleBlur}
-            onChangeText={onChangeText}
-            onFocus={handleFocus}
-            placeholder={placeholder}
-            placeholderTextColor={colors.palette.grey[500]}
-            ref={effectiveRef}
-            style={[
-              styles.inputText,
-              styles.inputWithIcon,
-              inputStyle,
-              isFrame && frameFieldStyles.inputText,
-              isFrame && disabled && frameFieldStyles.inputTextDisabled,
-            ]}
-            value={value}
-            {...textInputProps}
-            editable={disabled ? false : textInputProps.editable}
-          />
-        </View>
       ) : (
         <View>
           <TextInput
@@ -294,6 +261,7 @@ export default function TextField({
               <Icon color={colors.palette.grey[500]} name={icon} size={20} />
             </View>
           ) : null}
+          {overlay}
           {isFocused && !error && !disabled ? (
             <View
               pointerEvents="none"
@@ -383,9 +351,12 @@ export const frameFieldStyles = StyleSheet.create({
   // Entrada de 51: 13 em cima e embaixo, texto de 16 e a borda.
   input: { height: 51, paddingHorizontal: 14, borderRadius: 12 },
   inputText: { fontSize: 16, color: colors.palette.grey[900] },
+  // Cresce até 6 linhas; depois, o texto rola dentro do campo. A tela não acompanha a
+  // digitação: sem o limite, as últimas linhas ficariam atrás do teclado.
   inputMultiline: {
     height: undefined,
     minHeight: 74,
+    maxHeight: 166,
     paddingTop: 13,
     paddingBottom: 13,
     lineHeight: 23,
@@ -414,8 +385,6 @@ export const frameFieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
-  // Sem o `minWidth`, no navegador o campo estreito tirava a largura do ícone.
-  inputWithIcon: { flex: 1, minWidth: 0, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   counterRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   counterMessage: { flex: 1 },

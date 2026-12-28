@@ -17,8 +17,6 @@ const colors = {
     tintAlt: "#F0EFFF",
     tintStrong: "#F1F0FF",
     tintSoft: "#F0EDFF",
-    // Cartão de registro inativo, esmaecido (PROP 01).
-    inactive: "#F7F7F8",
   },
   text: {
     primary: "#202534",
@@ -172,6 +170,8 @@ const colors = {
     dangerNoticeText: "#B3261E",
     warningNoticeSurface: "#FFF3D6",
     warningNoticeText: "#7A4A00",
+    // Contorno das regras do acesso de emergência (ARQ 02.36).
+    warningNoticeBorder: "#EDC74D",
     successBadgeSurface: "#E7F5EC",
     successBadgeText: "#1F6B3D",
     acceptedCheck: "#2E7D4F",

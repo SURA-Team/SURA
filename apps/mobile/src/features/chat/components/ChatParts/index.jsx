@@ -249,8 +249,13 @@ export function RoleTag({ label, tone }) {
  * Linhas em esqueleto dentro do cartão de uma lista, abaixo das linhas que já
  * chegaram (CHAT 22.02). O texto do carregamento fica em `ListLoadingCaption`,
  * abaixo do cartão.
+ *
+ * @param {number} [avatarSize] tamanho do círculo, o mesmo do avatar das linhas: 48 nas
+ *   conversas e 40 nas mensagens de uma categoria.
  */
-export function SkeletonRows({ count = 3 }) {
+export function SkeletonRows({ count = 3, avatarSize = 48 }) {
+  const avatar = { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 };
+
   return Array.from({ length: count }, (_, index) => (
     <View
       importantForAccessibility="no-hide-descendants"
@@ -258,7 +263,7 @@ export function SkeletonRows({ count = 3 }) {
       style={[styles.skeletonRow, index < count - 1 && rowDivider]}
       testID="skeleton-row"
     >
-      <View style={styles.skeletonAvatar} />
+      <View style={[styles.skeletonAvatar, avatar]} />
       <View style={styles.skeletonTexts}>
         <View style={styles.skeletonLineStrong} />
         <View style={styles.skeletonLineSoft} />
@@ -269,16 +274,14 @@ export function SkeletonRows({ count = 3 }) {
 
 /**
  * Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02).
- *
- * @param {object} [style] opcional: ajuste do texto.
  */
-export function ListLoadingCaption({ label, style }) {
+export function ListLoadingCaption({ label }) {
   return (
     <Text
       accessibilityLiveRegion="polite"
       accessibilityRole="progressbar"
       accessibilityState={{ busy: true }}
-      style={[styles.caption, style]}
+      style={styles.caption}
     >
       {label}
     </Text>
@@ -299,29 +302,6 @@ export function SelectionMark({ checked, single = false, disabled = false }) {
     <View style={[styles.box, checked && styles.boxChecked, disabled && styles.markDisabled]}>
       {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
     </View>
-  );
-}
-
-/**
- * Interruptor de liga e desliga com o rótulo embaixo, como "Pode publicar" e
- * "Só lê" na criação do canal (CHAT 22.09).
- */
-export function PublishSwitch({ value, onChange, disabled = false, accessibilityLabel }) {
-  return (
-    <Pressable
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: value, disabled }}
-      disabled={disabled}
-      hitSlop={8}
-      onPress={() => onChange?.(!value)}
-      style={styles.switchWrap}
-    >
-      <View style={[styles.switchTrack, value && styles.switchTrackOn, disabled && styles.markDisabled]}>
-        <View style={[styles.switchThumb, value && styles.switchThumbOn]} />
-      </View>
-      <Text style={styles.switchLabel}>{value ? "Pode publicar" : "Só lê"}</Text>
-    </Pressable>
   );
 }
 
@@ -393,7 +373,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
     overflow: "hidden",
   },
-  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  // Com a letra grande do sistema, o texto da direita desce inteiro para a linha de baixo.
+  sectionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
   sectionLabel: {
     ...DETAIL_TEXT,
     ...fontVariants.inter.semiBold,
@@ -507,7 +494,7 @@ const styles = StyleSheet.create({
   badgeTextBrand: { color: colors.brand.primary },
   badgeTextNeutral: { color: colors.text.secondary },
   skeletonRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  skeletonAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.wireframe.skeletonStrong },
+  skeletonAvatar: { backgroundColor: colors.wireframe.skeletonStrong },
   skeletonTexts: { flex: 1, gap: 8 },
   skeletonLineStrong: {
     width: "60%",
@@ -547,20 +534,6 @@ const styles = StyleSheet.create({
   radioChecked: { borderColor: colors.brand.primary },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brand.primary },
   markDisabled: { opacity: 0.45 },
-  // Alinhado à direita (CHAT 22.09): o switch não se desloca quando o rótulo
-  // troca entre "Pode publicar" e "Só lê", que têm larguras diferentes.
-  switchWrap: { alignItems: "flex-end", gap: 4 },
-  switchTrack: {
-    width: 46,
-    height: 28,
-    padding: 3,
-    borderRadius: 14,
-    backgroundColor: colors.palette.grey[300],
-  },
-  switchTrackOn: { backgroundColor: colors.brand.primary },
-  switchThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface.default },
-  switchThumbOn: { alignSelf: "flex-end" },
-  switchLabel: { ...typography.small, ...fontVariants.inter.medium, fontSize: 11, color: colors.text.secondary },
   selectedChip: {
     maxWidth: "100%",
     flexDirection: "row",

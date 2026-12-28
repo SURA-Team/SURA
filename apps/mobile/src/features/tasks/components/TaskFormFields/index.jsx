@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
+import DateField, { CALENDAR_SIDES, pairedFieldStyle } from "@/components/ui/DateField";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import TextField, {
@@ -36,6 +37,9 @@ const TEXTS = Object.freeze({
   dueHint: "Sem hora, o prazo vence no fim do dia.",
   optional: "Opcional",
 });
+
+// "00:00" em letra 16.
+const TIME_TEXT_WIDTH = 46;
 
 export const TASK_FORM_ERROR_MESSAGES = Object.freeze({
   [TASK_FORM_ERRORS.TITLE_REQUIRED]: "Digite um título para a tarefa.",
@@ -105,6 +109,7 @@ export default function TaskFormFields({
   const assigneeDetail = assignee
     ? (assignee.detail ?? assignee.jobTitleName)
     : TEXTS.selfDetail;
+  const { fontScale } = useWindowDimensions();
   const dueError = errors.dueDate ?? errors.dueTime;
   let descriptionStyle = styles.descriptionCreating;
   if (isFromTeam) descriptionStyle = styles.descriptionFromTeam;
@@ -223,15 +228,14 @@ export default function TaskFormFields({
       </View>
       <View style={styles.field}>
         <View style={styles.dueRow}>
-          <TextField
+          <DateField
             accessibilityLabel="Data do prazo, DD/MM/AAAA"
-            appearance={FIELD_APPEARANCES.FRAME}
+            calendarLabel="Abrir o calendário do prazo"
+            calendarSide={CALENDAR_SIDES.LEFT}
             disabled={isSubmitting}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueDate]}
             highlightOnFocus
-            icon="calendar"
-            keyboardType="number-pad"
             label="PRAZO"
             onChangeText={(value) => onChange("dueDate", maskDate(value))}
             placeholder={TEXTS.datePlaceholder}
@@ -254,7 +258,7 @@ export default function TaskFormFields({
             onChangeText={(value) => onChange("dueTime", maskTime(value))}
             placeholder={TEXTS.timePlaceholder}
             placeholderTextColor={colors.palette.grey[isEditing ? 500 : 600]}
-            style={styles.dueTime}
+            style={[pairedFieldStyle(TIME_TEXT_WIDTH, fontScale), styles.dueTime]}
             value={form.dueTime}
           />
         </View>
@@ -308,9 +312,11 @@ const styles = StyleSheet.create({
   },
   // Ao salvar, o cargo fica cinza 600, como o texto dos campos travados (TAR 36.19).
   assigneeDetailLocked: { color: colors.palette.grey[600] },
-  dueRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  dueDate: { flex: 186 },
-  dueTime: { flex: 128 },
+  // Data e hora lado a lado; em tela estreita ou com a letra grande do sistema, uma
+  // embaixo da outra. A sobra da linha é repartida para dar os 186 e 128 do TAR 35.01.
+  dueRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 10 },
+  dueDate: { flexGrow: 33 },
+  dueTime: { flexGrow: 24 },
   warning: { flexDirection: "row", gap: 6, alignItems: "flex-start" },
   warningFrame: { alignItems: "center" },
   warningText: {

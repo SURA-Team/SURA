@@ -295,9 +295,11 @@ export default function FolderScreen() {
           action={{ label: "Abrir acesso de emergência", onPress: openEmergency, primary: true }}
           description="Para manutenção, abra um acesso de emergência. Ele vale 1 hora e os responsáveis da unidade são avisados."
           icon="lock"
+          iconColor={colors.text.black}
           secondaryAction={{ label: "Voltar para Arquivos", onPress: goToFiles }}
           title="O administrador não acessa o conteúdo das pastas"
           tone={STATE_CARD_TONES.NEUTRAL}
+          variant="frame"
         />
       );
     }
@@ -484,7 +486,7 @@ export default function FolderScreen() {
             ) : null}
             {remaining ? (
               <View accessibilityRole="alert" style={styles.emergencyBanner}>
-                <Icon color={colors.palette.yellow[800]} name="clock" size={18} />
+                <Icon color={colors.wireframe.warningNoticeText} name="clock" size={20} />
                 <View style={styles.emergencyTexts}>
                   <Text style={styles.emergencyTitle}>Acesso de emergência aberto</Text>
                   <Text style={styles.emergencyText}>{`${remaining}. Cada arquivo aberto fica registrado.`}</Text>
@@ -693,13 +695,24 @@ const styles = StyleSheet.create({
   emergencyBanner: {
     flexDirection: "row",
     gap: 10,
-    padding: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: colors.palette.yellow[50],
+    backgroundColor: colors.wireframe.warningNoticeSurface,
   },
-  emergencyTexts: { flex: 1, gap: 2 },
-  emergencyTitle: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.palette.yellow[900] },
-  emergencyText: { ...fontVariants.inter.regular, fontSize: 13, color: colors.palette.yellow[900] },
+  emergencyTexts: { flex: 1, gap: 4 },
+  emergencyTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.wireframe.warningNoticeText,
+  },
+  emergencyText: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.wireframe.warningNoticeText,
+  },
   // Linhas num cartão só, com divisores, como no início (ARQ 01.32).
   fileList: {
     paddingHorizontal: 16,

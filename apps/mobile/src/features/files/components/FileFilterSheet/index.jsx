@@ -1,12 +1,9 @@
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import DateField, { CALENDAR_SIDES } from "@/components/ui/DateField";
 import SelectField from "@/components/ui/SelectField";
-import TextField, {
-  FIELD_APPEARANCES,
-  FieldLabel,
-  frameFieldStyles,
-} from "@/components/ui/TextField";
+import { FIELD_APPEARANCES, FieldLabel, frameFieldStyles } from "@/components/ui/TextField";
 import {
   CONTENT_TYPE_CHIP_OPTIONS,
   contentTypeFromChipKey,
@@ -25,17 +22,12 @@ const TEXTS = Object.freeze({
   uploaderHint: "Aparecem só as pessoas que enviaram arquivos que você pode ver.",
   from: "De",
   to: "Até",
-  datePlaceholder: "dd/mm/aaaa",
 });
 
 const CONTENT_TYPE_OPTIONS = CONTENT_TYPE_CHIP_OPTIONS.map((option) => {
   const value = contentTypeFromChipKey(option.key);
   return { value, label: value ? option.label : TEXTS.allContentTypes };
 });
-
-// Largura do campo de data: o ícone, os espaços e a borda, e "dd/mm/aaaa" em letra 16.
-const DATE_FIELD_CHROME = 58;
-const DATE_TEXT_WIDTH = 95;
 
 /**
  * Folha "Filtrar arquivos" (ARQ 01.33): tipo de arquivo, responsável pelo envio
@@ -102,14 +94,18 @@ export default function FileFilterSheet({
         <Text style={styles.hint}>{TEXTS.uploaderHint}</Text>
       </View>
 
+      {/* "De" e "Até" ficam lado a lado enquanto a data cabe inteira; numa tela
+          estreita ou com a letra do sistema maior, um abaixo do outro. */}
       <View style={styles.dateRow}>
         <DateField
+          calendarSide={CALENDAR_SIDES.LEFT}
           error={errors.uploadedFrom}
           label={TEXTS.from}
           onChangeText={(text) => onChange("uploadedFrom", maskDate(text))}
           value={values.uploadedFrom}
         />
         <DateField
+          calendarSide={CALENDAR_SIDES.LEFT}
           error={errors.uploadedTo}
           label={TEXTS.to}
           onChangeText={(text) => onChange("uploadedTo", maskDate(text))}
@@ -158,30 +154,6 @@ function UploaderRadioList({ label, options, value, onChange }) {
   );
 }
 
-/**
- * Campo de data com o calendário à esquerda (ARQ 01.33). "De" e "Até" ficam lado a
- * lado enquanto a data cabe inteira; numa tela estreita ou com a letra do sistema
- * maior, um abaixo do outro.
- */
-function DateField({ label, value, error, onChangeText }) {
-  const { fontScale } = useWindowDimensions();
-
-  return (
-    <TextField
-      appearance={FIELD_APPEARANCES.FRAME}
-      error={error}
-      iconLeft="calendar"
-      keyboardType="number-pad"
-      label={label}
-      maxLength={10}
-      onChangeText={onChangeText}
-      placeholder={TEXTS.datePlaceholder}
-      style={[styles.dateField, { flexBasis: DATE_FIELD_CHROME + DATE_TEXT_WIDTH * fontScale }]}
-      value={value}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   group: { gap: 6 },
   hint: frameFieldStyles.hintText,
@@ -227,6 +199,5 @@ const styles = StyleSheet.create({
     columnGap: 10,
     rowGap: 12,
   },
-  dateField: { flexGrow: 1, flexShrink: 1 },
   pressed: { opacity: 0.7 },
 });

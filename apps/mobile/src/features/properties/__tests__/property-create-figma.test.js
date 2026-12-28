@@ -125,14 +125,6 @@ describe("campos do Figma nas quatro etapas", () => {
       .forEach((section) => expect(section.props.appearance).toBe(FIELD_APPEARANCES.FRAME));
   });
 
-  it("na edição, os campos continuam com a aparência de antes", async () => {
-    await render(PropertyAddressStep, { isEditing: true });
-
-    ["CEP", "Estado", "Cidade", "Bairro"].forEach((label) =>
-      expect(field(label).props.appearance).toBe(FIELD_APPEARANCES.EDIT),
-    );
-  });
-
   it("o erro usa o vermelho dos frames", async () => {
     await render(PropertyContactStep, {
       errors: { managers: "Adicione um responsável." },
@@ -238,11 +230,14 @@ describe("etapa Endereço (PROP 05.07)", () => {
     expect(flat(field("Número").props.style).width).toBeUndefined();
   });
 
-  it("na edição, continuam um embaixo do outro", async () => {
-    await render(PropertyAddressStep, { isEditing: true });
+  it("numa tela de 360, só Estado e Cidade ficam um embaixo do outro, para o nome não quebrar", async () => {
+    Object.assign(mockWindow, { width: 360 });
+    await render(PropertyAddressStep);
 
-    expect(rowStyle("Estado")).toEqual({ gap: 16 });
-    expect(rowStyle("Número")).toEqual({ gap: 16 });
+    ["Estado", "Cidade"].forEach((label) => expect(rowStyle(label)).toEqual({ gap: 16 }));
+    ["Número", "Complemento"].forEach((label) =>
+      expect(rowStyle(label)).toMatchObject({ flexDirection: "row", gap: 10 }),
+    );
   });
 
   it("um estado de nome comprido aparece inteiro na meia linha", async () => {

@@ -599,26 +599,6 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     });
   });
 
-  it("TextField com ícone dentro: medidas do frame, com e sem erro (ARQ 01.33)", () => {
-    const field = (error) => (
-      <TextField
-        appearance={FIELD_APPEARANCES.FRAME}
-        error={error}
-        iconLeft="calendar"
-        label="De"
-        onChangeText={() => {}}
-        value=""
-      />
-    );
-    const box = () => styleOf(renderer.root.find((node) => node.props.name === "calendar").parent);
-    render(field());
-    expect(iconSizes("calendar")).toEqual([20]);
-    expect(box()).toMatchObject({ height: 51, borderRadius: 12, borderWidth: 1 });
-
-    act(() => renderer.update(field("Informe a data no formato dd/mm/aaaa.")));
-    expect(box()).toMatchObject({ height: 53, borderWidth: 2, borderColor: colors.frames.error });
-  });
-
   it("StateCard: o segundo botão segue o primeiro (ARQ 02.03)", () => {
     render(
       <StateCard

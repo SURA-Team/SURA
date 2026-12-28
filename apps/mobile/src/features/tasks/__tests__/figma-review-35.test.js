@@ -13,12 +13,14 @@ const {
   texts,
 } = require("@/features/tasks/test-support/task-screens");
 const React = require("react");
-const { StyleSheet, Text, TextInput, View } = require("react-native");
+const { Dimensions, StyleSheet, Text, TextInput, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const Avatar = require("@/components/ui/Avatar").default;
 const { avatarColor } = require("@/components/ui/Avatar");
+const DateField = require("@/components/ui/DateField").default;
 const Icon = require("@/components/ui/Icon").default;
 const TextField = require("@/components/ui/TextField").default;
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const { ListCard } = require("@/features/chat/components/ChatParts");
 const TaskFormFields = require("@/features/tasks/components/TaskFormFields").default;
 const { colors, fontVariants } = require("@/theme");
@@ -94,6 +96,41 @@ describe("Nova tarefa (TAR 35.01)", () => {
     expect(iconNames()).toEqual(expect.arrayContaining(["calendar", "clock"]));
   });
 
+  it("data e hora dividem a linha e, sem espaço para as duas, ficam uma embaixo da outra", () => {
+    const { fontScale } = Dimensions.get("window");
+    const place = (label) =>
+      screen().find(
+        (node) =>
+          node.type === "View" &&
+          flat(node.props.style)?.flexBasis &&
+          node.findAll((child) => child.type === TextInput && child.props.accessibilityLabel === label)
+            .length > 0,
+      );
+    const date = place("Data do prazo, DD/MM/AAAA");
+    const time = place("Hora do prazo, HH:MM");
+
+    expect(flat(date.props.style)).toMatchObject({ flexGrow: 33, flexBasis: 58 + 95 * fontScale });
+    expect(flat(time.props.style)).toMatchObject({ flexGrow: 24, flexBasis: 58 + 46 * fontScale });
+    let row = date.parent;
+    while (flat(row.props.style)?.flexDirection !== "row") row = row.parent;
+    expect(flat(row.props.style)).toMatchObject({ flexWrap: "wrap", gap: 10 });
+    expect(row.findAll((node) => node === time)).toHaveLength(1);
+  });
+
+  it("o ícone do prazo abre o calendário, e a hora continua digitada", async () => {
+    const calendar = await pickDate(
+      screen(),
+      "Abrir o calendário do prazo",
+      new Date(2099, 11, 4),
+    );
+
+    // O prazo não tem limite: a data que já passou só mostra um aviso.
+    expect([calendar.minimumDate, calendar.maximumDate]).toEqual([undefined, undefined]);
+    expect(input("Data do prazo, DD/MM/AAAA").props.value).toBe("04/12/2099");
+    expect(screen().findAllByType(DateField)).toHaveLength(1);
+    expect(input("Hora do prazo, HH:MM").props.value).toBe("");
+  });
+
   it("os campos têm a altura, o canto e a letra do frame", () => {
     for (const label of ["TÍTULO", "Data do prazo, DD/MM/AAAA", "Hora do prazo, HH:MM"]) {
       expect(flat(input(label).props.style)).toMatchObject({
@@ -102,10 +139,11 @@ describe("Nova tarefa (TAR 35.01)", () => {
         fontSize: 16,
       });
     }
-    // A descrição cresce com o texto: 96 é o mínimo.
+    // A descrição cresce com o texto, de 96 até 6 linhas; depois, ele rola por dentro.
     expect(flat(input("DESCRIÇÃO").props.style)).toMatchObject({
       height: "auto",
       minHeight: 96,
+      maxHeight: 166,
       borderRadius: 12,
       fontSize: 16,
     });

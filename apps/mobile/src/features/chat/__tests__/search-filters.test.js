@@ -58,6 +58,7 @@ const {
   searchRouteOf,
   toSearchParams,
 } = require("@/features/chat/search-model");
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const SearchFilterSheet = require("@/features/chat/components/SearchFilterSheet").default;
 const SearchResultRow = require("@/features/chat/components/SearchResultRow").default;
 const MessageSearchScreen = require("../../../app/chat/search").default;
@@ -268,6 +269,16 @@ describe("folha Filtros (CHAT 33.05)", () => {
       conversation: { id: expect.any(String), title: expect.any(String) },
       category: { id: category.id, name: "Plantão" },
     });
+  });
+
+  it("o período também vem do calendário (CHAT 33.05)", async () => {
+    await renderSheet(jest.fn());
+
+    await pickDate(sheet.root, "Abrir o calendário: De", new Date(2026, 10, 1));
+    await pickDate(sheet.root, "Abrir o calendário: Até", new Date(2026, 10, 30));
+
+    expect(dateField("De").props.value).toBe("01/11/2026");
+    expect(dateField("Até").props.value).toBe("30/11/2026");
   });
 
   it("não aplica o período invertido e mostra o erro", async () => {
