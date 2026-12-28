@@ -43,7 +43,7 @@ export default function ImageViewer({ visible, url, authorName, when, caption, o
               style={styles.iconButton}
               testID="image-viewer-download"
             >
-              <Icon color={colors.text.onBrand} name="download-phosphor" size={20} />
+              <Icon color={colors.text.onBrand} name="download" size={20} />
             </Pressable>
           ) : null}
         </View>

@@ -11,13 +11,12 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import {
   Caption,
   ListCard,
-  SectionLabel,
   SelectionMark,
 } from "@/features/chat/components/ChatParts";
 import ColleagueRow, { COLLEAGUE_SELECTION } from "@/features/chat/components/ColleagueRow";
 import useAssigneeOptions from "@/features/tasks/useAssigneeOptions";
 import { ASSIGNEE_SEARCH_MAX_LENGTH } from "@/services/tasks/tasks-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // Textos dos frames TAR 35.10 a 35.14. Os marcados com PENDENTE não estão nos
 // frames e ficam para a UX/UI confirmar (conferência da T096).
@@ -87,9 +86,11 @@ export default function AssigneePicker({
     if (options.isLoading) {
       return (
         <>
-          <SectionLabel>{texts.colleagues}</SectionLabel>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>
+            {texts.colleagues}
+          </Text>
           <SkeletonList count={4} label={texts.loading} />
-          <Caption>{texts.loading}</Caption>
+          <Caption style={styles.caption}>{texts.loading}</Caption>
         </>
       );
     }
@@ -99,7 +100,7 @@ export default function AssigneePicker({
         <StateCard
           action={{ label: texts.retry, onPress: options.reload }}
           description={texts.errorDescription}
-          icon="alert"
+          icon="alert-triangle"
           title={texts.errorTitle}
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -128,8 +129,10 @@ export default function AssigneePicker({
 
     return (
       <>
-        <SectionLabel>{`${label} · ${options.totalItems}`}</SectionLabel>
-        <ListCard accessibilityLabel="Colegas da propriedade">
+        <Text accessibilityRole="header" style={styles.sectionLabel}>
+          {`${label} · ${options.totalItems}`}
+        </Text>
+        <ListCard accessibilityLabel="Colegas da propriedade" style={styles.colleaguesCard}>
           {options.items.map((option, index) => (
             <ColleagueRow
               accessibilityHint="Escolhe este colega como responsável"
@@ -156,7 +159,7 @@ export default function AssigneePicker({
             style={styles.loadMore}
           />
         ) : null}
-        <Caption>{texts.footer}</Caption>
+        <Caption style={styles.caption}>{texts.footer}</Caption>
       </>
     );
   }
@@ -167,7 +170,7 @@ export default function AssigneePicker({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <PageHeading onBack={onBack} subtitle={texts.subtitle} title={texts.title} />
+      <PageHeading onBack={onBack} subtitle={texts.subtitle} title={texts.title} variant="frame" />
       {notice ? <InlineNotice message={notice} /> : null}
       <SearchField
         accessibilityLabel={texts.search}
@@ -177,6 +180,7 @@ export default function AssigneePicker({
         placeholder={texts.search}
         style={styles.search}
         value={search}
+        variant="frame"
       />
       {options.isSearching ? null : (
         <Pressable
@@ -187,7 +191,7 @@ export default function AssigneePicker({
           onPress={() => onSelect(null)}
           style={({ pressed }) => [styles.selfCard, pressed && styles.pressed]}
         >
-          <Avatar name={selfName || "Eu"} size={44} />
+          <Avatar colored name={selfName || "Eu"} size={48} />
           <View style={styles.selfTexts}>
             <Text style={styles.selfName}>{texts.self}</Text>
             <Text style={styles.selfDetail}>{texts.selfDetail}</Text>
@@ -200,6 +204,7 @@ export default function AssigneePicker({
   );
 }
 
+// Medidas do TAR 35.11.
 const styles = StyleSheet.create({
   content: {
     paddingBottom: 24,
@@ -207,18 +212,19 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    // O "Voltar" do frame já tem 13 em cima do texto: 11 + 13 dão os 24.
+    paddingTop: 11,
     gap: 16,
   },
   // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
+  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
   selfCard: {
-    minHeight: 72,
+    minHeight: 82,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border.subtle,
@@ -226,7 +232,26 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.72 },
   selfTexts: { flex: 1, minWidth: 0, gap: 2 },
-  selfName: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.text.primary },
-  selfDetail: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
+  selfName: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  selfDetail: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  sectionLabel: {
+    ...fontVariants.inter.semiBold,
+    paddingTop: 4,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
+  },
+  colleaguesCard: { paddingVertical: 4 },
+  caption: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

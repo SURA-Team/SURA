@@ -13,7 +13,7 @@ export function ChatOfflineState({
     <StateCard
       action={{ label: "Tentar novamente", onPress: onRetry }}
       description={description}
-      icon="offline"
+      icon="wifi-off"
       title="Sem conexão"
       tone={STATE_CARD_TONES.WARNING}
     />

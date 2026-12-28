@@ -33,15 +33,19 @@ export default function ResetCodeInput({ label, value, onChangeText, error, onSu
           return (
             <View
               key={index}
+              testID="reset-code-box"
               style={[
                 styles.box,
-                (isActive || index < value.length) && styles.boxFilled,
+                index < value.length && styles.boxFilled,
+                isActive && styles.boxActive,
                 error && styles.boxError,
               ]}
             >
-              <Text style={styles.digit}>
-                {value[index] ?? (isActive ? "|" : "")}
-              </Text>
+              {isActive && !value[index] ? (
+                <View style={styles.cursor} testID="reset-code-cursor" />
+              ) : (
+                <Text style={styles.digit}>{value[index] ?? ""}</Text>
+              )}
             </View>
           );
         })}
@@ -74,37 +78,44 @@ export default function ResetCodeInput({ label, value, onChangeText, error, onSu
 const styles = StyleSheet.create({
   container: { gap: 8 },
   label: {
-    ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
+    fontSize: 16,
+    lineHeight: 24,
     color: colors.text.input,
   },
   boxes: {
     flexDirection: "row",
-    gap: 8,
+    gap: 10,
   },
+  // Sem fundo próprio: aparece o da tela (AUTH 03.2).
   box: {
     flex: 1,
-    height: 48,
+    height: 56,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.border.violet,
-    borderRadius: 10,
-    backgroundColor: colors.background.alt,
+    borderRadius: 12,
   },
   boxFilled: {
     borderColor: colors.brand.primary,
     borderWidth: 1.5,
+  },
+  boxActive: {
+    borderColor: colors.brand.primary,
+    borderWidth: 2,
   },
   boxError: {
     borderColor: colors.status.dangerBorder,
     borderWidth: 2,
   },
   digit: {
-    ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
+    fontSize: 20,
+    lineHeight: 24,
     color: colors.text.input,
   },
+  cursor: { width: 2, height: 24, backgroundColor: colors.brand.primary },
   // Cobre as caixas para receber o toque e o foco, sem aparecer.
   hiddenInput: {
     position: "absolute",
@@ -117,7 +128,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     marginTop: -2,
     color: colors.status.dangerText,
   },

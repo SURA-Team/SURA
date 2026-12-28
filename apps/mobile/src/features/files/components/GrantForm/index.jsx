@@ -150,7 +150,7 @@ export default function GrantForm({
                                       ? "building"
                                       : "users"
                                 }
-                                size={18}
+                                size={20}
                               />
                             </View>
                             <View style={styles.texts}>
@@ -158,7 +158,7 @@ export default function GrantForm({
                               <Text style={styles.choiceSubtitle}>{choice.subtitle}</Text>
                             </View>
                             <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                              {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+                              {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
                             </View>
                           </Pressable>
                         </Fragment>

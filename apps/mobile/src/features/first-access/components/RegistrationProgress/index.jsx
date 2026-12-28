@@ -40,7 +40,10 @@ export default function RegistrationProgress({ currentStep, furthestStep, onStep
               style={styles.segment}
             >
               <View style={[styles.bar, index <= currentStep && styles.barFilled]} />
+              {/* Com a letra grande do sistema, o nome encolhe para caber na coluna. */}
               <Text
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
                 numberOfLines={1}
                 style={[
                   styles.label,
@@ -64,11 +67,13 @@ const styles = StyleSheet.create({
   step: {
     ...fontVariants.inter.semiBold,
     fontSize: 13,
+    lineHeight: 18,
     color: colors.brand.deep,
   },
   estimate: {
-    ...fontVariants.inter.regular,
+    ...fontVariants.inter.medium,
     fontSize: 13,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
   segments: { flexDirection: "row", gap: 6 },
@@ -77,9 +82,10 @@ const styles = StyleSheet.create({
   barFilled: { backgroundColor: colors.brand.primary },
   label: {
     ...fontVariants.inter.medium,
-    fontSize: 12,
-    color: colors.text.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
   },
-  labelDone: { color: colors.text.input },
+  labelDone: { color: colors.text.secondary },
   labelCurrent: { ...fontVariants.inter.semiBold, color: colors.brand.primary },
 });
