@@ -249,8 +249,13 @@ export function RoleTag({ label, tone }) {
  * Linhas em esqueleto dentro do cartão de uma lista, abaixo das linhas que já
  * chegaram (CHAT 22.02). O texto do carregamento fica em `ListLoadingCaption`,
  * abaixo do cartão.
+ *
+ * @param {number} [avatarSize] tamanho do círculo, o mesmo do avatar das linhas: 48 nas
+ *   conversas e 40 nas mensagens de uma categoria.
  */
-export function SkeletonRows({ count = 3 }) {
+export function SkeletonRows({ count = 3, avatarSize = 48 }) {
+  const avatar = { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 };
+
   return Array.from({ length: count }, (_, index) => (
     <View
       importantForAccessibility="no-hide-descendants"
@@ -258,7 +263,7 @@ export function SkeletonRows({ count = 3 }) {
       style={[styles.skeletonRow, index < count - 1 && rowDivider]}
       testID="skeleton-row"
     >
-      <View style={styles.skeletonAvatar} />
+      <View style={[styles.skeletonAvatar, avatar]} />
       <View style={styles.skeletonTexts}>
         <View style={styles.skeletonLineStrong} />
         <View style={styles.skeletonLineSoft} />
@@ -512,7 +517,7 @@ const styles = StyleSheet.create({
   badgeTextBrand: { color: colors.brand.primary },
   badgeTextNeutral: { color: colors.text.secondary },
   skeletonRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  skeletonAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.wireframe.skeletonStrong },
+  skeletonAvatar: { backgroundColor: colors.wireframe.skeletonStrong },
   skeletonTexts: { flex: 1, gap: 8 },
   skeletonLineStrong: {
     width: "60%",
