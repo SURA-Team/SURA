@@ -90,7 +90,7 @@ export default function AssigneePicker({
             {texts.colleagues}
           </Text>
           <SkeletonList count={4} label={texts.loading} />
-          <Caption style={styles.caption}>{texts.loading}</Caption>
+          <Caption>{texts.loading}</Caption>
         </>
       );
     }
@@ -132,7 +132,7 @@ export default function AssigneePicker({
         <Text accessibilityRole="header" style={styles.sectionLabel}>
           {`${label} · ${options.totalItems}`}
         </Text>
-        <ListCard accessibilityLabel="Colegas da propriedade" style={styles.colleaguesCard}>
+        <ListCard accessibilityLabel="Colegas da propriedade">
           {options.items.map((option, index) => (
             <ColleagueRow
               accessibilityHint="Escolhe este colega como responsável"
@@ -159,7 +159,7 @@ export default function AssigneePicker({
             style={styles.loadMore}
           />
         ) : null}
-        <Caption style={styles.caption}>{texts.footer}</Caption>
+        <Caption>{texts.footer}</Caption>
       </>
     );
   }
@@ -250,7 +250,5 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.palette.grey[600],
   },
-  colleaguesCard: { paddingVertical: 4 },
-  caption: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });
