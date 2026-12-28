@@ -99,7 +99,6 @@ export function ChecklistAddLink({ label, onPress }) {
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      hitSlop={12}
       onPress={onPress}
       style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
     >
@@ -215,9 +214,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  // Os dois links de texto chegam a 44 de toque com o `hitSlop`, como a "Área de
-  // toque 44" do VINC 08.06.
-  addLink: { alignSelf: "flex-start" },
+  // Os dois links de texto têm 44 de toque, como a "Área de toque 44" do VINC 08.06:
+  // este, pelo respiro que a margem desconta, porque o navegador ignora o `hitSlop`;
+  // "Limpar seleção", pelo `hitSlop`.
+  addLink: { alignSelf: "flex-start", paddingVertical: 12, marginVertical: -12 },
   addLinkText: {
     ...fontVariants.inter.semiBold,
     fontSize: 14,

@@ -24,6 +24,8 @@ export const LINK_CARD_VARIANTS = Object.freeze({
  * setores e de cargos têm variantes próprias.
  *
  * @param {string[]} [lines] textos de apoio, um por linha.
+ * @param {number} [lineLimit] na variante `ROW`, até quantas linhas cada texto de apoio
+ *   ocupa antes de ser cortado.
  * @param {{ label: string, background?: string, color?: string, icon?: string, accessibilityLabel?: string }[]} [badges]
  * @param {string} [icon] nome do `Icon` do tipo de vínculo.
  * @param {string} [meta] texto ao lado dos selos, como "2 tipos".
@@ -33,6 +35,7 @@ export const LINK_CARD_VARIANTS = Object.freeze({
 export default function LinkCard({
   title,
   lines = [],
+  lineLimit = 1,
   badges = [],
   icon,
   meta,
@@ -96,7 +99,7 @@ export default function LinkCard({
             {statusBadge}
           </View>
           {shownLines.map((line) => (
-            <Text key={line} numberOfLines={1} style={styles.listLine}>
+            <Text key={line} numberOfLines={lineLimit} style={styles.listLine}>
               {line}
             </Text>
           ))}
@@ -267,7 +270,14 @@ const styles = StyleSheet.create({
   propertyTypeHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   propertyTypeTexts: { flex: 1, minWidth: 0, gap: 2 },
   // Linha das listas de Setores e de Cargos (VINC 08.23 e 08.44).
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  // O respiro lateral é da linha: o toque vale até as bordas do cartão.
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
   rowTexts: { flex: 1, minWidth: 0, gap: 4 },
   rowHeading: { flexDirection: "row", alignItems: "center", gap: 6 },
   rowTitle: { flex: 1 },
