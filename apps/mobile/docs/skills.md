@@ -51,16 +51,16 @@ tela nova que busca dados, o agente pode usar mais de uma.
 | `react-native-best-practices` | Investigar lentidão, travamentos, listas pesadas, re-renderizações, tamanho do app | “A lista de propriedades trava ao rolar com muitos itens; encontre a causa” |
 
 As skills ensinam como fazer no Expo e no React Native, mas não sabem o que o
-SURA precisa. O que fazer continua vindo da Task, como descreve a seção seguinte.
+SURA precisa. O que fazer continua vindo da spec, como descreve a seção seguinte.
 
 ## Regras do projeto
 
 As skills não substituem as fontes oficiais do SURA. Quando houver conflito, vale
 esta ordem:
 
-1. Task, Feature Spec, regras, requisitos, ADRs e contratos aprovados no
-   [`docs-sura`](https://github.com/SURA-Team/docs-sura) definem o que fazer e
-   como a arquitetura funciona.
+1. A spec, em `specs/`, e as regras, os ADRs e os contratos, em
+   [`docs/`](../../../docs/README.md), definem o que fazer e como a arquitetura
+   funciona.
 2. A [documentação do Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
    define o uso das APIs do Expo, como exige o [`AGENTS.md`](../AGENTS.md).
 3. As skills entram depois, como boas práticas para o que as duas fontes acima
@@ -70,7 +70,7 @@ Na prática:
 
 - Se uma skill sugerir uma biblioteca que o projeto não usa (React Query,
   NativeWind, FlashList), não a adicione por conta própria. Uma dependência nova é
-  decisão de Task ou ADR.
+  decisão do plano da spec.
 - Se uma skill contradisser um ADR ou o contrato OpenAPI, siga o ADR ou o
   contrato e registre a divergência no pull request.
 - As convenções do [`CONTRIBUTING.md`](../CONTRIBUTING.md) continuam valendo.

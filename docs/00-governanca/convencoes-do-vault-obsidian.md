@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-11-23
+atualizado_em: 2026-12-24
 tags:
   - tipo/governanca
   - status/aprovado
@@ -15,9 +15,9 @@ Este documento define como a documentação do SURA é organizada dentro do Obsi
 
 Ele vale tanto para pessoas quanto para agentes de IA.
 
-## 1. Acervo e elaboração
+## 1. A que se aplica
 
-`docs/` e `specs/` na `dev` são a **única fonte de contexto**. Os arquivos de `specs/` seguem os modelos do Spec Kit e não usam as propriedades e tags descritas aqui, conforme o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). A elaboração acontece no PR em rascunho: o documento é escrito direto no caminho final em `docs/`, numa branch própria, e passa a valer com o merge, conforme o [ADR-032 — Quem decide e como se aprova](../02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md) e o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md). PR aberto e branch são propostas e não valem como fonte. A pasta `rascunhos/` foi descontinuada.
+Estas convenções valem para os documentos de `docs/`. Os arquivos de `specs/` seguem os modelos do Spec Kit, sem as propriedades e as tags descritas aqui. O que vale como fonte e como um documento entra na `dev` estão no [AGENTS.md](../../AGENTS.md).
 
 ## 2. Propriedades obrigatórias
 
@@ -52,7 +52,7 @@ tags:
 | `atualizado_em` | Sim | Data da última alteração relevante, no formato `AAAA-MM-DD` |
 | `tags` | Sim | Espelho visual das propriedades, conforme a seção 6 |
 
-`status` e `decisao` são coisas diferentes: `status` diz se o **documento** está em vigor; `decisao` diz se a **decisão arquitetural** registrada nele foi aceita. A execução de uma Task não fica no documento: o status dela mora no Suricato. Quem aprovou e quando fica registrado no merge do PR.
+`status` e `decisao` são coisas diferentes: `status` diz se o **documento** está em vigor; `decisao` diz se a **decisão arquitetural** registrada nele foi aceita. A execução de uma Task não fica no documento: o status dela mora no Suricato. Quem fez o merge e quando fica registrado no Git.
 
 Os campos `aprovado_por`, `aprovado_em` e `execucao`, as tags `execucao/*` e os status `em-revisao` e `rascunho` que ainda existem em documentos antigos ficam como estão e somem na próxima edição de cada documento.
 
@@ -118,7 +118,7 @@ Os tipos se agrupam assim na leitura do dia a dia:
 | Valor | Significado | Onde vive |
 | --- | --- | --- |
 | `aprovado` | Entrou na `dev` pelo merge; vale como contexto e como decisão | `docs/` |
-| `obsoleto` | Substituído ou descontinuado; mantido por histórico | `docs/` |
+| `obsoleto` | ADR substituído, mantido por histórico. Os outros documentos que deixam de valer são apagados | `docs/` |
 
 Não existem mais `rascunho` nem `em-revisao`: a fase de elaboração e revisão é o PR aberto.
 

@@ -1,41 +1,41 @@
 <!--
 Relatório de impacto da sincronização
-- Versão: 6.2.0 → 6.3.0 (MINOR): o princípio VI é ampliado pelo item 3 revisto do ADR-039: quando o QA não puder homologar a tempo, o Tech Lead revisa e aprova o PR no lugar dele, registrando no PR Decisão / Motivo / Como desfazer, e o QA confere depois do merge. Decisão de Eduardo Kipper de 2026-12-07.
-- Versões anteriores: 6.1.0 → 6.2.0 (MINOR): as restrições técnicas passam a descrever a infraestrutura pela capacidade, e não pelo produto de um provedor de nuvem, que ainda está em avaliação (ADR-044 — Provedor de nuvem em avaliação). Decisão de Eduardo Kipper de 2026-12-04. 6.0.0 → 6.1.0 (MINOR): o princípio II e o fluxo são ampliados pela branch empilhada do item 3 revisto do ADR-039: a spec que depende do contrato de outra ainda sem merge pode se empilhar na branch dela, em vez de esperar o merge. Decisão de Eduardo Kipper de 2026-12-04. 5.0.0 → 6.0.0 (MAJOR): o princípio I é redefinido pelo item 3 revisto do ADR-039. A passagem de bastão deixa de ser etapa obrigatória: o dev dono começa o `/speckit-implement` depois que o Tech Lead conclui o planejamento. Decisão de Eduardo Kipper de 2026-12-01. 4.0.0 → 5.0.0 (MAJOR): o princípio VI é redefinido pelo item 4 revisto do ADR-039. A revisão de código do PR da spec passa do Tech Lead ao QA, que a faz junto com a homologação; o merge espera a aprovação do QA. Decisão de Eduardo Kipper de 2026-11-27. 3.0.0 → 4.0.0 (MAJOR): o Tech Lead faz o planejamento completo (`plan.md`, `tasks.md` e `/speckit-analyze`) e passa a spec ao dev dono numa passagem de bastão, e a validação deixa de ser a revisão cruzada de outro dev. 2.1.0 → 3.0.0 (MAJOR): a spec inteira fica numa única branch e num único PR, com o `spec.md`, o `plan.md` e o contrato antes do código. 2.0.0 → 2.1.0 (MINOR): o princípio I ganha a tarefa técnica como exceção, além do Retoque. 1.0.0 → 2.0.0 (MAJOR): a constituição passa a ser a fonte dos princípios de engenharia do SURA, e os temas de processo vão para "Fluxo de desenvolvimento".
-- Princípios: I. Spec primeiro; II. Contrato primeiro e compatível; III. Serviços donos dos próprios dados; IV. Segurança, autorização e LGPD (NÃO NEGOCIÁVEL); V. Auditoria, histórico e observabilidade; VI. Testes em camadas; VII. Telas e estados; VIII. Clientes sem regra de negócio; IX. Simplicidade.
-- Seções alteradas: princípio VI.
-- Modelos afetados: nenhum.
-- Documentos afetados: ADR-039, `AGENTS.md` e Guia de execução de tasks.
-- Pendências: nenhuma nova. Continuam valendo as da 6.2.0: as specs em branches abertas que nomeiam o provedor são ajustadas na própria branch. O `plan.md` e o ADR-043 da SPEC-024 assumem a API WebSocket de um provedor específico e são revistos pelo Tech Lead antes do `/speckit-implement`. Continua valendo a pendência da 6.1.0: o `plan.md` da SPEC-024 diz que a implementação só começa depois do merge da SPEC-022, e a linha muda na branch da spec, se ela for empilhada.
+- Versão: 6.3.0 → 7.0.0 (MAJOR), pelo ADR-065 — Specs em partes e `dev` liberada pela CI.
+- Princípios alterados: I (spec só para o que muda o sistema, em partes com um PR cada), II (o contrato entra na `dev` com o plano), VI (a CI libera a `dev`; a homologação é pela jornada do grupo) e VII (telas depois do plano, conferidas por peça).
+- Seções alteradas: Fluxo de desenvolvimento e Governança.
+- Modelos afetados: spec, plano e tarefas, em `.specify/templates/overrides/`.
+- Pendências: nenhuma. As versões anteriores deste relatório ficam no histórico do Git.
 -->
 
 # Constituição do SURA
 
 O SURA — Sistema Unificado Rede Andrade — é o sistema interno da Rede Andrade para pessoas, estrutura organizacional, arquivos, comunicação e tarefas. É usado pela internet, mediante autenticação, por um aplicativo React Native, e o backend é feito de microsserviços Python atrás de um gateway de API, na nuvem. Trata dados pessoais de colaboradores, com criticidade alta para a LGPD, e funciona 24 horas. A arquitetura está no [HLD geral do SURA](../../docs/02-arquitetura/hld/hld-geral-sura.md).
 
-Esta constituição é a fonte dos **princípios de engenharia** do SURA. As regras de **processo** — quem decide, como se aprova, tarefas, branches e pull requests — ficam no [AGENTS.md](../../AGENTS.md) e no [ADR-032 — Quem decide e como se aprova](../../docs/02-arquitetura/adrs/ADR-032-quem-decide-e-como-se-aprova.md). Os termos MUST, MUST NOT, SHOULD e MAY marcam o que é obrigatório, proibido, recomendado e permitido.
+Esta constituição é a fonte dos **princípios de engenharia** do SURA. As regras de **processo** — quando precisa de spec, quem decide, tarefas, branches e pull requests — ficam só no [AGENTS.md](../../AGENTS.md). Os termos MUST, MUST NOT, SHOULD e MAY marcam o que é obrigatório, proibido, recomendado e permitido.
 
 ## Princípios
 
 ### I. Spec primeiro
 
-- Toda tarefa ou funcionalidade nova MUST começar por uma spec em `specs/NNN-nome/`, com `spec.md` e `plan.md` escritos antes do código, na mesma branch e no mesmo PR da implementação, conforme o item 3 do [ADR-039 — Spec-Driven Development com o Spec Kit](../../docs/02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). O Retoque e a tarefa técnica, definidos nos Níveis de trabalho do `AGENTS.md`, são as exceções.
-- O Tech Lead MUST gerar o `tasks.md` e conferir o plano com o `/speckit-analyze`, resolvendo as brechas no `plan.md`, antes de passar a spec ao dev dono. O dev MUST NOT começar o `/speckit-implement` antes de o Tech Lead concluir o planejamento; uma dúvida durante a implementação MUST ir ao Tech Lead como proposta de ajuste do `plan.md`.
+- Funcionalidade ou tela nova, e mudança em contrato, dado salvo ou permissão, MUST começar por uma spec em `specs/NNN-nome/`. Ajuste no que já existe, sem nada disso, MAY ir direto, conforme "Quando precisa de spec" no `AGENTS.md`.
+- A spec MUST andar em partes, cada uma com o próprio PR: primeiro o `spec.md`; depois o `plan.md`, com o contrato e o `tasks.md`; depois o código. Uma parte SHOULD começar só quando tudo o que ela usa está pronto — na `dev`, ou no Figma, quando são as telas — e MUST NOT entrar na `dev` antes disso.
+- O `tasks.md` MUST ser organizado por partes, e não por fases: cada parte com a chave, o que usa, a dificuldade e o risco.
+- O plano é do Tech Lead, que MUST conferi-lo com o `/speckit-analyze` e resolver as brechas antes do merge dele.
 - A spec descreve **o quê** e **por quê**; as decisões de **como** ficam no `plan.md`. O `spec.md` MUST NOT conter detalhe de implementação.
-- Código que diverge da spec é bug. Se o comportamento desejado muda durante a implementação, o `spec.md` e o `plan.md` MUST ser alterados na mesma branch, antes do merge.
-- Quando o trabalho novo mexe em algo que já existe, a spec MUST apontar para a Feature Spec, as regras e o contrato atuais e descrever só o que muda, sem copiá-los.
+- Código que diverge da spec é bug. Se o comportamento desejado muda durante o código, o `spec.md` e o `plan.md` MUST mudar no PR da própria parte, com o ok do Tech Lead.
+- Quando o trabalho novo mexe em algo que já existe, a spec MUST apontar para a página do módulo, as regras e o contrato atuais e descrever só o que muda, sem copiá-los.
 
-**Justificativa:** o time é pequeno e escreve boa parte do código com agentes de IA. Uma spec escrita pela PO, revisada rapidamente pelo Tech Lead ou pelo QA e planejada e conferida pelo Tech Lead antes do código é o que impede o agente de inventar comportamento e o que a revisão de código e a homologação do QA usam para conferir a entrega. Com o planejamento resolvido de uma vez, o dev júnior executa um plano já conferido, sem travar a spec. Tudo numa branch só evita revisões e merges intermediários que atrasariam o início da implementação.
+**Justificativa:** o time é pequeno e escreve boa parte do código com agentes de IA. A spec escrita por PO e planejada pelo Tech Lead antes do código é o que impede o agente de inventar comportamento, e é o que o QA usa para homologar. Em partes pequenas, o que fica pronto destrava as outras specs sem esperar o resto.
 
 ### II. Contrato primeiro e compatível
 
-- Toda rota, campo ou evento MUST estar no contrato oficial em `docs/04-contratos/` (OpenAPI para REST; contrato próprio para o WebSocket do Chat). Quando a funcionalidade cria ou muda um deles, o contrato MUST ser alterado na branch da spec, junto com o `plan.md`, antes do código.
-- A pasta `contracts/` da spec MUST NOT substituir o contrato oficial.
+- Toda rota, campo ou evento MUST estar no contrato oficial em `docs/04-contratos/` (OpenAPI para REST; contrato próprio para o WebSocket do Chat). Quando a funcionalidade cria ou muda um deles, o contrato MUST entrar na `dev` no PR do plano, antes do código, com a marca `x-sura-status`. O PR que implementa MUST atualizar a marca. Correção descoberta durante o código MAY entrar no PR da própria parte, com o ok do Tech Lead.
+- A spec MUST NOT ter cópia do contrato: a pasta `contracts/` da spec não é criada.
 - O contrato MUST seguir os ADRs de convenção: [ADR-010](../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) (`camelCase`), [ADR-011](../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) (validação HTTP 400), [ADR-012](../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) (prefixo `/api/v1`) e [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (respostas de autorização).
 - Remover ou mudar uma rota ou um campo que outro serviço ou o app publicado nas lojas usa é decisão de mão única e MUST ter ADR. Acrescentar campo opcional não conta.
-- Enquanto o serviço de que depende não existe, o consumidor MUST usar os mocks gerados do contrato, conforme o [ADR-021](../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
+- Nos testes e no ambiente local, a dependência entre serviços que ainda não existe MUST ser simulada pelos mocks gerados do contrato, conforme o [ADR-021](../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md). O mock não muda a ordem em que as partes entram na `dev`.
 
-**Justificativa:** o app publicado nas lojas não é atualizado junto com o backend, e cada serviço precisa ser implantado sem exigir nova versão dos outros. Com o contrato alterado antes do código, frontend e backend da spec trabalham em paralelo, e os mocks já respondem como o serviço vai responder. Outra spec que dependa desse contrato espera o merge ou se empilha na branch da spec, conforme o item 3 do ADR-039.
+**Justificativa:** o app publicado nas lojas não é atualizado junto com o backend, e cada serviço precisa ser implantado sem exigir nova versão dos outros. Com o contrato na `dev` antes do código, as outras specs já planejam sobre ele, e os testes de quem depende usam os mocks, que respondem como o serviço vai responder.
 
 ### III. Serviços donos dos próprios dados
 
@@ -69,19 +69,20 @@ Esta constituição é a fonte dos **princípios de engenharia** do SURA. As reg
 ### VI. Testes em camadas
 
 - Domínio e casos de uso MUST ter testes unitários (`tests/unit`); as respostas HTTP MUST ter testes de contrato conferidos contra o contrato oficial (`tests/contract`); banco e integrações MUST ter testes de integração controlados (`tests/integration`).
-- Cada cenário de aceite do `spec.md` MUST ter ao menos um teste automatizado no `tasks.md`. Quando o cenário não puder ser automatizado, como um detalhe visual, a tarefa MUST descrever a verificação manual, e o resultado MUST ir na descrição do PR da spec.
-- Os testes são escritos junto com a implementação de cada tarefa, e uma tarefa não está concluída sem seus testes passando. O PR MUST cumprir a [Definição de Pronto](../../docs/00-governanca/definicoes-de-pronto-e-preparado.md): testes e CI verdes e contrato sincronizado com o código.
-- O PR MUST passar pela revisão de código e pela homologação do QA, que confere o código, a entrega e os testes automatizados contra os cenários de aceite. O merge MUST esperar a aprovação do QA. Quando o QA não puder homologar a tempo, o Tech Lead MAY revisar e aprovar o PR no lugar dele, registrando no PR Decisão / Motivo / Como desfazer; o QA MUST conferir depois do merge, e o que achar vira spec de continuação, conforme o item 3 do ADR-039.
+- Cada cenário de aceite do `spec.md` MUST ter ao menos um teste automatizado, na parte que o entrega. Quando o cenário não puder ser automatizado, como um detalhe visual, a tarefa MUST descrever a verificação manual, e o resultado MUST ir na descrição do PR da parte.
+- Os testes são escritos junto com o código, e uma parte não está concluída sem eles passando. Para entrar na `dev`, o PR MUST ter a CI verde e o contrato igual ao código, salvo o que está marcado com `x-sura-status`.
+- Antes de ir à `main`, as jornadas da versão MUST ser homologadas, e o código de risco alto MUST ser revisado pelo Tech Lead, conforme "Branches e pull requests" no `AGENTS.md`.
 
-**Justificativa:** os cenários de aceite são o que a spec promete; sem teste para cada um, o QA não tem o que homologar. Código gerado com IA pode funcionar e ainda assim ser sujo ou inseguro, por isso o QA revisa o código antes de homologar. Testes por camada mostram rápido se a falha é de domínio, de contrato ou de integração.
+**Justificativa:** os cenários de aceite são o que a spec promete, e o teste de cada um é o que permite entrar na `dev` sem esperar por uma pessoa. Código gerado com IA pode funcionar e ainda assim ser inseguro, por isso o risco alto tem revisão dedicada. Testes por camada mostram rápido se a falha é de domínio, de contrato ou de integração.
 
 ### VII. Telas e estados
 
-- O `spec.md` MUST registrar o comportamento de cada tela e os estados que se aplicam: inicial, carregamento, vazio, preenchido, sucesso, erro, indisponível, sem permissão, confirmação e offline.
-- O `spec.md` MUST apontar o frame do Figma de cada tela e os componentes do Design System pelo nome, e MUST NOT copiar propriedades visuais. As telas MAY ser consultadas pelo MCP do Figma no Claude.
-- Tela, fluxo e layout são decididos pela UX/UI.
+- O `spec.md` MUST dizer, em palavras, o que cada tela mostra e permite, inclusive a confirmação, o sucesso e os estados que só ela tem. Os estados comuns — carregando, vazio, erro, sem conexão e sem permissão — MUST usar os componentes que já existem.
+- As telas são desenhadas depois do plano. O link do frame fica no `tasks.md`, e nenhum documento copia propriedades visuais.
+- A conferência com o Figma MUST ser feita por peça, e não pela tela inteira, conforme "Telas" no `AGENTS.md`.
+- Tela e fluxo novos são decididos pela designer. Detalhe que dá para desfazer segue com a recomendação, conforme "Decisão que falta" no `AGENTS.md`.
 
-**Justificativa:** o Figma e o Design System são a fonte das propriedades visuais, e um estado esquecido na spec vira bug na entrega.
+**Justificativa:** com as telas desenhadas depois do plano, a designer já sabe quais telas e dados existem, e não falta tela no meio do código. A conferência por peça evita tratar como erro o que é de outra spec.
 
 ### VIII. Clientes sem regra de negócio
 
@@ -114,18 +115,17 @@ As escolhas abaixo já estão decididas no HLD e nos ADRs; mudar qualquer uma de
 
 ## Fluxo de desenvolvimento
 
-- **Ciclo:** `/speckit-specify` → `/speckit-clarify` (quando houver dúvida) → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement` → revisão de código e homologação do QA. Quem faz cada etapa está na seção "Spec-Driven Development" do `AGENTS.md`.
-- **Branch e PR:** uma branch `feat/<chave>-<nome>` e um PR por spec, em rascunho desde o primeiro commit. O `spec.md`, o `plan.md` e a alteração do contrato entram antes do código, na mesma branch; o PR passa a pronto para revisão quando a implementação termina, com a revisão de código e a homologação do QA.
-- **Verificação da constituição:** todo `plan.md` MUST passar pela verificação da constituição antes do `/speckit-tasks`; uma violação MUST ser corrigida ou justificada no "Acompanhamento de complexidade". Uma violação de MUST apontada pelo `/speckit-analyze` MUST ser corrigida na spec, no plano ou nas tarefas antes do `/speckit-implement`.
-- **Fonte de verdade:** vale o que está em `docs/` e em `specs/` na `dev` e as respostas decididas na aba Decisões do Suricato; branch e PR aberto são propostas. A exceção é a branch da própria spec, em que o `spec.md`, o `plan.md` e a alteração do contrato guiam a implementação antes do merge (ADR-039, item 3); a spec empilhada na branch de outra também segue o `plan.md` e o contrato dela antes do merge. A spec e o plano citam pelo identificador o que já está decidido.
+As partes da spec, as branches, a fonte de verdade e quem decide estão no `AGENTS.md`. Aqui ficam só as conferências que as skills do Spec Kit fazem:
+
+- **Verificação da constituição:** todo `plan.md` MUST passar por ela antes do `/speckit-tasks`; uma violação MUST ser corrigida ou justificada no "Acompanhamento de complexidade". Uma violação de MUST apontada pelo `/speckit-analyze` MUST ser corrigida antes do merge do plano.
 - **Decisão que falta:** segue a seção "Decisão que falta" do `AGENTS.md`. Nada é preenchido por suposição, e o plano não segue para as tarefas com `[NEEDS CLARIFICATION]` em aberto.
-- **Idioma:** spec, plano, tarefas, código, comentários, logs, commits e PRs são escritos em português do Brasil e citam os identificadores do acervo (`FEAT-`, `RN-`, `ADR-`, `TASK-`, `DEC-`).
+- **Idioma:** spec, plano, tarefas, código, comentários, logs, commits e PRs são escritos em português do Brasil e citam os identificadores do acervo (`RN-`, `ADR-`, `DEC-`).
 
 ## Governança
 
-- **Autoridade:** esta constituição é a fonte dos princípios de engenharia do SURA e prevalece sobre outras práticas de engenharia. As regras de processo ficam no `AGENTS.md` e no ADR-032. Esta constituição e os ADRs não podem divergir: um ADR que mude um princípio altera esta constituição no mesmo PR.
-- **Alteração:** por PR, com 1 aprovação de quem não é o autor, como qualquer documento. O `/speckit-constitution` MAY ser usado para redigir a alteração, dentro desse PR.
+- **Autoridade:** esta constituição é a fonte dos princípios de engenharia do SURA e prevalece sobre outras práticas de engenharia. As regras de processo ficam no `AGENTS.md`. Esta constituição e os ADRs não podem divergir: um ADR que mude um princípio altera esta constituição no mesmo PR.
+- **Alteração:** por PR, com o ok do Tech Lead. O `/speckit-constitution` MAY ser usado para redigir a alteração, dentro desse PR.
 - **Versão:** MAJOR quando um princípio é retirado ou redefinido de forma incompatível; MINOR quando um princípio ou uma seção é acrescentado ou ampliado; PATCH quando só o texto é esclarecido. Cada alteração atualiza o relatório de impacto no topo e a linha de versão.
 - **Conferência:** toda revisão de spec, plano, tarefas e código MUST verificar a conformidade com estes princípios.
 
-**Versão**: 6.3.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-12-07
+**Versão**: 7.0.0 | **Ratificada em**: 2026-11-23 | **Última alteração**: 2026-12-24

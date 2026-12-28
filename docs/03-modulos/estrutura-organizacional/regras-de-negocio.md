@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-12-18
+atualizado_em: 2026-12-24
 tags:
   - tipo/regra
   - status/aprovado
@@ -1780,7 +1780,7 @@ Este documento é uma consolidação das regras de negócio já validadas até 1
 
 ## 25. Correspondência de identificadores
 
-As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabéticos. A [TASK-DOC-026 — Unificar a taxonomia de identificadores](../../09-tasks/documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) converteu cada regra para o padrão `RN-<MODULO>-<NN>` do [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md#10-identificadores-e-rastreabilidade), atribuindo o módulo dono do dado conforme o [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md). O conteúdo das regras não mudou.
+As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabéticos. A [TASK-DOC-026 — Unificar a taxonomia de identificadores](../../09-tasks/documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) converteu cada regra para o padrão `RN-<MODULO>-<NN>` do [SURA — Documentação](../../README.md#identificadores), atribuindo o módulo dono do dado conforme o [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md). O conteúdo das regras não mudou.
 
 - Siglas: `ORG` para Estrutura Organizacional e `USER` para Usuários. Nenhuma regra deste documento pertence a Arquivos;
 - a numeração é sequencial por módulo, na ordem em que as regras aparecem neste documento, com no mínimo dois dígitos;

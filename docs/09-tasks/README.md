@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-24
 tags:
   - tipo/indice
   - status/aprovado
@@ -14,13 +14,9 @@ tags:
 
 # Tasks
 
-Este diretório concentra **todas as tasks do SURA**, independentemente do módulo ou da área que as originou. A separação é feita por **categoria de execução**, em subdiretórios.
+Tasks do processo antigo, separadas por categoria. **Não crie Task nova:** o trabalho novo segue o [AGENTS.md](../../AGENTS.md), como spec ou como ajuste.
 
-Uma Task é o documento curto, executável e verificável que orienta uma entrega. O desenvolvedor deve compreender aproximadamente 80% do trabalho apenas lendo a Task; os demais documentos servem como aprofundamento.
-
-Desde o [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md), trabalho novo não cria Task aqui: ele usa o `tasks.md` da spec, em `specs/`. As Tasks deste diretório já em andamento seguem no fluxo delas até serem concluídas; as ainda não iniciadas viram specs e, no PR da spec, recebem `status: obsoleto`, com link para a spec. As não iniciadas que não descrevem funcionalidade — contratação ou escolha de fornecedor, provisionamento de infraestrutura e manutenção do acervo ou do repositório — seguem como tarefa técnica, no próprio arquivo.
-
-O status de execução de cada Task mora no Suricato, e não no arquivo. Os critérios de aceite não são marcados no arquivo: a comprovação vai na descrição do PR da entrega. O ciclo completo está no [Guia de execução de tasks](../00-governanca/guia-de-execucao-de-tasks.md).
+A Task ainda aberta segue a tabela "Quando precisa de spec" do AGENTS.md, com a chave que já tem. O status fica no Suricato, e não no arquivo, e a comprovação dos critérios vai na descrição do PR.
 
 ## Categorias
 
@@ -32,8 +28,6 @@ O status de execução de cada Task mora no Suricato, e não no arquivo. Os crit
 | Infraestrutura | [`infraestrutura/`](infraestrutura/) | Ambientes, CI/CD, deploy, monitoramento e observabilidade |
 | UX/UI | [`ux-ui/`](ux-ui/) | Preparação de documentação ou ativos compartilhados de UX/UI |
 | Documentação | [`documentacao/`](documentacao/) | Preparação, revisão e validação de documentação técnica compartilhada |
-
-Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em mais de uma categoria, crie uma task por categoria e conecte-as por identificador e link relativo.
 
 ## Índice
 
@@ -330,50 +324,3 @@ As Tasks `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-033`, `TASK-ORG-007`, `TASK-U
 - **contratações ainda não pagas:** a `TASK-INFRA-011` (domínio e DNS) desbloqueia a `TASK-INFRA-009` e a `TASK-INFRA-007`; a `TASK-INFRA-013` (repositórios e CI/CD) desbloqueia a `TASK-INFRA-004`; a `TASK-INFRA-012` (lojas de aplicativo) e a `TASK-INFRA-014` (suporte do provedor de nuvem) não bloqueiam nenhuma task existente.
 
 Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013`, `TASK-DOC-001` a `TASK-DOC-014` e `TASK-UX-001` a `TASK-UX-008` pertenceram a Tasks removidas do repositório e não devem ser reutilizados.
-
-## Identificadores e nomes de arquivo
-
-Utilize o padrão de identificador definido no [Guia para agentes de IA](../00-governanca/guia-para-agentes-de-ia.md#10-identificadores-e-rastreabilidade):
-
-```text
-TASK-<MODULO-OU-AREA>-<NNN>
-```
-
-A sequência numérica pertence ao módulo ou à área, não à categoria. Antes de criar uma task, pesquise o prefixo no repositório, identifique a maior sequência válida e não reutilize números removidos.
-
-O arquivo recebe o nome do identificador em minúsculas, seguido de um título curto:
-
-```text
-docs/09-tasks/backend/task-auth-001-implementar-login-por-credenciais.md
-docs/09-tasks/ux-ui/task-ux-001-documentar-fluxos-de-usuario.md
-```
-
-## Estrutura da task
-
-Utilize o [modelo de Task](../../templates/task.md).
-
-## Rastreabilidade
-
-Cada task deve informar, em `Contexto` ou em `Regras e referências`:
-
-- o módulo ou a área a que pertence;
-- a Feature Spec de origem, por identificador e link relativo, quando existir;
-- requisitos funcionais e regras de negócio por identificador, como `RF-...` e `RN-...`;
-- contratos, ADRs e demais documentos internos por link relativo;
-- as tasks relacionadas em outras categorias, quando a entrega for compartilhada.
-
-No sentido inverso, a Feature Spec e o `README.md` do módulo devem apontar para as tasks correspondentes por link relativo, já que as tasks não ficam mais dentro do diretório do módulo.
-
-## Criação de uma task
-
-1. Confirme que a entrega é curta, executável e verificável; se não for, divida-a.
-2. Identifique a categoria e o módulo ou a área.
-3. Pesquise o prefixo do identificador e defina o próximo número.
-4. Crie o arquivo direto em `docs/09-tasks/<categoria>/`, em branch própria, e abra o PR em rascunho no primeiro commit.
-5. Escreva critérios de aceite objetivos e verificáveis, cobrindo sucesso e erros relevantes.
-6. Registre a decisão que falta na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) e cite o id dela na Task.
-7. Inclua a task no índice deste documento.
-8. A aprovação é o merge do PR, conforme o [Fluxo de alteração do acervo](../00-governanca/fluxo-de-alteracao-do-acervo.md).
-
----
-

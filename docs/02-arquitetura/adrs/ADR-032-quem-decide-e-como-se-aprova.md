@@ -1,22 +1,24 @@
 ---
 tipo: adr
-status: aprovado
+status: obsoleto
 identificador: ADR-032
-decisao: aceito
+decisao: substituido
 area: arquitetura
-atualizado_em: 2026-11-16
+atualizado_em: 2026-12-24
 tags:
   - tipo/adr
-  - status/aprovado
-  - decisao/aceito
+  - status/obsoleto
+  - decisao/substituido
   - area/arquitetura
 ---
 
 # ADR-032 — Quem decide e como se aprova
 
+> **Substituído pelo [ADR-065 — Specs em partes e `dev` liberada pela CI](ADR-065-specs-em-partes-e-dev-liberada-pela-ci.md) em 2026-12-24.** Fica como histórico. As regras de hoje estão no [AGENTS.md](../../../AGENTS.md).
+
 | Campo | Valor |
 |---|---|
-| Status | Aceito |
+| Status | Substituído pelo ADR-065 |
 | Data | 2026-11-06 |
 | Decisores | Tech Lead |
 | Decisão no Suricato | DEC-001 — "Quem decide e como se aprova", na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), de mão única, antecipada pelo Tech Lead em 2026-11-06, como a decisão 3 permite |
@@ -79,5 +81,5 @@ Todo PR precisa de 1 aprovação de alguém que não seja o autor. Depois dela, 
 ## Referências
 
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes)
-- [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md)
+- Fluxo de alteração do acervo
 - [Instruções dos agentes](../../../AGENTS.md)

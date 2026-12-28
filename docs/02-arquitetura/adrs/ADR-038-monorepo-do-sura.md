@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-038
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-11-23
+atualizado_em: 2026-12-24
 tags:
   - tipo/adr
   - status/aprovado
@@ -45,8 +45,8 @@ O repositório `SURA` já é um monorepo. A reunião que definiu a adoção de S
 
 ## Consequências
 
-- Uma entrega passa a ter um único PR com documento e código. A [seção 7 do Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md), sobre execução em repositório externo, deixa de se aplicar ao SURA.
-- O [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md), o [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md), o `AGENTS.md`, o `CLAUDE.md` e o [Guia de tarefas no Suricato](../../00-governanca/guia-de-tarefas-no-suricato.md) precisam citar a `dev` e o repositório `SURA` no lugar da `main` e do `docs-sura`.
+- Código e documento passam a andar no mesmo repositório, sem PR irmão.
+- O `AGENTS.md` e o [Guia de tarefas no Suricato](../../00-governanca/guia-de-tarefas-no-suricato.md) precisam citar a `dev` e o repositório `SURA` no lugar da `main` e do `docs-sura`.
 - A pasta `.obsidian/` fica na raiz do monorepo. A [Configuração do Obsidian](../../00-governanca/configuracao-do-obsidian.md) precisa excluir as pastas de código da indexação do vault.
 - Links absolutos para arquivos do `docs-sura` e do `sura-app` no GitHub continuam abrindo os repositórios arquivados, mas não recebem atualizações.
 
@@ -59,7 +59,5 @@ O repositório `SURA` já é um monorepo. A reunião que definiu a adoção de S
 
 ## Referências
 
-- [ADR-032 — Quem decide e como se aprova](ADR-032-quem-decide-e-como-se-aprova.md)
-- [ADR-039 — Spec-Driven Development com o Spec Kit](ADR-039-spec-driven-development-com-spec-kit.md)
-- [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md)
-- [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md)
+- [ADR-065 — Specs em partes e `dev` liberada pela CI](ADR-065-specs-em-partes-e-dev-liberada-pela-ci.md)
+- [Processo de desenvolvimento do SURA](../../../AGENTS.md)

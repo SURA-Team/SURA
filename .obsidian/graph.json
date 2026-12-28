@@ -29,13 +29,6 @@
       }
     },
     {
-      "query": "tag:#tipo/task path:rascunhos/",
-      "color": {
-        "a": 1,
-        "rgb": 4284473
-      }
-    },
-    {
       "query": "tag:#tipo/task",
       "color": {
         "a": 1,
