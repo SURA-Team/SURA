@@ -321,8 +321,10 @@ export default function ReactivateUserScreen() {
     <>
       <AppModal
         description={confirmation.description}
+        iconBackgroundColor={colors.palette.primary[50]}
         iconColor={colors.brand.primary}
         iconName="refresh"
+        iconSize={32}
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           closeOnPress: false,

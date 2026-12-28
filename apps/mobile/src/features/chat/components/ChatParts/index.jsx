@@ -17,11 +17,16 @@ export function ListCard({ children, accessibilityLabel, style }) {
   );
 }
 
-/** Rótulo em maiúsculas acima de uma lista: "COLEGAS · 3", "PARTICIPANTES · 5". */
-export function SectionLabel({ children, right, style }) {
+/**
+ * Rótulo em maiúsculas acima de uma lista: "COLEGAS · 3", "PARTICIPANTES · 5".
+ *
+ * @param {object} [labelStyle] opcional: ajuste do texto, como o "6 conversas" preto e
+ * maior da lista (CHAT 22.01).
+ */
+export function SectionLabel({ children, right, style, labelStyle }) {
   return (
     <View style={[styles.sectionRow, style]}>
-      <Text accessibilityRole="header" style={styles.sectionLabel}>
+      <Text accessibilityRole="header" style={[styles.sectionLabel, labelStyle]}>
         {children}
       </Text>
       {right}
@@ -74,7 +79,7 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
 /**
  * Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29).
  *
- * @param {string} [icon] o padrão é o de sem conexão, `offline`, em branco.
+ * @param {string} [icon] o padrão é o de sem conexão, `wifi-off`, em branco.
  * @param {object} [style] opcional: ajuste da faixa, como o recuo 14/12, o espaço
  * de 10 e o ícone no alto das telas de tarefas (TAR 36.09 e 36.16).
  * @param {object} [textStyle] opcional: ajuste do texto, pelo mesmo motivo. Sem
@@ -83,7 +88,7 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
 export function OfflineBanner({
   message,
   action,
-  icon = "offline",
+  icon = "wifi-off",
   iconSize = 18,
   style,
   textStyle,
@@ -192,7 +197,7 @@ export function FloatingNotice({
   );
 }
 
-/** Etiqueta do tipo ao lado do nome: "Canal", "Grupo" (CHAT 22.01). */
+/** Etiqueta do tipo, à direita, ao lado da hora: "Canal", "Grupo" (CHAT 22.01). */
 export function TypeBadge({ label }) {
   if (!label) return null;
 
@@ -218,17 +223,14 @@ export const ROLE_TAG_TONES = Object.freeze({
 const ROLE_TAG_STYLES = Object.freeze({
   [ROLE_TAG_TONES.OWNER]: {
     background: colors.palette.yellow[50],
-    border: colors.status.pendingBadgeBorder,
-    text: colors.status.pendingBadgeText,
+    text: colors.palette.yellow[800],
   },
   [ROLE_TAG_TONES.PUBLISHES]: {
     background: colors.status.successBackground,
-    border: colors.wireframe.successBorder,
     text: colors.status.successText,
   },
   [ROLE_TAG_TONES.READS]: {
     background: colors.palette.grey[100],
-    border: colors.border.default,
     text: colors.text.secondary,
   },
 });
@@ -237,7 +239,7 @@ export function RoleTag({ label, tone }) {
   const tagStyle = ROLE_TAG_STYLES[tone] ?? ROLE_TAG_STYLES[ROLE_TAG_TONES.READS];
 
   return (
-    <View style={[styles.roleTag, { backgroundColor: tagStyle.background, borderColor: tagStyle.border }]}>
+    <View style={[styles.roleTag, { backgroundColor: tagStyle.background }]}>
       <Text style={[styles.roleTagText, { color: tagStyle.text }]}>{label}</Text>
     </View>
   );
@@ -268,8 +270,7 @@ export function SkeletonRows({ count = 3 }) {
 /**
  * Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02).
  *
- * @param {object} [style] opcional: ajuste do texto, como o 13 cinza 500 de
- * "Carregando suas tarefas…" (TAR 36.05). Sem ele, fica como no Chat.
+ * @param {object} [style] opcional: ajuste do texto.
  */
 export function ListLoadingCaption({ label, style }) {
   return (
@@ -346,7 +347,7 @@ export function OptionRow({ icon, title, description, onPress, danger = false, c
         <Text style={[styles.optionTitle, danger && { color: tint }]}>{title}</Text>
         {description ? <Text style={styles.optionDescription}>{description}</Text> : null}
       </View>
-      {chevron && onPress ? <Icon color={colors.icon.faint} name="chevron-right" size={18} /> : null}
+      {chevron && onPress ? <Icon color={colors.palette.grey[400]} name="chevron-right" size={20} /> : null}
     </Pressable>
   );
 }
@@ -354,7 +355,7 @@ export function OptionRow({ icon, title, description, onPress, danger = false, c
 /** Pílula do participante escolhido, com o "x" que o retira (CHAT 22.07). */
 export function SelectedChip({ label, onRemove }) {
   return (
-    <View style={styles.selectedChip}>
+    <View style={[styles.selectedChip, !onRemove && styles.selectedChipFixed]}>
       <Text numberOfLines={1} style={styles.selectedChipText}>
         {label}
       </Text>
@@ -362,10 +363,11 @@ export function SelectedChip({ label, onRemove }) {
         <Pressable
           accessibilityLabel={`Retirar ${label}`}
           accessibilityRole="button"
-          hitSlop={8}
+          hitSlop={6}
           onPress={onRemove}
+          style={styles.selectedChipRemove}
         >
-          <Icon color={colors.text.onBrand} name="close" size={14} />
+          <Icon color={colors.text.onBrand} name="x" size={20} />
         </Pressable>
       ) : null}
     </View>
@@ -378,9 +380,13 @@ export const rowDivider = {
   borderBottomColor: colors.border.subtle,
 };
 
+// Rótulos, legendas e linhas de apoio dos frames do Chat; não está nas escalas do tema.
+const DETAIL_TEXT = { fontSize: 13, lineHeight: 19 };
+
 const styles = StyleSheet.create({
   listCard: {
     paddingHorizontal: 16,
+    paddingVertical: 4,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border.subtle,
@@ -389,15 +395,15 @@ const styles = StyleSheet.create({
   },
   sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   sectionLabel: {
-    ...typography.small,
+    ...DETAIL_TEXT,
     ...fontVariants.inter.semiBold,
-    letterSpacing: 0.4,
+    flexShrink: 1,
     color: colors.text.secondary,
   },
   caption: {
-    ...typography.small,
+    ...DETAIL_TEXT,
     ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    color: colors.palette.grey[500],
     textAlign: "center",
   },
   actionBar: {
@@ -501,7 +507,7 @@ const styles = StyleSheet.create({
   badgeTextBrand: { color: colors.brand.primary },
   badgeTextNeutral: { color: colors.text.secondary },
   skeletonRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  skeletonAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wireframe.skeletonStrong },
+  skeletonAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.wireframe.skeletonStrong },
   skeletonTexts: { flex: 1, gap: 8 },
   skeletonLineStrong: {
     width: "60%",
@@ -515,15 +521,16 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.wireframe.skeletonSoft,
   },
-  roleTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
+  // Pílula sem borda (CHAT 22.11 e 22.13).
+  roleTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   roleTagText: { ...typography.small, ...fontVariants.inter.semiBold, fontSize: 11 },
   box: {
     width: 22,
     height: 22,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 5,
-    borderWidth: 1.5,
+    borderRadius: 6,
+    borderWidth: 2,
     borderColor: colors.palette.grey[400],
     backgroundColor: colors.surface.default,
   },
@@ -534,7 +541,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 11,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.palette.grey[400],
   },
   radioChecked: { borderColor: colors.brand.primary },
@@ -558,16 +565,30 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    minHeight: 45,
+    paddingLeft: 12,
+    paddingRight: 6,
+    paddingVertical: 6,
     borderRadius: 999,
     backgroundColor: colors.brand.primary,
   },
-  selectedChipText: { ...typography.small, ...fontVariants.inter.semiBold, flexShrink: 1, color: colors.text.onBrand },
-  option: { minHeight: 64, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 14 },
+  selectedChipFixed: { paddingRight: 12 },
+  selectedChipText: { ...DETAIL_TEXT, ...fontVariants.inter.medium, flexShrink: 1, color: colors.text.onBrand },
+  selectedChipRemove: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  option: {
+    paddingHorizontal: 4,
+    paddingVertical: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
   optionTexts: { flex: 1, minWidth: 0, gap: 2 },
-  optionTitle: { ...typography.p, ...fontVariants.inter.medium, color: colors.text.primary },
-  optionDescription: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
+  optionTitle: {
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[900],
+  },
+  optionDescription: { ...DETAIL_TEXT, ...fontVariants.inter.regular, color: colors.palette.grey[500] },
   pressed: { opacity: 0.72 },
 });

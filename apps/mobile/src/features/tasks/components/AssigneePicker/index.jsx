@@ -100,7 +100,7 @@ export default function AssigneePicker({
         <StateCard
           action={{ label: texts.retry, onPress: options.reload }}
           description={texts.errorDescription}
-          icon="alert"
+          icon="alert-triangle"
           title={texts.errorTitle}
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -142,7 +142,6 @@ export default function AssigneePicker({
               profile={profileOfOption(option)}
               selected={option.id === selectedId}
               selection={COLLEAGUE_SELECTION.SINGLE}
-              variant="frame"
             />
           ))}
         </ListCard>

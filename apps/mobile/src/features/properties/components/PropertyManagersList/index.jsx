@@ -145,7 +145,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
-  frameInvalid: { borderColor: colors.wireframe.errorStrong },
+  // PROP 13.05 e USR 15.57.
+  frameInvalid: { borderColor: colors.frames.error },
   // A borda cresce 1 para dentro: o padding compensa, e a lista não pula.
   frameInvalidStrong: {
     paddingHorizontal: 15,

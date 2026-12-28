@@ -1,8 +1,8 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import BackButton from "@/components/ui/BackButton";
+import PageHeading from "@/components/ui/PageHeading";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import { colors, fontVariants } from "@/theme";
+import { colors } from "@/theme";
 
 /**
  * Estrutura comum das telas de Usuários: rolagem, "Voltar" opcional, título e
@@ -15,7 +15,10 @@ import { colors, fontVariants } from "@/theme";
  * `footer`: barra de ação fixa abaixo da rolagem, como "Convidar colaborador"
  * no USR 08. A área segura inferior já fica no layout de Usuários.
  *
- * `revised`: título e subtítulo com a tipografia dos frames USR 15 (SPEC-015).
+ * O "Voltar" é o do "Cabeçalho da página" dos frames USR 15, 16 e 19: numa linha
+ * de 44, a 4 do título.
+ *
+ * `revised`: título e subtítulo com a tipografia dos mesmos frames (SPEC-015).
  */
 export default function UsersScreenFrame({
   title,
@@ -30,33 +33,38 @@ export default function UsersScreenFrame({
 }) {
   const body = (
     <>
-      {onBack ? <BackButton accessibilityLabel={backLabel} onPress={onBack} /> : null}
-      {revised ? (
+      {onBack || title ? (
         <View style={styles.heading}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          {onBack || revised ? (
+            <PageHeading
+              backAccessibilityLabel={backLabel}
+              onBack={onBack}
+              subtitle={revised ? subtitle : undefined}
+              title={revised ? title : undefined}
+              variant="frame"
+            />
+          ) : null}
+          {title && !revised ? <ScreenHeader subtitle={subtitle} title={title} /> : null}
         </View>
-      ) : title ? (
-        <ScreenHeader subtitle={subtitle} title={title} />
       ) : null}
       {children}
     </>
   );
 
+  const contentStyle = [styles.content, onBack && styles.contentWithBack];
+
   return (
     <View style={styles.screen}>
       {keyboardAware ? (
         <KeyboardAwareScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={contentStyle}
           extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
           {body}
         </KeyboardAwareScrollView>
       ) : (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
           {body}
         </ScrollView>
       )}
@@ -77,19 +85,9 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
+  // O "Voltar" já traz 13 acima do texto (USR 15.18).
+  contentWithBack: { paddingTop: 11 },
   heading: { gap: 4 },
-  title: {
-    ...fontVariants.inter.bold,
-    fontSize: 22,
-    lineHeight: 32,
-    color: colors.palette.grey[900],
-  },
-  subtitle: {
-    ...fontVariants.inter.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[500],
-  },
   // Medidas da "Barra de ação fixa" do USR 08 (TASK-USER-025).
   footer: {
     paddingHorizontal: 16,

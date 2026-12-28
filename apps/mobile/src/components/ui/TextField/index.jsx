@@ -74,7 +74,7 @@ export const HINT_TONES = Object.freeze({
 
 const HINT_TONE_STYLES = {
   [HINT_TONES.INFO]: { icon: "alert-circle", color: colors.brand.primary },
-  [HINT_TONES.SUCCESS]: { icon: "check", iconSize: 16, color: colors.status.successText },
+  [HINT_TONES.SUCCESS]: { icon: "check-circle", iconSize: 16, color: colors.status.successText },
   [HINT_TONES.KEPT]: { icon: "check-circle", iconSize: 16, color: colors.status.successText },
 };
 
@@ -222,12 +222,15 @@ export default function TextField({
         <View
           style={[
             styles.input,
+            isFrame && frameFieldStyles.input,
             error && styles.inputError,
             error && errorTone === "warning" && styles.inputWarning,
+            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
+            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputErrorSingleLine,
             disabled && styles.inputDisabled,
           ]}
         >
-          <Icon color={colors.palette.grey[500]} name={iconLeft} size={18} />
+          <Icon color={colors.palette.grey[500]} name={iconLeft} size={isFrame ? 20 : 18} />
           <TextInput
             accessibilityLabel={label}
             accessibilityState={inputState}
@@ -237,7 +240,13 @@ export default function TextField({
             placeholder={placeholder}
             placeholderTextColor={colors.palette.grey[500]}
             ref={effectiveRef}
-            style={[styles.inputText, styles.inputWithIcon, inputStyle]}
+            style={[
+              styles.inputText,
+              styles.inputWithIcon,
+              inputStyle,
+              isFrame && frameFieldStyles.inputText,
+              isFrame && disabled && frameFieldStyles.inputTextDisabled,
+            ]}
             value={value}
             {...textInputProps}
             editable={disabled ? false : textInputProps.editable}
@@ -405,7 +414,8 @@ export const frameFieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
-  inputWithIcon: { flex: 1, height: "100%", padding: 0 },
+  // Sem o `minWidth`, no navegador o campo estreito tirava a largura do ícone.
+  inputWithIcon: { flex: 1, minWidth: 0, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   counterRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   counterMessage: { flex: 1 },

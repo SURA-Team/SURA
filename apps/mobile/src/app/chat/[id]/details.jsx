@@ -5,7 +5,7 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import {
@@ -185,7 +185,12 @@ export default function ConversationDetailsScreen() {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
-          <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title="Detalhes" />
+          <PageHeading
+            appearance={PAGE_HEADING_APPEARANCES.FRAME}
+            backAccessibilityLabel="Voltar à conversa"
+            onBack={leave}
+            title="Detalhes"
+          />
           {isLoading ? (
             <SkeletonList count={4} label="Carregando participantes…" />
           ) : (
@@ -472,7 +477,7 @@ export default function ConversationDetailsScreen() {
   const modal =
     confirm?.type === "remove"
       ? {
-          iconName: "alert",
+          iconName: "alert-triangle",
           title: `Remover ${confirmName} do ${noun}?`,
           description: `${confirmName} deixa de receber as mensagens novas e não poderá mais escrever no ${noun}.`,
           primaryAction: {
@@ -507,7 +512,7 @@ export default function ConversationDetailsScreen() {
             }
         : confirm?.type === "leave"
           ? {
-              iconName: "alert",
+              iconName: "alert-triangle",
               title: `Sair do ${noun}?`,
               description: isLastParticipant
                 ? `Você é o último participante: o ${noun} deixa de aparecer.`
@@ -526,7 +531,12 @@ export default function ConversationDetailsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title={pageTitle} />
+        <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
+          backAccessibilityLabel="Voltar à conversa"
+          onBack={leave}
+          title={pageTitle}
+        />
         <View style={styles.summary}>
           <ConversationIcon presentation={presentation} size={64} />
           <Text accessibilityRole="header" style={styles.summaryTitle}>
@@ -552,7 +562,6 @@ export default function ConversationDetailsScreen() {
                   <Pressable
                     accessibilityHint={`Busca colegas ativos para adicionar ao ${noun}`}
                     accessibilityRole="button"
-                    hitSlop={8}
                     onPress={openAddParticipants}
                     style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
                   >
@@ -569,16 +578,14 @@ export default function ConversationDetailsScreen() {
         )}
         {actions.canLeave ? (
           <ListCard>
-            <View style={styles.leaveRow}>
-              <OptionRow
-                chevron={false}
-                danger
-                description={mustChooseSuccessor(conversation) ? "Antes de sair, você escolhe o novo dono" : undefined}
-                icon="logout"
-                onPress={requestLeave}
-                title={`Sair do ${noun}`}
-              />
-            </View>
+            <OptionRow
+              chevron={false}
+              danger
+              description={mustChooseSuccessor(conversation) ? "Antes de sair, você escolhe o novo dono" : undefined}
+              icon="logout"
+              onPress={requestLeave}
+              title={`Sair do ${noun}`}
+            />
           </ListCard>
         ) : null}
       </ScrollView>
@@ -610,12 +617,12 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   summary: {
     alignItems: "center",
-    gap: 8,
+    gap: 12,
     paddingVertical: 24,
     paddingHorizontal: 16,
     borderRadius: 16,
@@ -624,16 +631,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   summaryTitle: {
-    ...typography.h5,
+    fontSize: 20,
+    lineHeight: 29,
     ...fontVariants.inter.bold,
-    marginTop: 8,
-    color: colors.text.heading,
+    color: colors.palette.grey[900],
     textAlign: "center",
   },
   summaryLine: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    color: colors.palette.grey[500],
     textAlign: "center",
   },
   // Quebra a linha com a letra grande do sistema, sem cortar os nomes.
@@ -643,7 +651,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     columnGap: 24,
     rowGap: 12,
-    marginTop: 4,
   },
   quickAction: { alignItems: "center", gap: 6 },
   quickIcon: {
@@ -656,8 +663,7 @@ const styles = StyleSheet.create({
   },
   quickLabel: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.medium, color: colors.text.secondary },
   pressed: { opacity: 0.72 },
-  addLink: { flexDirection: "row", alignItems: "center", gap: 6 },
+  addLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
   addLinkText: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.brand.primary },
-  leaveRow: { marginVertical: -4 },
   inlineButton: { alignSelf: "center", borderRadius: 10 },
 });

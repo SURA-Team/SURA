@@ -50,7 +50,7 @@ export const TASK_FORM_ERROR_MESSAGES = Object.freeze({
 });
 
 /** Com `isFrame`, o aviso do lembrete que vira tarefa: 13/19 em #7A4A00 (TAR 36.20). */
-function WarningText({ message, icon = "alert", isFrame = false }) {
+function WarningText({ message, icon = "alert-triangle", isFrame = false }) {
   const color = isFrame ? colors.tasks.returnedText : colors.status.warningText;
 
   return (
@@ -75,6 +75,8 @@ function WarningText({ message, icon = "alert", isFrame = false }) {
  * @param {string} selfName nome de quem está usando, para as iniciais.
  * @param {string} [titleHint] dica abaixo do título.
  * @param {string} [pastDueText] aviso do prazo que já passou; sem ele, não aparece.
+ * @param {string} [newDueNotice] quem vai ser avisado do novo prazo, no lugar da dica do
+ * prazo (TAR 36.17); com o prazo que já passou, vem abaixo do aviso dele.
  * @param {string} [assigneeWarning] aviso no lugar da dica do responsável (TAR 36.20).
  * @param {boolean} [isFromTeam] criação pelo Painel da equipe (TAR 38.15): o exemplo
  * do título e a altura da descrição desse frame, e sem a dica do prazo sem hora.
@@ -89,6 +91,7 @@ export default function TaskFormFields({
   selfName,
   titleHint,
   pastDueText,
+  newDueNotice,
   assigneeWarning,
   isSubmitting = false,
   isFromTeam = false,
@@ -120,6 +123,24 @@ export default function TaskFormFields({
       <Text style={frameFieldStyles.hintText}>
         {assignee ? TEXTS.sharedHint(assignee.name) : TEXTS.selfHint}
       </Text>
+    );
+  }
+
+  function renderDueHint() {
+    if (dueError) return null;
+    const isPast = Boolean(pastDueText) && isPastDue(form);
+
+    return (
+      <>
+        {isPast ? <WarningText message={pastDueText} /> : null}
+        {newDueNotice ? (
+          <Text accessibilityLiveRegion="polite" style={frameFieldStyles.hintText}>
+            {newDueNotice}
+          </Text>
+        ) : isPast || isFromTeam ? null : (
+          <Text style={frameFieldStyles.hintText}>{TEXTS.dueHint}</Text>
+        )}
+      </>
     );
   }
 
@@ -226,7 +247,7 @@ export default function TaskFormFields({
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueTime]}
             highlightOnFocus
-            icon="clock-outline"
+            icon="clock"
             keyboardType="number-pad"
             label=" "
             labelAside={TEXTS.optional}
@@ -237,11 +258,7 @@ export default function TaskFormFields({
             value={form.dueTime}
           />
         </View>
-        {dueError ? null : pastDueText && isPastDue(form) ? (
-          <WarningText message={pastDueText} />
-        ) : isFromTeam ? null : (
-          <Text style={frameFieldStyles.hintText}>{TEXTS.dueHint}</Text>
-        )}
+        {renderDueHint()}
       </View>
     </View>
   );

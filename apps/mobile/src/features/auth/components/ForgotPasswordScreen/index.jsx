@@ -14,6 +14,7 @@ import {
 } from "@/features/auth/password-reset-model";
 import useResendCountdown from "@/features/auth/useResendCountdown";
 import { forgotPassword } from "@/services/auth/auth-service";
+import { colors } from "@/theme";
 
 /**
  * Pedido do código de redefinição (AUTH 03.1, TASK-AUTH-033). Toda solicitação
@@ -89,6 +90,7 @@ export default function ForgotPasswordScreen({
       <FormField
         label="E-mail"
         placeholder="E-mail"
+        placeholderTextColor={colors.text.input}
         value={email}
         onChangeText={handleEmailChange}
         error={emailError}
@@ -139,7 +141,7 @@ export default function ForgotPasswordScreen({
 
 const styles = StyleSheet.create({
   buttonGroup: {
-    gap: 10,
+    gap: 16,
     marginVertical: 20,
   },
   // Nos frames da entrada, o contorno é mais fino que no resto do app (AUTH 03.1).

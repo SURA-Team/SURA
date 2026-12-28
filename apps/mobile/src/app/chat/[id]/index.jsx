@@ -23,6 +23,7 @@ import useMessageChangeActions, {
   CHANGE_SECTION_ID,
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
+import { copyMessageText } from "@/features/chat/components/MessageActions/copy-text";
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
 import { replySectionOf } from "@/features/chat/components/MessageActions/reply-section";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
@@ -151,7 +152,7 @@ function deletionConfirmationOf(deletion, messages) {
   const firstName = firstNameOf(target?.author?.name) || "Colega";
 
   return {
-    iconName: "shield-check",
+    iconName: "shield",
     title: `Remover a mensagem de ${firstName}?`,
     description: "Ela vira “Removida pela moderação” para todos. A remoção fica registrada.",
     confirmLabel: "Sim, remover",
@@ -486,6 +487,7 @@ export default function ConversationScreen() {
           onQuote: quoteMessage,
           onOpenThread: openThread,
           onCreateTask: canCreateTask ? createTaskFromMessage : undefined,
+          onCopy: copyMessageText,
           // Sem conexão, criar tarefa volta com a internet (CHAT 30.21).
           isOffline,
         }),
@@ -1021,12 +1023,12 @@ function statusNoticesOf(conversation, messages, { restricted, authorize, author
     notices.push({ id: "status-inactive", icon: "info", text: inactiveSenderNoticeOf(conversation), occurredAt: at });
   }
   if (restricted) {
-    notices.push({ id: "status-restricted", icon: "shield-check", text: restricted.notice, occurredAt: now });
+    notices.push({ id: "status-restricted", icon: "shield", text: restricted.notice, occurredAt: now });
   }
   if (authorize || authorizedAt) {
     notices.push({
       id: "status-restricted-self",
-      icon: "shield-check",
+      icon: "shield",
       text: authorizeContinuationOf(conversation).notice,
       occurredAt: authorizedAt ? new Date(Date.parse(authorizedAt) - 1).toISOString() : now,
     });

@@ -312,7 +312,10 @@ export default function InviteUserScreen() {
     <>
       <AppModal
         description={`O colaborador ${normalizeEmail(values.email)} será convidado com admissão em ${values.admissionDate}, um ano diferente do atual. Confira antes de enviar.`}
-        iconName="alert"
+        iconBackgroundColor={colors.wireframe.stateWarningSurface}
+        iconColor={colors.wireframe.stateWarningIcon}
+        iconName="calendar"
+        iconSize={32}
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           closeOnPress: false,
