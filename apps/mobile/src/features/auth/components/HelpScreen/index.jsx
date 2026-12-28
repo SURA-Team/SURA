@@ -9,12 +9,12 @@ const FAQ_ITEMS = [
   {
     question: "Como crio uma nova senha?",
     answer:
-      "Na tela de entrada, toque em ‘Esqueci minha senha’. Informe seu e-mail ou telefone e abra o link recebido.",
+      "Na tela de entrada, toque em “Esqueci minha senha”. Informe seu e-mail e digite o código de 6 dígitos que enviarmos.",
     linkLabel: "Redefinir minha senha",
   },
   {
-    question: "Não recebi o link. O que faço?",
-    answer: "Confira a caixa de spam e se os dados informados estão corretos. Depois, solicite um novo link.",
+    question: "Não recebi o código. O que faço?",
+    answer: "Confira a caixa de spam e se o e-mail está certo. Depois, peça um novo código.",
   },
   {
     question: "Por que minha conta foi bloqueada?",

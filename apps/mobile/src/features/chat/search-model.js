@@ -26,6 +26,33 @@ export const EMPTY_SEARCH_FILTERS = Object.freeze({
   category: null,
 });
 
+/**
+ * Rota da busca já filtrada pela conversa (AJUSTE-006). O título vai junto para
+ * o filtro mostrar o nome na hora, sem buscar a conversa de novo.
+ */
+export function searchRouteOf(conversation) {
+  return {
+    pathname: "/chat/search",
+    params: {
+      conversationId: conversation.id,
+      conversationTitle: describeConversation(conversation).title,
+    },
+  };
+}
+
+function firstParam(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** Filtros com que a busca abre: a conversa da rota (`searchRouteOf`) ou nenhum. */
+export function initialSearchFiltersOf(params) {
+  const id = firstParam(params?.conversationId);
+  if (!id) return EMPTY_SEARCH_FILTERS;
+
+  const title = firstParam(params?.conversationTitle)?.trim() || "Conversa";
+  return { ...EMPTY_SEARCH_FILTERS, conversation: { id, title } };
+}
+
 /** Textos dos frames CHAT 33.01 a 33.09. */
 export const SEARCH_TEXTS = Object.freeze({
   title: "Buscar mensagens",

@@ -8,7 +8,7 @@ import HeroContent from "@/features/landing/components/HeroContent";
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import useAuth from "@/hooks/useAuth";
 import { entryRouteFor } from "@/services/auth/access-stage";
-import { getLoginErrorMessage } from "@/services/http/errors";
+import { getLoginErrorFeedback } from "@/services/http/errors";
 
 export default function HomeScreen() {
   const { loginNotice, signIn } = useAuth();
@@ -31,16 +31,13 @@ export default function HomeScreen() {
       // Senha temporária ou autocadastro pendente abrem o primeiro acesso.
       router.replace(entryRouteFor(accessStage));
     } catch (error) {
+      const { title, description, isWrongCredential } = getLoginErrorFeedback(error);
       setModalConfig({
         iconName: "error-bold",
-        title: "Não foi possível conectar",
-        description: getLoginErrorMessage(error),
+        title,
+        description,
         primaryAction: { label: "Fechar" },
       });
-      // A senha temporária vencida estava correta: os campos não ficam em erro.
-      const isWrongCredential =
-        (error?.status === 400 || error?.status === 401) &&
-        error?.code !== "AUTH_TEMPORARY_PASSWORD_EXPIRED";
       return {
         fieldErrors:
           isWrongCredential

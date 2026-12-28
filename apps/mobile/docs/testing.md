@@ -418,8 +418,8 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Uma senha com mais de 72 bytes em UTF-8 (por exemplo, 37 letras “é”)
       mostra “Sua senha é muito longa.” e não é enviada; com 36 “é”, é enviada.
 - [ ] Login válido navega para `/home`.
-- [ ] Credenciais inválidas exibem mensagem apropriada.
-- [ ] Conta bloqueada/inativa exibe mensagem apropriada.
+- [ ] Senha errada, e-mail inexistente e conta inativa mostram o mesmo aviso: “Não foi possível entrar”.
+- [ ] Sem internet, o aviso é “Não foi possível conectar”.
 - [ ] Timeout ou API indisponível não trava a interface.
 - [ ] Múltiplos toques não geram requisições duplicadas, quando houver loading.
 

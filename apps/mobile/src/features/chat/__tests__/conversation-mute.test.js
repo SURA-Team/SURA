@@ -476,15 +476,19 @@ describe("tela da conversa: silenciar pelo menu e ativar avisos", () => {
     }
   }
 
-  async function renderConversation(conversationId) {
-    const ConversationScreen = require("../../../app/chat/[id]/index").default;
-    mockSession.user = ADMIN_USER;
+  async function renderScreen(Screen, conversationId, user = ADMIN_USER) {
+    mockSession.user = user;
     mockParams.id = conversationId;
     await act(async () => {
-      tree = create(<ConversationScreen />);
+      tree = create(<Screen />);
     });
     await settle();
   }
+
+  const renderConversation = (conversationId, user) =>
+    renderScreen(require("../../../app/chat/[id]/index").default, conversationId, user);
+  const renderDetails = (conversationId, user) =>
+    renderScreen(require("../../../app/chat/[id]/details").default, conversationId, user);
 
   const texts = () => textsIn(tree.root);
   const press = async (props) => {
@@ -538,5 +542,79 @@ describe("tela da conversa: silenciar pelo menu e ativar avisos", () => {
     expect(
       tree.root.findAllByProps({ accessibilityLabel: "Silenciar conversa", accessibilityRole: "menuitem" }).length,
     ).toBeGreaterThan(0);
+  });
+
+  // AJUSTE-006 (CHAT 22.11 a 22.14): "Silenciar" no detalhe.
+  const quickAction = (label) =>
+    tree.root.findAll(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.onPress === "function" &&
+        node.props.accessibilityHint &&
+        textsIn(node).includes(label),
+    )[0];
+  const pressQuickAction = async (label) => {
+    await act(async () => quickAction(label).props.onPress());
+    await settle();
+  };
+  const muteOf = async (id) =>
+    (await chatService.getConversation(id, { roles: ADMIN_USER.roles, userId: ADMIN_USER.id })).mute;
+
+  test.each([
+    ["grupo", IDS.group],
+    ["canal manual", IDS.manualChannel],
+  ])("nos detalhes do %s, \"Silenciar\" abre a folha, silencia, e \"Ativar avisos\" desfaz", async (_, id) => {
+    await renderDetails(id);
+
+    await pressQuickAction("Silenciar");
+    expect(tree.root.findByType(MuteDurationSheet).props.visible).toBe(true);
+    expect(await muteOf(id)).toBeUndefined();
+
+    await press({ accessibilityLabel: "Silenciar" });
+    expect(tree.root.findByType(MuteDurationSheet).props.visible).toBe(false);
+    expect(await muteOf(id)).toMatchObject({ duration: MUTE_DURATION.EIGHT_HOURS });
+    expect(texts().some((text) => /^Conversa silenciada por 8 horas, até .+\.$/.test(text))).toBe(true);
+    expect(quickAction("Silenciar")).toBeUndefined();
+
+    await pressQuickAction("Ativar avisos");
+    expect(await muteOf(id)).toBeUndefined();
+    expect(texts()).toContain("Avisos ativados.");
+    expect(quickAction("Silenciar")).toBeDefined();
+  });
+
+  test("se ativar os avisos falhar, a ação continua nos detalhes para repetir", async () => {
+    await chatService.muteConversation(IDS.group, { duration: MUTE_DURATION.ALWAYS }, { roles: ADMIN_USER.roles, userId: ADMIN_USER.id });
+    await renderDetails(IDS.group);
+    const unmute = jest.spyOn(chatService, "unmuteConversation").mockRejectedValueOnce(new Error("falha"));
+
+    await pressQuickAction("Ativar avisos");
+    unmute.mockRestore();
+
+    expect(texts()).not.toContain("Avisos ativados.");
+    expect(quickAction("Ativar avisos").props.disabled).toBe(false);
+    expect(await muteOf(IDS.group)).toMatchObject({ duration: MUTE_DURATION.ALWAYS });
+  });
+
+  test("quem não participa mais busca na conversa e nos detalhes, mas não silencia", async () => {
+    const account = MOCK_ACCOUNTS.find((item) => item.email === "gestor-setor@sura.test");
+    const former = { id: account.id, roles: [...account.roles] };
+
+    await renderConversation(IDS.formerLeftGroup, former);
+    expect(tree.root.findByType(ConversationHeader).props.onSearch).toBeDefined();
+    expect(tree.root.findByType(ConversationHeader).props.onOpenMenu).toBeUndefined();
+    act(() => tree.unmount());
+
+    await renderDetails(IDS.formerLeftGroup, former);
+
+    expect(quickAction("Buscar")).toBeDefined();
+    expect(quickAction("Silenciar")).toBeUndefined();
+  });
+
+  test("no canal automático, o resumo não traz as ações (CHAT 22.14)", async () => {
+    await renderDetails(IDS.general);
+
+    expect(texts()).toContain("Detalhes do canal");
+    expect(quickAction("Silenciar")).toBeUndefined();
+    expect(quickAction("Buscar")).toBeUndefined();
   });
 });
