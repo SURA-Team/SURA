@@ -30,11 +30,7 @@ export default function Breadcrumb({ items = [], accessibilityLabel, style }) {
         return (
           <Fragment key={key}>
             {index > 0 ? (
-              <Text
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={styles.item}
-              >
+              <Text aria-hidden style={styles.item}>
                 ›
               </Text>
             ) : null}
