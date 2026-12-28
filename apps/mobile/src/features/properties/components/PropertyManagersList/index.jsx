@@ -13,7 +13,7 @@ import { colors, fontVariants } from "@/theme";
 export function PrimaryManagerBadge() {
   return (
     <View accessibilityLabel="Principal" style={styles.badge}>
-      <Icon color={colors.brand.primary} name="star" size={14} />
+      <Icon color={colors.brand.primary} name="star" size={16} />
       <Text style={styles.badgeText}>Principal</Text>
     </View>
   );

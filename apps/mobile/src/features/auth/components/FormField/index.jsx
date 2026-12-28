@@ -14,11 +14,13 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como no
  *   complemento do USR 17.08.
  * @param {string} [iconRightColor] cor de `iconRight`; o padrão é a da marca.
+ * @param {number} [iconRightSize] tamanho de `iconRight`.
  */
 export default function FormField({
   label,
   optional = false,
   iconRightColor = colors.brand.primary,
+  iconRightSize = 20,
   placeholder,
   value,
   onChangeText,
@@ -95,7 +97,7 @@ export default function FormField({
         {!secureTextEntry && iconRight ? (
           <Icon
             name={iconRight}
-            size={20}
+            size={iconRightSize}
             color={iconRightColor}
             style={styles.trailingIcon}
           />

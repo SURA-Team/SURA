@@ -19,7 +19,7 @@ function PermissionRow({ permission, scope, checked, disabled, onToggle, onScope
         style={({ pressed }) => [styles.option, pressed && !disabled && styles.pressed]}
       >
         <View style={[styles.box, checked && styles.boxChecked, disabled && styles.boxDisabled]}>
-          {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+          {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
         </View>
         <Text style={styles.optionText}>{permission.description}</Text>
       </Pressable>
