@@ -278,9 +278,9 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 1. O colaborador abre "Propriedades" ("Gerencie todas as propriedades cadastradas.").
 2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
 3. O colaborador busca em "Buscar propriedade" por nome ou CNPJ, sem diferenciar maiúsculas, acentos e máscara do CNPJ.
-4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
+4. Em "Filtros", o painel "Filtrar propriedades" sobe do rodapé ([PROP 05.50 · Filtros](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7412)) e oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
 5. O colaborador abre o detalhe da propriedade ou, com permissão de edição, a edição pelo ícone de lápis.
-6. "Adicionar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
+6. "Cadastrar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
 
 **Conteúdo do card:**
 
@@ -291,7 +291,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Situação | `status` | Texto e indicação visual que não dependem só de cor (4.1) |
 | Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
-**Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Adicionar propriedade".
+**Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Cadastrar propriedade".
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, em todas as listas de propriedades, setores e cargos, tocar no card abre o detalhe. Na propriedade, o ícone de lápis continua como ação de edição.
 

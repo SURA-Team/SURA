@@ -13,7 +13,11 @@ const { BUTTON_DISABLED_APPEARANCES } = require("@/components/ui/Button");
 const FilterChips = require("@/components/ui/FilterChips").default;
 const { FILTER_CHIPS_APPEARANCES } = require("@/components/ui/FilterChips");
 const FilterPanel = require("@/components/ui/FilterPanel").default;
-const { FILTER_PANEL_PRESENTATIONS } = require("@/components/ui/FilterPanel");
+const {
+  FILTER_FIELD_DISPLAYS,
+  FILTER_PANEL_PRESENTATIONS,
+} = require("@/components/ui/FilterPanel");
+const { ScrollView } = require("react-native");
 const OptionSheet = require("@/components/ui/OptionSheet").default;
 const { OPTION_SHEET_APPEARANCES } = require("@/components/ui/OptionSheet");
 const PageHeading = require("@/components/ui/PageHeading").default;
@@ -240,6 +244,116 @@ describe("FilterPanel em folha (CARG 07.04)", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     act(() => pressable("Ver 3 cargos").props.onPress());
     expect(onApply).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("FilterPanel em folha que rola (PROP 05.50)", () => {
+  const TYPE = {
+    key: "type",
+    label: "Tipo de propriedade",
+    placeholder: "Todos os tipos",
+    display: FILTER_FIELD_DISPLAYS.SELECT,
+    options: [
+      { label: "Todos os tipos", value: "" },
+      { label: "Hotel", value: "hotel" },
+    ],
+  };
+  const REGION = {
+    key: "region",
+    label: "Região",
+    display: FILTER_FIELD_DISPLAYS.LIST,
+    hint: "A região vem do estado da propriedade.",
+    options: [
+      { label: "Todas as regiões", value: "" },
+      { label: "Norte", value: "north" },
+      { label: "Sul", value: "south" },
+    ],
+  };
+  const STATUS = {
+    key: "status",
+    label: "Situação",
+    options: [
+      { label: "Todas", value: "all" },
+      { label: "Ativas", value: "active" },
+    ],
+  };
+  const handlers = {};
+
+  beforeEach(() => {
+    Object.assign(handlers, { onApply: jest.fn(), onChange: jest.fn(), onClear: jest.fn(), onClose: jest.fn() });
+  });
+
+  function renderPanel(fields, values = { type: "", region: "", status: "all" }) {
+    render(
+      <FilterPanel
+        {...handlers}
+        applyLabel="Ver 70 propriedades"
+        fields={fields}
+        presentation={FILTER_PANEL_PRESENTATIONS.SCROLL_SHEET}
+        title="Filtrar propriedades"
+        values={values}
+        visible
+      />,
+    );
+  }
+
+  it("lista todas as opções à vista e marca a escolhida", () => {
+    renderPanel([REGION], { region: "north" });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["REGIÃO", "Todas as regiões", "Norte", "Sul", REGION.hint]),
+    );
+    expect(pressable("Norte").props.accessibilityState).toEqual({ checked: true });
+    expect(pressable("Sul").props.accessibilityState).toEqual({ checked: false });
+    act(() => pressable("Sul").props.onPress());
+    expect(handlers.onChange).toHaveBeenCalledWith("region", "south");
+  });
+
+  it("os nomes dos campos não têm letras espaçadas", () => {
+    renderPanel([STATUS, TYPE, REGION]);
+
+    for (const label of ["SITUAÇÃO", "Tipo de propriedade", "REGIÃO"]) {
+      expect(textStyle(label)).toMatchObject({ fontSize: 13, color: colors.palette.grey[600] });
+      expect(textStyle(label).letterSpacing ?? 0).toBe(0);
+    }
+  });
+
+  it("o campo que abre mostra a escolha em texto escuro e o aviso em cinza", () => {
+    renderPanel([TYPE]);
+    expect(textStyle("Todos os tipos").color).toBe(colors.palette.grey[900]);
+
+    act(() => pressable("Tipo de propriedade").props.onPress());
+    expect(texts()).toContain("Hotel");
+    act(() => renderer.unmount());
+
+    renderPanel([{ ...TYPE, placeholder: "Indisponível" }]);
+    expect(textStyle("Indisponível").color).toBe(colors.palette.grey[500]);
+  });
+
+  it("\"Ver N\" e \"Limpar\", sem borda e abaixo dele, ficam fora da rolagem; o \"x\" fecha", () => {
+    renderPanel([TYPE, REGION]);
+
+    const inScroll = renderer.root
+      .findByType(ScrollView)
+      .findAll((node) => typeof node.props.children === "string")
+      .map((node) => node.props.children);
+    expect(inScroll).toContain("Todas as regiões");
+    expect(inScroll).not.toContain("Limpar");
+    expect(inScroll).not.toContain("Ver 70 propriedades");
+    expect(texts().indexOf("Limpar")).toBeGreaterThan(texts().indexOf("Ver 70 propriedades"));
+
+    const clear = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.style === "function" &&
+        node.props.onPress === handlers.onClear,
+    );
+    expect(styleOf(clear).borderWidth ?? 0).toBe(0);
+    act(() => clear.props.onPress());
+    expect(handlers.onClear).toHaveBeenCalledTimes(1);
+
+    act(() => pressable("Fechar").props.onPress());
+    expect(handlers.onClose).toHaveBeenCalledTimes(1);
   });
 });
 
