@@ -20,6 +20,7 @@ export default function RegistrationDone() {
         title="Conta criada!"
       />
       <RegistrationAlert
+        style={styles.note}
         title="Se você enviou uma foto de perfil, ela passa por uma verificação rápida."
         tone={ALERT_TONES.INFO}
       />
@@ -28,7 +29,9 @@ export default function RegistrationDone() {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 24 },
+  container: { gap: 20 },
+  // O texto de apoio já deixa 20 embaixo.
+  note: { marginTop: -20 },
   // À esquerda, como no frame.
   iconCircle: {
     width: 64,

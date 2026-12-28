@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
+import { fieldStyles, frameFieldStyles } from "@/components/ui/TextField";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -21,7 +22,7 @@ export default function CheckboxGroup({ label, options, values, onToggle, error,
       accessibilityRole={single ? "radiogroup" : "list"}
       style={styles.container}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[fieldStyles.label, frameFieldStyles.label, styles.label]}>{label}</Text>
 
       {options.map((option) => {
         const checked = values.includes(option.value);
@@ -54,19 +55,14 @@ export default function CheckboxGroup({ label, options, values, onToggle, error,
         );
       })}
 
-      {error ? <FieldError message={error} /> : null}
+      {error ? <FieldError message={error} tone={FIELD_ERROR_TONES.FRAME} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: 4 },
-  label: {
-    ...typography.label,
-    ...fontVariants.inter.semiBold,
-    marginBottom: 4,
-    color: colors.palette.grey[900],
-  },
+  label: { marginBottom: 4 },
   option: {
     flexDirection: "row",
     alignItems: "center",

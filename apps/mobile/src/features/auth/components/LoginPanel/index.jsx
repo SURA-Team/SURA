@@ -36,7 +36,7 @@ export default function LoginPanel({ visible, screenKey, onBack, children }) {
       pointerEvents={visible ? "auto" : "none"}
       style={[styles.panel, { transform: [{ translateY: panelTranslateY }] }]}
     >
-      <BackButton onPress={onBack} style={styles.backButton} />
+      <BackButton iconSize={24} onPress={onBack} style={styles.backButton} variant="entry" />
 
       <KeyboardAwareScrollView
         ref={scrollViewRef}
@@ -64,7 +64,8 @@ const styles = StyleSheet.create({
   },
   backButton: {
     zIndex: 1,
-    paddingTop: 8,
+    minHeight: 66,
+    paddingTop: 22,
     paddingHorizontal: 24,
   },
   scrollContent: {

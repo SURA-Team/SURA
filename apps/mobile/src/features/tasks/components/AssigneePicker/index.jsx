@@ -142,7 +142,6 @@ export default function AssigneePicker({
               profile={profileOfOption(option)}
               selected={option.id === selectedId}
               selection={COLLEAGUE_SELECTION.SINGLE}
-              variant="frame"
             />
           ))}
         </ListCard>
