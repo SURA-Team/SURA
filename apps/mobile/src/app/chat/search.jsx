@@ -361,8 +361,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     paddingBottom: 24,
   },
-  // Na web, `flex: 0` vira `flex: 0 1 0%` e o campo encolhe até sumir na coluna.
-  field: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 50 },
+  field: { height: 50 },
   fieldActive: { paddingHorizontal: 13, borderWidth: 2, borderColor: colors.palette.primary[600] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {

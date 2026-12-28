@@ -216,8 +216,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     gap: 16,
   },
-  // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
+  search: { borderRadius: 12 },
   selfCard: {
     minHeight: 82,
     flexDirection: "row",

@@ -485,6 +485,7 @@ export default function LinkPropertyTypeSectorsScreen() {
             onBack={requestLeave}
             subtitle="Marque os setores usados nas propriedades deste tipo."
             title={`Setores — ${typeLabel}`}
+            variant="frame"
           />
           {renderContent()}
         </ScrollView>
@@ -526,7 +527,8 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 08.06: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
   },
 });

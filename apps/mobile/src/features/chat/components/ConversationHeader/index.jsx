@@ -7,10 +7,7 @@ import {
   presenceTextColorOf,
 } from "@/features/chat/components/PresenceIndicator";
 import { describeConversation, headerSubtitleOf } from "@/features/chat/conversation-presentation";
-import { colors, fontVariants, typography } from "@/theme";
-
-// O mesmo que o espaço até a lupa, para o toque do "⋮" não passar por cima dela.
-const MENU_HIT_SLOP = 8;
+import { colors, fontVariants } from "@/theme";
 
 /**
  * `Chat / Cabeçalho da conversa` (CHAT 22.10 e 22.18 a 22.20): voltar, ícone
@@ -78,23 +75,13 @@ export default function ConversationHeader({
       accessibilityLabel="Buscar na conversa"
       accessibilityRole="button"
       onPress={onSearch}
-      style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
       <Icon color={colors.palette.grey[600]} name="search" size={20} />
     </Pressable>
   ) : null;
 
-  const menuButton = onOpenMenu ? (
-    <Pressable
-      accessibilityLabel="Mais opções"
-      accessibilityRole="button"
-      hitSlop={MENU_HIT_SLOP}
-      onPress={onOpenMenu}
-      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-    >
-      <Icon color={colors.icon.default} name="dots-vertical" size={22} />
-    </Pressable>
-  ) : null;
+  const menuButton = onOpenMenu ? <MoreButton onPress={onOpenMenu} /> : null;
 
   return (
     <View style={styles.header}>
@@ -111,17 +98,7 @@ export default function ConversationHeader({
             {identity}
           </Pressable>
           {searchButton}
-          {menuButton ?? (
-            <Pressable
-              accessibilityLabel="Mais opções"
-              accessibilityRole="button"
-              hitSlop={MENU_HIT_SLOP}
-              onPress={onOpenDetails}
-              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-            >
-              <Icon color={colors.icon.default} name="dots-vertical" size={22} />
-            </Pressable>
-          )}
+          {menuButton ?? <MoreButton onPress={onOpenDetails} />}
         </>
       ) : (
         <>
@@ -139,11 +116,24 @@ function BackArrow({ onBack, label = "Voltar às conversas" }) {
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      hitSlop={10}
       onPress={onBack}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
-      <Icon color={colors.icon.default} name="arrow-left" size={22} />
+      <Icon color={colors.palette.grey[900]} name="arrow-left" size={24} />
+    </Pressable>
+  );
+}
+
+/** Os três pontos do topo da conversa (CHAT 24.01): ícone de 20 numa área de 44. */
+function MoreButton({ onPress }) {
+  return (
+    <Pressable
+      accessibilityLabel="Mais opções"
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Icon color={colors.palette.grey[600]} name="dots-vertical" size={20} />
     </Pressable>
   );
 }
@@ -187,38 +177,35 @@ export function ConversationHeaderPlaceholder({ onBack }) {
   );
 }
 
+// Valores do CHAT 24.01, 24.04 e 30.12.
 const styles = StyleSheet.create({
   header: {
-    minHeight: 60,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    minHeight: 57,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.subtle,
     backgroundColor: colors.surface.default,
   },
-  iconButton: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  searchButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.72 },
-  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: {
     flexShrink: 1,
-    ...typography.p,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.bold,
-    color: colors.text.heading,
+    color: colors.palette.grey[900],
   },
   subtitle: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    color: colors.palette.grey[500],
   },
 });

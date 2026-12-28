@@ -497,6 +497,7 @@ export default function SectorDetailsScreen() {
           backAccessibilityLabel="Voltar para setores"
           onBack={leaveDetails}
           title="Detalhes do setor"
+          variant="frame"
         />
         {isOffline && loadState === "ready" ? (
           <View accessibilityLiveRegion="polite" style={styles.offlineBanner}>
@@ -614,7 +615,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
 });

@@ -160,7 +160,7 @@ export default function NewPropertyScreen() {
           extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
-          <PageHeading onBack={leaveForm} title="Cadastrar nova propriedade" />
+          <PageHeading onBack={leaveForm} title="Cadastrar nova propriedade" variant="frame" />
           {renderBlocked()}
         </KeyboardAwareScrollView>
       )}
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
 });

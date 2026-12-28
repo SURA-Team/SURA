@@ -292,6 +292,7 @@ describe("cenário 3: seleção \"Cargos do setor\" (VINC 08.29 a 08.32 e 08.39)
   it("conta as mudanças, salva com \"Alterações salvas.\" e volta a desabilitar", async () => {
     await render(SectorJobTitlesScreen, reception);
 
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
     expect(texts().some((text) => /^\d+ de \d+ selecionados?$/.test(text))).toBe(true);
     expect(button("Salvar alterações").props.disabled).toBe(true);
 

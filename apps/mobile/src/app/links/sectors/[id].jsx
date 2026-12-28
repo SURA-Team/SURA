@@ -489,6 +489,7 @@ export default function LinkSectorJobTitlesScreen() {
             onBack={requestLeave}
             subtitle="Marque os cargos que existem neste setor."
             title={sectorName ? `Cargos — ${sectorName}` : "Cargos do setor"}
+            variant="frame"
           />
           {renderContent()}
         </ScrollView>
@@ -530,7 +531,8 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 08.29: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
   },
 });

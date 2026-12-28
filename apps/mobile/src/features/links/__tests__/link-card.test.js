@@ -8,7 +8,7 @@ const LinkCard = require("@/features/links/components/LinkCard").default;
 const { LINK_CARD_VARIANTS } = require("@/features/links/components/LinkCard");
 const LinkList = require("@/features/links/components/LinkList").default;
 const { LinkListHeader, LinkLoadMore } = require("@/features/links/components/LinkListControls");
-const { colors } = require("@/theme");
+const { colors, fontVariants } = require("@/theme");
 
 function render(props) {
   let renderer;
@@ -267,6 +267,48 @@ describe("LinkChecklist", () => {
       .findAllByProps({ accessibilityRole: "checkbox" })
       .map((node) => node.props.accessibilityLabel);
     expect(labels).toEqual(expect.arrayContaining(["Copa, Adicionado, Novo", "Recepção, Retirado"]));
+  });
+
+  it("o título, o texto e a contagem têm a letra e a cor do frame (VINC 08.06)", () => {
+    const renderer = renderChecklist({ description: "Texto do cartão.", onClear: () => {} });
+
+    expect(flatStyle(textNode(renderer, "Setores do tipo"))).toMatchObject({
+      ...fontVariants.inter.bold,
+      fontSize: 16,
+      color: colors.palette.grey[900],
+    });
+    expect(flatStyle(textNode(renderer, "Texto do cartão."))).toMatchObject({
+      fontSize: 13,
+      color: colors.palette.grey[500],
+    });
+    expect(flatStyle(textNode(renderer, "1 de 2 selecionado"))).toMatchObject({
+      fontSize: 13,
+      color: colors.brand.deep,
+    });
+    expect(flatStyle(textNode(renderer, "Limpar seleção")).fontSize).toBe(13);
+  });
+
+  it("a linha marcada fica em negrito, com a caixa roxa do frame", () => {
+    const renderer = renderChecklist({});
+
+    expect(flatStyle(textNode(renderer, "Copa"))).toMatchObject({
+      ...fontVariants.inter.semiBold,
+      fontSize: 16,
+    });
+    expect(flatStyle(textNode(renderer, "Recepção"))).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 16,
+    });
+    const box = renderer.root.findByType(Icon).parent;
+    expect(flatStyle(box).backgroundColor).toBe(colors.brand.primary);
+  });
+
+  it("o selo \"Retirado\" tem as cores do frame (VINC 08.31)", () => {
+    const renderer = renderChecklist({ badges: { b: ["removed"] } });
+    const label = textNode(renderer, "Retirado");
+
+    expect(flatStyle(label)).toMatchObject({ ...fontVariants.inter.semiBold, color: "#7A4A00" });
+    expect(flatStyle(label.parent.parent).backgroundColor).toBe("#FFF3D6");
   });
 
   it("não mostra \"Limpar seleção\" sem `onClear`", () => {

@@ -383,6 +383,13 @@ que o código interno não aparece e que o cartão abre ao toque.
 `sector-presence-card.test.js` cobre o quadro de presença, e
 `sector-list-screen.test.js`, a tela da lista e o painel de filtros.
 
+O menu da mensagem (AJUSTE-007) tem os testes em
+`src/features/chat/components/MessageActions/__tests__/`: `menu-height.test.js`
+confere as contas da altura, `menu-sheet.test.js`, a folha, e `copy-text.test.js`,
+"Copiar texto". O gesto e a animação não rodam no Jest: `__mocks__/` substitui o
+`react-native-gesture-handler`, o `react-native-reanimated` e o
+`react-native-worklets`, e o teste chama as funções do gesto no lugar do dedo.
+
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
 
@@ -685,6 +692,11 @@ alcançam.
 - [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
       situação ("Enviando…", "Esperando a internet", "Não enviada") de cada
       balão.
+- [ ] No menu da mensagem, rolar as opções não puxa a folha, puxar a barrinha não
+      rola as opções, e nada fica embaixo das barras do celular. Em celular pequeno
+      e com letra grande, dá para chegar até "Remover mensagem".
+- [ ] "Copiar texto" copia a mensagem, e o texto pode ser colado em outro
+      aplicativo.
 
 ### Teclado
 

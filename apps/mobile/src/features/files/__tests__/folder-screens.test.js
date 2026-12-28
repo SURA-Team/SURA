@@ -307,6 +307,12 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
           node.findAllByType(Text).some((text) => text.props.children === label),
       )[0];
 
+    // 44 de toque, sem alcançar o meio da linha de cima quando o caminho ocupa duas.
+    const lineHeight = textStyles("Contratos")[0].lineHeight;
+    const { top, bottom } = link("Contratos").props.hitSlop;
+    expect(top + lineHeight + bottom).toBeGreaterThanOrEqual(44);
+    expect(top).toBeLessThan(lineHeight / 2);
+
     act(() => link("Contratos").props.onPress());
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: "/files/folders/[id]",
@@ -415,6 +421,11 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
     await render(FolderScreen);
 
     expect(hasText("O administrador não acessa o conteúdo das pastas")).toBe(true);
+    // Cadeado preto de 32 e botões com letra 16, como no frame.
+    expect(icon("lock").props).toMatchObject({ color: "#000000", size: 32 });
+    for (const label of ["Abrir acesso de emergência", "Voltar para Arquivos"]) {
+      expect(textStyles(label)[0]).toMatchObject({ ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 });
+    }
     await press("Abrir acesso de emergência");
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: "/files/folders/[id]/emergency",

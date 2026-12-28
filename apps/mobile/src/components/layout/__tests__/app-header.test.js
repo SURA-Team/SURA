@@ -1,7 +1,10 @@
-// Barra do cabeçalho do app (AJUSTE-003; NOTIF 40.01), com as medidas do frame.
+// Barra do cabeçalho do app (AJUSTE-003; NOTIF 40.01) e menu aberto (AJUSTE-015; TAR
+// 37.07 e 38.07), com as medidas dos frames.
+let mockPathname = "/home";
+
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
-  usePathname: () => "/home",
+  usePathname: () => mockPathname,
 }));
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 0, left: 0 }),
@@ -31,6 +34,7 @@ const header = (props) =>
   );
 
 beforeEach(async () => {
+  mockPathname = "/home";
   jest.useFakeTimers();
   jest.clearAllMocks();
   await act(async () => {
@@ -154,4 +158,134 @@ it("abre e fecha o menu, que parte da cor e dos cantos da barra", () => {
   press("Fechar menu");
   act(() => jest.advanceTimersByTime(1000));
   expect(isMenuOpen()).toBe(false);
+});
+
+describe("menu aberto (TAR 37.07 e 38.07)", () => {
+  const PERSON = { name: "Fernanda Rocha", email: "fernanda@sura.test" };
+
+  async function openMenuAt(pathname, props) {
+    act(() => renderer.unmount());
+    mockPathname = pathname;
+    await act(async () => {
+      renderer = create(header({ user: PERSON, ...props }));
+    });
+    press("Abrir menu");
+    act(() => jest.advanceTimersByTime(1000));
+  }
+
+  const openedText = (content) =>
+    renderer.root.findAllByType(Modal)[0].find(
+      (node) => node.type === Text && node.props.children === content,
+    );
+  /** A linha do menu com esse rótulo: o elemento nativo mais próximo que é um botão. */
+  function itemOf(label) {
+    let node = openedText(label);
+    while (typeof node.type !== "string" || node.props.accessibilityRole !== "button") {
+      node = node.parent;
+    }
+    return node;
+  }
+  const iconSizesOf = (node) => node.findAllByType(Icon).map((icon) => icon.props.size);
+  /** O elemento nativo que envolve o avatar, o texto e o botão de sair. */
+  function userCard() {
+    let node = button("Sair da conta").parent;
+    while (typeof node.type !== "string") node = node.parent;
+    return node;
+  }
+
+  it("o fundo vai da esquerda para a direita, com as cores do frame", async () => {
+    await openMenuAt("/home");
+    expect(renderer.root.findByType(LinearGradient).props).toMatchObject({
+      colors: ["#1A0F6F", "#130A57"],
+      start: { x: 0, y: 0.5 },
+      end: { x: 1, y: 0.5 },
+    });
+  });
+
+  it("o botão de fechar tem 42, e a área de toque, 44 ou mais", async () => {
+    await openMenuAt("/home");
+    const close = button("Fechar menu");
+    expect(styleOf(close)).toMatchObject({ width: 42, height: 42, borderRadius: 21 });
+    expect(iconSizesOf(close)).toEqual([20]);
+
+    const { hitSlop } = renderer.root.findAll(
+      (node) => node.props.accessibilityLabel === "Fechar menu" && node.props.hitSlop,
+    )[0].props;
+    expect(42 + hitSlop.left + hitSlop.right).toBeGreaterThanOrEqual(44);
+    expect(42 + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(44);
+  });
+
+  it("os itens têm 56, letra 16 e ícones de 20, e o marcado não tem borda", async () => {
+    await openMenuAt("/home", { permissions: ["structures.properties.read"] });
+    for (const label of ["Tela Inicial", "Estruturas", "Chat"]) {
+      expect(styleOf(itemOf(label))).toMatchObject({ minHeight: 56, borderRadius: 28 });
+      expect(styleOf(itemOf(label)).borderWidth).toBeUndefined();
+      expect(styleOf(openedText(label))).toMatchObject({ fontSize: 16, color: "#FFFFFF" });
+    }
+    // Em "Estruturas", o segundo ícone é a seta de abrir.
+    expect(iconSizesOf(itemOf("Estruturas"))).toEqual([20, 20]);
+    expect(iconSizesOf(itemOf("Chat"))).toEqual([20]);
+    expect(itemOf("Tela Inicial").props.accessibilityState.selected).toBe(true);
+    expect(styleOf(itemOf("Tela Inicial")).backgroundColor).toBe("rgba(74,61,168,0.75)");
+    expect(styleOf(itemOf("Chat")).backgroundColor).toBeUndefined();
+  });
+
+  it("os subitens têm 48 e letra 16, e o marcado muda o fundo e o peso", async () => {
+    await openMenuAt("/properties", {
+      permissions: ["structures.properties.read", "structures.sectors.read"],
+    });
+    expect(styleOf(itemOf("Propriedades"))).toMatchObject({
+      minHeight: 48,
+      paddingLeft: 60,
+      backgroundColor: "rgba(74,61,168,0.75)",
+    });
+    expect(styleOf(openedText("Propriedades"))).toMatchObject({ fontSize: 16, color: "#FFFFFF" });
+    expect(styleOf(itemOf("Setores")).backgroundColor).toBeUndefined();
+    expect(styleOf(openedText("Setores"))).toMatchObject({ fontSize: 16, color: "#C9C7F7" });
+    expect(styleOf(openedText("Propriedades")).fontFamily).not.toBe(
+      styleOf(openedText("Setores")).fontFamily,
+    );
+  });
+
+  it("o cartão da pessoa tem 84, com o avatar de 52 e a letra do frame", async () => {
+    await openMenuAt("/home");
+    expect(styleOf(userCard())).toMatchObject({
+      minHeight: 84,
+      borderRadius: 24,
+      borderColor: "rgba(255,255,255,0.14)",
+      backgroundColor: "rgba(255,255,255,0.08)",
+    });
+    expect(styleOf(openedText("Fernanda Rocha"))).toMatchObject({ fontSize: 16, color: "#FFFFFF" });
+    expect(styleOf(openedText("fernanda@sura.test"))).toMatchObject({
+      fontSize: 14,
+      color: "#C9C7F7",
+    });
+    let avatar = openedText("FR").parent;
+    while (typeof avatar.type !== "string") avatar = avatar.parent;
+    expect(styleOf(avatar)).toMatchObject({
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: "#7866F0",
+    });
+    expect(styleOf(openedText("FR")).fontSize).toBe(20);
+  });
+
+  it("o botão de sair é redondo, tem 42 e abre as opções da conta", async () => {
+    await openMenuAt("/home");
+    const logout = button("Sair da conta");
+    expect(styleOf(logout)).toMatchObject({ width: 42, height: 42, borderRadius: 21 });
+    expect(iconSizesOf(logout)).toEqual([20]);
+
+    act(() => {
+      renderer.root
+        .findAll(
+          (node) =>
+            node.props.accessibilityLabel === "Sair da conta" &&
+            typeof node.props.onPress === "function",
+        )[0]
+        .props.onPress();
+    });
+    expect(renderer.root.findAllByType(Modal).at(-1).props.visible).toBe(true);
+  });
 });

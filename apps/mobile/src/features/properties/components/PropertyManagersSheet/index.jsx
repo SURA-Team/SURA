@@ -320,8 +320,8 @@ export default function PropertyManagersSheet({
             </Pressable>
           </View>
 
-          {/* PROP 09.15 e 09.48: campo de 50, raio 12, borda roxa de 2 em foco
-              e o "x" que apaga a busca. */}
+          {/* PROP 13.02, 09.15 e 09.48: raio 12, borda roxa de 2 em foco e o "x"
+              que apaga a busca. */}
           <SearchField
             accessibilityLabel={searchPlaceholder}
             onBlur={() => setIsSearchFocused(false)}
@@ -451,9 +451,7 @@ const styles = StyleSheet.create({
   },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   fixed: { flexShrink: 0 },
-  // `flex: 0` e não `flexBasis: "auto"`: no aplicativo (Yoga), o "auto" cai no
-  // `flex: 1` do campo e a base vira 0, o que espremia a busca a uma linha.
-  search: { flex: 0, flexGrow: 0, flexShrink: 0, height: 50, borderRadius: 12 },
+  search: { borderRadius: 12 },
   searchFocused: { paddingHorizontal: 13, borderWidth: 2, borderColor: colors.brand.primary },
   scrollArea: { flexGrow: 0, flexShrink: 1 },
   scroll: { paddingBottom: 4 },
