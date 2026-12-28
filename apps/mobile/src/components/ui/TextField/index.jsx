@@ -56,14 +56,13 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [hideLabel] sem o rótulo visível, para campos que o frame
  *   desenha só com o texto de exemplo, como "De" e "Até" (TAR 39.07). `label`
  *   continua sendo o nome do campo para o leitor de tela.
- *   O `iconLeft` desenha o ícone dentro da borda, numa linha com o campo.
  *   O erro e o campo indisponível valem sobre o `inputStyle` (TAR 36.21).
  * @param {boolean} [highlightOnFocus] com foco, a borda fica roxa e mais grossa, sem
  *   mexer no texto nem na altura (TAR 38.15), como no `SearchField`. O erro vale sobre
- *   ela. Não vale para o campo com `iconLeft`.
+ *   ela.
  * @param {React.ReactNode} [overlay] o que fica por cima da caixa do campo, como o botão
  *   do calendário do `DateField`. A posição dele e o recuo do texto são de quem usa.
- *   Não vale para o campo travado nem para o com `iconLeft`.
+ *   Não vale para o campo travado.
  * @param {string} [counter] opcional: contador à direita da linha do erro ou
  *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
  *   34.19). Sem ele, a linha abaixo do campo fica como antes.
@@ -164,7 +163,6 @@ export default function TextField({
   inputStyle,
   frameInputStyle,
   overlay,
-  iconLeft,
   hideLabel = false,
   ...textInputProps
 }) {
@@ -219,41 +217,6 @@ export default function TextField({
             color={isFrame ? colors.text.black : colors.palette.grey[500]}
             name="lock"
             size={isFrame ? 20 : 16}
-          />
-        </View>
-      ) : iconLeft ? (
-        // Ícone à esquerda, dentro da borda do campo (ex.: calendário, ARQ 01.33).
-        <View
-          style={[
-            styles.input,
-            isFrame && frameFieldStyles.input,
-            error && styles.inputError,
-            error && errorTone === "warning" && styles.inputWarning,
-            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
-            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputErrorSingleLine,
-            disabled && styles.inputDisabled,
-          ]}
-        >
-          <Icon color={colors.palette.grey[500]} name={iconLeft} size={isFrame ? 20 : 18} />
-          <TextInput
-            accessibilityLabel={label}
-            accessibilityState={inputState}
-            onBlur={handleBlur}
-            onChangeText={onChangeText}
-            onFocus={handleFocus}
-            placeholder={placeholder}
-            placeholderTextColor={colors.palette.grey[500]}
-            ref={effectiveRef}
-            style={[
-              styles.inputText,
-              styles.inputWithIcon,
-              inputStyle,
-              isFrame && frameFieldStyles.inputText,
-              isFrame && disabled && frameFieldStyles.inputTextDisabled,
-            ]}
-            value={value}
-            {...textInputProps}
-            editable={disabled ? false : textInputProps.editable}
           />
         </View>
       ) : (
@@ -419,8 +382,6 @@ export const frameFieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
-  // Sem o `minWidth`, no navegador o campo estreito tirava a largura do ícone.
-  inputWithIcon: { flex: 1, minWidth: 0, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   counterRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   counterMessage: { flex: 1 },

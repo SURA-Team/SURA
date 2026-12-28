@@ -13,7 +13,7 @@ const {
   texts,
 } = require("@/features/tasks/test-support/task-screens");
 const React = require("react");
-const { StyleSheet, Text, TextInput, View } = require("react-native");
+const { Dimensions, StyleSheet, Text, TextInput, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const Avatar = require("@/components/ui/Avatar").default;
 const { avatarColor } = require("@/components/ui/Avatar");
@@ -94,6 +94,27 @@ describe("Nova tarefa (TAR 35.01)", () => {
 
   it("o prazo tem os ícones de calendário e de relógio", () => {
     expect(iconNames()).toEqual(expect.arrayContaining(["calendar", "clock"]));
+  });
+
+  it("data e hora dividem a linha e, sem espaço para as duas, ficam uma embaixo da outra", () => {
+    const { fontScale } = Dimensions.get("window");
+    const place = (label) =>
+      screen().find(
+        (node) =>
+          node.type === "View" &&
+          flat(node.props.style)?.flexBasis &&
+          node.findAll((child) => child.type === TextInput && child.props.accessibilityLabel === label)
+            .length > 0,
+      );
+    const date = place("Data do prazo, DD/MM/AAAA");
+    const time = place("Hora do prazo, HH:MM");
+
+    expect(flat(date.props.style)).toMatchObject({ flexGrow: 33, flexBasis: 58 + 95 * fontScale });
+    expect(flat(time.props.style)).toMatchObject({ flexGrow: 24, flexBasis: 58 + 46 * fontScale });
+    let row = date.parent;
+    while (flat(row.props.style)?.flexDirection !== "row") row = row.parent;
+    expect(flat(row.props.style)).toMatchObject({ flexWrap: "wrap", gap: 10 });
+    expect(row.findAll((node) => node === time)).toHaveLength(1);
   });
 
   it("o ícone do prazo abre o calendário, e a hora continua digitada", async () => {
