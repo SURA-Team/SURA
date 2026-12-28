@@ -88,10 +88,13 @@ São do próprio repositório e também ficam fora do `skills-lock.json`:
 | Skill | O que faz | Quando roda |
 | --- | --- | --- |
 | `sura-proximo` | Diz o próximo passo da sua função e, com o seu ok, começa a parte | Quando você digita `/sura-proximo dev`, ou `techlead`, `po`, `designer` ou `qa` |
+| `sura-mapa` | Escreve o mapa de um grupo: que spec cuida de quê, a ordem e as dúvidas | Quando o Tech Lead digita `/sura-mapa chat`, antes dos planos do grupo |
+| `sura-telas` | Compara as telas com o Figma, peça por peça | Antes e depois de programar uma parte do app: `/sura-telas SPEC-042-5` |
+| `sura-homologar` | Monta o roteiro do QA e fecha a homologação | Quando o grupo termina: `/sura-homologar chat` |
 | `sura-conferir` | Avisa se falta algo para começar a etapa | Sozinha, antes de `/speckit-specify`, `/speckit-plan`, `/speckit-tasks` e `/speckit-implement` |
 | `sura-commit` | Commita o resultado da etapa | Sozinha, ao fim de cada etapa |
 
-As duas últimas são acionadas pelos ganchos de
+A `sura-conferir` e a `sura-commit` são acionadas pelos ganchos de
 [`.specify/extensions.yml`](../.specify/extensions.yml). Os scripts que elas usam
 estão no [README de `scripts/`](../scripts/README.md).
 

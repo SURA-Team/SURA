@@ -24,7 +24,7 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,6 +38,7 @@ from partes import (
     Spec,
     chaves,
     git,
+    ler_ordem,
     ler_projeto,
     numero_da,
     raiz_do_repositorio,
@@ -76,6 +77,8 @@ class Contexto:
     textos: dict[str, str] = field(default_factory=dict)
     # As specs que já têm `spec.md` nesta cópia, mesmo sem estar na dev.
     escritas: frozenset[str] = frozenset()
+    # Os mapas desta cópia, que o plano pode ter corrigido.
+    mapas: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     # Diz se a branch atual já tem um commit da dev.
     tem_commit: Callable[[str], bool] = lambda commit: True
 
@@ -283,17 +286,26 @@ def antes_do_plano(
         conferencia, projeto, contexto, f"{chave}-2"
     ):
         return conferencia
-    _conferir_mapa(conferencia, projeto, spec)
+    _conferir_mapa(conferencia, projeto, contexto, spec)
     _conferir_branch(conferencia, projeto, contexto, f"{chave}-2")
     _conferir_pasta(conferencia, projeto, contexto, chave)
     return conferencia
 
 
-def _conferir_mapa(conferencia: Conferencia, projeto: Projeto, spec: Spec) -> None:
-    if not spec.grupo or spec.grupo in projeto.mapas:
+def _conferir_mapa(
+    conferencia: Conferencia, projeto: Projeto, contexto: Contexto, spec: Spec
+) -> None:
+    if not spec.grupo:
         return
     pr = next((pr for pr in projeto.prs if f"mapa-{spec.grupo}" in pr.branch), None)
-    if len(projeto.grupos()[spec.grupo]) == 1:
+    if spec.grupo in projeto.mapas:
+        ordem = contexto.mapas.get(spec.grupo) or projeto.mapas[spec.grupo]
+        if ordem and spec.chave not in ordem:
+            conferencia.avisar(
+                f'a {spec.chave} entrou no grupo "{spec.grupo}" depois do mapa dele',
+                f"rode /sura-mapa {spec.grupo} para incluir a spec, no PR do plano",
+            )
+    elif len(projeto.grupos()[spec.grupo]) == 1:
         conferencia.avisar(
             f'o grupo "{spec.grupo}" só tem a {spec.chave} na dev',
             "confirme com PO: se vêm outras, o mapa espera por elas; se não, troque o Grupo "
@@ -302,9 +314,7 @@ def _conferir_mapa(conferencia: Conferencia, projeto: Projeto, spec: Spec) -> No
     else:
         conferencia.avisar(
             f'o grupo "{spec.grupo}" ainda não tem mapa na dev',
-            _esperar(pr)
-            if pr
-            else f"peça à IA o mapa do grupo, em specs/mapas/{spec.grupo}.md, antes do plano",
+            _esperar(pr) if pr else f"rode /sura-mapa {spec.grupo} antes do plano",
         )
 
 
@@ -368,6 +378,11 @@ def antes_do_codigo(
 
     faltam = projeto.faltam(parte)
     conferencia.notas.append(_escopo(spec, parte))
+    if any((usada := projeto.parte(chave)) and usada.telas for chave in parte.usa):
+        conferencia.notas.append(
+            f"Esta parte tem telas. Antes de programar, siga a /sura-telas {parte.chave}. "
+            "No fim, compare a foto do app com o frame, pela mesma skill."
+        )
     if any(not (p := projeto.parte(usada)) or not p.telas for usada in faltam):
         lista = "; ".join(_descrever_falta(projeto, usada) for usada in faltam)
         conferencia.avisar(
@@ -519,7 +534,11 @@ def _ler_contexto(raiz: Path) -> Contexto:
         f"SPEC-{arquivo.parent.name.split('-', 1)[0]}"
         for arquivo in (raiz / "specs").glob("[0-9]*-*/spec.md")
     )
-    return Contexto(branch, pasta, textos, escritas, tem_commit)
+    mapas = {
+        arquivo.stem: ler_ordem(arquivo.read_text(encoding="utf-8"))
+        for arquivo in (raiz / "specs" / "mapas").glob("*.md")
+    }
+    return Contexto(branch, pasta, textos, escritas, mapas, tem_commit)
 
 
 def _mostrar(conferencia: Conferencia) -> None:

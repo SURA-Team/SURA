@@ -109,13 +109,18 @@ def do_techlead(projeto: Projeto, revisoes: Iterable[PullRequest] = ()) -> list[
         for spec in sem_plano
         if spec.grupo not in sem_mapa and projeto.pr_de(f"{spec.chave}-2") is None
     ]
-    # Primeiro o plano da spec de que mais partes de outras specs dependem.
-    planos.sort(key=lambda spec: (-_citada(projeto, spec), spec.chave))
+    planos.sort(key=lambda spec: _ordem_do_plano(projeto, spec))
     livres = projeto.livres()
     return [
         *_lista("Você já começou", map(_mostrar_pr, projeto.meus())),
         *_lista("Mapa a fazer", (_mapa(projeto, grupo) for grupo in sem_mapa)),
-        *_lista("Plano a fazer", (f"**{spec}**" for spec in planos)),
+        *_lista(
+            "Plano a fazer",
+            (
+                f"**{spec}**" + (f" · grupo {spec.grupo}" if spec.grupo else "")
+                for spec in planos
+            ),
+        ),
         *_lista(
             "Código de risco alto à espera da sua revisão",
             (f"**{pr.titulo}** · {pr.url}" for pr in revisoes if _pede_revisao(pr)),
@@ -144,15 +149,16 @@ def _mapa(projeto: Projeto, grupo: str) -> str:
             f"Grupo **{grupo}**, por enquanto só com a {specs[0]}: confirme com PO se vêm "
             "outras ou se ela anda sozinha"
         )
-    return f"Grupo **{grupo}**, com {', '.join(specs)}"
+    return f"Grupo **{grupo}**, com {', '.join(specs)} · `/sura-mapa {grupo}`"
 
 
-def _citada(projeto: Projeto, spec: Spec) -> int:
-    return sum(
-        any(chave.startswith(f"{spec.chave}-") for chave in parte.usa)
-        for parte in projeto.abertas()
-        if parte.spec != spec.chave
-    )
+def _ordem_do_plano(projeto: Projeto, spec: Spec) -> tuple[str, int, str]:
+    """Um grupo de cada vez, do mais antigo ao mais novo, na ordem do mapa dele."""
+
+    do_grupo = projeto.grupos().get(spec.grupo or "", [spec])
+    mapa = projeto.mapas.get(spec.grupo or "", ())
+    posicao = mapa.index(spec.chave) if spec.chave in mapa else len(mapa)
+    return min(outra.chave for outra in do_grupo), posicao, spec.chave
 
 
 def do_po(projeto: Projeto) -> list[str]:

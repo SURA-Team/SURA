@@ -34,6 +34,7 @@ Cada spec anda em partes, listadas na tabela `## Partes` do `tasks.md`. As regra
 | `partes.py` | Lê a tabela. Diz de que cada parte depende e se já entrou na `dev` | Os outros dois e a CI |
 | `speckit_conferir.py` | Avisa, antes de cada etapa, sobre número, dependência, branch ou pasta errados | A skill `sura-conferir`, pelos ganchos `before_*` |
 | `sura_proximo.py` | Mostra o próximo passo de cada função | A skill `sura-proximo` |
+| `telas.py` | Desenha a página que mostra, em cada frame, de que spec é cada peça | A skill `sura-telas` |
 
 ```bash
 python3 scripts/partes.py --validar

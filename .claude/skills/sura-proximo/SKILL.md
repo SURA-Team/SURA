@@ -51,11 +51,12 @@ Sem a conexão, responda com o que o script mostrou e diga que faltou o Suricato
 | Trabalho | Branch | Título do PR | Comando seguinte |
 | --- | --- | --- | --- |
 | Especificação | `feat/SPEC-042-1-especificacao` | `SPEC-042-1 — Especificação: <nome>` | `/speckit-specify` com o número 042 |
-| Mapa do grupo | `docs/mapa-<grupo>` | `docs: mapa do grupo <grupo>` | Escreva o mapa |
+| Mapa do grupo | `docs/mapa-<grupo>` | `docs: mapa do grupo <grupo>` | `/sura-mapa <grupo>` |
 | Plano | `feat/SPEC-042-2-plano` | `SPEC-042-2 — Plano: <nome>` | `/speckit-plan SPEC-042` |
 | Código de uma parte | A que o script ou a `/sura-conferir` mostrou | `SPEC-042-4 — Servidor das conversas` | `/speckit-implement SPEC-042-4` |
 | Ajuste | `fix/AJUSTE-015-<nome-curto>` | `AJUSTE-015 — <o que muda>` | Faça o ajuste |
 | Telas no Figma | Sem branch nem PR: só o item 6 | — | — |
+| Jornada do grupo | Sem branch nem PR | — | `/sura-homologar <grupo>` |
 
 1. `git status`: se houver trabalho sem commit, pare e pergunte o que fazer com ele.
 2. `git fetch origin` e `git switch -c <branch> --no-track origin/dev`. Se a branch já existe e é da pessoa, `git switch <branch>` e pule o que já está feito. Se é de outra pessoa, pare: ela já começou.

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import re
+from dataclasses import replace
+
+import pytest
 from cenario import PROJETO, com, entregar, pr
+from partes import Projeto
 from sura_proximo import do_designer, do_dev, do_po, do_qa, do_techlead
 
 
@@ -77,7 +82,10 @@ def test_dev_sem_parte_livre_vai_para_os_ajustes() -> None:
 def test_techlead_faz_o_mapa_antes_dos_planos_do_grupo() -> None:
     texto = _texto(do_techlead(PROJETO))
 
-    assert "Grupo **arquivos**, com SPEC-045, SPEC-046" in _bloco(texto, "Mapa a fazer")
+    assert (
+        "Grupo **arquivos**, com SPEC-045, SPEC-046 · `/sura-mapa arquivos`"
+        in _bloco(texto, "Mapa a fazer")
+    )
     assert "Plano a fazer" not in texto
 
 
@@ -89,13 +97,37 @@ def test_grupo_com_uma_spec_so_pede_confirmacao_antes_do_mapa() -> None:
     assert "Grupo **arquivos**, por enquanto só com a SPEC-045: confirme" in mapa
 
 
-def test_techlead_com_o_mapa_na_dev_recebe_os_planos() -> None:
-    projeto = com(mapas=frozenset({"chat", "arquivos"}))
+def _planos(projeto: Projeto) -> list[str]:
+    bloco = _bloco(_texto(do_techlead(projeto)), "Plano a fazer")
+    return re.findall(r"^\d+\. \*\*(SPEC-\d+) ", bloco, flags=re.MULTILINE)
 
-    planos = _bloco(_texto(do_techlead(projeto)), "Plano a fazer")
 
-    assert "1. **SPEC-045 — Favoritos**" in planos
-    assert "2. **SPEC-046 — Etiquetas**" in planos
+@pytest.mark.parametrize(
+    ("mapa", "planos"),
+    [
+        (("SPEC-046", "SPEC-045"), ["SPEC-046", "SPEC-045"]),
+        (("SPEC-046",), ["SPEC-046", "SPEC-045"]),
+        ((), ["SPEC-045", "SPEC-046"]),
+    ],
+)
+def test_techlead_recebe_os_planos_na_ordem_do_mapa(
+    mapa: tuple[str, ...], planos: list[str]
+) -> None:
+    projeto = com(mapas={**PROJETO.mapas, "arquivos": mapa})
+
+    assert _planos(projeto) == planos
+    assert "**SPEC-045 — Favoritos** · grupo arquivos" in _texto(do_techlead(projeto))
+
+
+def test_techlead_planeja_um_grupo_de_cada_vez() -> None:
+    avisos = replace(PROJETO.specs["SPEC-045"], chave="SPEC-047", grupo="avisos")
+    sozinha = replace(PROJETO.specs["SPEC-045"], chave="SPEC-048", grupo=None)
+    projeto = com(
+        specs={**PROJETO.specs, "SPEC-047": avisos, "SPEC-048": sozinha},
+        mapas={"avisos": ("SPEC-047",), "arquivos": ("SPEC-046", "SPEC-045")},
+    )
+
+    assert _planos(projeto) == ["SPEC-046", "SPEC-045", "SPEC-047", "SPEC-048"]
 
 
 def test_techlead_ve_a_equipe_as_partes_livres_e_o_risco_alto() -> None:
