@@ -20,7 +20,7 @@ export default function DiscardChangesModal({
   return (
     <AppModal
       description={description}
-      iconName="alert"
+      iconName="alert-triangle"
       onRequestClose={onClose}
       primaryAction={{
         label: discardLabel,

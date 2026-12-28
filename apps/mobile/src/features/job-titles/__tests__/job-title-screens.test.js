@@ -569,8 +569,8 @@ describe("cadastro de cargo", () => {
 
       const modal = renderer.root.findByType(AppModal).props;
       expect(modal.title).toBe("Sem permissão para esta ação");
-      // CARG 07.25: cadeado com ponto num disco cinza.
-      expect(modal.iconName).toBe("lock-dot");
+      // CARG 07.25: cadeado com fechadura num disco cinza.
+      expect(modal.iconName).toBe("lock");
       expect(modal.iconBackground).toBeDefined();
       expect(modal.description).toBe(
         "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA.",

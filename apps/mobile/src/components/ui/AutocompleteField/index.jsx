@@ -135,7 +135,7 @@ export default function AutocompleteField({
             onPress={handleClear}
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <Icon color={colors.icon.muted} name="close" size={18} />
+            <Icon color={colors.icon.muted} name="x-circle" size={18} />
           </Pressable>
         ) : null}
       </View>

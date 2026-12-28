@@ -277,7 +277,7 @@ export default function LinkSectorJobTitlesScreen() {
       switch (error?.code) {
         case "JOB_TITLE_HAS_LINKED_USERS":
           setDialog(
-            blockedRemovalDialog(describeBlockedJobTitles(error.details, sectorName), "user-phosphor"),
+            blockedRemovalDialog(describeBlockedJobTitles(error.details, sectorName), "user"),
           );
           return;
         case "SECTOR_ALREADY_INACTIVE":
@@ -341,7 +341,7 @@ export default function LinkSectorJobTitlesScreen() {
 
       setDialog(
         impact.blocked
-          ? blockedRemovalDialog(describeBlockedJobTitles(impact.details, sectorName), "user-phosphor")
+          ? blockedRemovalDialog(describeBlockedJobTitles(impact.details, sectorName), "user")
           : sectorJobTitlesRemovalDialog(
               sectorName,
               removed.map((jobTitle) => jobTitle.name),
@@ -408,7 +408,7 @@ export default function LinkSectorJobTitlesScreen() {
         <StateCard
           action={{ label: "Voltar", onPress: requestLeave }}
           description="Este setor não existe mais. Volte à lista e tente de novo."
-          icon="sector"
+          icon="list"
           title="Setor não encontrado"
         />
       );
@@ -425,7 +425,7 @@ export default function LinkSectorJobTitlesScreen() {
               : undefined
           }
           description="Cadastre um cargo para incluí-lo neste setor."
-          icon="briefcase"
+          icon="user"
           title="Nenhum cargo ativo no catálogo"
         />
       );

@@ -122,7 +122,7 @@ export default function TaskListItem({
             <View style={styles.date}>
               <Icon
                 color={isOverdue ? colors.tasks.overdue : colors.palette.grey[500]}
-                name={isDone ? "check-circle" : "clock-outline"}
+                name={isDone ? "check-circle" : "clock"}
                 size={16}
               />
               <Text style={[styles.detail, isOverdue && styles.detailOverdue]}>{dateLabel}</Text>

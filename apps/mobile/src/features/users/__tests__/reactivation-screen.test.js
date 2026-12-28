@@ -42,10 +42,11 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const { Stack, router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const Button = require("@/components/ui/Button").default;
+const Icon = require("@/components/ui/Icon").default;
 const SelectField = require("@/components/ui/SelectField").default;
 const LockedField = require("@/features/users/components/LockedField").default;
 const ReactivationForm = require("@/features/users/components/ReactivationForm").default;
@@ -84,6 +85,15 @@ const openDialogs = () =>
     .findAllByType(AppModal)
     .filter((node) => node.props.visible)
     .map((node) => node.props.title);
+
+/** O ícone do pop-up aberto e o círculo atrás dele. */
+function dialogIcon() {
+  const dialog = renderer.root.findAllByType(AppModal).find((node) => node.props.visible);
+  const circle = dialog.findByProps({ testID: "app-modal-icon-circle" });
+  const { name, size, color } = circle.findByType(Icon).props;
+  const { width, height, borderRadius, backgroundColor } = StyleSheet.flatten(circle.props.style);
+  return { name, size, color, circle: { width, height, borderRadius, backgroundColor } };
+}
 const isGestureEnabled = () =>
   renderer.root.findByType(Stack.Screen).props.options.gestureEnabled;
 
@@ -186,6 +196,13 @@ describe("reativar um usuário inativo (cenário 1.1)", () => {
     // USR 16.07: nada é enviado antes da confirmação.
     await press("Reativar usuário");
     expect(openDialogs()).toEqual([CONFIRM_TITLE]);
+    // Ícone de 32 num círculo de 64.
+    expect(dialogIcon()).toEqual({
+      name: "refresh",
+      size: 32,
+      color: "#4A45C0",
+      circle: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#F1F0FF" },
+    });
     expect(texts()).toContain(
       `O usuário volta a ter acesso como Camareira no setor Governança, na propriedade ${property.name}. Uma nova senha temporária será enviada por e-mail.`,
     );

@@ -100,7 +100,7 @@ export function RequestRow({ request, onPress, isLast = false }) {
       onPress={() => onPress?.(request)}
       style={({ pressed }) => [styles.row, !isLast && rowDivider, pressed && styles.pressed]}
     >
-      <Avatar name={sender?.name ?? ""} size={44} uri={sender?.photoUrl} />
+      <Avatar colored name={sender?.name ?? ""} size={48} uri={sender?.photoUrl} />
       <View style={styles.rowTexts}>
         <View style={styles.rowTitleLine}>
           <Text numberOfLines={1} style={styles.rowName}>
@@ -221,7 +221,7 @@ export function AuthorizeBanner({ message, actionLabel, onPress, disabled, busy 
   return (
     <View style={styles.authorize}>
       <View style={styles.authorizeLine}>
-        <Icon color={colors.status.warningText} name="shield-check" size={20} />
+        <Icon color={colors.status.warningText} name="shield" size={20} />
         <Text style={styles.authorizeText}>{message}</Text>
       </View>
       <Button
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   summaryTexts: { flex: 1, minWidth: 0, gap: 2 },
   summaryTitle: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.text.primary },
   summaryNames: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
-  row: { minHeight: 80, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  row: { minHeight: 80, paddingVertical: 12, flexDirection: "row", alignItems: "flex-start", gap: 12 },
   rowTexts: { flex: 1, minWidth: 0, gap: 2 },
   rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowName: { ...typography.p, ...fontVariants.inter.semiBold, flexShrink: 1, color: colors.text.primary },
