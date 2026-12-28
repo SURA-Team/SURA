@@ -73,10 +73,10 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.55 },
   row: { flexDirection: "row", gap: 12 },
   rowItem: { flex: 1 },
-  group: { gap: 6 },
+  group: { gap: 8 },
   help: {
-    ...typography.small,
-    ...fontVariants.montserrat.regular,
-    color: colors.text.secondary,
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
   },
 });

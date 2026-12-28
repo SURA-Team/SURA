@@ -7,12 +7,14 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * @param {string} [icon] nome do `Icon` antes do rótulo, na cor do texto, como
  *   o lápis e o cadeado dos selos de Vínculos (VINC 02). Sem ele, só o rótulo.
+ * @param {number} [iconSize] lado do ícone; 16 no VINC 11.01.
  */
 export default function StatusBadge({
   label,
   background = colors.status.neutralBackground,
   color = colors.status.neutralText,
   icon,
+  iconSize = 12,
   accessibilityLabel,
   style,
   textStyle,
@@ -22,7 +24,7 @@ export default function StatusBadge({
       accessibilityLabel={accessibilityLabel ?? `Situação: ${label}`}
       style={[styles.badge, icon && styles.withIcon, { backgroundColor: background }, style]}
     >
-      {icon ? <Icon color={color} name={icon} size={12} /> : null}
+      {icon ? <Icon color={color} name={icon} size={iconSize} /> : null}
       <Text style={[styles.text, { color }, textStyle]}>{label}</Text>
     </View>
   );

@@ -155,7 +155,7 @@ describe("describeHistoryEntry: títulos", () => {
   it("ação desconhecida tem texto neutro, sem o código", () => {
     const item = describeHistoryEntry(entry({ action: "merged" }), PROPERTY);
 
-    expect(item).toMatchObject({ title: "Alteração registrada", icon: "clock-outline" });
+    expect(item).toMatchObject({ title: "Alteração registrada", icon: "clock" });
     expect(titleOf({ action: "toString" })).toBe("Alteração registrada");
   });
 

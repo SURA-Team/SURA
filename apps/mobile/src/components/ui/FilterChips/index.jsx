@@ -38,7 +38,6 @@ export default function FilterChips({
               label={chip.label}
               onRemove={() => onRemove(chip.key)}
               removeIconColor={colors.text.onBrand}
-              removeIconName="x"
               removeIconSize={16}
               removeLabel={`Remover o filtro ${chip.label}`}
               style={styles.filledChip}

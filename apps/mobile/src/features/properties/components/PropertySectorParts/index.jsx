@@ -7,7 +7,8 @@ const SAVED_NOTICE_DURATION = 4000;
 
 /**
  * Aviso lilás das telas do setor na propriedade (frame "Aviso" do PROP 09.04 e
- * do PROP 09.19): ícone de informação e texto em 13, os dois em roxo escuro.
+ * do PROP 09.19) e do cadastro da propriedade (PROP 05.02): ícone de informação e
+ * texto em 13, os dois em roxo escuro.
  */
 export function SectorInfoNote({ message, style }) {
   return (

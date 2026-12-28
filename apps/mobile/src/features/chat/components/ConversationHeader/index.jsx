@@ -7,7 +7,7 @@ import {
   presenceTextColorOf,
 } from "@/features/chat/components/PresenceIndicator";
 import { describeConversation, headerSubtitleOf } from "@/features/chat/conversation-presentation";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * `Chat / Cabeçalho da conversa` (CHAT 22.10 e 22.18 a 22.20): voltar, ícone
@@ -15,8 +15,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * leitura", "Colaborador inativado" ou o cargo e a propriedade do colega.
  *
  * Com `onOpenDetails`, o nome e o "⋮" abrem o detalhe do grupo ou canal
- * (participantes, dono e ações, CHAT 22.11 a 22.14). A busca na conversa, a
- * lupa dos frames, não é desta spec.
+ * (participantes, dono e ações, CHAT 22.11 a 22.14).
+ *
+ * Com `onSearch`, a lupa ao lado do "⋮" abre a busca nas mensagens da conversa
+ * (AJUSTE-006; CHAT 24.01 e 24.04).
  *
  * `subtitle` troca a linha de baixo, como o "Sem conexão" enquanto o tempo
  * real está fora (SPEC-024, CHAT 24.09).
@@ -34,6 +36,7 @@ export default function ConversationHeader({
   onBack,
   onOpenDetails,
   onOpenMenu,
+  onSearch,
   muted = false,
   subtitle: override,
   presence = null,
@@ -67,17 +70,18 @@ export default function ConversationHeader({
     </>
   );
 
-  const menuButton = onOpenMenu ? (
+  const searchButton = onSearch ? (
     <Pressable
-      accessibilityLabel="Mais opções"
+      accessibilityLabel="Buscar na conversa"
       accessibilityRole="button"
-      hitSlop={10}
-      onPress={onOpenMenu}
+      onPress={onSearch}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
-      <Icon color={colors.icon.default} name="dots-vertical" size={22} />
+      <Icon color={colors.palette.grey[600]} name="search" size={20} />
     </Pressable>
   ) : null;
+
+  const menuButton = onOpenMenu ? <MoreButton onPress={onOpenMenu} /> : null;
 
   return (
     <View style={styles.header}>
@@ -93,21 +97,13 @@ export default function ConversationHeader({
           >
             {identity}
           </Pressable>
-          {menuButton ?? (
-            <Pressable
-              accessibilityLabel="Mais opções"
-              accessibilityRole="button"
-              hitSlop={10}
-              onPress={onOpenDetails}
-              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-            >
-              <Icon color={colors.icon.default} name="dots-vertical" size={22} />
-            </Pressable>
-          )}
+          {searchButton}
+          {menuButton ?? <MoreButton onPress={onOpenDetails} />}
         </>
       ) : (
         <>
           <View style={styles.identity}>{identity}</View>
+          {searchButton}
           {menuButton}
         </>
       )}
@@ -120,11 +116,24 @@ function BackArrow({ onBack, label = "Voltar às conversas" }) {
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      hitSlop={10}
       onPress={onBack}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
-      <Icon color={colors.icon.default} name="arrow-left" size={22} />
+      <Icon color={colors.palette.grey[900]} name="arrow-left" size={24} />
+    </Pressable>
+  );
+}
+
+/** Os três pontos do topo da conversa (CHAT 24.01): ícone de 20 numa área de 44. */
+function MoreButton({ onPress }) {
+  return (
+    <Pressable
+      accessibilityLabel="Mais opções"
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Icon color={colors.palette.grey[600]} name="dots-vertical" size={20} />
     </Pressable>
   );
 }
@@ -168,37 +177,35 @@ export function ConversationHeaderPlaceholder({ onBack }) {
   );
 }
 
+// Valores do CHAT 24.01, 24.04 e 30.12.
 const styles = StyleSheet.create({
   header: {
-    minHeight: 60,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    minHeight: 57,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.subtle,
     backgroundColor: colors.surface.default,
   },
-  iconButton: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.72 },
-  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: {
     flexShrink: 1,
-    ...typography.p,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.bold,
-    color: colors.text.heading,
+    color: colors.palette.grey[900],
   },
   subtitle: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    color: colors.palette.grey[500],
   },
 });
