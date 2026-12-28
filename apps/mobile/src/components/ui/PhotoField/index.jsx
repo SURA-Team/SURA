@@ -37,7 +37,7 @@ function OutlineAction({ icon, label, onPress, danger, compact, style }) {
         style,
       ]}
       textStyle={[
-        compact ? styles.compactActionText : styles.actionText,
+        compact && styles.compactActionText,
         danger && styles.dangerActionText,
       ]}
     />
@@ -285,11 +285,9 @@ const styles = StyleSheet.create({
   actionsRow: { flexDirection: "row", gap: 10 },
   outlineAction: {
     paddingHorizontal: 16,
-    borderRadius: 8,
     backgroundColor: colors.surface.default,
   },
   dangerAction: { borderColor: colors.palette.red[700] },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   compactActionText: { ...fontVariants.inter.semiBold, fontSize: 12, lineHeight: 16 },
   dangerActionText: { color: colors.palette.red[900] },
   removeText: {

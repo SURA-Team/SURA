@@ -1,4 +1,4 @@
-import { Stack, router } from "expo-router";
+import { Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +7,14 @@ import useRealtimeConnection from "@/features/chat/useRealtimeConnection";
 import useAuth from "@/hooks/useAuth";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors } from "@/theme";
+
+// Telas com a barra branca da conversa colada no cabeçalho do app. No Figma, ela cobre
+// a sombra do cabeçalho (CHAT 23.15, 24.01 e 30.12).
+const ROUTES_WITH_CONVERSATION_BAR = [
+  "chat/[id]",
+  "chat/[id]/messages/[messageId]/thread",
+  "chat/restricted",
+];
 
 // Chat (SPEC-022 e SPEC-023): lista de conversas, Solicitações, o aviso da
 // pessoa de perfil restrito, nova conversa 1 pra 1, criar grupo ou
@@ -20,6 +28,7 @@ import { colors } from "@/theme";
 export default function ChatLayout() {
   const { signOut, user } = useAuth();
   const insets = useSafeAreaInsets();
+  const route = useSegments().join("/");
 
   useRealtimeConnection();
 
@@ -37,7 +46,11 @@ export default function ChatLayout() {
   return (
     <View onStartShouldSetResponderCapture={noteInteraction} style={styles.layout}>
       <StatusBar style="light" />
-      <AppHeader onLogout={handleLogout} user={user} />
+      <AppHeader
+        hasShadow={!ROUTES_WITH_CONVERSATION_BAR.includes(route)}
+        onLogout={handleLogout}
+        user={user}
+      />
 
       {/* A área segura inferior fica fora das telas, como nos demais layouts
           (TASK-ORG-027): o campo de escrever não fica sob a barra de navegação

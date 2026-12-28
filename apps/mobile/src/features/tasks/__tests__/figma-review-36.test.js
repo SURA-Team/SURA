@@ -1,9 +1,14 @@
 // Conferência com o Figma da SPEC-036 (TAR 36.01 a 36.21): os acréscimos opcionais
 // nos componentes compartilhados não mudam o padrão das outras telas, e os campos
-// da edição seguem os frames sem mudar a criação da SPEC-035.
+// da edição seguem os frames. Os da criação estão em `figma-review-35.test.js`.
 const React = require("react");
 const { StyleSheet, Text, TextInput, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
+const {
+  default: Button,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} = require("@/components/ui/Button");
 const Icon = require("@/components/ui/Icon").default;
 const TextField = require("@/components/ui/TextField").default;
 const { FIELD_APPEARANCES } = require("@/components/ui/TextField");
@@ -86,15 +91,44 @@ describe("OfflineBanner", () => {
 });
 
 describe("taskButtonStyles", () => {
-  it("o texto dos botões das tarefas é Inter SemiBold com linha de 20 (TAR 36.09)", () => {
-    expect(flat(taskButtonStyles().textStyle)).toMatchObject({
-      ...fontVariants.inter.semiBold,
-      lineHeight: 20,
-    });
-    expect(flat(taskButtonStyles({ disabled: true }).textStyle)).toMatchObject({
-      ...fontVariants.inter.semiBold,
-      color: colors.palette.grey[400],
-    });
+  const LABEL = "Editar";
+  const stylesOf = (options) => {
+    const renderer = render(
+      React.createElement(Button, {
+        ...options,
+        label: LABEL,
+        size: BUTTON_SIZES.LARGE,
+        ...taskButtonStyles(options),
+      }),
+    );
+    const pressable = renderer.root.find((node) => typeof node.props.style === "function");
+
+    return {
+      button: flat(pressable.props.style({ pressed: false })),
+      label: flat(textNode(renderer, LABEL).props.style),
+    };
+  };
+  const FRAME_LABEL = { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 };
+  const GREY = colors.palette.grey[200];
+
+  it("os botões das tarefas têm a letra, o raio e a borda dos frames (TAR 36.09 e 36.14)", () => {
+    const outline = stylesOf({ buttonStyle: BUTTON_STYLES.OUTLINE });
+    expect(outline.button).toMatchObject({ borderRadius: 12, borderWidth: 1.5 });
+    expect(outline.label).toMatchObject(FRAME_LABEL);
+
+    const danger = stylesOf({ buttonStyle: BUTTON_STYLES.OUTLINE, isDanger: true });
+    expect(danger.button).toMatchObject({ borderWidth: 1.5, borderColor: colors.palette.red[700] });
+    expect(danger.label).toMatchObject({ ...FRAME_LABEL, color: colors.palette.red[700] });
+  });
+
+  it("indisponíveis, ficam cinza, sem esmaecer (TAR 36.16)", () => {
+    const filled = stylesOf({ disabled: true });
+    expect(filled.button).toMatchObject({ opacity: 1, borderRadius: 12, backgroundColor: GREY });
+    expect(filled.label).toMatchObject({ ...FRAME_LABEL, color: colors.palette.grey[400] });
+
+    const outline = stylesOf({ buttonStyle: BUTTON_STYLES.OUTLINE, disabled: true });
+    expect(outline.button).toMatchObject({ opacity: 1, borderWidth: 1.5, borderColor: GREY });
+    expect(outline.label).toMatchObject({ ...FRAME_LABEL, color: colors.palette.grey[400] });
   });
 });
 
@@ -153,21 +187,6 @@ describe("TaskFormFields", () => {
       optional: node.props.optional,
     }));
 
-  it("na criação (SPEC-035), os campos ficam na aparência padrão, sem Opcional", () => {
-    const renderer = fieldsOf({});
-
-    for (const field of fieldProps(renderer)) {
-      expect(field.appearance).toBe(FIELD_APPEARANCES.DEFAULT);
-      expect(field.labelAside).toBeUndefined();
-      expect(field.optional).toBeUndefined();
-    }
-    expect(flat(textNode(renderer, "Bruno Lima").props.style)).toMatchObject({
-      ...fontVariants.inter.semiBold,
-      fontSize: 14,
-    });
-    expect(flat(textNode(renderer, "Trocar").props.style)).toMatchObject({ fontSize: 12 });
-  });
-
   it("na edição, os campos, os rótulos e as dicas seguem os frames (TAR 36.17)", () => {
     const renderer = fieldsOf({ isEditing: true });
 
@@ -224,6 +243,19 @@ describe("TaskFormFields", () => {
     expect(flat(textNode(renderer, "Digite um título para a tarefa.").props.style)).toMatchObject(
       { ...fontVariants.inter.regular, fontSize: 13, lineHeight: 19, color: colors.frames.error },
     );
+  });
+
+  it("o aviso do novo prazo entra no lugar da dica, com a letra dela (TAR 36.17)", () => {
+    const newDueNotice = "Bruno Lima vai ser avisado do novo prazo.";
+    const renderer = fieldsOf({ isEditing: true, newDueNotice });
+
+    expect(flat(textNode(renderer, newDueNotice).props.style)).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.palette.grey[500],
+    });
+    expect(textNode(renderer, "Sem hora, o prazo vence no fim do dia.")).toBeUndefined();
   });
 
   it("ao salvar a edição, o cargo fica cinza 600 (TAR 36.19)", () => {
