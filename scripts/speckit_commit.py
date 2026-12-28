@@ -9,11 +9,12 @@ Chamado pela skill `sura-commit`, que o gancho `sura.commit` de
 Regras (seção "Spec-Driven Development" do AGENTS.md):
 
 - recusa `main`, `dev` e HEAD destacado: a IA não commita nessas branches;
-- commita só a pasta da spec (`.specify/feature.json`), `docs/` e, na implementação e
-  na convergência, `services/`, `apps/`, `packages/` e `infra/`. O que mudou fora disso
-  fica de fora e é listado na saída;
+- recusa a pasta de uma spec na branch de outra;
+- commita só a pasta da spec (`.specify/feature.json`), `specs/mapas/`, `docs/` e, na
+  implementação e na convergência, `services/`, `apps/`, `packages/` e `infra/`. O que
+  mudou fora disso fica de fora e é listado na saída;
 - nunca commita arquivo com cara de segredo (`.env`, chaves, credenciais);
-- mensagem em português, com a chave da spec: `docs(specs): SPEC-013 — plano e contratos`;
+- mensagem em português, com a chave da parte: `docs(specs): SPEC-042-2 — plano e contratos`;
 - não faz push e não pula os ganchos do Git.
 
 Uso:
@@ -34,6 +35,8 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+
+from partes import CHAVE_DE_SPEC, spec_da
 
 BRANCHES_PROTEGIDAS = frozenset({"main", "dev"})
 
@@ -125,17 +128,23 @@ def _pasta_da_spec(raiz: Path) -> str:
 
 
 def chave_da_spec(branch: str, pasta: str) -> str:
-    """`SPEC-NNN` a partir da branch; sem ela, a partir do número da pasta."""
+    """A chave da parte, pela branch (`SPEC-042-4`); sem ela, a da spec, pela pasta."""
 
-    achado = re.search(r"SPEC-\d+", branch, re.IGNORECASE)
-    if achado:
-        return achado.group(0).upper()
     numero = re.match(r"(\d+)-", PurePosixPath(pasta).name)
-    if numero:
-        return f"SPEC-{numero.group(1)}"
-    raise RecusaError(
-        f"não consegui tirar a chave da spec da branch {branch} nem da pasta {pasta}"
-    )
+    da_pasta = f"SPEC-{numero.group(1)}" if numero else None
+    achado = CHAVE_DE_SPEC.search(branch)
+    chave = achado.group(0).upper() if achado else da_pasta
+    if chave is None:
+        raise RecusaError(
+            f"não consegui tirar a chave da spec da branch {branch} nem da pasta {pasta}"
+        )
+    if da_pasta and spec_da(chave) != da_pasta:
+        raise RecusaError(
+            f"a branch {branch} é da {spec_da(chave)}, mas .specify/feature.json aponta para"
+            f" {pasta}. Se o trabalho é da {da_pasta}, leve-o para a branch dela. Se é da"
+            f" {spec_da(chave)}, troque pela pasta da {spec_da(chave)}"
+        )
+    return chave
 
 
 def montar_mensagem(
@@ -159,7 +168,7 @@ def _parece_segredo(caminho: str) -> bool:
 
 
 def _caminhos_permitidos(raiz: Path, pasta: str, inclui_codigo: bool) -> list[str]:
-    caminhos = [pasta, "docs"]
+    caminhos = [pasta, "specs/mapas", "docs"]
     if inclui_codigo:
         caminhos += list(CAMINHOS_DE_CODIGO)
     return [

@@ -40,6 +40,8 @@ description: "Modelo da lista de tarefas, dividida em partes"
 
 ## Partes
 
+Cada parte é um PR. O `/speckit-implement SPEC-[NNN]-4` faz só as tarefas da seção dela e para.
+
 | Parte | Entrega | Quem | Usa | Dificuldade | Risco |
 | --- | --- | --- | --- | --- | --- |
 | SPEC-[NNN]-1 | Especificação | PO | — | — | — |

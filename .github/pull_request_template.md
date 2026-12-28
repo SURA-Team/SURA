@@ -1,4 +1,5 @@
 <!-- Título: a chave e o assunto. Ex.: "SPEC-042-4 — Servidor das conversas" ou "AJUSTE-015 — Texto do botão Salvar" -->
+<!-- Especificação, mapa ou plano: preencha só "O que mudou" e "Decisões", e apague o resto. -->
 
 ## O que mudou
 

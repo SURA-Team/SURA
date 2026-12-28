@@ -194,6 +194,30 @@ def test_chave_pela_pasta_quando_a_branch_nao_tem() -> None:
     )
 
 
+def test_chave_da_parte_e_recusa_da_pasta_de_outra_spec() -> None:
+    chave = speckit_commit.chave_da_spec
+
+    assert chave("feat/SPEC-042-4-servidor", "specs/042-conversas") == "SPEC-042-4"
+    with pytest.raises(
+        speckit_commit.RecusaError, match="troque pela pasta da SPEC-044"
+    ):
+        chave("feat/SPEC-044-4-servidor", "specs/042-conversas")
+
+
+def test_leva_o_mapa_corrigido_pelo_plano(repo: Path) -> None:
+    _escrever(repo, "specs/013-responsaveis/plan.md")
+    _escrever(repo, "specs/mapas/estrutura.md")
+    _escrever(repo, "specs/012-historico/plan.md")
+
+    resultado = speckit_commit.executar("after_plan", repo)
+
+    assert _arquivos_do_ultimo_commit(repo) == {
+        "specs/013-responsaveis/plan.md",
+        "specs/mapas/estrutura.md",
+    }
+    assert resultado.de_fora == ("specs/012-historico/plan.md",)
+
+
 def test_pasta_da_spec_fora_de_specs(repo: Path) -> None:
     _escrever(
         repo, ".specify/feature.json", json.dumps({"feature_directory": "../fora"})

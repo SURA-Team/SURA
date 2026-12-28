@@ -7,8 +7,38 @@
 # A extensão de Git do Spec Kit fica desligada (AGENTS.md, seção "Ferramenta"):
 # ela cria branches numeradas, faz `git add .` e não protege main nem dev. O
 # commit de cada etapa é feito pela skill sura-commit e por scripts/speckit_commit.py.
+#
+# Os ganchos before_* chamam a sura-conferir, que só avisa (scripts/speckit_conferir.py).
 
 hooks:
+  before_specify:
+  - extension: sura
+    command: sura.conferir
+    enabled: true
+    optional: false
+    description: Confere o número da spec e a branch
+    condition: null
+  before_plan:
+  - extension: sura
+    command: sura.conferir
+    enabled: true
+    optional: false
+    description: Confere se a especificação e o mapa do grupo estão na dev
+    condition: null
+  before_tasks:
+  - extension: sura
+    command: sura.conferir
+    enabled: true
+    optional: false
+    description: Confere o plano e as dúvidas em aberto
+    condition: null
+  before_implement:
+  - extension: sura
+    command: sura.conferir
+    enabled: true
+    optional: false
+    description: Confere se o que a parte usa já está na dev
+    condition: null
   after_specify:
   - extension: sura
     command: sura.commit
