@@ -122,7 +122,7 @@ export function ParentJobTitleSheet({ options = [], value, onConfirm, onClose })
               hitSlop={8}
               onPress={onClose}
             >
-              <Icon color={colors.palette.grey[900]} name="close" size={20} />
+              <Icon color={colors.palette.grey[900]} name="x" size={20} />
             </Pressable>
           </View>
           <Text style={styles.sheetSubtitle}>{PARENT_SHEET_SUBTITLE.toUpperCase()}</Text>

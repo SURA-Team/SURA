@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import Icon from "@/components/ui/Icon";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { describeConversation, loadFailureOf } from "@/features/chat/conversation-presentation";
@@ -64,7 +64,12 @@ export default function PinnedMessagesScreen() {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
-          <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title="Mensagens fixadas" />
+          <PageHeading
+            appearance={PAGE_HEADING_APPEARANCES.FRAME}
+            backAccessibilityLabel="Voltar à conversa"
+            onBack={leave}
+            title="Mensagens fixadas"
+          />
           {error ? (
             <ChatLoadFailure
               errorTitle="Não foi possível carregar as mensagens fixadas"
@@ -86,10 +91,13 @@ export default function PinnedMessagesScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.heading}>
-          <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title="Mensagens fixadas" />
-          <Text style={styles.subtitle}>{pinnedListSubtitleOf(title, items)}</Text>
-        </View>
+        <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
+          backAccessibilityLabel="Voltar à conversa"
+          onBack={leave}
+          subtitle={pinnedListSubtitleOf(title, items)}
+          title="Mensagens fixadas"
+        />
         {unpinFailed ? (
           <InlineAlert
             description="Tente de novo em alguns instantes."
@@ -179,13 +187,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 11,
     paddingBottom: 24,
-  },
-  heading: { gap: 4 },
-  subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[500],
   },
   list: {
     paddingHorizontal: 16,

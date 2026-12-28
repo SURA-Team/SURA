@@ -223,7 +223,7 @@ function StepNode({
           pointerEvents="none"
           style={[styles.circleContent, { opacity: checkOpacity }]}
         >
-          <Icon color={colors.text.onBrand} name="check" size={14} />
+          <Icon color={colors.text.onBrand} name="check" size={16} />
         </Animated.View>
       </Animated.View>
 
