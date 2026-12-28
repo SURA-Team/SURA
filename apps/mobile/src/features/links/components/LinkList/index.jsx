@@ -10,7 +10,10 @@ export default function LinkList({ children }) {
   return (
     <View style={styles.list}>
       {Children.map(children, (child, index) => (
-        <View style={index > 0 && styles.divider}>{child}</View>
+        <View>
+          {index > 0 ? <View style={styles.divider} /> : null}
+          {child}
+        </View>
       ))}
     </View>
   );
@@ -18,12 +21,11 @@ export default function LinkList({ children }) {
 
 const styles = StyleSheet.create({
   list: {
-    paddingHorizontal: 16,
     paddingVertical: 4,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
-  divider: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
+  divider: { height: 1, marginHorizontal: 16, backgroundColor: colors.palette.grey[200] },
 });

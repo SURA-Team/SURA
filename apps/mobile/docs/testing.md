@@ -491,12 +491,10 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] A lista mostra 10 propriedades e "Mostrando 10 de <total> propriedades";
       "Mostrar mais" acrescenta as 10 seguintes sem tirar as já exibidas e some
       quando todas estão na tela (PROP 01, TASK-ORG-029).
-- [ ] "Situação" oferece só "Ativas" (o padrão, que inclui as em implantação) e
-      "Inativas"; as inativas só aparecem com "Inativas", e os filtros
-      aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
-      mesmo vale para setores e cargos. Na lista de propriedades, a situação
-      fica na pílula "Situação: Todas", fora do painel, e "Todas" é o padrão
-      (PROP 19.01, SPEC-019).
+- [ ] "Situação" oferece "Todas" (o padrão), "Ativas" e "Inativas", também em
+      setores e cargos; os filtros aplicados viram chips com "Limpar filtros"
+      (PROP 01.8, TASK-ORG-027). Na lista de propriedades, a situação fica na
+      pílula "Situação: Todas", fora do painel (PROP 19.01, SPEC-019).
 - [ ] O painel "Filtrar propriedades" sobe do rodapé, com todas as regiões à
       vista, e o "x" fecha sem aplicar. "Ver N propriedades" mostra quantas a
       busca e as escolhas do painel vão trazer antes de aplicar; "Limpar (n)"
