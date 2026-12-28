@@ -382,7 +382,7 @@ export default function ConversationDetailsScreen() {
   const modal =
     confirm?.type === "remove"
       ? {
-          iconName: "alert",
+          iconName: "alert-triangle",
           title: `Remover ${confirmName} do ${noun}?`,
           description: `${confirmName} deixa de receber as mensagens novas e não poderá mais escrever no ${noun}.`,
           primaryAction: {
@@ -417,7 +417,7 @@ export default function ConversationDetailsScreen() {
             }
         : confirm?.type === "leave"
           ? {
-              iconName: "alert",
+              iconName: "alert-triangle",
               title: `Sair do ${noun}?`,
               description: isLastParticipant
                 ? `Você é o último participante: o ${noun} deixa de aparecer.`

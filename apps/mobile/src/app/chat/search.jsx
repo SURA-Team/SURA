@@ -312,7 +312,7 @@ export default function MessageSearchScreen() {
           />
           <FilterChip
             disabled={isOffline}
-            icon="chat"
+            icon="thread"
             label="Conversa"
             onOpen={() => setSheetOpen(true)}
             onRemove={() => removeFilter({ conversation: null })}

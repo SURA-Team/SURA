@@ -419,7 +419,7 @@ export default function LinkJobTitleScreen() {
               : undefined
           }
           description="Não há outro cargo ativo para ficar acima deste. Cadastre um cargo ou deixe este no topo."
-          icon="briefcase"
+          icon="user"
           title="Nenhum cargo disponível"
         />
       );
@@ -473,7 +473,7 @@ export default function LinkJobTitleScreen() {
         <StateCard
           action={{ label: "Voltar", onPress: requestLeave }}
           description="Este cargo não existe mais. Volte à lista e tente de novo."
-          icon="sector"
+          icon="list"
           title="Cargo não encontrado"
         />
       );

@@ -34,7 +34,7 @@ const AVAILABLE_SCREENS = [
   {
     key: "structures",
     label: "Estruturas",
-    icon: "structure",
+    icon: "tree-structure",
     children: [
       {
         key: "properties",
@@ -46,14 +46,14 @@ const AVAILABLE_SCREENS = [
       {
         key: "sectors",
         label: "Setores",
-        icon: "grid",
+        icon: "list",
         path: "/sectors",
         permission: "structures.sectors.read",
       },
       {
         key: "job-titles",
         label: "Cargos",
-        icon: "briefcase",
+        icon: "user",
         path: "/job-titles",
         permission: "structures.jobTitles.read",
       },
@@ -85,7 +85,7 @@ const AVAILABLE_SCREENS = [
   },
   // Sem permissão: a lista de conversas exige só a autenticação, e todo
   // colaborador ativo participa ao menos do canal geral (SPEC-022).
-  { key: "chat", label: "Chat", icon: "chat", path: "/chat" },
+  { key: "chat", label: "Chat", icon: "thread", path: "/chat" },
   // Tarefas (SPEC-037, TAR 37.07 e 37.08): Minhas tarefas, sem ícone, com o
   // contador das tarefas com aviso não lido. Abaixo dela, o Painel da equipe, só
   // para quem é gestor de alguma equipe (SPEC-038, TAR 38.07; `getTeamAccess`).
@@ -435,7 +435,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
             >
               <Brand />
               <RoundButton
-                icon="close"
+                icon="x"
                 label="Fechar menu"
                 onPress={closeMenu}
               />

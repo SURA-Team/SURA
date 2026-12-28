@@ -84,7 +84,7 @@ function SortControl({ sort, onChange }) {
       >
         <Icon
           color={colors.brand.primary}
-          name={sort.sortOrder === USER_SORT_ORDERS.DESC ? "sort-down" : "sort-up"}
+          name={sort.sortOrder === USER_SORT_ORDERS.DESC ? "arrow-down" : "arrow-up"}
           size={16}
         />
       </Pressable>

@@ -238,7 +238,7 @@ export default function TeamMemberScreen() {
             {hasList && openCountOf(counts) === 0 ? (
               <TaskStateCard
                 description={TEXTS.emptyDescription(member.name)}
-                icon="task-square"
+                icon="task"
                 title={TEXTS.emptyTitle}
                 tone={STATE_CARD_TONES.TASK_NEUTRAL}
               />

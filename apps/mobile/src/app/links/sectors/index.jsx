@@ -184,7 +184,7 @@ export default function LinkSectorsScreen() {
       return (
         <StateCard
           description="Cadastre um setor para escolher os cargos dele."
-          icon="sector"
+          icon="list"
           title="Nenhum setor cadastrado ainda"
         />
       );
@@ -199,7 +199,7 @@ export default function LinkSectorsScreen() {
               ? `Nenhum setor corresponde a “${debouncedSearch}”.`
               : "Não encontramos setores com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum setor encontrado"
         />
       );
@@ -217,7 +217,7 @@ export default function LinkSectorsScreen() {
             return (
               <LinkCard
                 badges={[{ ...status, accessibilityLabel: `Situação: ${status.label}` }]}
-                icon="grid"
+                icon="list"
                 key={sector.id}
                 lines={[describePresence(sector.presence)]}
                 meta={count === undefined ? undefined : countLabel(count, "cargo", "cargos")}

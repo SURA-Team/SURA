@@ -221,7 +221,7 @@ export function AuthorizeBanner({ message, actionLabel, onPress, disabled, busy 
   return (
     <View style={styles.authorize}>
       <View style={styles.authorizeLine}>
-        <Icon color={colors.status.warningText} name="shield-check" size={20} />
+        <Icon color={colors.status.warningText} name="shield" size={20} />
         <Text style={styles.authorizeText}>{message}</Text>
       </View>
       <Button

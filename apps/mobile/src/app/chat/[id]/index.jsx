@@ -150,7 +150,7 @@ function deletionConfirmationOf(deletion, messages) {
   const firstName = firstNameOf(target?.author?.name) || "Colega";
 
   return {
-    iconName: "shield-check",
+    iconName: "shield",
     title: `Remover a mensagem de ${firstName}?`,
     description: "Ela vira “Removida pela moderação” para todos. A remoção fica registrada.",
     confirmLabel: "Sim, remover",
@@ -1018,12 +1018,12 @@ function statusNoticesOf(conversation, messages, { restricted, authorize, author
     notices.push({ id: "status-inactive", icon: "info", text: inactiveSenderNoticeOf(conversation), occurredAt: at });
   }
   if (restricted) {
-    notices.push({ id: "status-restricted", icon: "shield-check", text: restricted.notice, occurredAt: now });
+    notices.push({ id: "status-restricted", icon: "shield", text: restricted.notice, occurredAt: now });
   }
   if (authorize || authorizedAt) {
     notices.push({
       id: "status-restricted-self",
-      icon: "shield-check",
+      icon: "shield",
       text: authorizeContinuationOf(conversation).notice,
       occurredAt: authorizedAt ? new Date(Date.parse(authorizedAt) - 1).toISOString() : now,
     });

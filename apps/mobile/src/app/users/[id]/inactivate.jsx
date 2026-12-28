@@ -309,7 +309,7 @@ export default function InactivateUserScreen() {
     <>
       <AppModal
         description={confirmation.description}
-        iconName="alert"
+        iconName="alert-triangle"
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           buttonStyle: BUTTON_STYLES.DANGER,
@@ -338,7 +338,7 @@ export default function InactivateUserScreen() {
 
       <AppModal
         description={done.description}
-        iconName="confirmed"
+        iconName="check-circle"
         onRequestClose={() => {
           setDialog(null);
           backToUsers();

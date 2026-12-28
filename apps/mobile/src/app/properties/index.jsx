@@ -334,7 +334,7 @@ export default function PropertiesScreen() {
               ? `Não encontramos propriedades para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos propriedades com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhuma propriedade encontrada"
         />
       );

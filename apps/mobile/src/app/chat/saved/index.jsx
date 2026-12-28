@@ -271,7 +271,7 @@ export default function SavedMessagesScreen() {
       return (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Icon color={colors.palette.yellow[700]} name="star-regular" size={32} />
+            <Icon color={colors.palette.yellow[700]} name="star" size={32} />
           </View>
           <Text accessibilityRole="header" style={styles.emptyTitle}>
             Nenhuma mensagem favorita
@@ -388,7 +388,7 @@ export default function SavedMessagesScreen() {
         description={deleteCategoryDescriptionOf(deleteTarget?.messagesCount)}
         iconColor={colors.palette.red[700]}
         iconBackgroundColor={colors.palette.red[50]}
-        iconName="trash-regular"
+        iconName="trash"
         iconSize={32}
         onRequestClose={() => setDeleteTarget(null)}
         primaryAction={{

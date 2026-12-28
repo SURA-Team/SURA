@@ -35,6 +35,7 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const { Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
+const Icon = require("@/components/ui/Icon").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const { ALERT_TONES } = require("@/components/ui/InlineAlert");
 const SearchField = require("@/components/ui/SearchField").default;
@@ -481,6 +482,11 @@ describe("criar grupo", () => {
     await search("Rafael");
     await pick(RAFAEL_ID);
     expect(texts()).toContain("PARTICIPANTES · 1 SELECIONADO");
+    // O "x" da pílula de quem foi escolhido, de 20 (CHAT 22.07; AJUSTE-002).
+    const chips = renderer.root.findAll(
+      (node) => node.props.accessibilityLabel === "Participantes escolhidos",
+    )[0];
+    expect(chips.findByType(Icon).props).toMatchObject({ name: "x", size: 20 });
 
     await press(buttonWithLabel("Criar grupo"));
 

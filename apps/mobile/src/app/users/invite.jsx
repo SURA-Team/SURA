@@ -312,7 +312,7 @@ export default function InviteUserScreen() {
     <>
       <AppModal
         description={`O colaborador ${normalizeEmail(values.email)} será convidado com admissão em ${values.admissionDate}, um ano diferente do atual. Confira antes de enviar.`}
-        iconName="alert"
+        iconName="alert-triangle"
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           closeOnPress: false,

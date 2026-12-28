@@ -327,7 +327,7 @@ describe("AppModal com disco (CARG 07.25, 07.36 e 07.41)", () => {
     render(
       <AppModal
         iconBackground={colors.palette.grey[100]}
-        iconName="lock-dot"
+        iconName="lock"
         primaryAction={{ label: "Entendi" }}
         title="Sem permissão para esta ação"
         visible

@@ -83,7 +83,7 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
 export function OfflineBanner({
   message,
   action,
-  icon = "offline",
+  icon = "wifi-off",
   iconSize = 18,
   style,
   textStyle,
@@ -365,7 +365,7 @@ export function SelectedChip({ label, onRemove }) {
           hitSlop={8}
           onPress={onRemove}
         >
-          <Icon color={colors.text.onBrand} name="close" size={14} />
+          <Icon color={colors.text.onBrand} name="x" size={20} />
         </Pressable>
       ) : null}
     </View>

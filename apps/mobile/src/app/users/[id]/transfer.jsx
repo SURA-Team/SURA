@@ -676,7 +676,7 @@ export default function TransferUserScreen() {
         // (PROP 13.27), o alerta de antes.
         iconBackgroundColor={primaryBlocks ? undefined : colors.palette.primary[50]}
         iconColor={primaryBlocks ? undefined : colors.brand.primary}
-        iconName={primaryBlocks ? "alert" : "refresh"}
+        iconName={primaryBlocks ? "alert-triangle" : "refresh"}
         iconSize={primaryBlocks ? 64 : 32}
         onRequestClose={() => setDialog(null)}
         primaryAction={{

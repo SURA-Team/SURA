@@ -51,7 +51,7 @@ export const TASK_FORM_ERROR_MESSAGES = Object.freeze({
 });
 
 /** Com `isFrame`, o aviso do lembrete que vira tarefa: 13/19 em #7A4A00 (TAR 36.20). */
-function WarningText({ message, icon = "alert", isFrame = false }) {
+function WarningText({ message, icon = "alert-triangle", isFrame = false }) {
   const color = isFrame ? colors.tasks.returnedText : colors.status.warningText;
 
   return (
@@ -234,7 +234,7 @@ export default function TaskFormFields({
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueTime]}
             highlightOnFocus
-            icon={isEditing ? "clock-outline" : undefined}
+            icon={isEditing ? "clock" : undefined}
             keyboardType="number-pad"
             label=" "
             labelAside={optionalAside}

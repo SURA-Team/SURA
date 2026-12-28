@@ -149,16 +149,16 @@ function TaskData({ task, userId }) {
       )}
     </DataRow>,
     creator && (
-      <DataRow icon="user-add" key="creator" label="Criada por">
+      <DataRow icon="user-plus" key="creator" label="Criada por">
         <PersonLine person={creator} />
       </DataRow>
     ),
     task.source && (
-      <DataRow icon="chat" key="source" label="Origem">
+      <DataRow icon="thread" key="source" label="Origem">
         <TaskSourceLink isInline source={task.source} />
       </DataRow>
     ),
-    <DataRow icon="clock-outline" key="dates" label="Datas">
+    <DataRow icon="clock" key="dates" label="Datas">
       <Text style={styles.dataValue}>{datesLabelOf(task)}</Text>
     </DataRow>,
   ].filter(Boolean);
@@ -583,7 +583,7 @@ export default function TaskDetailScreen() {
         description={TEXTS.removeDescription}
         iconBackgroundColor={colors.tasks.overdueBackground}
         iconColor={colors.tasks.overdue}
-        iconName="trash-can"
+        iconName="trash"
         iconSize={32}
         onRequestClose={() => setIsConfirmingRemoval(false)}
         primaryAction={{

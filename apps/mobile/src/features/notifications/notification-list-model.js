@@ -31,7 +31,7 @@ const TYPE_ICONS = Object.freeze({
 const MODULE_ICONS = Object.freeze({
   [NOTIFICATION_MODULES.CHAT]: "at",
   [NOTIFICATION_MODULES.TASKS]: "task",
-  [NOTIFICATION_MODULES.FILES]: "file",
+  [NOTIFICATION_MODULES.FILES]: "file-text",
   [NOTIFICATION_MODULES.USERS]: "users",
   [NOTIFICATION_MODULES.PROFILE]: "user",
 });

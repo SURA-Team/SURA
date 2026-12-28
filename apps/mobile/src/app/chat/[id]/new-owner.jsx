@@ -255,7 +255,7 @@ export default function ChooseNewOwnerScreen() {
             ? `${chosenName} passa a ser o dono do ${noun}. Você deixa de receber as mensagens novas.`
             : `Você é o último participante: o ${noun} deixa de aparecer.`
         }
-        iconName="alert"
+        iconName="alert-triangle"
         onRequestClose={() => setIsConfirming(false)}
         primaryAction={{ label: `Sim, sair do ${noun}`, buttonStyle: BUTTON_STYLES.DANGER, onPress: leaveNow }}
         secondaryAction={{ label: `Continuar no ${noun}` }}

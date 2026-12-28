@@ -48,7 +48,7 @@ describe("cartão de propriedade", () => {
     const icons = render(PROPERTY).root.findAllByType(Icon).map((icon) => icon.props.name);
 
     expect(icons).toContain("chevron-right");
-    expect(icons).not.toContain("edit");
+    expect(icons).not.toContain("pencil");
   });
 
   it("tocar no cartão abre o detalhe", () => {

@@ -49,6 +49,7 @@ jest.mock("@/services/files/deliver-file", () => ({ deliverFile: jest.fn(() => P
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
+const StateCard = require("@/components/ui/StateCard").default;
 const { useUserPermissionsState } = require("@/hooks/useUserPermissions");
 const sectorsService = require("@/services/sectors/sectors-service");
 const { ApiRequestError } = require("@/services/http/errors");
@@ -242,6 +243,7 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     await act(async () => {});
 
     expect(texts()).toContain("Nenhum setor encontrado");
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("search");
     expect(hasText("Maior alcance")).toBe(false);
     sectorsService.listSectors.mockReset();
   });
@@ -258,6 +260,7 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     await render(permissions);
 
     expect(texts()).toContain("Nenhum setor cadastrado ainda");
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("list");
     expect(Boolean(button("Adicionar setor"))).toBe(shows);
     sectorsService.listSectors.mockImplementation(actual.listSectors);
   });
