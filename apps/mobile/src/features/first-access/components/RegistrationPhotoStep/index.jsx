@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 export const PHOTO_STATE = Object.freeze({
   EMPTY: "empty",
@@ -128,7 +128,6 @@ export default function RegistrationPhotoStep({
           label={isPhotoFileError(photoState) || isRejected ? "Escolher outra foto" : "Escolher foto"}
           onPress={onPick}
           size={BUTTON_SIZES.LARGE}
-          style={styles.button}
         />
       )}
 
@@ -162,13 +161,14 @@ const styles = StyleSheet.create({
   avatarEmpty: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.border.violet },
   avatarImage: { width: "100%", height: "100%" },
   hint: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
     color: colors.text.secondary,
   },
   row: { flexDirection: "row", gap: 12 },
-  rowButton: { flex: 1, borderRadius: 14 },
+  rowButton: { flex: 1 },
   removeButton: { borderColor: colors.status.dangerBorder },
   removeText: { color: colors.status.danger },
-  button: { borderRadius: 14 },
 });

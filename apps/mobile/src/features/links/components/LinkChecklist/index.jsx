@@ -81,7 +81,7 @@ export function ChecklistOption({ item, checked, disabled, single, onToggle, bad
           disabled && (checked ? styles.boxCheckedDisabled : styles.boxDisabled),
         ]}
       >
-        {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+        {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
       </View>
     </Pressable>
   );

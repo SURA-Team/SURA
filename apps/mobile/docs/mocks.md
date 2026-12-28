@@ -63,7 +63,7 @@ com uma das contas acima, feche o app e abra de novo.
 
 Todos os erros são instâncias de `ApiRequestError`, com os mesmos `status` e
 `code` que o cliente HTTP real produziria. O tratamento existente nas telas
-(incluindo `getLoginErrorMessage`) continua valendo sem alteração.
+(incluindo `getLoginErrorFeedback`) continua valendo sem alteração.
 
 ### `login({ email, password })`
 

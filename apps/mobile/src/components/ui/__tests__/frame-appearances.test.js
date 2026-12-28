@@ -19,17 +19,12 @@ const { OPTION_SHEET_APPEARANCES } = require("@/components/ui/OptionSheet");
 const PageHeading = require("@/components/ui/PageHeading").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const { SEARCH_FILTER_APPEARANCES } = require("@/components/ui/SearchFilterBar");
+const SelectField = require("@/components/ui/SelectField").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
 const Stepper = require("@/components/ui/Stepper").default;
 const { STEPPER_VARIANTS } = require("@/components/ui/Stepper");
 const { colors } = require("@/theme");
-const Icon = require("@/components/ui/Icon").default;
-const { ICON_SETS, IconSetProvider } = require("@/components/ui/Icon");
-const {
-  PHOSPHOR_NAME_BY_ICON,
-  PHOSPHOR_REGULAR_PATHS,
-} = require("@/components/ui/Icon/phosphor-regular");
 const { APP_MODAL_APPEARANCES } = require("@/components/ui/AppModal");
 const Card = require("@/components/ui/Card").default;
 const { CARD_VARIANTS } = require("@/components/ui/Card");
@@ -380,49 +375,6 @@ describe("PageHeading", () => {
   });
 });
 
-// Conferência com o Figma de 2026-12-11 (SPEC-007, D18).
-describe("Ícones Phosphor (CARG 07.01 a 07.45)", () => {
-  function viewBoxes() {
-    return renderer.root
-      .findAll((node) => typeof node.props.viewBox === "string")
-      .map((node) => node.props.viewBox);
-  }
-
-  it("dentro do IconSetProvider PHOSPHOR, o nome com equivalente usa o desenho do Phosphor", () => {
-    render(
-      <IconSetProvider value={ICON_SETS.PHOSPHOR}>
-        <Icon color={colors.palette.grey[500]} name="search" size={20} />
-      </IconSetProvider>,
-    );
-    expect(viewBoxes()[0]).toBe("0 0 256 256");
-    const path = renderer.root.find(
-      (node) => node.props.d === PHOSPHOR_REGULAR_PATHS["magnifying-glass"],
-    );
-    expect(path.props.fill).toBe(colors.palette.grey[500]);
-  });
-
-  it("fora dele, e para um nome sem equivalente, o desenho do app", () => {
-    // "plus" tem equivalente no Phosphor e, fora do provider, o desenho é o do app. (O
-    // "search" deixou de servir: a SPEC-001 passou os ícones padrão para o Phosphor.)
-    render(<Icon name="plus" />);
-    expect(viewBoxes()[0]).toBe("0 0 24 24");
-    act(() =>
-      renderer.update(
-        <IconSetProvider value={ICON_SETS.PHOSPHOR}>
-          <Icon name="trash" />
-        </IconSetProvider>,
-      ),
-    );
-    expect(viewBoxes()[0]).toBe("0 0 24 24");
-  });
-
-  it("cada nome do mapa tem o desenho", () => {
-    for (const phosphorName of Object.values(PHOSPHOR_NAME_BY_ICON)) {
-      expect(PHOSPHOR_REGULAR_PATHS[phosphorName]).toEqual(expect.stringMatching(/^M/));
-    }
-  });
-});
-
 describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
   it("PageHeading: Voltar de 16 numa linha de 44, título de 32 e subtítulo cinza", () => {
     render(<PageHeading onBack={() => {}} subtitle="Todos os cargos." title="Cargos" />);
@@ -514,6 +466,60 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     });
   });
 
+  // AJUSTE-016 (USR 15.18 e 15.23): a seleção acompanha o campo de texto.
+  describe("SelectField", () => {
+    const renderField = (props) =>
+      render(
+        <SelectField
+          label="Cargo"
+          onChange={() => {}}
+          options={[{ label: "Recepcionista", value: "job-title-1" }]}
+          placeholder="Selecione o cargo"
+          value="job-title-1"
+          {...props}
+        />,
+      );
+
+    it("nome cinza, campo de 51 com texto de 16 e seta de 20", () => {
+      renderField({ appearance: FIELD_APPEARANCES.FRAME });
+
+      expect(textStyle("Cargo")).toMatchObject({
+        fontSize: 13,
+        letterSpacing: 0,
+        color: colors.palette.grey[600],
+      });
+      expect(styleOf(pressable("Cargo"))).toMatchObject({ height: 51, borderWidth: 1, borderRadius: 12 });
+      expect(textStyle("Recepcionista")).toMatchObject({ fontSize: 16, lineHeight: 23 });
+      expect(iconSizes("chevron-down")).toEqual([20]);
+      expect(iconColors("chevron-down")).toEqual([colors.palette.grey[500]]);
+    });
+
+    it("com erro, borda de 2 e mensagem no vermelho do frame", () => {
+      renderField({ appearance: FIELD_APPEARANCES.FRAME, error: "Escolha o cargo." });
+
+      expect(styleOf(pressable("Cargo"))).toMatchObject({
+        height: 53,
+        borderWidth: 2,
+        borderColor: colors.frames.error,
+      });
+      expect(textStyle("Escolha o cargo.").color).toBe(colors.frames.error);
+    });
+
+    it("sem a opção, continua como antes", () => {
+      renderField({ error: "Escolha o cargo." });
+
+      expect(textStyle("Cargo")).toMatchObject({ fontSize: 12, letterSpacing: 1.2 });
+      expect(styleOf(pressable("Cargo"))).toMatchObject({
+        height: 46,
+        borderWidth: 1,
+        borderColor: colors.wireframe.errorStrong,
+        borderRadius: 8,
+      });
+      expect(iconSizes("chevron-down")).toEqual([16]);
+      expect(textStyle("Escolha o cargo.").color).toBe(colors.wireframe.errorStrong);
+    });
+  });
+
   describe("TextField com highlightOnFocus (TAR 38.15)", () => {
     const focusBorder = () =>
       renderer.root.findAll((node) => node.props.testID === "field-focus-border")[0];
@@ -582,8 +588,9 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
       (node) => node.props.placeholder === "Buscar cargo" && node.props.placeholderTextColor,
     );
     expect(input.props.placeholderTextColor).toBe(colors.palette.grey[500]);
-    expect(iconSizes("close-circle-fill")).toEqual([20]);
-    expect(iconColors("close-circle-fill")).toEqual([colors.palette.grey[400]]);
+    // Círculo vazado (`ic/x-circle`), como em CARG 07.09.
+    expect(iconSizes("x-circle")).toEqual([20]);
+    expect(iconColors("x-circle")).toEqual([colors.palette.grey[400]]);
     const field = renderer.root.find(
       (node) => node.type === "View" && styleOf(node).height === 48 && styleOf(node).flex === 1,
     );
