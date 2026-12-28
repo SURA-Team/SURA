@@ -421,6 +421,11 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
     await render(FolderScreen);
 
     expect(hasText("O administrador não acessa o conteúdo das pastas")).toBe(true);
+    // Cadeado preto de 32 e botões com letra 16, como no frame.
+    expect(icon("lock").props).toMatchObject({ color: "#000000", size: 32 });
+    for (const label of ["Abrir acesso de emergência", "Voltar para Arquivos"]) {
+      expect(textStyles(label)[0]).toMatchObject({ ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 });
+    }
     await press("Abrir acesso de emergência");
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: "/files/folders/[id]/emergency",
