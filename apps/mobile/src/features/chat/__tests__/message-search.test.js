@@ -45,6 +45,7 @@ const React = require("react");
 const { Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
+const Icon = require("@/components/ui/Icon").default;
 const searchService = require("@/services/chat/search-service");
 const chat = require("@/services/chat/chat-service");
 const { buildMockExcerpt } = require("@/services/chat/search-service.mock");
@@ -372,6 +373,14 @@ describe("tela Buscar mensagens (T022)", () => {
     await renderScreen();
 
     expect(texts()).toEqual(expect.arrayContaining([SEARCH_TEXTS.title, SEARCH_TEXTS.hintTitle, "Pessoa", "Período", "Conversa", "Categoria"]));
+    // Os ícones dos quatro filtros, na ordem do frame (AJUSTE-002).
+    const icons = screen.root.findAllByType(Icon).map((icon) => icon.props.name);
+    expect(icons.filter((name) => ["user", "calendar", "thread", "tag"].includes(name))).toEqual([
+      "user",
+      "calendar",
+      "thread",
+      "tag",
+    ]);
     await type("c");
     expect(texts()).toContain(SEARCH_TEXTS.hintTitle);
     expect(spy).not.toHaveBeenCalled();

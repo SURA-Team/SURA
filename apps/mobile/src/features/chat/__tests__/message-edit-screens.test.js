@@ -46,6 +46,7 @@ jest.mock("expo-network", () => ({
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Text, TextInput } = require("react-native");
+const Icon = require("@/components/ui/Icon").default;
 const Composer = require("@/features/chat/components/Composer").default;
 const MessageActions = require("@/features/chat/components/MessageActions").default;
 const {
@@ -99,7 +100,7 @@ describe("seção de ações desta spec (CHAT 31.01, 31.02, 31.04 e 31.11)", () 
 
     expect(section.items.map((item) => item.label)).toEqual(["Editar"]);
     expect(section.items[0].disabled).toBe(false);
-    expect(section.badge).toEqual({ icon: "clock-outline", text: "Editar e excluir disponíveis por mais 12 min" });
+    expect(section.badge).toEqual({ icon: "clock", text: "Editar e excluir disponíveis por mais 12 min" });
     expect(section.note).toBeUndefined();
   });
 
@@ -219,6 +220,9 @@ describe("campo de escrever no modo de edição (CHAT 31.05; cenário 1.6)", () 
 
     expect(texts()).toEqual(expect.arrayContaining(["Editando mensagem", "Pode liberar até as 13h."]));
     expect(renderer.root.findByType(TextInput).props.value).toBe("Pode liberar até as 14h.");
+    // O lápis e o "x" do Figma (AJUSTE-002).
+    const icons = renderer.root.findAllByType(Icon).map((icon) => icon.props.name);
+    expect(icons).toEqual(expect.arrayContaining(["pencil", "x"]));
   });
 
   it("salvar fica desabilitado sem canSave (vazio ou só espaços), sem mensagem de erro", () => {

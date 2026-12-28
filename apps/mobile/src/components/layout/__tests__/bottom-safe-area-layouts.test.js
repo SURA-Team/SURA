@@ -12,7 +12,7 @@ jest.mock("expo-router", () => {
   Stack.Screen = function Screen() {
     return null;
   };
-  return { Stack, router: { replace: jest.fn() } };
+  return { Stack, router: { replace: jest.fn() }, useSegments: () => ["chat"] };
 });
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("react-native-safe-area-context", () => ({

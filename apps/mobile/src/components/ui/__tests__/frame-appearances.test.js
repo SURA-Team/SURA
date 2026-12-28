@@ -8,28 +8,28 @@ const React = require("react");
 const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const AppModal = require("@/components/ui/AppModal").default;
+const BackButton = require("@/components/ui/BackButton").default;
 const Button = require("@/components/ui/Button").default;
 const { BUTTON_DISABLED_APPEARANCES } = require("@/components/ui/Button");
 const FilterChips = require("@/components/ui/FilterChips").default;
 const { FILTER_CHIPS_APPEARANCES } = require("@/components/ui/FilterChips");
 const FilterPanel = require("@/components/ui/FilterPanel").default;
-const { FILTER_PANEL_PRESENTATIONS } = require("@/components/ui/FilterPanel");
+const {
+  FILTER_FIELD_DISPLAYS,
+  FILTER_PANEL_PRESENTATIONS,
+} = require("@/components/ui/FilterPanel");
+const { ScrollView } = require("react-native");
 const OptionSheet = require("@/components/ui/OptionSheet").default;
 const { OPTION_SHEET_APPEARANCES } = require("@/components/ui/OptionSheet");
 const PageHeading = require("@/components/ui/PageHeading").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const { SEARCH_FILTER_APPEARANCES } = require("@/components/ui/SearchFilterBar");
+const SelectField = require("@/components/ui/SelectField").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
 const Stepper = require("@/components/ui/Stepper").default;
 const { STEPPER_VARIANTS } = require("@/components/ui/Stepper");
 const { colors } = require("@/theme");
-const Icon = require("@/components/ui/Icon").default;
-const { ICON_SETS, IconSetProvider } = require("@/components/ui/Icon");
-const {
-  PHOSPHOR_NAME_BY_ICON,
-  PHOSPHOR_REGULAR_PATHS,
-} = require("@/components/ui/Icon/phosphor-regular");
 const { APP_MODAL_APPEARANCES } = require("@/components/ui/AppModal");
 const Card = require("@/components/ui/Card").default;
 const { CARD_VARIANTS } = require("@/components/ui/Card");
@@ -88,6 +88,24 @@ function iconColors(name) {
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
+});
+
+describe("BackButton", () => {
+  it.each([
+    ["default", colors.brand.primary],
+    ["frame", colors.brand.deep],
+    ["entry", colors.brand.primary],
+  ])("sem `color`, a aparência %s mantém a cor", (variant, color) => {
+    render(<BackButton onPress={() => {}} variant={variant} />);
+    expect(iconColors("arrow-left")).toEqual([color]);
+    expect(textStyle("Voltar").color).toBe(color);
+  });
+
+  it("com `color`, muda a seta e o texto (NOTIF 40.03)", () => {
+    render(<BackButton color={colors.brand.eyebrow} onPress={() => {}} variant="frame" />);
+    expect(iconColors("arrow-left")).toEqual([colors.brand.eyebrow]);
+    expect(textStyle("Voltar").color).toBe(colors.brand.eyebrow);
+  });
 });
 
 describe("Button desabilitado", () => {
@@ -249,6 +267,116 @@ describe("FilterPanel em folha (CARG 07.04)", () => {
   });
 });
 
+describe("FilterPanel em folha que rola (PROP 05.50)", () => {
+  const TYPE = {
+    key: "type",
+    label: "Tipo de propriedade",
+    placeholder: "Todos os tipos",
+    display: FILTER_FIELD_DISPLAYS.SELECT,
+    options: [
+      { label: "Todos os tipos", value: "" },
+      { label: "Hotel", value: "hotel" },
+    ],
+  };
+  const REGION = {
+    key: "region",
+    label: "Região",
+    display: FILTER_FIELD_DISPLAYS.LIST,
+    hint: "A região vem do estado da propriedade.",
+    options: [
+      { label: "Todas as regiões", value: "" },
+      { label: "Norte", value: "north" },
+      { label: "Sul", value: "south" },
+    ],
+  };
+  const STATUS = {
+    key: "status",
+    label: "Situação",
+    options: [
+      { label: "Todas", value: "all" },
+      { label: "Ativas", value: "active" },
+    ],
+  };
+  const handlers = {};
+
+  beforeEach(() => {
+    Object.assign(handlers, { onApply: jest.fn(), onChange: jest.fn(), onClear: jest.fn(), onClose: jest.fn() });
+  });
+
+  function renderPanel(fields, values = { type: "", region: "", status: "all" }) {
+    render(
+      <FilterPanel
+        {...handlers}
+        applyLabel="Ver 70 propriedades"
+        fields={fields}
+        presentation={FILTER_PANEL_PRESENTATIONS.SCROLL_SHEET}
+        title="Filtrar propriedades"
+        values={values}
+        visible
+      />,
+    );
+  }
+
+  it("lista todas as opções à vista e marca a escolhida", () => {
+    renderPanel([REGION], { region: "north" });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["REGIÃO", "Todas as regiões", "Norte", "Sul", REGION.hint]),
+    );
+    expect(pressable("Norte").props.accessibilityState).toEqual({ checked: true });
+    expect(pressable("Sul").props.accessibilityState).toEqual({ checked: false });
+    act(() => pressable("Sul").props.onPress());
+    expect(handlers.onChange).toHaveBeenCalledWith("region", "south");
+  });
+
+  it("os nomes dos campos não têm letras espaçadas", () => {
+    renderPanel([STATUS, TYPE, REGION]);
+
+    for (const label of ["SITUAÇÃO", "Tipo de propriedade", "REGIÃO"]) {
+      expect(textStyle(label)).toMatchObject({ fontSize: 13, color: colors.palette.grey[600] });
+      expect(textStyle(label).letterSpacing ?? 0).toBe(0);
+    }
+  });
+
+  it("o campo que abre mostra a escolha em texto escuro e o aviso em cinza", () => {
+    renderPanel([TYPE]);
+    expect(textStyle("Todos os tipos").color).toBe(colors.palette.grey[900]);
+
+    act(() => pressable("Tipo de propriedade").props.onPress());
+    expect(texts()).toContain("Hotel");
+    act(() => renderer.unmount());
+
+    renderPanel([{ ...TYPE, placeholder: "Indisponível" }]);
+    expect(textStyle("Indisponível").color).toBe(colors.palette.grey[500]);
+  });
+
+  it("\"Ver N\" e \"Limpar\", sem borda e abaixo dele, ficam fora da rolagem; o \"x\" fecha", () => {
+    renderPanel([TYPE, REGION]);
+
+    const inScroll = renderer.root
+      .findByType(ScrollView)
+      .findAll((node) => typeof node.props.children === "string")
+      .map((node) => node.props.children);
+    expect(inScroll).toContain("Todas as regiões");
+    expect(inScroll).not.toContain("Limpar");
+    expect(inScroll).not.toContain("Ver 70 propriedades");
+    expect(texts().indexOf("Limpar")).toBeGreaterThan(texts().indexOf("Ver 70 propriedades"));
+
+    const clear = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.style === "function" &&
+        node.props.onPress === handlers.onClear,
+    );
+    expect(styleOf(clear).borderWidth ?? 0).toBe(0);
+    act(() => clear.props.onPress());
+    expect(handlers.onClear).toHaveBeenCalledTimes(1);
+
+    act(() => pressable("Fechar").props.onPress());
+    expect(handlers.onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("Stepper em barras (CARG 07.14 e 07.17)", () => {
   const STEPS = [
     { key: "data", label: "Dados" },
@@ -333,7 +461,7 @@ describe("AppModal com disco (CARG 07.25, 07.36 e 07.41)", () => {
     render(
       <AppModal
         iconBackground={colors.palette.grey[100]}
-        iconName="lock-dot"
+        iconName="lock"
         primaryAction={{ label: "Entendi" }}
         title="Sem permissão para esta ação"
         visible
@@ -377,49 +505,6 @@ describe("PageHeading", () => {
       ),
     );
     expect(iconColors("arrow-left")).toEqual([colors.brand.deep]);
-  });
-});
-
-// Conferência com o Figma de 2026-12-11 (SPEC-007, D18).
-describe("Ícones Phosphor (CARG 07.01 a 07.45)", () => {
-  function viewBoxes() {
-    return renderer.root
-      .findAll((node) => typeof node.props.viewBox === "string")
-      .map((node) => node.props.viewBox);
-  }
-
-  it("dentro do IconSetProvider PHOSPHOR, o nome com equivalente usa o desenho do Phosphor", () => {
-    render(
-      <IconSetProvider value={ICON_SETS.PHOSPHOR}>
-        <Icon color={colors.palette.grey[500]} name="search" size={20} />
-      </IconSetProvider>,
-    );
-    expect(viewBoxes()[0]).toBe("0 0 256 256");
-    const path = renderer.root.find(
-      (node) => node.props.d === PHOSPHOR_REGULAR_PATHS["magnifying-glass"],
-    );
-    expect(path.props.fill).toBe(colors.palette.grey[500]);
-  });
-
-  it("fora dele, e para um nome sem equivalente, o desenho do app", () => {
-    // "plus" tem equivalente no Phosphor e, fora do provider, o desenho é o do app. (O
-    // "search" deixou de servir: a SPEC-001 passou os ícones padrão para o Phosphor.)
-    render(<Icon name="plus" />);
-    expect(viewBoxes()[0]).toBe("0 0 24 24");
-    act(() =>
-      renderer.update(
-        <IconSetProvider value={ICON_SETS.PHOSPHOR}>
-          <Icon name="trash" />
-        </IconSetProvider>,
-      ),
-    );
-    expect(viewBoxes()[0]).toBe("0 0 24 24");
-  });
-
-  it("cada nome do mapa tem o desenho", () => {
-    for (const phosphorName of Object.values(PHOSPHOR_NAME_BY_ICON)) {
-      expect(PHOSPHOR_REGULAR_PATHS[phosphorName]).toEqual(expect.stringMatching(/^M/));
-    }
   });
 });
 
@@ -514,6 +599,60 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     });
   });
 
+  // AJUSTE-016 (USR 15.18 e 15.23): a seleção acompanha o campo de texto.
+  describe("SelectField", () => {
+    const renderField = (props) =>
+      render(
+        <SelectField
+          label="Cargo"
+          onChange={() => {}}
+          options={[{ label: "Recepcionista", value: "job-title-1" }]}
+          placeholder="Selecione o cargo"
+          value="job-title-1"
+          {...props}
+        />,
+      );
+
+    it("nome cinza, campo de 51 com texto de 16 e seta de 20", () => {
+      renderField({ appearance: FIELD_APPEARANCES.FRAME });
+
+      expect(textStyle("Cargo")).toMatchObject({
+        fontSize: 13,
+        letterSpacing: 0,
+        color: colors.palette.grey[600],
+      });
+      expect(styleOf(pressable("Cargo"))).toMatchObject({ height: 51, borderWidth: 1, borderRadius: 12 });
+      expect(textStyle("Recepcionista")).toMatchObject({ fontSize: 16, lineHeight: 23 });
+      expect(iconSizes("chevron-down")).toEqual([20]);
+      expect(iconColors("chevron-down")).toEqual([colors.palette.grey[500]]);
+    });
+
+    it("com erro, borda de 2 e mensagem no vermelho do frame", () => {
+      renderField({ appearance: FIELD_APPEARANCES.FRAME, error: "Escolha o cargo." });
+
+      expect(styleOf(pressable("Cargo"))).toMatchObject({
+        height: 53,
+        borderWidth: 2,
+        borderColor: colors.frames.error,
+      });
+      expect(textStyle("Escolha o cargo.").color).toBe(colors.frames.error);
+    });
+
+    it("sem a opção, continua como antes", () => {
+      renderField({ error: "Escolha o cargo." });
+
+      expect(textStyle("Cargo")).toMatchObject({ fontSize: 12, letterSpacing: 1.2 });
+      expect(styleOf(pressable("Cargo"))).toMatchObject({
+        height: 46,
+        borderWidth: 1,
+        borderColor: colors.wireframe.errorStrong,
+        borderRadius: 8,
+      });
+      expect(iconSizes("chevron-down")).toEqual([16]);
+      expect(textStyle("Escolha o cargo.").color).toBe(colors.wireframe.errorStrong);
+    });
+  });
+
   describe("TextField com highlightOnFocus (TAR 38.15)", () => {
     const focusBorder = () =>
       renderer.root.findAll((node) => node.props.testID === "field-focus-border")[0];
@@ -582,8 +721,9 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
       (node) => node.props.placeholder === "Buscar cargo" && node.props.placeholderTextColor,
     );
     expect(input.props.placeholderTextColor).toBe(colors.palette.grey[500]);
-    expect(iconSizes("close-circle-fill")).toEqual([20]);
-    expect(iconColors("close-circle-fill")).toEqual([colors.palette.grey[400]]);
+    // Círculo vazado (`ic/x-circle`), como em CARG 07.09.
+    expect(iconSizes("x-circle")).toEqual([20]);
+    expect(iconColors("x-circle")).toEqual([colors.palette.grey[400]]);
     const field = renderer.root.find(
       (node) => node.type === "View" && styleOf(node).height === 48 && styleOf(node).flex === 1,
     );

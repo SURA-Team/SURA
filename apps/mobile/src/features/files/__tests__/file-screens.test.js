@@ -48,6 +48,7 @@ jest.mock("expo-image-picker", () => ({
 const React = require("react");
 const { Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
+const StateCard = require("@/components/ui/StateCard").default;
 const FilesScreen = require("@/app/files/index").default;
 const FilePreviewScreen = require("@/app/files/[id]/index").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
@@ -446,6 +447,7 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     await flush();
 
     expect(hasText("Nenhum arquivo encontrado")).toBe(true);
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("search");
     expect(hasText("Data de envio: 01/01/1990 – 02/01/1990")).toBe(true);
     expect(fixedUploadButton()).toBeDefined();
 

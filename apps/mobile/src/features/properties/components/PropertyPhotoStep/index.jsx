@@ -172,7 +172,7 @@ export default function PropertyPhotoStep({
           <Text style={styles.guidelinesTitle}>Orientações da imagem</Text>
           {PHOTO_GUIDELINES.map((guideline) => (
             <View key={guideline} style={styles.guideline}>
-              <Icon color={colors.brand.primary} name="check" size={14} />
+              <Icon color={colors.wireframe.acceptedCheck} name="check" size={16} />
               <Text style={styles.guidelineText}>{guideline}</Text>
             </View>
           ))}
