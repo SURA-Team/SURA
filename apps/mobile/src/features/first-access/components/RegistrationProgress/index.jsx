@@ -40,7 +40,10 @@ export default function RegistrationProgress({ currentStep, furthestStep, onStep
               style={styles.segment}
             >
               <View style={[styles.bar, index <= currentStep && styles.barFilled]} />
+              {/* Com a letra grande do sistema, o nome encolhe para caber na coluna. */}
               <Text
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
                 numberOfLines={1}
                 style={[
                   styles.label,
