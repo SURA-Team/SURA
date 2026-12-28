@@ -44,7 +44,7 @@ describe("MessageActions", () => {
           id: "saved",
           items: [{ id: "pin", icon: "pin", label: "Fixar no topo", description: "Todos os participantes veem", onPress: onPin }],
         },
-        { id: "outra", items: [{ id: "copy", icon: "file", label: "Copiar texto", onPress: jest.fn() }], note: "Nota" },
+        { id: "outra", items: [{ id: "copy", icon: "file-text", label: "Copiar texto", onPress: jest.fn() }], note: "Nota" },
       ],
     });
 
@@ -88,7 +88,7 @@ describe("MessageActions", () => {
         {
           id: "saved",
           items: [
-            { id: "favorite", icon: "star-regular", label: "Favoritar", labelColor: "#6D717F", disabled: true, dimmed: false },
+            { id: "favorite", icon: "star", label: "Favoritar", labelColor: "#6D717F", disabled: true, dimmed: false },
             { id: "pin", icon: "pin", label: "Fixar no topo", disabled: true },
           ],
         },

@@ -17,9 +17,14 @@ import { PRESENCE_SUBSCRIPTION_MAX } from "@/services/chat/chat-types";
  */
 export default function usePresence(userIds, { enabled = true } = {}) {
   const owner = useRef(Symbol("presenca")).current;
+  // Em ordem fixa: a lista de conversas muda de ordem a cada mensagem, e os mesmos colegas
+  // não precisam de outra assinatura.
   const key = useMemo(
     () =>
-      [...new Set((userIds ?? []).filter(Boolean))].slice(0, PRESENCE_SUBSCRIPTION_MAX).join("\n"),
+      [...new Set((userIds ?? []).filter(Boolean))]
+        .slice(0, PRESENCE_SUBSCRIPTION_MAX)
+        .sort()
+        .join("\n"),
     [userIds],
   );
 

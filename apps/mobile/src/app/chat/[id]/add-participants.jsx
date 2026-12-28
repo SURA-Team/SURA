@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ActionBar, OfflineBanner } from "@/features/chat/components/ChatParts";
@@ -70,7 +70,12 @@ export default function AddParticipantsScreen() {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
-          <PageHeading backAccessibilityLabel="Voltar aos participantes" onBack={leave} title="Adicionar participantes" />
+          <PageHeading
+            appearance={PAGE_HEADING_APPEARANCES.FRAME}
+            backAccessibilityLabel="Voltar aos participantes"
+            onBack={leave}
+            title="Adicionar participantes"
+          />
           {isLoading ? (
             <SkeletonList count={4} label="Carregando a conversa…" />
           ) : (
@@ -186,6 +191,7 @@ export default function AddParticipantsScreen() {
           <OfflineBanner message="Sem conexão. A adição de participantes fica bloqueada até a conexão voltar." />
         ) : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar aos participantes"
           onBack={leave}
           subtitle={subtitle}
@@ -240,7 +246,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   inlineButton: { alignSelf: "center", borderRadius: 10 },

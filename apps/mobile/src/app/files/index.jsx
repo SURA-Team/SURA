@@ -345,7 +345,7 @@ export default function FilesScreen() {
               ? `Não encontramos arquivos para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos arquivos com os filtros aplicados. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum arquivo encontrado"
         />
       );
@@ -417,7 +417,7 @@ export default function FilesScreen() {
           <StateCard
             action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
             description="Fale com um administrador para liberar a consulta de arquivos da rede."
-            icon="lock-key"
+            icon="lock"
             title="Você não tem acesso a esta área"
           />
         ) : (

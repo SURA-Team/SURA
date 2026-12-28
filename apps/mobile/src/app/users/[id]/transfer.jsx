@@ -11,6 +11,7 @@ import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
 import SelectField from "@/components/ui/SelectField";
 import SkeletonList from "@/components/ui/SkeletonList";
+import { FIELD_APPEARANCES, frameFieldStyles } from "@/components/ui/TextField";
 import { listAllRoles } from "@/features/links/link-loaders";
 import { UserUnavailableState } from "@/features/users/components/LoadStates";
 import LockedField from "@/features/users/components/LockedField";
@@ -349,7 +350,7 @@ export default function TransferUserScreen() {
     if (rolesLoadError) {
       content = (
         <View style={styles.rolesState}>
-          <Text style={styles.stateText}>{TRANSFER_MESSAGES.rolesLoadFailed}</Text>
+          <Text style={frameFieldStyles.hintText}>{TRANSFER_MESSAGES.rolesLoadFailed}</Text>
           <Button
             buttonStyle={BUTTON_STYLES.OUTLINE}
             label="Tentar novamente"
@@ -359,7 +360,7 @@ export default function TransferUserScreen() {
         </View>
       );
     } else if (!rolesReady) {
-      content = <Text style={styles.stateText}>Carregando perfis…</Text>;
+      content = <Text style={frameFieldStyles.hintText}>Carregando perfis…</Text>;
     } else {
       content = (
         <CheckboxGroup
@@ -374,13 +375,14 @@ export default function TransferUserScreen() {
 
     return (
       <FormSection
+        appearance={FIELD_APPEARANCES.FRAME}
         description="Confira os perfis que o colaborador vai ter no novo cargo."
         title="Perfis do novo cargo"
       >
         <View style={isSubmitting && styles.dimmed} pointerEvents={isSubmitting ? "none" : "auto"}>
           {content}
         </View>
-        <Text style={styles.footnote}>{TRANSFER_MESSAGES.rolesNote}</Text>
+        <Text style={frameFieldStyles.hintText}>{TRANSFER_MESSAGES.rolesNote}</Text>
       </FormSection>
     );
   }
@@ -392,7 +394,7 @@ export default function TransferUserScreen() {
         {["Propriedade", "Setor", "Cargo"].map((label) => (
           <OptionsLoadingField key={label} label={label} />
         ))}
-        <Text style={styles.stateText}>{TRANSFER_MESSAGES.loadingOptions}</Text>
+        <Text style={frameFieldStyles.hintText}>{TRANSFER_MESSAGES.loadingOptions}</Text>
       </View>
     );
   }
@@ -434,6 +436,7 @@ export default function TransferUserScreen() {
 
     return (
       <SelectField
+        appearance={FIELD_APPEARANCES.FRAME}
         error={fieldErrors[field]}
         label={label}
         onChange={(value) => changeField(field, value)}
@@ -470,18 +473,24 @@ export default function TransferUserScreen() {
           lockedName: choices.sector?.name,
           lockedNote: TRANSFER_MESSAGES.lockedSectorNote,
         })}
-        {selectOrLocked({
-          field: INVITATION_FIELDS.JOB_TITLE,
-          label: "Cargo",
-          placeholder: "Selecione o cargo",
-          options: choices.jobTitles,
-          locked: false,
-          emptyNote: TRANSFER_MESSAGES.noLowerJobTitles,
-        })}
-        {/* O ADR-030 só corta os cargos de quem tem escopo; para os demais, a
-            dica do USR 19.08 não seria verdadeira. */}
-        {scope.propertyId ? <Text style={styles.footnote}>{TRANSFER_MESSAGES.lowerJobTitlesHint}</Text> : null}
-        {sameDestination ? <Text style={styles.footnote}>{TRANSFER_MESSAGES.sameDestination}</Text> : null}
+        <View style={styles.fieldWithHint}>
+          {selectOrLocked({
+            field: INVITATION_FIELDS.JOB_TITLE,
+            label: "Cargo",
+            placeholder: "Selecione o cargo",
+            options: choices.jobTitles,
+            locked: false,
+            emptyNote: TRANSFER_MESSAGES.noLowerJobTitles,
+          })}
+          {/* O ADR-030 só corta os cargos de quem tem escopo; para os demais, a
+              dica do USR 19.08 não seria verdadeira. */}
+          {scope.propertyId ? (
+            <Text style={frameFieldStyles.hintText}>{TRANSFER_MESSAGES.lowerJobTitlesHint}</Text>
+          ) : null}
+        </View>
+        {sameDestination ? (
+          <Text style={frameFieldStyles.hintText}>{TRANSFER_MESSAGES.sameDestination}</Text>
+        ) : null}
       </View>
     );
   }
@@ -602,6 +611,7 @@ export default function TransferUserScreen() {
         ) : null}
 
         <FormSection
+          appearance={FIELD_APPEARANCES.FRAME}
           description={TRANSFER_MESSAGES.destinationDescription}
           title={TRANSFER_MESSAGES.destinationTitle}
         >
@@ -676,7 +686,7 @@ export default function TransferUserScreen() {
         // (PROP 13.27), o alerta de antes.
         iconBackgroundColor={primaryBlocks ? undefined : colors.palette.primary[50]}
         iconColor={primaryBlocks ? undefined : colors.brand.primary}
-        iconName={primaryBlocks ? "alert" : "refresh"}
+        iconName={primaryBlocks ? "alert-triangle" : "refresh"}
         iconSize={primaryBlocks ? 64 : 32}
         onRequestClose={() => setDialog(null)}
         primaryAction={{
@@ -729,6 +739,7 @@ export default function TransferUserScreen() {
       footer={footer}
       onBack={transferredUser ? undefined : handleCancel}
       overlays={overlays}
+      revised
       subtitle={
         user && !transferredUser
           ? `Escolha onde ${getDisplayName(user)} vai trabalhar.`
@@ -745,7 +756,8 @@ export default function TransferUserScreen() {
 
 const styles = StyleSheet.create({
   todayCard: {
-    padding: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -754,16 +766,19 @@ const styles = StyleSheet.create({
   },
   todayText: { flex: 1, gap: 2 },
   todayName: {
-    ...typography.p,
     ...fontVariants.inter.bold,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.palette.primary[900],
   },
   summaryMeta: {
-    ...typography.small,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.text.secondary,
   },
   fields: { gap: 16 },
+  fieldWithHint: { gap: 6 },
   // Conclusão do USR 19.15: cartão centralizado, como o "Convite enviado!".
   done: { gap: 16 },
   doneCard: {
@@ -791,7 +806,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   doneDescription: {
-    ...typography.small,
+    ...typography.p,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
     textAlign: "center",
@@ -820,11 +835,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   rolesState: { gap: 12 },
-  stateText: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.secondary,
-  },
   dimmed: { opacity: 0.55 },
   actions: { flexDirection: "row", gap: 12 },
   cancel: { paddingHorizontal: 12, borderRadius: 12 },
@@ -837,9 +847,4 @@ const styles = StyleSheet.create({
     borderColor: colors.palette.grey[200],
   },
   disabledText: { color: colors.palette.grey[400] },
-  footnote: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.secondary,
-  },
 });

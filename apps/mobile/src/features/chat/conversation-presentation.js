@@ -30,7 +30,7 @@ const KIND_PRESENTATION = Object.freeze({
     icon: "building",
   },
   [CONVERSATION_KIND.MANUAL_CHANNEL]: { typeLabel: "Canal", badge: "Canal", icon: "hash" },
-  [CONVERSATION_KIND.DIRECT]: { typeLabel: "Conversa 1 pra 1", badge: null, icon: "chat" },
+  [CONVERSATION_KIND.DIRECT]: { typeLabel: "Conversa 1 pra 1", badge: null, icon: "thread" },
   [CONVERSATION_KIND.GROUP]: { typeLabel: "Grupo", badge: "Grupo", icon: "users" },
 });
 

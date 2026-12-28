@@ -103,7 +103,7 @@ describe("'Remover mensagem' nas ações (CHAT 31.03 e 31.04)", () => {
     expect(section.items).toHaveLength(1);
     expect(section.items[0]).toMatchObject({
       label: "Remover mensagem",
-      icon: "shield-check",
+      icon: "shield",
       iconColor: colors.palette.red[700],
       labelColor: colors.palette.red[700],
       description: REMOVE_DESCRIPTION,
