@@ -23,11 +23,14 @@ export default function ToggleSwitch({
   const toggle = () => onChange?.(!value);
 
   // No navegador, o `Pressable` só atende ao Enter fora do papel de botão; a barra de
-  // espaço, que liga e desliga qualquer interruptor, rolaria a página.
+  // espaço, que liga e desliga qualquer interruptor, rolaria a página. Vale ao soltar a
+  // tecla, como nos botões do navegador: segurá-la não fica ligando e desligando.
   function handleKeyDown(event) {
-    if (event.key !== " ") return;
-    event.preventDefault();
-    if (!disabled && !event.repeat) toggle();
+    if (event.key === " ") event.preventDefault();
+  }
+
+  function handleKeyUp(event) {
+    if (event.key === " " && !disabled) toggle();
   }
 
   return (
@@ -41,7 +44,7 @@ export default function ToggleSwitch({
       hitSlop={8}
       onPress={toggle}
       style={styles.container}
-      {...(Platform.OS === "web" ? { onKeyDown: handleKeyDown } : null)}
+      {...(Platform.OS === "web" ? { onKeyDown: handleKeyDown, onKeyUp: handleKeyUp } : null)}
     >
       <View
         style={[
