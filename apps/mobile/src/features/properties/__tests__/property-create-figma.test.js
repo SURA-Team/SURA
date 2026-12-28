@@ -31,6 +31,7 @@ const PropertyAddressStep = require("../components/PropertyAddressStep").default
 const PropertyContactStep = require("../components/PropertyContactStep").default;
 const PropertyDataStep = require("../components/PropertyDataStep").default;
 const PropertyForm = require("../components/PropertyForm").default;
+const PropertyManagersList = require("../components/PropertyManagersList").default;
 const PropertyReviewStep = require("../components/PropertyReviewStep").default;
 const { INITIAL_PROPERTY_FORM_VALUES } = require("../property-form-model");
 const { colors } = require("@/theme");
@@ -140,6 +141,17 @@ describe("campos do Figma nas quatro etapas", () => {
 
     expect(textStyle("Adicione um responsável.").color).toBe(colors.frames.error);
     expect(renderer.root.findAllByType(FieldError).length).toBeGreaterThan(0);
+  });
+
+  it("sem principal, a moldura da lista usa o mesmo vermelho da mensagem (PROP 13.05)", async () => {
+    await render(PropertyContactStep, {
+      errors: { managers: "Escolha quem será o responsável principal." },
+      values: { ...VALUES, managers: [{ id: "manager-ana-prado", name: "Ana Prado", primary: false }] },
+    });
+
+    const [frame] = renderer.root.findByType(PropertyManagersList).children;
+    expect(flat(frame.props.style)).toMatchObject({ borderWidth: 2, borderColor: colors.frames.error });
+    expect(textStyle("Escolha quem será o responsável principal.").color).toBe(colors.frames.error);
   });
 });
 

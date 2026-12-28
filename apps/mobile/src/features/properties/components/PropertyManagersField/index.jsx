@@ -184,6 +184,7 @@ export default function PropertyManagersField({
             onRemove={(id) => onChange(removePropertyManager(managers, id))}
             onSetPrimary={handleSetPrimary}
             removeDisabled={isOnlyManager}
+            variant={variant}
           />
           {error ? (
             <FieldError message={error} tone={errorTone} />

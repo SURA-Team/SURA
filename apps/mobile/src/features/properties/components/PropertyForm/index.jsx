@@ -1,7 +1,7 @@
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import Toast from "@/components/ui/Toast";
 import DraftOfferCard from "@/features/drafts/components/DraftOfferCard";
 import DraftOfflineBanner from "@/features/drafts/components/DraftOfflineBanner";
@@ -480,7 +480,9 @@ export default function PropertyForm({
           </Animated.View>
         </View>
 
-        {submitError ? <InlineNotice message={submitError} /> : null}
+        {submitError ? (
+          <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={submitError} />
+        ) : null}
       </KeyboardAwareScrollView>
 
       {/* Barra de ação fixa enquanto o formulário rola (PROP 05.01 e 05.52):
