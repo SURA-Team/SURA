@@ -1,11 +1,12 @@
-// Filtros da lista de setores e de Vínculos → Setores (SPEC-006, D7; SET 01.1,
-// 01.7 e 01.9). Casos da seção 1 de specs/006-setores/contracts/regras-do-aplicativo.md.
+// Filtros da lista de setores e de Vínculos → Setores (SPEC-006, D7; SET
+// 06.13). Casos da seção 1 de specs/006-setores/contracts/regras-do-aplicativo.md.
 const {
   EMPTY_SECTOR_FILTERS,
   SECTOR_LIST_DEFAULT_FILTERS,
   buildSectorFilterChips,
   buildSectorFilterFields,
   buildSectorListFilterFields,
+  changeSectorListFilter,
   formatSectorPreviewLabel,
   hasActiveSectorListFilters,
 } = require("../sector-list-filters");
@@ -24,11 +25,27 @@ function field(fields, key) {
 describe("filtros da lista de setores (história 1, cenários 4 e 5)", () => {
   const fields = buildSectorListFilterFields(SERVER_TYPES);
 
-  it("\"Tipo de propriedade\" com Todos os tipos, Hotel (`hotels`) e Sede (`headquarters`)", () => {
+  it("na ordem do painel: situação e tipo de propriedade em botões, e tipo de setor num campo", () => {
+    expect(fields.map(({ key, display }) => [key, display])).toEqual([
+      ["status", "chips"],
+      ["presence", "chips"],
+      ["type", "select"],
+    ]);
+  });
+
+  it("tocar de novo no tipo de propriedade escolhido desmarca; nos outros campos, não", () => {
+    const hotels = changeSectorListFilter(SECTOR_LIST_DEFAULT_FILTERS, "presence", "hotels");
+
+    expect(hotels).toEqual({ presence: "hotels", type: "", status: "all" });
+    expect(changeSectorListFilter(hotels, "presence", "headquarters").presence).toBe("headquarters");
+    expect(changeSectorListFilter(hotels, "presence", "hotels").presence).toBe("");
+    expect(changeSectorListFilter(hotels, "status", "all").status).toBe("all");
+  });
+
+  it("\"Tipo de propriedade\" com Hotel (`hotels`) e Sede (`headquarters`)", () => {
     expect(field(fields, "presence")).toMatchObject({
       label: "Tipo de propriedade",
       options: [
-        { label: "Todos os tipos", value: "" },
         { label: "Hotel", value: "hotels" },
         { label: "Sede", value: "headquarters" },
       ],
@@ -63,9 +80,9 @@ describe("filtros da lista de setores (história 1, cenários 4 e 5)", () => {
         fields,
       ),
     ).toEqual([
+      { key: "status", label: "Situação: Inativas" },
       { key: "presence", label: "Tipo de propriedade: Hotel" },
       { key: "type", label: "Tipo: Comercial (novo)" },
-      { key: "status", label: "Situação: Inativas" },
     ]);
   });
 

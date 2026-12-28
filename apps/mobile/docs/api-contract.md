@@ -328,8 +328,8 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 As telas de setor da TASK-ORG-013 usam essas operações assim:
 
 - a lista (`/sectors`) manda `status` pelo filtro "Situação" e abre o detalhe
-  por "Ver detalhes". O filtro "Propriedade" do frame não existe no contrato: a
-  tela usa `presence`, com o rótulo "Presente em";
+  ao tocar no cartão. O filtro "Propriedade" do frame não existe no contrato: a
+  tela usa `presence`, com o rótulo "Tipo de propriedade";
 - o detalhe (`/sectors/[id]`) mostra as propriedades em que o setor está ativo
   com `listProperties` filtrado por cada `type` da presença, como manda a
   descrição de `getSector`. Sem `structures.properties.read`, ou com falha nessa

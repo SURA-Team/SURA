@@ -37,8 +37,10 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const { StyleSheet } = require("react-native");
 const { router } = require("expo-router");
-const Button = require("@/components/ui/Button").default;
+const { default: Button, BUTTON_DISABLED_APPEARANCES } = require("@/components/ui/Button");
+const BottomSheet = require("@/components/ui/BottomSheet").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const PageHeading = require("@/components/ui/PageHeading").default;
 const {
@@ -49,6 +51,8 @@ const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const Icon = require("@/components/ui/Icon").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const LinkSection = require("@/features/links/components/LinkSection").default;
+const LinkList = require("@/features/links/components/LinkList").default;
 const {
   JobTitleTree,
   ParentJobTitleField,
@@ -125,6 +129,15 @@ function parentField() {
   return renderer.root.findAllByType(ParentJobTitleField)[0];
 }
 
+/** O estilo da caixa do campo, que abre a folha. */
+function parentBoxStyle() {
+  const [box] = parentField().findAll(
+    (node) =>
+      node.props.accessibilityLabel === "Cargo superior" && typeof node.props.style === "function",
+  );
+  return StyleSheet.flatten(box.props.style({ pressed: false }));
+}
+
 function sheet() {
   return renderer.root.findAllByType(ParentJobTitleSheet)[0];
 }
@@ -189,6 +202,7 @@ describe("cenário 1: lista de cargos (VINC 08.44)", () => {
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
       expect(card.props.icon).toBe("user");
+      expect(card.props.variant).toBe("row");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Cargo superior: .+|^Sem cargo superior$/);
       if (card.props.meta) expect(card.props.meta).toMatch(/^\d+ perf(il|is)$/);
@@ -196,8 +210,31 @@ describe("cenário 1: lista de cargos (VINC 08.44)", () => {
     });
     expect(cards.some((card) => card.props.lines[0] === "Sem cargo superior")).toBe(true);
 
-    // Barra fixa: fora da área de rolagem.
+    // "Sem perfil" continua, no lugar da quantidade (AJUSTE-025).
+    const withoutRoles = cards.filter((card) => card.props.badges.length > 1);
+    expect(withoutRoles.length).toBeGreaterThan(0);
+    withoutRoles.forEach((card) => {
+      expect(card.props.badges[1].label).toBe("Sem perfil");
+      expect(card.props.meta).toBeUndefined();
+    });
+
+    // AJUSTE-025: um cartão só, com o topo e a busca do frame.
+    expect(renderer.root.findAllByType(LinkList)).toHaveLength(1);
+    expect(renderer.root.findByType(LinkList).findAllByType(LinkCard)).toHaveLength(cards.length);
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
+    expect(renderer.root.findByType(SearchFilterBar).props).toMatchObject({
+      appearance: "pill",
+      variant: "pill",
+    });
+    // Selo no verde do frame.
+    expect(cards.find((card) => card.props.badges[0].label === "Ativo").props.badges[0]).toMatchObject({
+      background: "#E7F5EC",
+      color: "#1F6B3D",
+    });
+
+    // Barra fixa: fora da área de rolagem, com o botão sem o "+".
     expect(hasButton("Adicionar cargo")).toBe(true);
+    expect(button("Adicionar cargo").props.iconLeft).toBeUndefined();
     expect(insideScrollArea("Adicionar cargo")).toBe(false);
 
     await pressButton("Adicionar cargo");
@@ -274,6 +311,41 @@ describe("cenário 2: tela do cargo superior (VINC 08.50 e 08.51)", () => {
     expect(button("Salvar alterações").props.disabled).toBe(true);
   });
 
+  it("o topo, o título do cartão, a seta da árvore e o botão desligado são os do frame (AJUSTE-027)", async () => {
+    await render(JobTitleScreen, concierge);
+
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
+    const title = renderer.root
+      .findAllByType(LinkSection)[0]
+      .find((node) => node.type === "Text" && node.props.children === "Árvore de cargos");
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ fontSize: 16, color: "#131927" });
+    // Uma seta em cada linha abaixo do topo.
+    const arrows = renderer.root.findByType(JobTitleTree).findAllByType(Icon);
+    expect(arrows).toHaveLength(treeRows().filter((row) => !row.startsWith("0:")).length);
+    arrows.forEach((arrow) => expect(arrow.props.name).toBe("arrow-elbow-down-right"));
+    expect(button("Salvar alterações").props.disabledAppearance).toBe(
+      BUTTON_DISABLED_APPEARANCES.NEUTRAL,
+    );
+  });
+
+  it("o campo ganha a borda roxa só enquanto a escolha difere da gravada (VINC 08.52)", async () => {
+    const unchanged = { borderWidth: 1, borderColor: "#E5E7EA" };
+    const changed = { borderWidth: 2, borderColor: "#4A45C0" };
+    await render(JobTitleScreen, concierge);
+    expect(parentBoxStyle()).toMatchObject(unchanged);
+
+    await chooseParent("job-title-hotel-manager");
+    expect(parentBoxStyle()).toMatchObject(changed);
+
+    await chooseParent("job-title-reception-manager");
+    expect(parentBoxStyle()).toMatchObject(unchanged);
+
+    await chooseParent("");
+    expect(parentBoxStyle()).toMatchObject(changed);
+    await pressButton("Salvar alterações (1)");
+    expect(parentBoxStyle()).toMatchObject(unchanged);
+  });
+
   it("a folha oferece \"Sem cargo superior\" e não mostra o próprio cargo (DEC-014)", async () => {
     await render(JobTitleScreen, concierge);
     expect(sheet()).toBeUndefined();
@@ -286,8 +358,9 @@ describe("cenário 2: tela do cargo superior (VINC 08.50 e 08.51)", () => {
       ]),
     );
     expect(sheet().props.options[0]).toEqual({ label: "Sem cargo superior", value: "" });
-    // O "x" de fechar é o do Figma (VINC 08.51; AJUSTE-002).
-    expect(sheet().findAllByType(Icon).map((icon) => icon.props.name)).toContain("x");
+    // A folha comum, que fecha pelo "x" simples (VINC 08.51; AJUSTE-027).
+    expect(sheet().findAllByType(BottomSheet)).toHaveLength(1);
+    expect(sheet().findAllByType(Icon).map((icon) => icon.props.name)).toEqual(["x"]);
     // Os cargos de baixo também saem: conferido em link-screens.test.js.
     expect(sheet().props.options.map((option) => option.value)).not.toContain("job-title-concierge");
     expect(radio("Gerente de Recepção").props.accessibilityState.checked).toBe(true);
@@ -298,7 +371,11 @@ describe("cenário 2: tela do cargo superior (VINC 08.50 e 08.51)", () => {
     await render(JobTitleScreen, concierge);
     await openSheet();
     await chooseRadio("Gerente Geral");
-    await act(async () => sheet().props.onClose());
+    const [close] = sheet().findAll(
+      (node) =>
+        node.props.accessibilityLabel === "Fechar" && typeof node.props.onPress === "function",
+    );
+    await act(async () => close.props.onPress());
 
     expect(sheet()).toBeUndefined();
     expect(parentField().props.valueLabel).toBe("Gerente de Recepção");
@@ -400,6 +477,8 @@ describe("cenário 4: ciclo na árvore (VINC 08.55)", () => {
     await pressButton("Salvar alterações (1)");
 
     expect(parentField().props.error).toBe(CYCLE_MESSAGE);
+    // O vermelho do erro prevalece sobre o roxo da escolha alterada.
+    expect(parentBoxStyle().borderColor).toBe("#D93E39");
     expect(parentField().props.valueLabel).toBe("Analista Financeiro");
     expect(button("Salvar alterações (1)").props.disabled).toBe(true);
     expect(texts()).not.toContain("Alterações salvas.");

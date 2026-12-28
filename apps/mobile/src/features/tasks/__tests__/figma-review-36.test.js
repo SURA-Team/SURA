@@ -31,21 +31,21 @@ const textNode = (renderer, value) =>
   renderer.root.findAllByType(Text).find((node) => node.props.children === value);
 
 describe("ListLoadingCaption", () => {
-  it("sem style, fica como no Chat; com style, o texto recebe o ajuste (TAR 36.05)", () => {
+  it("sem style, tem a letra do CHAT 22.02; com style, o texto recebe o ajuste (TAR 36.05)", () => {
     const plain = render(React.createElement(ListLoadingCaption, { label: "Carregando…" }));
     const plainStyle = flat(plain.root.findByType(Text).props.style);
-    expect(plainStyle).toMatchObject({ fontSize: 12, lineHeight: 16, textAlign: "center" });
+    expect(plainStyle).toMatchObject({ fontSize: 13, lineHeight: 19, textAlign: "center" });
 
     const tuned = render(
       React.createElement(ListLoadingCaption, {
         label: "Carregando…",
-        style: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
+        style: { fontSize: 14, lineHeight: 20, color: colors.palette.grey[800] },
       }),
     );
     expect(flat(tuned.root.findByType(Text).props.style)).toMatchObject({
-      fontSize: 13,
-      lineHeight: 19,
-      color: colors.palette.grey[500],
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.palette.grey[800],
       textAlign: "center",
     });
   });
@@ -243,6 +243,19 @@ describe("TaskFormFields", () => {
     expect(flat(textNode(renderer, "Digite um título para a tarefa.").props.style)).toMatchObject(
       { ...fontVariants.inter.regular, fontSize: 13, lineHeight: 19, color: colors.frames.error },
     );
+  });
+
+  it("o aviso do novo prazo entra no lugar da dica, com a letra dela (TAR 36.17)", () => {
+    const newDueNotice = "Bruno Lima vai ser avisado do novo prazo.";
+    const renderer = fieldsOf({ isEditing: true, newDueNotice });
+
+    expect(flat(textNode(renderer, newDueNotice).props.style)).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.palette.grey[500],
+    });
+    expect(textNode(renderer, "Sem hora, o prazo vence no fim do dia.")).toBeUndefined();
   });
 
   it("ao salvar a edição, o cargo fica cinza 600 (TAR 36.19)", () => {

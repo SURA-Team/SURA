@@ -159,6 +159,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     flex: 1,
+    // Sem isto, no navegador o campo estreito empurra o ícone para fora da caixa.
+    minWidth: 0,
     height: "100%",
     color: colors.text.input,
   },

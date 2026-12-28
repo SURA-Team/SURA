@@ -50,9 +50,11 @@ const {
   LinkListHeader,
   LinkLoadMore,
 } = require("@/features/links/components/LinkListControls");
+const PageHeading = require("@/components/ui/PageHeading").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const LinkList = require("@/features/links/components/LinkList").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const permissionsService = require("@/services/permissions/permissions-service");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
@@ -177,17 +179,32 @@ describe("cenário 1: lista de setores (VINC 08.23)", () => {
     expect(renderer.root.findAllByType(LinkListHeader)).toHaveLength(1);
     expect(renderer.root.findAllByType(LinkLoadMore)).toHaveLength(1);
     expect(cards.length).toBeGreaterThan(0);
-    // Cada card: ícone, nome, tipos de propriedade, quantidade de cargos no
-    // rodapé e situação.
+    // Cada linha: ícone, nome, situação, tipos de propriedade e quantidade de
+    // cargos.
     cards.forEach((card) => {
       expect(card.props.icon).toBe("list");
+      expect(card.props.variant).toBe("row");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Setor do tipo |^Sem tipo/);
       expect(card.props.meta).toMatch(/^\d+ cargos?$/);
       expect(["Ativo", "Inativo"]).toContain(card.props.badges[0].label);
     });
-    // Barra fixa: fora da área de rolagem.
+    // AJUSTE-025: um cartão só, com o topo e a busca do frame.
+    expect(renderer.root.findAllByType(LinkList)).toHaveLength(1);
+    expect(renderer.root.findByType(LinkList).findAllByType(LinkCard)).toHaveLength(cards.length);
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
+    expect(renderer.root.findByType(SearchFilterBar).props).toMatchObject({
+      appearance: "pill",
+      variant: "pill",
+    });
+    // Selo no verde do frame.
+    expect(cards.find((card) => card.props.badges[0].label === "Ativo").props.badges[0]).toMatchObject({
+      background: "#E7F5EC",
+      color: "#1F6B3D",
+    });
+    // Barra fixa: fora da área de rolagem, com o botão sem o "+".
     expect(hasButton("Adicionar setor")).toBe(true);
+    expect(button("Adicionar setor").props.iconLeft).toBeUndefined();
     expect(insideScrollArea("Adicionar setor")).toBe(false);
 
     await pressButton("Adicionar setor");
@@ -275,6 +292,7 @@ describe("cenário 3: seleção \"Cargos do setor\" (VINC 08.29 a 08.32 e 08.39)
   it("conta as mudanças, salva com \"Alterações salvas.\" e volta a desabilitar", async () => {
     await render(SectorJobTitlesScreen, reception);
 
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
     expect(texts().some((text) => /^\d+ de \d+ selecionados?$/.test(text))).toBe(true);
     expect(button("Salvar alterações").props.disabled).toBe(true);
 

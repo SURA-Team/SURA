@@ -104,6 +104,7 @@ Regras comuns das listas de setores, cargos e perfis, como nas listas de Estrutu
 
 - os inativos ficam ocultos, a menos que o filtro de situação os peça (`RN-ORG-167` a `RN-ORG-170`, em revisão);
 - a contagem "Mostrando X–Y de Z <entidade>" e a paginação aparecem abaixo da lista; em setores e em cargos, "Mostrando X de N <entidade>" e "Mostrar mais 10", que carrega os 10 seguintes (VINC 08.23 e 08.44);
+- em setores e em cargos, a lista é um cartão só, com uma linha por registro. Ao lado de "Nome", a seta para baixo é a ordem de A a Z, e a seta para cima, a de Z a A (VINC 08.23 e 08.44);
 - tocar no cartão abre a seleção.
 
 > **PENDENTE:** definir os filtros das listas de setores, de cargos e de perfis. Os frames VINC 04.1, 05.1 e 06.1 mostram a busca e o botão "Filtros", sem desenhar o painel. O contrato filtra setores por `presence`, `type`, `status` e `search` (`listSectors`) e cargos por `sectorType`, `status` e `search` (`listJobTitles`); `listRoles` não tem busca nem filtro. A decisão é de Produto e deve ser registrada na FEAT-ORG-008, onde a pendência já está; a busca de perfis depende também de alteração no contrato de Usuários.
