@@ -338,7 +338,6 @@ export default function NewTaskScreen() {
           disabled: isSubmitting,
           label: TEXTS.cancel,
           onPress: leave,
-          ...(isFromTeam && taskButtonStyles({ buttonStyle: BUTTON_STYLES.CLEAR })),
         }}
       />
       <AppModal

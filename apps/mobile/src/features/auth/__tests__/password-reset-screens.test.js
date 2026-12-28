@@ -14,7 +14,7 @@ jest.mock("@/features/auth/components/ResetCodeInput", () => "ResetCodeInput");
 jest.mock("@/features/auth/components/PasswordRequirements", () => "PasswordRequirements");
 
 const React = require("react");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const {
   forgotPassword,
@@ -97,6 +97,12 @@ describe("AUTH 03.1 — pedido do código", () => {
 
     modal().primaryAction.onPress();
     expect(onEnterCode).toHaveBeenCalled();
+  });
+
+  it("o contorno fica com 1, como no frame", async () => {
+    await render(React.createElement(ForgotPasswordScreen, {}));
+
+    expect(StyleSheet.flatten(button("Voltar à tela de entrada").props.style)).toMatchObject({ borderWidth: 1 });
   });
 
   it("não envia e-mail inválido", async () => {
@@ -202,6 +208,12 @@ describe("AUTH 03.2 — verificação do código", () => {
     });
 
     expect(verifyPasswordCode).toHaveBeenCalledTimes(1);
+  });
+
+  it("o contorno fica com 1, como no frame", async () => {
+    await render(React.createElement(VerifyResetCodeScreen, props()));
+
+    expect(StyleSheet.flatten(button("Reenviar código").props.style)).toMatchObject({ borderWidth: 1 });
   });
 
   it("reenvia o código com a mensagem neutra da seção 3.3", async () => {

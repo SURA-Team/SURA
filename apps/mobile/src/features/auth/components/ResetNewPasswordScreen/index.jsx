@@ -127,5 +127,5 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  submit: { marginTop: 8, borderRadius: 14 },
+  submit: { marginTop: 8 },
 });

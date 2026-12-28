@@ -112,6 +112,7 @@ export default function ForgotPasswordScreen({
             size={BUTTON_SIZES.LARGE}
             buttonStyle={BUTTON_STYLES.OUTLINE}
             onPress={onEnterCode}
+            style={styles.outlineButton}
           />
         ) : null}
         <Button
@@ -119,6 +120,7 @@ export default function ForgotPasswordScreen({
           size={BUTTON_SIZES.LARGE}
           buttonStyle={BUTTON_STYLES.OUTLINE}
           onPress={onBackToLogin}
+          style={styles.outlineButton}
         />
       </View>
 
@@ -140,4 +142,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginVertical: 20,
   },
+  // Nos frames da entrada, o contorno é mais fino que no resto do app (AUTH 03.1).
+  outlineButton: { borderWidth: 1 },
 });
