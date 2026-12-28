@@ -184,7 +184,18 @@ describe("campos do Figma em todas as opções de \"O que editar\"", () => {
   it("os responsáveis usam o desenho do cadastro (PROP 13.11)", async () => {
     await renderScreen("contact");
 
-    expect(renderer.root.findByType(PropertyManagersField).props.variant).toBe("frame");
+    const managers = renderer.root.findByType(PropertyManagersField);
+    const style = (text) =>
+      flat(managers.find((node) => node.type === Text && text.test(node.props.children)).props.style);
+    expect(style(/^Responsáveis$/)).toMatchObject({
+      fontSize: 13,
+      letterSpacing: 0,
+      color: colors.palette.grey[600],
+    });
+    expect(style(/^\d+ responsáve(l|is)$/)).toMatchObject({
+      fontSize: 13,
+      color: colors.palette.grey[500],
+    });
   });
 
   it("no endereço, Estado e Cidade dividem a linha, e o endereço antigo fica na caixa lilás (PROP 05.30 e 05.31)", async () => {

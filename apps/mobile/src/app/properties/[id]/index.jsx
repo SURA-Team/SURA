@@ -483,7 +483,6 @@ export default function PropertyDetailsScreen() {
                 setActivation((current) => ({ ...current, managers, fieldError: null }))
               }
               onSearch={searchManagers}
-              variant="frame"
             />
           </>
         ) : sections ? (

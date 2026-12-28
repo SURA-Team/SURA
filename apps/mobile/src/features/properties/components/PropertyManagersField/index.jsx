@@ -17,7 +17,7 @@ import {
   setPrimaryPropertyManager,
 } from "@/features/properties/property-form-model";
 import { formatManagerName } from "@/features/properties/property-presentation";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /** "1 responsável", "2 responsáveis" e, no limite, "5 de 5 responsáveis". */
 export function formatManagersCount(count) {
@@ -45,6 +45,9 @@ export function formatManagersCount(count) {
  * O aplicativo só monta a lista, deixa de oferecer a adição com 5 e mostra a
  * recusa em `error`; o servidor confere tudo (constituição, VIII).
  *
+ * O desenho é o dos campos dos frames, igual no cadastro (PROP 13.03), na edição (PROP
+ * 13.11) e na reativação (PROP 13.18 e 13.19).
+ *
  * @param {{ id: string, name?: string, primary: boolean }[]} managers
  * @param {(managers: object[], added?: object[]) => void} onChange recebe a
  *   lista nova e, quando houve adição, as pessoas escolhidas na folha.
@@ -58,9 +61,6 @@ export function formatManagersCount(count) {
  * @param {boolean} [isEditing] edição da propriedade ativa: o último
  *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
  *   confirmação (PROP 13.14).
- * @param {"default" | "frame"} [variant] `frame` é o campo do cadastro (PROP 13.03), da edição (PROP 13.11) e
- *   do pop-up de reativação (PROP 13.18 e 13.19): rótulo em 13, sem espaçamento
- *   entre as letras, contagem e orientação em cinza 500 e 8 entre os blocos.
  */
 export default function PropertyManagersField({
   managers = [],
@@ -71,10 +71,7 @@ export default function PropertyManagersField({
   isEditing = false,
   showPrimaryHint = !isEditing,
   emptyHint = "Escolha uma ou mais pessoas. Uma delas será a principal.",
-  variant = "default",
 }) {
-  const isFrame = variant === "frame";
-  const errorTone = isFrame ? FIELD_ERROR_TONES.FRAME : FIELD_ERROR_TONES.ERROR;
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [pendingPrimaryId, setPendingPrimaryId] = useState(null);
   const [initialCandidates, setInitialCandidates] = useState(null);
@@ -137,9 +134,9 @@ export default function PropertyManagersField({
   function renderHeader() {
     return (
       <View style={styles.header}>
-        <Text style={[fieldStyles.label, styles.label, isFrame && frameStyles.label]}>Responsáveis</Text>
+        <Text style={[fieldStyles.label, styles.label]}>Responsáveis</Text>
         {count > 0 ? (
-          <Text style={[styles.count, isFrame && frameStyles.count]}>{formatManagersCount(count)}</Text>
+          <Text style={styles.count}>{formatManagersCount(count)}</Text>
         ) : null}
       </View>
     );
@@ -148,15 +145,10 @@ export default function PropertyManagersField({
   // Sem conseguir carregar as pessoas e sem ninguém escolhido (PROP 13.06).
   if (isUnavailable && count === 0) {
     return (
-      <View style={[styles.container, isFrame && frameStyles.container]}>
+      <View style={styles.container}>
         {renderHeader()}
-        <View
-          accessibilityState={{ disabled: true }}
-          style={[styles.unavailable, isFrame && frameStyles.unavailable]}
-        >
-          <Text style={[styles.unavailableText, isFrame && frameStyles.unavailableText]}>
-            Indisponível
-          </Text>
+        <View accessibilityState={{ disabled: true }} style={styles.unavailable}>
+          <Text style={styles.unavailableText}>Indisponível</Text>
           <Icon color={colors.palette.grey[500]} name="alert-circle" size={18} />
         </View>
         <FieldError message={MANAGER_CANDIDATES_UNAVAILABLE} tone="warning" />
@@ -165,15 +157,15 @@ export default function PropertyManagersField({
   }
 
   return (
-    <View style={[styles.container, isFrame && frameStyles.container]}>
+    <View style={styles.container}>
       {renderHeader()}
 
       {count === 0 ? (
         <>
           {error ? (
-            <FieldError message={error} tone={errorTone} />
+            <FieldError message={error} tone={FIELD_ERROR_TONES.FRAME} />
           ) : (
-            <Text style={[styles.hint, isFrame && frameStyles.hint]}>{emptyHint}</Text>
+            <Text style={styles.hint}>{emptyHint}</Text>
           )}
         </>
       ) : (
@@ -184,17 +176,17 @@ export default function PropertyManagersField({
             onRemove={(id) => onChange(removePropertyManager(managers, id))}
             onSetPrimary={handleSetPrimary}
             removeDisabled={isOnlyManager}
-            variant={variant}
+            variant="frame"
           />
           {error ? (
-            <FieldError message={error} tone={errorTone} />
+            <FieldError message={error} tone={FIELD_ERROR_TONES.FRAME} />
           ) : isOnlyManager ? (
-            <Text style={[styles.hint, isFrame && frameStyles.hint]}>
+            <Text style={styles.hint}>
               Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa
               antes de retirar esta.
             </Text>
           ) : count > 1 && showPrimaryHint ? (
-            <Text style={[styles.hint, isFrame && frameStyles.hint]}>
+            <Text style={styles.hint}>
               A pessoa principal toma as decisões e faz as aprovações da propriedade.
             </Text>
           ) : null}
@@ -209,7 +201,7 @@ export default function PropertyManagersField({
         size={BUTTON_SIZES.LARGE}
       />
       {canAdd ? null : (
-        <Text style={[styles.hint, isFrame && frameStyles.hint]}>
+        <Text style={styles.hint}>
           Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.
         </Text>
       )}
@@ -249,47 +241,42 @@ export default function PropertyManagersField({
 }
 
 // Valores do PROP 13.03, do PROP 13.18 e do PROP 13.19 ("Campo — Responsáveis").
-const frameStyles = StyleSheet.create({
+const styles = StyleSheet.create({
   container: { gap: 8 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: {
+    marginBottom: 0,
     fontSize: 13,
     lineHeight: 19,
     letterSpacing: 0,
     color: colors.palette.grey[600],
   },
-  count: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
-  hint: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
-  // Na mesma altura e com os cantos dos campos do cadastro.
-  unavailable: { minHeight: 51, paddingHorizontal: 14, borderRadius: 12 },
-  unavailableText: { fontSize: 16, lineHeight: 23 },
-});
-
-const styles = StyleSheet.create({
-  container: { gap: 10 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  label: { marginBottom: 0 },
   count: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
   hint: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
+  // Na mesma altura e com os cantos dos campos do cadastro.
   unavailable: {
-    minHeight: 48,
-    paddingHorizontal: 16,
+    minHeight: 51,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: colors.palette.grey[200],
   },
   unavailableText: {
-    ...typography.p,
     ...fontVariants.inter.regular,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.palette.grey[600],
   },
 });
