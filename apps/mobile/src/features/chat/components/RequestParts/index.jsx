@@ -154,7 +154,7 @@ export function FilterPills({ options, value, onChange, disabled = false }) {
 export function TintNote({ icon, message }) {
   return (
     <View style={styles.tintNote}>
-      <Icon color={colors.brand.primary} name={icon} size={18} />
+      <Icon color={colors.brand.primary} name={icon} size={20} />
       <Text style={styles.tintText}>{message}</Text>
     </View>
   );

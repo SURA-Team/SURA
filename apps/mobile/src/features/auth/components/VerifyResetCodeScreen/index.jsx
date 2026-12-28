@@ -48,7 +48,7 @@ export default function VerifyResetCodeScreen({
 
   function showDialog(feedback) {
     setDialog({
-      iconName: "error",
+      iconName: "error-bold",
       title: feedback.title,
       description: feedback.description,
       primaryAction: { label: feedback.actionLabel },
