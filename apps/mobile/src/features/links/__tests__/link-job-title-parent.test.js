@@ -46,6 +46,8 @@ const {
   LinkLoadMore,
 } = require("@/features/links/components/LinkListControls");
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+const StateCard = require("@/components/ui/StateCard").default;
+const Icon = require("@/components/ui/Icon").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
 const {
   JobTitleTree,
@@ -186,7 +188,7 @@ describe("cenário 1: lista de cargos (VINC 08.44)", () => {
     expect(renderer.root.findAllByType(LinkLoadMore)).toHaveLength(1);
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
-      expect(card.props.icon).toBe("briefcase");
+      expect(card.props.icon).toBe("user");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Cargo superior: .+|^Sem cargo superior$/);
       if (card.props.meta) expect(card.props.meta).toMatch(/^\d+ perf(il|is)$/);
@@ -245,6 +247,7 @@ describe("cenário 1: estados da lista (VINC 08.46 e 08.47)", () => {
     expect(texts()).toEqual(
       expect.arrayContaining(["Nenhum cargo encontrado", "Não encontramos cargos com “zzz”."]),
     );
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("search");
     expect(hasButton("Adicionar cargo")).toBe(true);
   });
 });
@@ -283,6 +286,8 @@ describe("cenário 2: tela do cargo superior (VINC 08.50 e 08.51)", () => {
       ]),
     );
     expect(sheet().props.options[0]).toEqual({ label: "Sem cargo superior", value: "" });
+    // O "x" de fechar é o do Figma (VINC 08.51; AJUSTE-002).
+    expect(sheet().findAllByType(Icon).map((icon) => icon.props.name)).toContain("x");
     // Os cargos de baixo também saem: conferido em link-screens.test.js.
     expect(sheet().props.options.map((option) => option.value)).not.toContain("job-title-concierge");
     expect(radio("Gerente de Recepção").props.accessibilityState.checked).toBe(true);

@@ -342,7 +342,7 @@ describe("área das mensagens em FlatList (T029)", () => {
   });
 
   it("sem mais nada antes, mostra o início da conversa (cenário 1.4, CHAT 26.04)", async () => {
-    const start = { title: "Início da conversa com Ana Souza", detail: "desde 03/03/2026", presentation: { avatar: { name: "Ana Souza" }, icon: "chat" } };
+    const start = { title: "Início da conversa com Ana Souza", detail: "desde 03/03/2026", presentation: { avatar: { name: "Ana Souza" }, icon: "thread" } };
     const onLoadOlder = jest.fn();
     await renderArea({
       messages,

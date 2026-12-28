@@ -61,6 +61,7 @@ import {
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
 import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
+import { searchRouteOf } from "@/features/chat/search-model";
 import { mutedBannerTextOf, muteSubtitleOf, muteSuccessOf, UNMUTE_SUCCESS } from "@/features/chat/mute-presentation";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import {
@@ -150,7 +151,7 @@ function deletionConfirmationOf(deletion, messages) {
   const firstName = firstNameOf(target?.author?.name) || "Colega";
 
   return {
-    iconName: "shield-check",
+    iconName: "shield",
     title: `Remover a mensagem de ${firstName}?`,
     description: "Ela vira “Removida pela moderação” para todos. A remoção fica registrada.",
     confirmLabel: "Sim, remover",
@@ -733,6 +734,8 @@ export default function ConversationScreen() {
         onBack={leave}
         onOpenDetails={openDetails}
         onOpenMenu={canMute ? () => setMenuOpen(true) : undefined}
+        // A busca alcança também a conversa de que a pessoa já saiu (SPEC-033).
+        onSearch={() => router.push(searchRouteOf(conversation))}
         presence={presenceTarget ? presenceOf(presenceTarget) : null}
         subtitle={subtitle}
       />
@@ -1018,12 +1021,12 @@ function statusNoticesOf(conversation, messages, { restricted, authorize, author
     notices.push({ id: "status-inactive", icon: "info", text: inactiveSenderNoticeOf(conversation), occurredAt: at });
   }
   if (restricted) {
-    notices.push({ id: "status-restricted", icon: "shield-check", text: restricted.notice, occurredAt: now });
+    notices.push({ id: "status-restricted", icon: "shield", text: restricted.notice, occurredAt: now });
   }
   if (authorize || authorizedAt) {
     notices.push({
       id: "status-restricted-self",
-      icon: "shield-check",
+      icon: "shield",
       text: authorizeContinuationOf(conversation).notice,
       occurredAt: authorizedAt ? new Date(Date.parse(authorizedAt) - 1).toISOString() : now,
     });
