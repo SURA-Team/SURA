@@ -268,7 +268,12 @@ describe("Convidar (USR 15.18, 15.19, 15.23 e 19.05)", () => {
     ).toMatchObject({ ...BOX, backgroundColor: grey[100] });
     expect(textStyle("Hotel Batel")).toMatchObject({ fontSize: 16, lineHeight: 23, color: grey[600] });
     expect(textStyle("Definida pela sua permissão.")).toMatchObject(HELP);
-    expect(boxStyle("Cargo: Carregando as opções…")).toMatchObject({ height: 51, borderRadius: 12 });
+    expect(boxStyle("Cargo: Carregando as opções…")).toMatchObject({
+      height: 51,
+      borderColor: grey[200],
+      borderRadius: 12,
+      backgroundColor: grey[200],
+    });
     expect(textStyle("Carregando as opções…")).toMatchObject(HELP);
   });
 

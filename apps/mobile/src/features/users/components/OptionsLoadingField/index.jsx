@@ -47,10 +47,8 @@ export default function OptionsLoadingField({ label, showsMessage = false, rows 
 
 const styles = StyleSheet.create({
   container: { gap: 6 },
-  box: {
-    borderColor: colors.wireframe.skeletonStrong,
-    backgroundColor: colors.wireframe.skeletonStrong,
-  },
+  // Cinza dos USR 19.05 e 19.09, mais escuro que o esqueleto das listas.
+  box: { borderColor: colors.palette.grey[200], backgroundColor: colors.palette.grey[200] },
   list: {
     paddingHorizontal: 14,
     borderWidth: 1,
