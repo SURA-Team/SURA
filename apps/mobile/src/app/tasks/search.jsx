@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
   },
   header: { gap: GAP },
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
+  search: { borderRadius: 12 },
   searchDisabled: { backgroundColor: colors.palette.grey[100] },
   scopeDisabled: { opacity: 0.5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -434,11 +434,12 @@ export default function LinkJobTitleScreen() {
         {parentSaveError ? (
           <InlineNotice message={parentSaveError} tone={NOTICE_TONES.ERROR} />
         ) : null}
-        <LinkSection title="Árvore de cargos">
+        <LinkSection style={styles.tree} title="Árvore de cargos">
           <JobTitleTree rows={treeRows} />
         </LinkSection>
         <LinkSection>
           <ParentJobTitleField
+            changed={isParentDirty}
             disabled={isSavingParent}
             error={parentFieldMessage}
             onPress={canEditParent ? () => setIsSheetOpen(true) : undefined}
@@ -446,7 +447,7 @@ export default function LinkJobTitleScreen() {
           />
         </LinkSection>
         {canEditParent ? (
-          <Text style={styles.note}>
+          <Text style={styles.parentNote}>
             Ao salvar, muda só o cargo superior. O nome e os perfis continuam iguais.
           </Text>
         ) : null}
@@ -510,6 +511,7 @@ export default function LinkJobTitleScreen() {
             onBack={requestLeave}
             subtitle="Defina quem fica acima deste cargo."
             title={jobTitle?.name ? `Cargo superior — ${jobTitle.name}` : "Cargo superior"}
+            variant="frame"
           />
           {renderContent()}
         </ScrollView>
@@ -553,8 +555,16 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 08.50: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
+  },
+  tree: { gap: 8 },
+  parentNote: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
   },
   note: {
     fontSize: 14,

@@ -213,6 +213,7 @@ describe("cenário 2: seleção com a barra fixa (VINC 08.06 e 08.07)", () => {
   it("conta as mudanças em \"Salvar alterações (N)\" e volta a desabilitar ao desfazer", async () => {
     await render(TypeSectorsScreen, hotel);
 
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
     expect(button("Salvar alterações").props.disabled).toBe(true);
     expect(hasButton("Cancelar")).toBe(true);
 

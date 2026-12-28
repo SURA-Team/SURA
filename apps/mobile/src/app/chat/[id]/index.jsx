@@ -23,6 +23,7 @@ import useMessageChangeActions, {
   CHANGE_SECTION_ID,
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
+import { copyMessageText } from "@/features/chat/components/MessageActions/copy-text";
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
 import { replySectionOf } from "@/features/chat/components/MessageActions/reply-section";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
@@ -486,6 +487,7 @@ export default function ConversationScreen() {
           onQuote: quoteMessage,
           onOpenThread: openThread,
           onCreateTask: canCreateTask ? createTaskFromMessage : undefined,
+          onCopy: copyMessageText,
           // Sem conexão, criar tarefa volta com a internet (CHAT 30.21).
           isOffline,
         }),

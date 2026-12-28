@@ -233,7 +233,6 @@ export default function ConversationRequestsScreen() {
               onChangeText={setSearch}
               onClear={() => setSearch("")}
               placeholder="Buscar por nome"
-              style={styles.search}
               value={search}
             />
             <FilterPills onChange={setPropertyType} options={REQUEST_FILTERS} value={propertyType} />
@@ -259,6 +258,5 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.regular, color: colors.palette.grey[500] },
   caption: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.medium, color: colors.text.secondary },
   tools: { gap: 16 },
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

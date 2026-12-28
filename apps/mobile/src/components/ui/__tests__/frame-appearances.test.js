@@ -8,6 +8,7 @@ const React = require("react");
 const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const AppModal = require("@/components/ui/AppModal").default;
+const BackButton = require("@/components/ui/BackButton").default;
 const Button = require("@/components/ui/Button").default;
 const { BUTTON_DISABLED_APPEARANCES } = require("@/components/ui/Button");
 const FilterChips = require("@/components/ui/FilterChips").default;
@@ -87,6 +88,24 @@ function iconColors(name) {
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
+});
+
+describe("BackButton", () => {
+  it.each([
+    ["default", colors.brand.primary],
+    ["frame", colors.brand.deep],
+    ["entry", colors.brand.primary],
+  ])("sem `color`, a aparência %s mantém a cor", (variant, color) => {
+    render(<BackButton onPress={() => {}} variant={variant} />);
+    expect(iconColors("arrow-left")).toEqual([color]);
+    expect(textStyle("Voltar").color).toBe(color);
+  });
+
+  it("com `color`, muda a seta e o texto (NOTIF 40.03)", () => {
+    render(<BackButton color={colors.brand.eyebrow} onPress={() => {}} variant="frame" />);
+    expect(iconColors("arrow-left")).toEqual([colors.brand.eyebrow]);
+    expect(textStyle("Voltar").color).toBe(colors.brand.eyebrow);
+  });
 });
 
 describe("Button desabilitado", () => {

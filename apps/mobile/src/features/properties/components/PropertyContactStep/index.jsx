@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import FormSection from "@/components/ui/FormSection";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import TextField, { FIELD_APPEARANCES, HintedField } from "@/components/ui/TextField";
 import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
 import { maskPhone } from "@/features/properties/property-form-model";
@@ -32,7 +32,7 @@ export default function PropertyContactStep({
   onManagersAvailabilityChange,
   fieldHints,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
+  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.FRAME;
   const managers = values.managers ?? [];
   const isInactive = values.status === PROPERTY_STATUS.INACTIVE;
   // Na edição, os candidatos são os desta propriedade; no cadastro, sem
@@ -69,7 +69,12 @@ export default function PropertyContactStep({
       description={isEditing ? undefined : "Quem responde pela propriedade e como falar com ela."}
       title="Contato e responsáveis"
     >
-      {notice ? <InlineNotice message={notice} /> : null}
+      {notice ? (
+        <InlineNotice
+          appearance={isEditing ? NOTICE_APPEARANCES.DEFAULT : NOTICE_APPEARANCES.FRAME}
+          message={notice}
+        />
+      ) : null}
 
       {isInactive ? null : (
         <HintedField {...fieldHints?.managers}>
@@ -80,6 +85,7 @@ export default function PropertyContactStep({
             onAvailabilityChange={onManagersAvailabilityChange}
             onChange={handleManagersChange}
             onSearch={searchManagers}
+            variant={isEditing ? "default" : "frame"}
           />
         </HintedField>
       )}

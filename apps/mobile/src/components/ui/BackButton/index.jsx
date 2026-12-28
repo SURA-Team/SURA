@@ -12,6 +12,8 @@ import { colors, fontVariants, typography } from "@/theme";
  *   frames de Arquivos (ARQ 01.23 a 01.31): seta e texto em roxo escuro, Inter
  *   16. `entry` segue o da entrada e do primeiro acesso (AUTH 02 e USR 17.08).
  * @param {number} [iconSize] tamanho da seta.
+ * @param {string} [color] cor da seta e do texto, para o frame que a desenha diferente
+ *   da aparência escolhida, como o das notificações (NOTIF 40.03).
  */
 export default function BackButton({
   onPress,
@@ -19,6 +21,7 @@ export default function BackButton({
   accessibilityLabel,
   variant = "default",
   iconSize = 20,
+  color,
   style,
 }) {
   const isFrame = variant === "frame";
@@ -31,12 +34,17 @@ export default function BackButton({
       onPress={onPress}
       style={[styles.button, style]}
     >
-      <Icon name="arrow-left" size={iconSize} color={isFrame ? colors.brand.deep : colors.brand.primary} />
+      <Icon
+        name="arrow-left"
+        size={iconSize}
+        color={color ?? (isFrame ? colors.brand.deep : colors.brand.primary)}
+      />
       <Text
         style={[
           styles.label,
           isFrame && styles.frameLabel,
           variant === "entry" && styles.entryLabel,
+          color && { color },
         ]}
       >
         {label}
