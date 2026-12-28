@@ -1,20 +1,21 @@
 import { StyleSheet, Text, View } from "react-native";
-import { FieldLabel, fieldStyles } from "@/components/ui/TextField";
+import { FieldLabel, fieldStyles, frameFieldStyles } from "@/components/ui/TextField";
 import { OPTIONS_TEXTS } from "@/features/users/structure-options-state";
-import { colors, fontVariants } from "@/theme";
+import { colors } from "@/theme";
 
 /**
  * Campo de propriedade, setor ou cargo enquanto as opções chegam do servidor:
  * o rótulo, o esqueleto e, com `showsMessage`, "Carregando as opções…" abaixo.
  * Não abre lista.
  *
- * Sem `rows`, o esqueleto é a caixa cinza lisa do convite (USR 19.05). Com
+ * Sem `rows`, o esqueleto é a caixa cinza lisa do convite (USR 19.05), com a
+ * altura e os cantos do campo, para nada pular quando as opções chegam. Com
  * `rows`, é a caixa de lista do filtro, com essa quantidade de linhas (USR 19.01).
  */
 export default function OptionsLoadingField({ label, showsMessage = false, rows = 0 }) {
   return (
     <View style={styles.container}>
-      <FieldLabel label={label} />
+      <FieldLabel label={label} style={frameFieldStyles.label} />
       {rows > 0 ? (
         <View
           accessibilityLabel={`${label}: ${OPTIONS_TEXTS.loading}`}
@@ -34,11 +35,11 @@ export default function OptionsLoadingField({ label, showsMessage = false, rows 
           accessibilityLabel={`${label}: ${OPTIONS_TEXTS.loading}`}
           accessibilityState={{ busy: true, disabled: true }}
           accessible
-          style={[fieldStyles.input, styles.box]}
+          style={[fieldStyles.input, frameFieldStyles.input, styles.box]}
         />
       )}
       {showsMessage ? (
-        <Text style={styles.message}>{OPTIONS_TEXTS.loading}</Text>
+        <Text style={frameFieldStyles.hintText}>{OPTIONS_TEXTS.loading}</Text>
       ) : null}
     </View>
   );
@@ -70,11 +71,5 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 4,
     backgroundColor: colors.wireframe.skeletonStrong,
-  },
-  message: {
-    ...fontVariants.inter.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.grey[500],
   },
 });
