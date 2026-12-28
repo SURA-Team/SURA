@@ -185,7 +185,7 @@ export default function MessageSearchScreen() {
             <Text style={styles.order}>{SEARCH_TEXTS.newestFirst}</Text>
           )}
         </View>
-        <ListCard accessibilityLabel="Resultados" style={styles.list}>
+        <ListCard accessibilityLabel="Resultados">
           {search.items.map((item, index) => (
             <SearchResultRow
               first={index === 0}

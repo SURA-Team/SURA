@@ -46,6 +46,7 @@ const chatService = require("@/services/chat/chat-service");
 const chatMock = require("@/services/chat/chat-service.mock");
 const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
 const { CHAT_ERROR_CODES, MUTE_DURATION, REALTIME_EVENT } = require("@/services/chat/chat-types");
+const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
 const useConversationMute = require("@/features/chat/useConversationMute").default;
@@ -591,8 +592,30 @@ describe("tela da conversa: silenciar pelo menu e ativar avisos", () => {
     unmute.mockRestore();
 
     expect(texts()).not.toContain("Avisos ativados.");
+    expect(texts()).toContain("Não foi possível ativar os avisos");
     expect(quickAction("Ativar avisos").props.disabled).toBe(false);
     expect(await muteOf(IDS.group)).toMatchObject({ duration: MUTE_DURATION.ALWAYS });
+  });
+
+  test("se silenciar falhar nos detalhes, a folha fecha e o aviso aparece", async () => {
+    await renderDetails(IDS.group);
+    const mute = jest.spyOn(chatService, "muteConversation");
+    mute.mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
+
+    await pressQuickAction("Silenciar");
+    await press({ accessibilityLabel: "Silenciar" });
+
+    expect(tree.root.findByType(MuteDurationSheet).props.visible).toBe(false);
+    expect(texts()).toContain("Sem conexão");
+    expect(await muteOf(IDS.group)).toBeUndefined();
+
+    // Na nova tentativa, o aviso sai.
+    await pressQuickAction("Silenciar");
+    await press({ accessibilityLabel: "Silenciar" });
+    mute.mockRestore();
+
+    expect(texts()).not.toContain("Sem conexão");
+    expect(await muteOf(IDS.group)).toMatchObject({ duration: MUTE_DURATION.EIGHT_HOURS });
   });
 
   test("quem não participa mais busca na conversa e nos detalhes, mas não silencia", async () => {
