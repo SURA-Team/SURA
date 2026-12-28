@@ -280,6 +280,7 @@ describe("Escolher responsável (TAR 35.11)", () => {
       color: grey[500],
       textAlign: "center",
     });
-    expect(flat(screen().findByType(ListCard).props.style)).toMatchObject({ paddingVertical: 4 });
+    const card = screen().findByType(ListCard).findAllByType(View)[0];
+    expect(flat(card.props.style)).toMatchObject({ paddingVertical: 4 });
   });
 });
