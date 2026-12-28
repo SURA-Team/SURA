@@ -1,4 +1,4 @@
-// Lista de setores (SPEC-006, história 1; SET 01 a 01.9), sobre o mock de
+// Lista de setores (SPEC-006, história 1; SET 06.01 e 06.13), sobre o mock de
 // cliente. Casos da seção 1 de specs/006-setores/contracts/regras-do-aplicativo.md.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
@@ -23,12 +23,17 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
 jest.mock("@/components/ui/SegmentedControl", () => {
   const React = require("react");
   const { Text, View } = require("react-native");
-  return function MockSegmentedControl({ options = [] }) {
+  function MockSegmentedControl({ options = [] }) {
     return React.createElement(
       View,
       null,
       options.map((option) => React.createElement(Text, { key: option.value }, option.label)),
     );
+  }
+  return {
+    __esModule: true,
+    default: MockSegmentedControl,
+    SEGMENTED_CONTROL_APPEARANCES: { SOFT: "soft" },
   };
 });
 jest.mock("@/hooks/useHardwareBack", () => () => {});
@@ -137,7 +142,7 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     );
     expect(hasText("Propriedades")).toBe(true);
     expect(hasText("Colaboradores")).toBe(true);
-    expect(hasText("Maior alcance")).toBe(true);
+    expect(hasText("Maior presença")).toBe(true);
     expect(texts()).toContain(`${MOCK_SECTORS.length} setores`);
     expect(texts()).toContain("Ordenar: A–Z");
   });
@@ -242,14 +247,14 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     await act(async () => {});
 
     expect(texts()).toContain("Nenhum setor encontrado");
-    expect(hasText("Maior alcance")).toBe(false);
+    expect(hasText("Maior presença")).toBe(false);
     sectorsService.listSectors.mockReset();
   });
 
   it.each([
     [CREATOR, true],
     [READER, false],
-  ])("vazio: \"Adicionar setor\" só para quem cadastra (cenário 7)", async (permissions, shows) => {
+  ])("vazio: \"Cadastrar setor\" só para quem cadastra (cenário 7)", async (permissions, shows) => {
     const actual = jest.requireActual("@/services/sectors/sectors-service");
     sectorsService.listSectors.mockResolvedValue({
       items: [],
@@ -258,7 +263,7 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     await render(permissions);
 
     expect(texts()).toContain("Nenhum setor cadastrado ainda");
-    expect(Boolean(button("Adicionar setor"))).toBe(shows);
+    expect(Boolean(button("Cadastrar setor"))).toBe(shows);
     sectorsService.listSectors.mockImplementation(actual.listSectors);
   });
 
@@ -287,7 +292,7 @@ describe("lista de setores (SPEC-006, história 1)", () => {
 
     expect(texts()).toContain(`${MOCK_SECTORS.length} setores`);
     expect(hasText("Não foi possível carregar a comparação.")).toBe(false);
-    expect(hasText("Maior alcance")).toBe(true);
+    expect(hasText("Maior presença")).toBe(true);
 
     await openFilters();
     const FilterPanel = require("@/components/ui/FilterPanel").default;
@@ -311,16 +316,98 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     expect(sectorsService.listSectors).not.toHaveBeenCalled();
   });
 
-  it("\"Adicionar setor\" fica na barra fixa, fora da rolagem (cenário 10)", async () => {
+  it("\"Cadastrar setor\" fica na barra fixa, fora da rolagem (cenário 10)", async () => {
     await render();
     const scroll = renderer.root.find((node) => node.props.testID === "rolagem");
 
-    expect(button("Adicionar setor")).toBeDefined();
+    expect(button("Cadastrar setor")).toBeDefined();
     expect(
-      scroll.findAll((node) => node.props.label === "Adicionar setor" && node.props.onPress),
+      scroll.findAll((node) => node.props.label === "Cadastrar setor" && node.props.onPress),
     ).toHaveLength(0);
-    await press("Adicionar setor");
+    await press("Cadastrar setor");
     expect(router.push).toHaveBeenCalledWith("/sectors/new");
+  });
+
+  it("busca, \"Filtros\" e \"Exportar relatório\" vêm antes do quadro, sem \"Todos os setores\" (SET 06.01)", async () => {
+    await render();
+    const top = ["Buscar setor", "Filtros", "Exportar relatório", "Presença nos hotéis e sedes"];
+    const order = renderer.root
+      .findAll((node) => typeof node.type === "string")
+      .map((node) => node.props.placeholder ?? node.props.children)
+      .filter((value) => top.includes(value));
+
+    expect(order).toEqual(top);
+    expect(texts()).not.toContain("Todos os setores");
+    expect(button("Cadastrar setor").props.iconLeft).toBeUndefined();
+  });
+
+  it("título em Inter, texto da busca cinza e \"Filtros\" com borda cinza e redonda (SET 06.01)", async () => {
+    const { StyleSheet } = require("react-native");
+    const { colors, fontFamilies } = require("@/theme");
+    await render();
+    const title = renderer.root.find(
+      (node) => node.type === "Text" && node.props.children === "Setores",
+    );
+    const search = renderer.root.findAll(
+      (node) => node.props.placeholder === "Buscar setor" && node.props.placeholderTextColor,
+    )[0];
+
+    expect(StyleSheet.flatten(title.props.style).fontFamily).toBe(fontFamilies.inter.bold);
+    expect(search.props.placeholderTextColor).toBe(colors.palette.grey[500]);
+    expect(StyleSheet.flatten(button("Filtros").props.style)).toMatchObject({
+      borderColor: colors.palette.grey[200],
+      borderRadius: 999,
+    });
+  });
+
+  it("os filtros abrem na folha, e o \"x\" fecha sem aplicar a escolha (SET 06.13)", async () => {
+    const FilterPanel = require("@/components/ui/FilterPanel").default;
+    await render();
+    await openFilters();
+    expect(panel().presentation).toBe("scrollSheet");
+
+    const hotel = () =>
+      renderer.root.findAll(
+        (node) =>
+          node.props.accessibilityRole === "radio" &&
+          node.props.accessibilityLabel === "Hotel" &&
+          node.props.onPress,
+      )[0];
+    const toggleHotel = () =>
+      act(async () => {
+        hotel().props.onPress();
+      });
+    await toggleHotel();
+    expect(hotel().props.accessibilityState.checked).toBe(true);
+    // Tocar de novo desmarca: o frame não tem um botão para "todos".
+    await toggleHotel();
+    expect(hotel().props.accessibilityState.checked).toBe(false);
+    await toggleHotel();
+
+    await act(async () => {
+      renderer.root
+        .findAll((node) => node.props.accessibilityLabel === "Fechar" && node.props.onPress)[0]
+        .props.onPress();
+    });
+
+    expect(renderer.root.findAllByType(FilterPanel)).toHaveLength(0);
+    const listCalls = sectorsService.listSectors.mock.calls.filter(([args]) => args.pageSize === 10);
+    expect(listCalls.every(([args]) => args.filters.presence === "")).toBe(true);
+    await openFilters();
+    expect(panel().values.presence).toBe("");
+  });
+
+  it("tocar no cartão abre o detalhe do setor (SET 06.01)", async () => {
+    const SectorCard = require("@/features/sectors/components/SectorCard").default;
+    await render();
+    const card = renderer.root.findAllByType(SectorCard)[0];
+    await act(async () => {
+      card
+        .findAll((node) => node.props.accessibilityRole === "button" && node.props.onPress)[0]
+        .props.onPress();
+    });
+
+    expect(router.push).toHaveBeenCalledWith(`/sectors/${card.props.sector.id}`);
   });
 
   it("falha de rede mostra o estado sem conexão (caso de borda)", async () => {

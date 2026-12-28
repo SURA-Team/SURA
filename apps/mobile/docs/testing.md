@@ -378,8 +378,10 @@ enquanto uma está em andamento.
 detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
 
 `src/features/sectors/__tests__/sector-card.test.js` confere a presença do cartão
-de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes") e
-que o código interno não aparece.
+de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes"),
+que o código interno não aparece e que o cartão abre ao toque.
+`sector-presence-card.test.js` cobre o quadro de presença, e
+`sector-list-screen.test.js`, a tela da lista e o painel de filtros.
 
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
@@ -543,6 +545,13 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 
 Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 
+- [ ] Busca, "Filtros" e "Exportar relatório" ficam antes do quadro "Presença
+      nos hotéis e sedes", que alterna entre Propriedades e Colaboradores e tem
+      todas as barras roxas (SET 06.01).
+- [ ] O cartão tem ícone e seta, mostra "Colaboradores" inteiro e abre o detalhe
+      ao toque (SET 06.01).
+- [ ] O painel "Filtrar setores" sobe do rodapé. Tocar de novo em "Hotel" ou
+      "Sede" desmarca, e o "x" fecha sem aplicar (SET 06.13).
 - [ ] O cartão de Manutenção mostra "Presente em: Hotéis e sedes", e o de
       Qualidade, "Não vinculado a hotéis nem a sedes"; Marketing (inativo) não
       aparece na lista.
