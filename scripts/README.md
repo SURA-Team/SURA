@@ -50,5 +50,20 @@ python -m pytest scripts/tests
 Vieram do antigo repositório `docs-sura` com o monorepo (ADR-038).
 
 - `gerar-visualizacao.ps1` e `gerar-visualizacao.sh`: geram localmente a visualização HTML dos contratos OpenAPI em `docs/04-contratos/visualizacao/`, que não é versionada. Consulte as [Convenções dos contratos OpenAPI](../docs/04-contratos/openapi/README.md).
-- `suricato-sync.mjs`: envia as Tasks de `docs/09-tasks/` da `dev` para o Suricato. Roda pelo workflow manual `.github/workflows/suricato-sync.yml`, reserva do webhook do Suricato.
-- `suricato-pr.mjs`: vincula um pull request à Task citada no título, na branch ou nos arquivos alterados.
+
+## Sincronização com o Suricato
+
+Quem roda estes scripts é o workflow `.github/workflows/suricato-sync.yml`, sempre com o código da `dev`.
+
+- `suricato-sync.mjs`: importa da `dev` as Tasks de `docs/09-tasks/`, as specs da 042 em diante e as partes da tabela `## Partes` de cada `tasks.md`.
+- `suricato-pr.mjs`: avisa sobre um pull request, pelas chaves do título e da branch. O PR da parte 1 ou 2 de uma spec nova cria a spec; o merge de uma spec importa a `dev` antes de avisar.
+- `suricato-comum.mjs`: as chaves e o envio, usados pelos dois.
+
+Para conferir sem enviar nada, com `evento.json` no formato do evento `pull_request` do GitHub:
+
+```bash
+npm install --no-save --no-package-lock marked@14.1.4
+node --test scripts/tests/suricato.test.mjs
+DRY_RUN=1 node scripts/suricato-sync.mjs
+DRY_RUN=1 GITHUB_EVENT_PATH=evento.json node scripts/suricato-pr.mjs
+```

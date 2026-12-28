@@ -1,24 +1,27 @@
-// Sincroniza as Tasks de docs/09-tasks com o Suricato.
+// Importa no Suricato as Tasks, as specs e as partes das specs que estão na dev.
 //
-// Lê cada arquivo task-*.md, extrai o bloco de propriedades, o título, as dependências
-// ("Bloqueada por") e converte o corpo em HTML. Só entram Tasks com status aprovado ou
-// obsoleto (esta vira Cancelado no Suricato). Envia tudo para a função repo_import do
-// Suricato, autenticada pela chave SURICATO_SYNC_KEY (segredo do repositório). O Suricato
-// cria ou atualiza as tarefas e só altera as que mudaram.
+// - Tasks: lê cada task-*.md de docs/09-tasks, extrai o bloco de propriedades, o título, as
+//   dependências ("Bloqueada por") e converte o corpo em HTML. Só entram Tasks com status
+//   aprovado ou obsoleto (esta vira Cancelado no Suricato).
+// - Specs, da 042 em diante: specs/NNN-nome/spec.md vira a tarefa SPEC-NNN.
+// - Partes: cada linha da tabela "## Partes" do tasks.md vira a subtarefa SPEC-NNN-P, com as
+//   dependências da coluna "Usa". Sem tasks.md, entram as partes 1 e 2.
+//
+// Envia tudo para a função repo_import do Suricato, autenticada pela chave SURICATO_SYNC_KEY
+// (segredo do repositório). O Suricato cria ou atualiza as tarefas e só altera as que mudaram.
 //
 // Uso no GitHub Actions: .github/workflows/suricato-sync.yml
 // Teste local sem enviar nada: DRY_RUN=1 node scripts/suricato-sync.mjs
 
-import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { marked } from "marked";
+import { BRANCH, REPO, canSend, firstParts, isSyncedSpec, keysIn, logImport, parsePart, runAsProgram, send, warn, withSha } from "./suricato-comum.mjs";
 
 const TASKS_DIR = "docs/09-tasks";
-const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/SURA";
-const BRANCH = process.env.GITHUB_REF_NAME || "dev";
-const DRY_RUN = !!process.env.DRY_RUN;
+const SPECS_DIR = "specs";
 
 // Tasks em-revisao ou rascunho ainda não foram validadas e ficam de fora.
 const SYNCED_STATUS = new Set(["aprovado", "obsoleto"]);
@@ -91,6 +94,8 @@ function blockers(body, self) {
   return [...ids];
 }
 
+const blobUrl = (file) => `https://github.com/${REPO}/blob/${BRANCH}/${encodeURI(file)}`;
+
 const escapeHtml = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -138,12 +143,13 @@ function toHtml(md, file) {
   return marked.parse(md, { gfm: true, renderer, async: false });
 }
 
-async function main() {
+/** Tasks de docs/09-tasks prontas para o envio. */
+export async function buildTaskItems() {
   const files = (await walk(TASKS_DIR)).sort();
   const items = [];
   const skipped = [];
   for (const file of files) {
-    const text = (await readFile(file, "utf8")).replace(/^﻿/, "");
+    const text = (await readFile(file, "utf8")).replace(/^\uFEFF/, "");
     const { props, body } = frontmatter(text);
     const key = props.identificador;
     if (props.tipo !== "task" || !key || !/^TASK-/i.test(key)) continue;
@@ -155,65 +161,184 @@ async function main() {
     const title = (h1 ? h1[1] : key).trim();
     const rest = h1 ? body.replace(h1[0], "").trim() : body.trim();
     const area = AREAS[props.area] ?? (props.area ? titleCase(props.area) : "Outras");
-    const item = {
-      key,
-      path: file,
-      url: `https://github.com/${REPO}/blob/${BRANCH}/${encodeURI(file)}`,
-      title: title.startsWith(key) ? title : `${key} — ${title}`,
-      html: toHtml(rest, file),
-      area,
-      module: props.modulo ? (MODULES[props.modulo] ?? titleCase(props.modulo)) : "",
-      status: props.status,
-      execucao: props.execucao ?? "",
-      blockers: blockers(body, key),
-    };
-    // O sha cobre tudo o que é enviado, e não só o arquivo: renomear a Task ou mudar este script
-    // (conversão, áreas, módulos) também precisa chegar ao Suricato.
-    items.push({ ...item, sha: createHash("sha1").update(JSON.stringify(item)).digest("hex") });
+    items.push(
+      withSha({
+        key,
+        path: file,
+        url: blobUrl(file),
+        title: title.startsWith(key) ? title : `${key} — ${title}`,
+        html: toHtml(rest, file),
+        area,
+        module: props.modulo ? (MODULES[props.modulo] ?? titleCase(props.modulo)) : "",
+        status: props.status,
+        execucao: props.execucao ?? "",
+        blockers: blockers(body, key),
+      }),
+    );
   }
-
   console.log(`${items.length} tasks encontradas em ${TASKS_DIR}.`);
   if (skipped.length) console.log(`${skipped.length} ignoradas por não estarem aprovadas: ${skipped.join(", ")}.`);
-  if (DRY_RUN) {
+  return items;
+}
+
+/* ---------- Specs e partes ---------- */
+
+const COLUMNS = ["parte", "entrega", "quem", "usa", "dificuldade", "risco"];
+
+/** Lê o arquivo sem BOM, sem CRLF e sem comentários HTML (o modelo do tasks.md traz um longo). */
+const readMarkdown = async (file) =>
+  (await readFile(file, "utf8")).replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
+
+/** Seções de nível 2: [{ heading, body }]. Um "## " dentro de bloco de código não conta. */
+function sections(text) {
+  const out = [];
+  let fence = null;
+  for (const line of text.split("\n")) {
+    const mark = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+    if (mark && !fence) fence = mark;
+    else if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = null;
+    const heading = !fence && line.match(/^##\s+(.+?)\s*$/);
+    if (heading) out.push({ heading: heading[1], body: "" });
+    else if (out.length) out.at(-1).body += `${line}\n`;
+  }
+  return out;
+}
+
+/** Texto da célula sem as marcas do Markdown. */
+const plainText = (cell) => cell.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").trim();
+const isEmpty = (cell) => /^[—–-]?$/.test(plainText(cell));
+const splitRow = (line) =>
+  line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|").trim());
+
+/**
+ * Partes da tabela "## Partes" do tasks.md. Uma linha pode faltar (a parte 3, das telas), mas
+ * qualquer outro problema lança um erro: é melhor não enviar as partes do que enviar dados errados.
+ */
+export function parseParts(text, spec) {
+  const all = sections(text);
+  const table = all.find((s) => /^partes$/i.test(s.heading));
+  if (!table) throw new Error('falta a seção "## Partes"');
+  const lines = table.body.split("\n");
+  const start = lines.findIndex((l) => l.trim().startsWith("|"));
+  if (start < 0) throw new Error('a seção "## Partes" não tem tabela');
+  const rows = [];
+  for (const line of lines.slice(start)) {
+    if (!line.trim()) break;
+    if (!line.includes("|")) throw new Error(`linha fora da tabela: "${line.trim()}"`);
+    rows.push(splitRow(line));
+  }
+  const header = rows[0].map((c) => plainText(c).toLowerCase());
+  const missing = COLUMNS.filter((c) => !header.includes(c));
+  if (missing.length) throw new Error(`falta na tabela a coluna: ${missing.join(", ")}`);
+  if (!rows[1]?.every((c) => /^:?-+:?$/.test(c))) throw new Error("falta a linha de traços abaixo do cabeçalho da tabela");
+
+  const parts = [];
+  for (const cells of rows.slice(2)) {
+    if (cells.length !== header.length) throw new Error(`a linha "${cells[0]}" tem ${cells.length} colunas, e o cabeçalho tem ${header.length}`);
+    const row = Object.fromEntries(header.map((c, i) => [c, cells[i]]));
+    const key = plainText(row.parte).toUpperCase();
+    if (parsePart(key)?.spec !== spec) throw new Error(`"${row.parte}" não é uma parte de ${spec}`);
+    const usedParts = (cell) => keysIn(plainText(cell)).filter((k) => parsePart(k) && k !== key);
+    if (parts.some((p) => p.key === key)) throw new Error(`${key} aparece mais de uma vez`);
+    if (isEmpty(row.entrega)) throw new Error(`${key} está sem a entrega`);
+    parts.push({
+      ...row,
+      key,
+      entrega: plainText(row.entrega),
+      uses: usedParts(row.usa),
+      // O que não cita outra parte: uma spec inteira, um texto ou uma chave digitada errada.
+      ignored: isEmpty(row.usa) ? [] : plainText(row.usa).split(/,|;|\s+e\s+/).map((t) => t.trim()).filter((t) => t && !usedParts(t).length),
+      body: all.find((s) => new RegExp(`^${key}(?!-?\\w)`, "i").test(s.heading))?.body.trim() ?? "",
+    });
+  }
+  for (const n of [1, 2]) if (!parts.some((p) => p.key === `${spec}-${n}`)) throw new Error(`falta a parte ${spec}-${n}`);
+  return parts;
+}
+
+/** Pastas de specs/ que entram no envio: da 042 em diante e com spec.md. */
+export async function specFolders() {
+  if (!existsSync(SPECS_DIR)) return [];
+  const folders = (await readdir(SPECS_DIR))
+    .map((name) => ({ name, number: name.match(/^(\d{3,})-/)?.[1] }))
+    .filter(({ name, number }) => number && isSyncedSpec(number) && existsSync(path.posix.join(SPECS_DIR, name, "spec.md")))
+    .map(({ name, number }) => ({ key: `SPEC-${number}`, dir: path.posix.join(SPECS_DIR, name) }));
+  return folders.sort((a, b) => (a.dir < b.dir ? -1 : 1));
+}
+
+async function buildParts(spec, dir) {
+  const file = path.posix.join(dir, "tasks.md");
+  if (!existsSync(file)) return firstParts(spec, blobUrl(path.posix.join(dir, "spec.md")));
+  let parts;
+  try {
+    parts = parseParts(await readMarkdown(file), spec);
+  } catch (e) {
+    warn(`${file}: ${e.message}. As partes de ${spec} não foram enviadas; corrija a tabela "## Partes".`);
+    return [];
+  }
+  return parts.map((p) => {
+    if (p.ignored.length) warn(`${file}: em "Usa" de ${p.key}, só entram partes, como SPEC-022-4. Ignorado: ${p.ignored.join(", ")}.`);
+    const facts = [["Quem", p.quem], ["Dificuldade", p.dificuldade], ["Risco", p.risco]].filter(([, v]) => !isEmpty(v));
+    const intro = facts.map(([label, v]) => `**${label}:** ${v}`).join(" · ");
+    return withSha({
+      key: p.key,
+      parent: spec,
+      path: file,
+      url: blobUrl(file),
+      title: `${p.key} — ${p.entrega}`,
+      html: toHtml(`${intro}\n\n${p.body}`.trim(), file),
+      blockers: p.uses,
+    });
+  });
+}
+
+/** Specs da 042 em diante e as partes de cada uma. */
+export async function buildSpecItems() {
+  const folders = await specFolders();
+  const items = [];
+  for (const { key, dir } of folders) {
+    if (folders.filter((f) => f.key === key).length > 1) {
+      warn(`${dir}: há mais de uma pasta com o número de ${key}. Nenhuma delas foi enviada.`);
+      continue;
+    }
+    const file = path.posix.join(dir, "spec.md");
+    // Campos e conversão iguais aos do leitor de specs do Suricato: enquanto o webhook existir,
+    // os dois geram o mesmo sha, e um não desfaz o que o outro enviou.
+    const text = (await readFile(file, "utf8")).replace(/^\uFEFF/, "");
+    const h1 = text.match(/^#\s+(.+)$/m);
+    const name = (h1 ? h1[1] : key).replace(/^especifica[çc][ãa]o( da funcionalidade)?\s*:\s*/i, "").trim();
+    items.push(
+      withSha({
+        key,
+        path: file,
+        url: blobUrl(file),
+        title: name.startsWith(key) ? name : `${key} — ${name}`,
+        html: toHtml((h1 ? text.replace(h1[0], "") : text).trim(), file),
+        area: "Specs",
+        module: "",
+        status: "aprovado",
+        execucao: "",
+      }),
+      ...(await buildParts(key, dir)),
+    );
+  }
+  console.log(`${folders.length} specs e ${items.filter((i) => i.parent).length} partes encontradas em ${SPECS_DIR} (da 042 em diante).`);
+  return items;
+}
+
+/** Importa tudo o que está na dev e devolve os itens enviados. */
+export async function importFromDev(sender = send) {
+  const items = [...(await buildTaskItems()), ...(await buildSpecItems())];
+  if (process.env.DRY_RUN) {
     // Fora do repositório, para a prévia nunca entrar num commit.
     const preview = path.join(tmpdir(), "suricato-sync-preview.json");
     await writeFile(preview, JSON.stringify(items, null, 2));
-    console.log(`DRY_RUN: nada foi enviado; prévia em ${preview}.`);
-    return;
+    console.log(`DRY_RUN: a importação não foi enviada; prévia em ${preview}.`);
+    return items;
   }
-
-  const { SURICATO_URL, SURICATO_PUBLISHABLE_KEY, SURICATO_SYNC_KEY } = process.env;
-  if (!SURICATO_SYNC_KEY) {
-    console.log("::warning::O segredo SURICATO_SYNC_KEY não está configurado; nada foi enviado ao Suricato.");
-    return;
-  }
-  const res = await fetch(`${SURICATO_URL}/rest/v1/rpc/repo_import`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: SURICATO_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${SURICATO_PUBLISHABLE_KEY}`,
-    },
-    body: JSON.stringify({ _repo: REPO, _key: SURICATO_SYNC_KEY, _items: items }),
-  });
-  const out = await res.text();
-  if (!res.ok) {
-    console.error(`::error::O Suricato recusou a sincronização (${res.status}): ${out}`);
-    process.exit(1);
-  }
-  // A importação já foi aceita: uma resposta em formato inesperado vira aviso, não falha do job.
-  let r = null;
-  try {
-    r = JSON.parse(out);
-  } catch {}
-  if ([r?.created, r?.updated, r?.unchanged].every(Number.isFinite)) {
-    console.log(`Suricato: ${r.created} novas, ${r.updated} atualizadas, ${r.unchanged} sem mudança.`);
-  } else {
-    console.log(`::warning::O Suricato aceitou a sincronização (${res.status}), mas respondeu em formato inesperado: ${out}`);
-  }
+  logImport(await sender("repo_import", { _items: items }));
+  return items;
 }
 
-main().catch((e) => {
-  console.error(`::error::${e.stack || e}`);
-  process.exit(1);
+runAsProgram(import.meta.url, async () => {
+  if (canSend()) await importFromDev();
 });
