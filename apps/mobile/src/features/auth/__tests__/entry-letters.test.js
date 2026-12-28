@@ -110,7 +110,7 @@ describe("Montserrat só nos títulos, na linha acima deles e na marca", () => {
       [],
     ],
     ["foto", RegistrationPhotoStep, { photoState: "empty" }, []],
-    ["revisão", RegistrationReview, { values: VALUES, email: "a@exemplo.com", initials: "MS", onEdit: noop }, []],
+    ["revisão", RegistrationReview, { values: VALUES, email: "a@exemplo.com", onEdit: noop }, []],
   ];
 
   it.each(SCREENS)("%s", async (_name, Component, props, titles) => {

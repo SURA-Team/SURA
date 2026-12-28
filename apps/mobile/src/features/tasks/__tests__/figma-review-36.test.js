@@ -245,6 +245,19 @@ describe("TaskFormFields", () => {
     );
   });
 
+  it("o aviso do novo prazo entra no lugar da dica, com a letra dela (TAR 36.17)", () => {
+    const newDueNotice = "Bruno Lima vai ser avisado do novo prazo.";
+    const renderer = fieldsOf({ isEditing: true, newDueNotice });
+
+    expect(flat(textNode(renderer, newDueNotice).props.style)).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.palette.grey[500],
+    });
+    expect(textNode(renderer, "Sem hora, o prazo vence no fim do dia.")).toBeUndefined();
+  });
+
   it("ao salvar a edição, o cargo fica cinza 600 (TAR 36.19)", () => {
     const renderer = fieldsOf({ isEditing: true, isSubmitting: true });
 
