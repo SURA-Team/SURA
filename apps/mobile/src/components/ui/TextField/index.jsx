@@ -357,9 +357,12 @@ export const frameFieldStyles = StyleSheet.create({
   // Entrada de 51: 13 em cima e embaixo, texto de 16 e a borda.
   input: { height: 51, paddingHorizontal: 14, borderRadius: 12 },
   inputText: { fontSize: 16, color: colors.palette.grey[900] },
+  // Cresce até 6 linhas; depois, o texto rola dentro do campo. A tela não acompanha a
+  // digitação: sem o limite, as últimas linhas ficariam atrás do teclado.
   inputMultiline: {
     height: undefined,
     minHeight: 74,
+    maxHeight: 166,
     paddingTop: 13,
     paddingBottom: 13,
     lineHeight: 23,
