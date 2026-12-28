@@ -103,10 +103,11 @@ describe("Nova tarefa (TAR 35.01)", () => {
         fontSize: 16,
       });
     }
-    // A descrição cresce com o texto: 96 é o mínimo.
+    // A descrição cresce com o texto, de 96 até 6 linhas; depois, ele rola por dentro.
     expect(flat(input("DESCRIÇÃO").props.style)).toMatchObject({
       height: "auto",
       minHeight: 96,
+      maxHeight: 166,
       borderRadius: 12,
       fontSize: 16,
     });
