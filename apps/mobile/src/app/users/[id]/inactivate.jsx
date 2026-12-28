@@ -312,7 +312,10 @@ export default function InactivateUserScreen() {
     <>
       <AppModal
         description={confirmation.description}
-        iconName="alert"
+        iconBackgroundColor={colors.wireframe.stateWarningSurface}
+        iconColor={colors.wireframe.stateWarningIcon}
+        iconName="warning-phosphor"
+        iconSize={32}
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           buttonStyle: BUTTON_STYLES.DANGER,

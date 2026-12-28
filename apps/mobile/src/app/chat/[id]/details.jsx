@@ -5,7 +5,7 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import {
@@ -185,7 +185,12 @@ export default function ConversationDetailsScreen() {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
-          <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title="Detalhes" />
+          <PageHeading
+            appearance={PAGE_HEADING_APPEARANCES.FRAME}
+            backAccessibilityLabel="Voltar à conversa"
+            onBack={leave}
+            title="Detalhes"
+          />
           {isLoading ? (
             <SkeletonList count={4} label="Carregando participantes…" />
           ) : (
@@ -526,7 +531,12 @@ export default function ConversationDetailsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <PageHeading backAccessibilityLabel="Voltar à conversa" onBack={leave} title={pageTitle} />
+        <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
+          backAccessibilityLabel="Voltar à conversa"
+          onBack={leave}
+          title={pageTitle}
+        />
         <View style={styles.summary}>
           <ConversationIcon presentation={presentation} size={64} />
           <Text accessibilityRole="header" style={styles.summaryTitle}>
@@ -610,7 +620,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   summary: {

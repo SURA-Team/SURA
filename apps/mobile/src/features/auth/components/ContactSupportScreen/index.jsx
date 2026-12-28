@@ -46,6 +46,7 @@ export default function ContactSupportScreen({ onSubmit }) {
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        support
         eyebrow="Fale com o suporte"
         title="Conte como podemos ajudar"
         description="Conte o que aconteceu e inclua os detalhes que puder para facilitar o atendimento."
@@ -62,6 +63,7 @@ export default function ContactSupportScreen({ onSubmit }) {
       <FormField
         label="Assunto"
         placeholder="Selecione o assunto"
+        placeholderTextColor={colors.text.input}
         value={subject}
         onChangeText={updateField("subject", setSubject)}
         error={fieldErrors.subject}
@@ -71,6 +73,7 @@ export default function ContactSupportScreen({ onSubmit }) {
       <FormField
         label="E-mail para contato"
         placeholder="seuemail@exemplo.com"
+        placeholderTextColor={colors.text.input}
         value={email}
         onChangeText={updateField("email", setEmail)}
         error={fieldErrors.email}
@@ -81,6 +84,7 @@ export default function ContactSupportScreen({ onSubmit }) {
       <FormField
         label="O que aconteceu?"
         placeholder="Descreva o que você tentou fazer e o que apareceu na tela."
+        placeholderTextColor={colors.text.secondary}
         value={message}
         onChangeText={updateField("message", setMessage)}
         error={fieldErrors.message}
@@ -129,17 +133,18 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     backgroundColor: colors.surface.tint,
-    marginTop: -24,
+    marginTop: -20,
   },
   responseCopy: { flex: 1, gap: 2 },
   responseTitle: {
     ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
   },
   responseText: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
   messageInputContainer: {
@@ -148,7 +153,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: -15,
   },
-  messageInput: { minHeight: 86 },
+  messageInput: { ...typography.p, minHeight: 86 },
   securityNoteRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -156,7 +161,8 @@ const styles = StyleSheet.create({
   },
   securityNote: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    lineHeight: 18,
     flex: 1,
     color: colors.text.secondary,
   },
@@ -174,17 +180,19 @@ const styles = StyleSheet.create({
   attachmentCopy: { flex: 1, gap: 2 },
   attachmentTitle: {
     ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
   },
   attachmentText: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
   privacyText: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    lineHeight: 18,
     color: colors.text.secondary,
     textAlign: "center",
   },

@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     color: colors.text.onBrand,
     textAlign: "center",
   },

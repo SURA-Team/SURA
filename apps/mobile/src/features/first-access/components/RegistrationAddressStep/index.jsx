@@ -240,14 +240,13 @@ const styles = StyleSheet.create({
   number: { flex: 1 },
   complement: { flex: 1.7 },
   dimmed: { opacity: 0.55 },
-  statusRow: { marginTop: -2, flexDirection: "row", alignItems: "center", gap: 6 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   statusText: {
-    ...typography.small,
-    ...fontVariants.montserrat.regular,
-    marginTop: -2,
+    ...typography.p,
+    ...fontVariants.inter.regular,
     color: colors.text.secondary,
   },
-  found: { marginTop: 0, color: colors.status.successText },
+  found: { color: colors.status.successText },
   warning: { color: colors.status.warningText },
   warningBorder: { borderColor: colors.status.warningText, borderWidth: 2 },
 });

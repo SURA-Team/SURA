@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 export const PHOTO_STATE = Object.freeze({
   EMPTY: "empty",
@@ -161,8 +161,10 @@ const styles = StyleSheet.create({
   avatarEmpty: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.border.violet },
   avatarImage: { width: "100%", height: "100%" },
   hint: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
     color: colors.text.secondary,
   },
   row: { flexDirection: "row", gap: 12 },
