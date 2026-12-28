@@ -77,7 +77,7 @@ function Body({ status, info, onRetry, now }) {
       <StateCard
         action={{ label: MESSAGE_INFO_RETRY_LABEL, onPress: onRetry }}
         description={isOffline ? MESSAGE_INFO_OFFLINE_DESCRIPTION : MESSAGE_INFO_ERROR_DESCRIPTION}
-        icon={isOffline ? "offline" : "alert-circle"}
+        icon={isOffline ? "wifi-off" : "alert-circle"}
         title={isOffline ? MESSAGE_INFO_OFFLINE_TITLE : MESSAGE_INFO_ERROR_TITLE}
         tone={STATE_CARD_TONES.WARNING}
         variant="frame"

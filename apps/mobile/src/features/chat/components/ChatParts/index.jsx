@@ -74,7 +74,7 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
 /**
  * Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29).
  *
- * @param {string} [icon] o padrão é o de sem conexão, `offline`, em branco.
+ * @param {string} [icon] o padrão é o de sem conexão, `wifi-off`, em branco.
  * @param {object} [style] opcional: ajuste da faixa, como o recuo 14/12, o espaço
  * de 10 e o ícone no alto das telas de tarefas (TAR 36.09 e 36.16).
  * @param {object} [textStyle] opcional: ajuste do texto, pelo mesmo motivo. Sem
@@ -83,7 +83,7 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
 export function OfflineBanner({
   message,
   action,
-  icon = "offline",
+  icon = "wifi-off",
   iconSize = 18,
   style,
   textStyle,
@@ -365,7 +365,7 @@ export function SelectedChip({ label, onRemove }) {
           hitSlop={8}
           onPress={onRemove}
         >
-          <Icon color={colors.text.onBrand} name="close" size={14} />
+          <Icon color={colors.text.onBrand} name="x" size={20} />
         </Pressable>
       ) : null}
     </View>
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
   badgeTextBrand: { color: colors.brand.primary },
   badgeTextNeutral: { color: colors.text.secondary },
   skeletonRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  skeletonAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wireframe.skeletonStrong },
+  skeletonAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.wireframe.skeletonStrong },
   skeletonTexts: { flex: 1, gap: 8 },
   skeletonLineStrong: {
     width: "60%",

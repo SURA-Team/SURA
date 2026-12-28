@@ -89,7 +89,7 @@ describe("RecentHistory", () => {
       "Ver histórico completo",
     ]);
     expect(renderer.root.findAllByType(HistoryEventIcon).map((icon) => icon.props.name)).toEqual([
-      "edit",
+      "pencil",
       "image",
       "plus",
     ]);

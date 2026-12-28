@@ -5,7 +5,7 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import CategoryNameSheet, { categoryLimitMessageOf } from "@/features/chat/components/CategoryNameSheet";
 import CategoryRow, {
   categoriesCountLabelOf,
@@ -271,7 +271,7 @@ export default function SavedMessagesScreen() {
       return (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Icon color={colors.palette.yellow[700]} name="star-regular" size={32} />
+            <Icon color={colors.palette.yellow[700]} name="star" size={32} />
           </View>
           <Text accessibilityRole="header" style={styles.emptyTitle}>
             Nenhuma mensagem favorita
@@ -330,6 +330,7 @@ export default function SavedMessagesScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isOffline && hasList ? <OfflineBanner message={SAVED_OFFLINE_NOTICE} /> : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar ao Chat"
           onBack={leave}
           subtitle="Só você vê suas favoritas e categorias."
@@ -388,7 +389,7 @@ export default function SavedMessagesScreen() {
         description={deleteCategoryDescriptionOf(deleteTarget?.messagesCount)}
         iconColor={colors.palette.red[700]}
         iconBackgroundColor={colors.palette.red[50]}
-        iconName="trash-regular"
+        iconName="trash"
         iconSize={32}
         onRequestClose={() => setDeleteTarget(null)}
         primaryAction={{

@@ -22,7 +22,7 @@ export default function Chip({
   onPress,
   onRemove,
   removeLabel,
-  removeIconName = "close",
+  removeIconName = "x",
   removeIconColor = colors.brand.deep,
   removeIconSize = 12,
   style,

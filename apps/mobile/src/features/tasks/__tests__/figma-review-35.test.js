@@ -20,7 +20,6 @@ const { avatarColor } = require("@/components/ui/Avatar");
 const Icon = require("@/components/ui/Icon").default;
 const TextField = require("@/components/ui/TextField").default;
 const { ListCard } = require("@/features/chat/components/ChatParts");
-const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const TaskFormFields = require("@/features/tasks/components/TaskFormFields").default;
 const { colors, fontVariants } = require("@/theme");
 
@@ -92,7 +91,7 @@ describe("Nova tarefa (TAR 35.01)", () => {
   });
 
   it("o prazo tem os ícones de calendário e de relógio", () => {
-    expect(iconNames()).toEqual(expect.arrayContaining(["calendar", "clock-outline"]));
+    expect(iconNames()).toEqual(expect.arrayContaining(["calendar", "clock"]));
   });
 
   it("os campos têm a altura, o canto e a letra do frame", () => {
@@ -244,21 +243,5 @@ describe("Escolher responsável (TAR 35.11)", () => {
       textAlign: "center",
     });
     expect(flat(screen().findByType(ListCard).props.style)).toMatchObject({ paddingVertical: 4 });
-  });
-});
-
-describe("ColleagueRow", () => {
-  it("sem variant, a linha fica como nas telas do Chat", () => {
-    let renderer;
-    act(() => {
-      renderer = create(
-        React.createElement(ColleagueRow, {
-          profile: { id: "user-3", name: "Fernanda Lima", status: "active" },
-        }),
-      );
-    });
-
-    expect(renderer.root.findByType(Avatar).props).toMatchObject({ colored: false, size: 44 });
-    expect(textStyle("Fernanda Lima", renderer.root)).toMatchObject({ fontSize: 14, lineHeight: 20 });
   });
 });

@@ -33,7 +33,8 @@ export const SEARCH_FILTER_VARIANTS = Object.freeze({
  *   botão fica preenchido.
  * @param {() => void} [onClear] mostra o "x" que apaga a busca (`SearchField`).
  * @param {boolean} [highlightOnFocus] moldura roxa na busca com foco.
- * @param {"default" | "pill"} [variant] `SEARCH_FILTER_VARIANTS`.
+ * @param {"default" | "pill"} [variant] `SEARCH_FILTER_VARIANTS`. Com a `PILL` das
+ *   duas, só o texto da busca e a lupa seguem a aparência: ficam cinza (PROP 11.01).
  */
 export default function SearchFilterBar({
   value = "",
@@ -59,6 +60,7 @@ export default function SearchFilterBar({
     return (
       <View style={[styles.container, styles.variantPillContainer, style]}>
         <SearchField
+          appearance={isPill ? SEARCH_FIELD_APPEARANCES.FRAME : SEARCH_FIELD_APPEARANCES.DEFAULT}
           onChangeText={onChangeText}
           onSubmit={onSubmit}
           placeholder={placeholder}

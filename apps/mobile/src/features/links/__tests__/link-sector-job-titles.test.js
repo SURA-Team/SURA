@@ -51,6 +51,7 @@ const {
   LinkLoadMore,
 } = require("@/features/links/components/LinkListControls");
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+const StateCard = require("@/components/ui/StateCard").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const permissionsService = require("@/services/permissions/permissions-service");
@@ -179,7 +180,7 @@ describe("cenário 1: lista de setores (VINC 08.23)", () => {
     // Cada card: ícone, nome, tipos de propriedade, quantidade de cargos no
     // rodapé e situação.
     cards.forEach((card) => {
-      expect(card.props.icon).toBe("grid");
+      expect(card.props.icon).toBe("list");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Setor do tipo |^Sem tipo/);
       expect(card.props.meta).toMatch(/^\d+ cargos?$/);
@@ -245,6 +246,7 @@ describe("cenário 1: lista de setores (VINC 08.23)", () => {
       renderer.root.findAllByType(Button).filter((node) => node.props.label === "Adicionar setor"),
     ).toHaveLength(1);
     expect(insideScrollArea("Adicionar setor")).toBe(false);
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("list");
   });
 });
 
@@ -258,6 +260,7 @@ describe("cenário 2: sem resultados (VINC 08.26)", () => {
     expect(texts()).toEqual(
       expect.arrayContaining(["Nenhum setor encontrado", "Nenhum setor corresponde a “zzz”."]),
     );
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("search");
     expect(hasButton("Adicionar setor")).toBe(true);
 
     await pressButton("Limpar busca");

@@ -36,7 +36,7 @@ export function LinkListHeader({ total, itemLabels, sortOrder, onToggleSort }) {
         style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
       >
         <Text style={styles.sortText}>Nome</Text>
-        <Icon color={colors.brand.primary} name={isDescending ? "sort-up" : "sort-down"} size={16} />
+        <Icon color={colors.brand.primary} name={isDescending ? "arrow-up" : "arrow-down"} size={16} />
       </Pressable>
     </View>
   );

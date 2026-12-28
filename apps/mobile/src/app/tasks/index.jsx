@@ -60,13 +60,13 @@ const INITIAL_TAB = TASK_BOXES.RECEIVED;
 
 const EMPTY_STATES = Object.freeze({
   [TASK_BOXES.REMINDERS]: {
-    icon: "task-square",
+    icon: "task",
     title: "Nenhum lembrete por aqui",
     description: "Anote o que precisa fazer para não esquecer.",
     actionLabel: "Criar lembrete",
   },
   [TASK_BOXES.RECEIVED]: {
-    icon: "tray",
+    icon: "inbox",
     title: "Nada recebido por enquanto",
     description: "Quando um colega te atribuir uma tarefa, ela aparece aqui.",
     actionLabel: "Criar tarefa",
@@ -74,7 +74,7 @@ const EMPTY_STATES = Object.freeze({
   // PENDENTE (UX/UI): o vazio de Enviadas não está nos frames; segue o cartão
   // das outras duas abas.
   [TASK_BOXES.SENT]: {
-    icon: "task-square",
+    icon: "task",
     title: "Nada enviado por enquanto",
     description: "Quando você pedir algo a um colega, a tarefa aparece aqui.",
     actionLabel: "Criar tarefa",
