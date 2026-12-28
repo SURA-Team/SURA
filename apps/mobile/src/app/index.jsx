@@ -33,7 +33,7 @@ export default function HomeScreen() {
     } catch (error) {
       const { title, description, isWrongCredential } = getLoginErrorFeedback(error);
       setModalConfig({
-        iconName: "error",
+        iconName: "error-bold",
         title,
         description,
         primaryAction: { label: "Fechar" },
@@ -52,7 +52,7 @@ export default function HomeScreen() {
 
   function handleContactSubmit() {
     setModalConfig({
-      iconName: "confirmed",
+      iconName: "confirmed-bold",
       title: "Mensagem enviada",
       description: "Sua solicitação foi recebida.",
       primaryAction: { label: "Fechar" },

@@ -4,7 +4,6 @@ import BottomSheet from "@/components/ui/BottomSheet";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineSelect from "@/components/ui/InlineSelect";
-import { taskButtonStyles } from "@/features/tasks/task-button-styles";
 import {
   NO_FILTER,
   propertyNameOf,
@@ -109,14 +108,12 @@ function TeamFilterSheet({ units, applied, onApply, onClose }) {
             label={TEXTS.apply}
             onPress={() => onApply(draft)}
             size={BUTTON_SIZES.LARGE}
-            {...taskButtonStyles()}
           />
           <Button
             buttonStyle={BUTTON_STYLES.CLEAR}
             label={TEXTS.clear}
             onPress={() => onApply(NO_FILTER)}
             size={BUTTON_SIZES.LARGE}
-            {...taskButtonStyles({ buttonStyle: BUTTON_STYLES.CLEAR })}
           />
         </>
       }
