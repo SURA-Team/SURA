@@ -14,7 +14,7 @@ jest.mock("@/features/auth/components/ResetCodeInput", () => "ResetCodeInput");
 jest.mock("@/features/auth/components/PasswordRequirements", () => "PasswordRequirements");
 
 const React = require("react");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const {
   forgotPassword,
@@ -87,6 +87,7 @@ describe("AUTH 03.1 — pedido do código", () => {
     expect(forgotPassword).toHaveBeenCalledWith({ email: "pessoa@exemplo.com" });
     expect(onCodeRequested).toHaveBeenCalledWith("pessoa@exemplo.com");
     expect(modal()).toMatchObject({
+      iconName: "confirmed-bold",
       visible: true,
       title: "Confira seu e-mail",
       description: "Se esse e-mail estiver cadastrado, enviaremos um código de 6 dígitos.",
@@ -97,6 +98,12 @@ describe("AUTH 03.1 — pedido do código", () => {
 
     modal().primaryAction.onPress();
     expect(onEnterCode).toHaveBeenCalled();
+  });
+
+  it("o contorno fica com 1, como no frame", async () => {
+    await render(React.createElement(ForgotPasswordScreen, {}));
+
+    expect(StyleSheet.flatten(button("Voltar à tela de entrada").props.style)).toMatchObject({ borderWidth: 1 });
   });
 
   it("não envia e-mail inválido", async () => {
@@ -184,7 +191,7 @@ describe("AUTH 03.2 — verificação do código", () => {
     await type("Código de verificação", "987654");
     await press("Verificar código");
 
-    expect(modal().visible).toBe(true);
+    expect(modal()).toMatchObject({ iconName: "error-bold", visible: true });
     expect(modal().primaryAction.label).toBe("Pedir novo código");
     // A ação e o voltar do Android fecham o modal pelo mesmo caminho.
     await act(async () => modal().onRequestClose());
@@ -202,6 +209,12 @@ describe("AUTH 03.2 — verificação do código", () => {
     });
 
     expect(verifyPasswordCode).toHaveBeenCalledTimes(1);
+  });
+
+  it("o contorno fica com 1, como no frame", async () => {
+    await render(React.createElement(VerifyResetCodeScreen, props()));
+
+    expect(StyleSheet.flatten(button("Reenviar código").props.style)).toMatchObject({ borderWidth: 1 });
   });
 
   it("reenvia o código com a mensagem neutra da seção 3.3", async () => {
@@ -286,7 +299,11 @@ describe("AUTH 03.3 — nova senha", () => {
     });
 
     expect(resetPassword).toHaveBeenCalledTimes(1);
-    expect(modal()).toMatchObject({ visible: true, title: "Senha criada" });
+    expect(modal()).toMatchObject({
+      iconName: "confirmed-bold",
+      visible: true,
+      title: "Senha criada",
+    });
   });
 
   it("envia a senha de exatamente 72 bytes com o resetToken e conclui no login", async () => {
@@ -299,7 +316,11 @@ describe("AUTH 03.3 — nova senha", () => {
       resetToken: "token-opaco",
       newPassword: SEVENTY_TWO_BYTES,
     });
-    expect(modal()).toMatchObject({ visible: true, title: "Senha criada" });
+    expect(modal()).toMatchObject({
+      iconName: "confirmed-bold",
+      visible: true,
+      title: "Senha criada",
+    });
 
     await act(async () => modal().onRequestClose());
     expect(screenProps.onDone).toHaveBeenCalledTimes(1);
@@ -315,6 +336,7 @@ describe("AUTH 03.3 — nova senha", () => {
     await fill("NovaSenha@1");
     await press("Criar nova senha");
 
+    expect(modal().iconName).toBe("error-bold");
     expect(modal().primaryAction.label).toBe("Pedir novo código");
     await act(async () => modal().onRequestClose());
     expect(screenProps.onRestart).toHaveBeenCalledTimes(1);
