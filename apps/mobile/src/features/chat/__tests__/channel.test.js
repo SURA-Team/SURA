@@ -40,7 +40,7 @@ const Button = require("@/components/ui/Button").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const SearchField = require("@/components/ui/SearchField").default;
 const TextField = require("@/components/ui/TextField").default;
-const { PublishSwitch } = require("@/features/chat/components/ChatParts");
+const ToggleSwitch = require("@/components/ui/ToggleSwitch").default;
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const { ColleagueResults } = require("@/features/chat/components/ColleaguePicker");
 const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView").default;
@@ -139,7 +139,7 @@ const buttonWithLabel = (label) =>
         (node.props.accessibilityRole === "button" &&
           node.findAll((child) => child.type === Text && child.props.children === label).length > 0)),
   )[0];
-const publishSwitches = () => renderer.root.findAllByType(PublishSwitch);
+const publishSwitches = () => renderer.root.findAllByType(ToggleSwitch);
 const switchOf = (name) =>
   publishSwitches().find((node) => node.props.accessibilityLabel === `${name} pode publicar`);
 const rowOf = (userId) =>

@@ -303,29 +303,6 @@ export function SelectionMark({ checked, single = false, disabled = false }) {
 }
 
 /**
- * Interruptor de liga e desliga com o rótulo embaixo, como "Pode publicar" e
- * "Só lê" na criação do canal (CHAT 22.09).
- */
-export function PublishSwitch({ value, onChange, disabled = false, accessibilityLabel }) {
-  return (
-    <Pressable
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: value, disabled }}
-      disabled={disabled}
-      hitSlop={8}
-      onPress={() => onChange?.(!value)}
-      style={styles.switchWrap}
-    >
-      <View style={[styles.switchTrack, value && styles.switchTrackOn, disabled && styles.markDisabled]}>
-        <View style={[styles.switchThumb, value && styles.switchThumbOn]} />
-      </View>
-      <Text style={styles.switchLabel}>{value ? "Pode publicar" : "Só lê"}</Text>
-    </Pressable>
-  );
-}
-
-/**
  * Opção em linha com ícone, título e apoio, como "Novo grupo" e "Sair do
  * grupo" (CHAT 22.04 e 22.11). `danger` pinta de vermelho.
  */
@@ -547,20 +524,6 @@ const styles = StyleSheet.create({
   radioChecked: { borderColor: colors.brand.primary },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brand.primary },
   markDisabled: { opacity: 0.45 },
-  // Alinhado à direita (CHAT 22.09): o switch não se desloca quando o rótulo
-  // troca entre "Pode publicar" e "Só lê", que têm larguras diferentes.
-  switchWrap: { alignItems: "flex-end", gap: 4 },
-  switchTrack: {
-    width: 46,
-    height: 28,
-    padding: 3,
-    borderRadius: 14,
-    backgroundColor: colors.palette.grey[300],
-  },
-  switchTrackOn: { backgroundColor: colors.brand.primary },
-  switchThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface.default },
-  switchThumbOn: { alignSelf: "flex-end" },
-  switchLabel: { ...typography.small, ...fontVariants.inter.medium, fontSize: 11, color: colors.text.secondary },
   selectedChip: {
     maxWidth: "100%",
     flexDirection: "row",

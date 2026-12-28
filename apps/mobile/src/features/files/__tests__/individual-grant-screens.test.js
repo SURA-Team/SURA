@@ -42,7 +42,7 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
 });
 
 const React = require("react");
-const { Text, TextInput } = require("react-native");
+const { StyleSheet, Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const FolderAccessScreen = require("@/app/files/folders/[id]/access").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
@@ -80,6 +80,10 @@ function texts() {
 }
 
 const hasText = (text) => texts().some((value) => value.includes(text));
+
+const styleOf = (node) => StyleSheet.flatten(node.props.style);
+const textStyle = (content) =>
+  styleOf(renderer.root.findAllByType(Text).find((node) => node.props.children === content));
 
 function pressable(label) {
   return renderer.root.findAll(
@@ -158,6 +162,42 @@ describe("acesso por pessoa (ARQ 02.29 a 02.34)", () => {
     expect(hasText("Acesso por pessoa")).toBe(true);
     expect(hasText("Use só como exceção. O normal é dar acesso por perfil ou por unidade.")).toBe(true);
     expect(hasText("O acesso termina sozinho nesta data.")).toBe(true);
+  });
+
+  it("topo, nomes e campos seguem o Figma (ARQ 02.29)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+
+    expect(textStyle("Voltar")).toMatchObject({ fontFamily: "Inter_500Medium", color: "#1A1265" });
+    expect(textStyle("Acesso por pessoa")).toMatchObject({ fontSize: 22, color: "#131927" });
+    for (const name of ["PESSOA", "MOTIVO", "VÁLIDO ATÉ"]) {
+      expect(textStyle(name)).toMatchObject({ fontSize: 13, letterSpacing: 0, color: "#4D5461" });
+    }
+
+    const field = (label) =>
+      renderer.root.findAllByType(TextInput).find((node) => node.props.accessibilityLabel === label);
+    // A moldura fica em volta do campo com ícone e do campo de busca.
+    const frameOf = (label) => {
+      let node = field(label).parent;
+      while (!styleOf(node)?.borderWidth) node = node.parent;
+      return styleOf(node);
+    };
+    for (const name of ["PESSOA", "VÁLIDO ATÉ"]) {
+      expect(styleOf(field(name)).fontSize).toBe(16);
+      expect(frameOf(name)).toMatchObject({ height: 51, borderRadius: 12 });
+    }
+
+    await choosePerson("Menezes", "Carlos Menezes");
+    expect(textStyle("PESSOA")).toMatchObject({ fontSize: 13, letterSpacing: 0, color: "#4D5461" });
+    expect(textStyle("Carlos Menezes")).toMatchObject({ fontFamily: "Inter_500Medium", fontSize: 16 });
+  });
+
+  it("sem pessoa, o erro usa o vermelho do Figma (ARQ 02.30)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+    await press("Dar acesso");
+
+    expect(textStyle("Escolha a pessoa.").color).toBe("#B3261E");
   });
 
   it("sem motivo nem validade, não cria e diz o que falta (ARQ 02.30, US3-c2)", async () => {

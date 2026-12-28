@@ -340,7 +340,7 @@ componente (`<Nome>/index.jsx`):
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
   `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
-  `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
+  `StatusBadge`, `Stepper`, `TextField`, `ToggleSwitch`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
   também às telas de setores, cargos e usuários.
