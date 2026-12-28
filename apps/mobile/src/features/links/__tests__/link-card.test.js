@@ -1,10 +1,14 @@
-// Cartão do tipo de vínculo revisado (TASK-ORG-045; VINC 02 da página REVIEW
-// TELAS) e o cartão das listas, que não muda.
+// Cartão do menu Vínculos (TASK-ORG-045; VINC 02), o de Perfis e as variantes das
+// listas: tipos de propriedade, setores e cargos (AJUSTE-025).
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const Icon = require("@/components/ui/Icon").default;
 const StatusBadge = require("@/components/ui/StatusBadge").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const { LINK_CARD_VARIANTS } = require("@/features/links/components/LinkCard");
+const LinkList = require("@/features/links/components/LinkList").default;
+const { LinkListHeader, LinkLoadMore } = require("@/features/links/components/LinkListControls");
+const { colors } = require("@/theme");
 
 function render(props) {
   let renderer;
@@ -18,6 +22,23 @@ function texts(renderer) {
   return renderer.root
     .findAll((node) => typeof node.type === "string" && typeof node.props.children === "string")
     .map((node) => node.props.children);
+}
+
+function flatStyle(node) {
+  const style =
+    typeof node.props.style === "function" ? node.props.style({ pressed: false }) : node.props.style;
+  return Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+}
+
+function textNode(renderer, text) {
+  return renderer.root.find((node) => node.type === "Text" && node.props.children === text);
+}
+
+/** Estilo do cartão inteiro, que é o botão. */
+function cardStyle(renderer) {
+  return flatStyle(
+    renderer.root.find((node) => node.props.accessibilityRole === "button" && node.props.onPress),
+  );
 }
 
 describe("LinkCard", () => {
@@ -45,6 +66,136 @@ describe("LinkCard", () => {
 
     expect(iconNames).toEqual(["chevron-right"]);
     expect(texts(renderer)).toEqual(["Setores", "Cargos de cada setor", "Ativo"]);
+  });
+
+  it("o menu Vínculos e Perfis mantêm a sombra", () => {
+    expect(cardStyle(render({ icon: "list" })).elevation).toBe(2);
+    expect(cardStyle(render({})).elevation).toBe(2);
+  });
+});
+
+// AJUSTE-025: cartão de cada tipo de propriedade (VINC 11.01).
+describe("LinkCard do tipo de propriedade", () => {
+  const props = {
+    title: "Hotéis",
+    icon: "building",
+    badges: [{ label: "Pode editar", icon: "pencil" }],
+    meta: "8 propriedades · 12 setores",
+    variant: LINK_CARD_VARIANTS.PROPERTY_TYPE,
+  };
+
+  it("mostra as quantidades logo abaixo do nome e o selo à esquerda, embaixo", () => {
+    const renderer = render(props);
+    const badge = renderer.root.findByType(StatusBadge);
+
+    expect(texts(renderer)).toEqual(["Hotéis", "8 propriedades · 12 setores", "Pode editar"]);
+    expect(flatStyle(badge.parent).justifyContent).toBeUndefined();
+    expect(badge.findByType(Icon).props.size).toBe(16);
+  });
+
+  it("não tem sombra", () => {
+    const style = cardStyle(render(props));
+
+    expect(style.borderWidth).toBe(1);
+    expect(style.elevation).toBeUndefined();
+    expect(style.shadowOpacity).toBeUndefined();
+  });
+});
+
+// AJUSTE-025: listas de Setores e de Cargos num cartão só (VINC 08.23 e 08.44).
+describe("listas de Setores e de Cargos", () => {
+  const ACTIVE = { label: "Ativo", accessibilityLabel: "Situação: Ativo" };
+  const row = {
+    title: "Recepção",
+    icon: "list",
+    lines: ["Setor do tipo Hotéis"],
+    badges: [ACTIVE],
+    meta: "5 cargos",
+    variant: LINK_CARD_VARIANTS.ROW,
+  };
+
+  it("a linha tem o selo ao lado do nome e a quantidade embaixo", () => {
+    const renderer = render(row);
+    const heading = renderer.root.findByType(StatusBadge).parent;
+
+    expect(flatStyle(heading).flexDirection).toBe("row");
+    expect(heading.findAll((node) => node.props.children === "Recepção").length).toBeGreaterThan(0);
+    expect(texts(renderer)).toEqual(["Recepção", "Ativo", "Setor do tipo Hotéis", "5 cargos"]);
+    expect(renderer.root.findByProps({ accessibilityRole: "button" }).props.accessibilityLabel).toBe(
+      "Recepção, Setor do tipo Hotéis, Ativo, 5 cargos",
+    );
+  });
+
+  it("o segundo selo, \"Sem perfil\", fica embaixo, no lugar da quantidade", () => {
+    const renderer = render({ ...row, badges: [ACTIVE, { label: "Sem perfil" }], meta: undefined });
+
+    expect(texts(renderer)).toEqual(["Recepção", "Ativo", "Setor do tipo Hotéis", "Sem perfil"]);
+  });
+
+  it("a lista é um cartão só, sem sombra, com divisor entre as linhas", () => {
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(
+          LinkList,
+          null,
+          ["a", "b", "c"].map((key) => React.createElement(LinkCard, { ...row, key, onPress: () => {} })),
+        ),
+      );
+    });
+    const views = renderer.root.findAll((node) => node.type === "View").map(flatStyle);
+
+    expect(renderer.root.findAllByType(LinkCard)).toHaveLength(3);
+    expect(views.filter((style) => style.borderWidth === 1 && style.borderRadius === 16)).toHaveLength(1);
+    expect(views.filter((style) => style.borderTopWidth === 1)).toHaveLength(2);
+    expect(views.some((style) => style.elevation)).toBe(false);
+  });
+
+  it.each([
+    ["asc", "chevron-down", "A–Z"],
+    ["desc", "chevron-up", "Z–A"],
+  ])("na ordem %s, a seta de \"Nome\" é %s", (sortOrder, iconName, order) => {
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(LinkListHeader, {
+          itemLabels: ["setor", "setores"],
+          onToggleSort: () => {},
+          sortOrder,
+          total: 24,
+        }),
+      );
+    });
+
+    expect(renderer.root.findAllByType(Icon).map((icon) => icon.props.name)).toEqual([iconName]);
+    const sort = renderer.root.findByProps({ accessibilityLabel: `Ordenar por nome, ${order}` });
+    const { paddingVertical } = flatStyle(sort);
+    // Texto de 19 mais o respiro: alvo de toque de 44 ou mais.
+    expect(19 + 2 * paddingVertical).toBeGreaterThanOrEqual(44);
+  });
+
+  it("\"Mostrar mais\" tem só o contorno roxo", () => {
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(LinkLoadMore, {
+          entity: "os setores",
+          hasMore: true,
+          itemLabels: ["setor", "setores"],
+          loaded: 10,
+          nextCount: 10,
+          onLoadMore: () => {},
+          total: 24,
+        }),
+      );
+    });
+
+    expect(cardStyle(renderer)).toMatchObject({
+      backgroundColor: "transparent",
+      borderColor: colors.brand.primary,
+      borderRadius: 12,
+    });
+    expect(textNode(renderer, "Mostrar mais 10")).toBeTruthy();
   });
 });
 
