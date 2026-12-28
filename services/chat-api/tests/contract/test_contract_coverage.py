@@ -1,7 +1,8 @@
 """Cada rota do chat-api confere com o contrato de Chat (T076).
 
 Os valores esperados ficam escritos no teste: uma mudanca no contrato ou nas rotas que
-nao seja feita nos dois lados quebra este teste.
+nao seja feita nos dois lados quebra este teste. A excecao e o contrato que chega antes do
+codigo, com a marca `x-sura-status` (`sura_common.contract_testing`).
 """
 
 from __future__ import annotations
@@ -9,6 +10,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
+from sura_common.contract_testing import (
+    assert_matches_contract,
+    implemented_paths,
+    planned_operations,
+)
 
 from chat_api.api.internal_auth import INTERNAL_OPERATION_CONSUMERS
 from chat_api.main import create_app
@@ -233,15 +239,11 @@ EXPECTED = {
     ),
 }
 
-# SPEC-030: operacoes do contrato que entram nas historias 3 (thread, T052) e 5 (aviso e
-# origem de tarefa, T076). Cada tarefa tira a sua desta lista ao criar a rota.
-NOT_YET_IMPLEMENTED: set[str] = set()
-
 
 def _contract_operations() -> dict[str, tuple[str, str, set[str], dict]]:
     contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
     operations = {}
-    for path, item in contract["paths"].items():
+    for path, item in implemented_paths(contract).items():
         for method, operation in item.items():
             if method == "parameters":
                 continue
@@ -266,24 +268,36 @@ def _app_operations() -> dict[str, tuple[str, str]]:
 
 def test_o_contrato_tem_exatamente_as_operacoes_esperadas() -> None:
     contract = _contract_operations()
-    assert set(contract) == set(EXPECTED)
+    assert set(contract) == set(EXPECTED), "rota sem codigo: x-sura-status: APROVADO_NAO_IMPLEMENTADO"
     for operation_id, (method, path, codes) in EXPECTED.items():
-        assert contract[operation_id][:3] == (method, path, codes), operation_id
+        *address, declared, operation = contract[operation_id]
+        assert address == [method, path], operation_id
+        assert_matches_contract(codes, declared, operation, operation_id)
+
+
+def test_operacao_marcada_como_nao_implementada_nao_tem_rota() -> None:
+    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    ready = planned_operations(contract) & set(_app_operations())
+    assert not ready, f"rota pronta: mude a marca no contrato para IMPLEMENTADO: {ready}"
 
 
 def test_cada_operacao_do_contrato_tem_rota_no_servico() -> None:
     app = _app_operations()
-    implemented = {k: v for k, v in EXPECTED.items() if k not in NOT_YET_IMPLEMENTED}
-    assert set(app) == set(implemented)
-    for operation_id, (method, path, _) in implemented.items():
+    assert set(app) == set(EXPECTED)
+    for operation_id, (method, path, _) in EXPECTED.items():
         assert app[operation_id] == (method, path), operation_id
 
 
 def test_consumidores_da_rota_interna_conferem_com_o_contrato() -> None:
-    contract = _contract_operations()
     internal = {
-        operation_id: frozenset(operation["x-sura-consumidor"])
-        for operation_id, (_, _, _, operation) in contract.items()
+        operation_id: operation
+        for operation_id, (_, _, _, operation) in _contract_operations().items()
         if "Interno" in operation.get("tags", [])
     }
-    assert internal == INTERNAL_OPERATION_CONSUMERS == {"syncChatMember": frozenset({"usuarios"})}
+    assert INTERNAL_OPERATION_CONSUMERS == {"syncChatMember": frozenset({"usuarios"})}
+    assert set(internal) == set(INTERNAL_OPERATION_CONSUMERS)
+    for operation_id, consumers in INTERNAL_OPERATION_CONSUMERS.items():
+        operation = internal[operation_id]
+        assert_matches_contract(
+            consumers, operation["x-sura-consumidor"], operation, operation_id
+        )

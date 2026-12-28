@@ -2,7 +2,8 @@
 
 Vale para as rotas do app (`app.openapi()`) e para o contrato oficial: o historico nao se
 le, nao se altera e nao se apaga por HTTP. A SPEC-036 (T003) trouxe as operacoes que
-alteram a tarefa; fora delas, nenhum `PUT`, `PATCH` ou `DELETE` existe.
+alteram a tarefa; fora delas, nenhum `PUT`, `PATCH` ou `DELETE` existe. A operacao aprovada
+que ainda nao tem rota entra na conferencia junto com o codigo.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
+from sura_common.contract_testing import implemented_paths
 
 from tasks_api.main import API_PREFIX, create_app
 
@@ -40,7 +42,7 @@ def _all_operations() -> dict[str, list[tuple[str, str]]]:
     contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
     return {
         "app": _operations(create_app().openapi()["paths"]),
-        "contrato": _operations(contract["paths"]),
+        "contrato": _operations(implemented_paths(contract)),
     }
 
 

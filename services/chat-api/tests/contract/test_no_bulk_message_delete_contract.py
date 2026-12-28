@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 import yaml
+from sura_common.contract_testing import implemented_paths
 
 from chat_api.main import create_app
 
@@ -46,7 +47,7 @@ def _contract_operations() -> list[tuple[str, str, str]]:
     contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
     return [
         (method, path, operation["operationId"])
-        for path, item in contract["paths"].items()
+        for path, item in implemented_paths(contract).items()
         for method, operation in item.items()
         if method in HTTP_METHODS
     ]

@@ -26,6 +26,7 @@ from files_contract_support import (
     ContractContext,
     omit,
 )
+from sura_common.contract_testing import assert_matches_contract
 from sura_common.service_auth import ServiceTokenVerifier
 from sura_common.service_auth.testing import ServiceTokenIssuer
 
@@ -125,9 +126,11 @@ def test_ConsumidoresDoCodigoSaoOsDoContrato(contract: dict[str, Any]) -> None:
         operation = _operation(contract, path, method)
         assert operation["operationId"] == operation_id
         assert operation["security"] == [{"serviceToken": []}]
-        assert (
-            set(operation["x-sura-consumidor"])
-            == INTERNAL_OPERATION_CONSUMERS[operation_id]
+        assert_matches_contract(
+            INTERNAL_OPERATION_CONSUMERS[operation_id],
+            operation["x-sura-consumidor"],
+            operation,
+            operation_id,
         )
 
     assert CHAT in INTERNAL_OPERATION_CONSUMERS["linkFile"]

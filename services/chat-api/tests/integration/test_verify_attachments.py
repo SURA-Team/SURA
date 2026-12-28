@@ -85,7 +85,8 @@ def test_cenario_1_5_reprovado_some_para_os_outros_e_fica_para_o_autor(
 def test_em_verificacao_continua_ate_o_prazo_e_depois_e_reprovado(
     chat_app: ChatTestApp, clean_engine: Engine, caplog: pytest.LogCaptureFixture
 ) -> None:
-    _, message_id = _verifying_message(chat_app, clean_engine, "f-1")
+    # Um id que nao cabe num UUID: `f-1` aparecia por acaso nos ids do log.
+    _, message_id = _verifying_message(chat_app, clean_engine, "arquivo-1")
 
     verifier(clean_engine, chat_app.files).run()
     assert attachment_statuses(clean_engine, message_id) == ["verifying"]
@@ -106,7 +107,7 @@ def test_em_verificacao_continua_ate_o_prazo_e_depois_e_reprovado(
     ]
     assert line["level"] == "WARNING"
     assert line["expired"] is True
-    assert "f-1" not in json.dumps(line)
+    assert "arquivo-1" not in json.dumps(line)
 
 
 def test_files_api_fora_do_ar_nao_muda_nada(

@@ -1,13 +1,9 @@
 """Cada rota do tasks-api confere com o contrato de Gerenciamento de Tarefas (SPEC-035, T025).
 
 No modelo de `chat-api/tests/contract/test_contract_coverage.py`. Os valores esperados
-ficam escritos no teste: uma mudanca no contrato ou nas rotas que nao seja feita nos dois
-lados quebra este teste.
-
-As operacoes ainda sem rota estao em `NOT_IMPLEMENTED` e sao esperadas de falhar
-(`xfail` estrito): cada tarefa que criar a rota retira a operacao da lista. As cinco da
-SPEC-036 (contrato 0.2.0) entraram na T002 dela, as tres da SPEC-038 (contrato 0.4.0),
-na T019 e na T026 dela, e as duas da SPEC-039 (contrato 0.5.0), na T012 e na T027 dela.
+ficam escritos no teste: uma mudanca no contrato ou nas rotas que nao seja feita
+nos dois lados quebra este teste. A excecao e o contrato que chega antes do codigo, com a
+marca `x-sura-status` (`sura_common.contract_testing`).
 """
 
 from __future__ import annotations
@@ -16,6 +12,11 @@ from pathlib import Path
 
 import pytest
 import yaml
+from sura_common.contract_testing import (
+    assert_matches_contract,
+    implemented_paths,
+    planned_operations,
+)
 
 from tasks_api.main import API_PREFIX, create_app
 
@@ -74,18 +75,20 @@ EXPECTED = {
     ),
 }
 
-# Vazio: as catorze operacoes do contrato 0.5.0 tem rota.
-NOT_IMPLEMENTED: set[str] = set()
 
-
-def _contract_operations() -> dict[str, tuple[str, str, set[str]]]:
+def _contract_operations() -> dict[str, tuple[str, str, set[str], dict]]:
     contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
     operations = {}
-    for path, item in contract["paths"].items():
+    for path, item in implemented_paths(contract).items():
         for method, operation in item.items():
             if method == "parameters":
                 continue
-            operations[operation["operationId"]] = (method, path, set(operation["responses"]))
+            operations[operation["operationId"]] = (
+                method,
+                path,
+                set(operation["responses"]),
+                operation,
+            )
     return operations
 
 
@@ -101,23 +104,20 @@ def _app_operations() -> dict[str, tuple[str, str]]:
 
 def test_o_contrato_tem_exatamente_as_operacoes_esperadas() -> None:
     contract = _contract_operations()
-    assert set(contract) == set(EXPECTED)
+    assert set(contract) == set(EXPECTED), "rota sem codigo: x-sura-status: APROVADO_NAO_IMPLEMENTADO"
     for operation_id, (method, path, codes) in EXPECTED.items():
-        assert contract[operation_id] == (method, path, codes), operation_id
+        *address, declared, operation = contract[operation_id]
+        assert address == [method, path], operation_id
+        assert_matches_contract(codes, declared, operation, operation_id)
 
 
-@pytest.mark.parametrize(
-    "operation_id",
-    [
-        pytest.param(
-            operation_id,
-            marks=pytest.mark.xfail(
-                operation_id in NOT_IMPLEMENTED, reason="rota ainda nao criada", strict=True
-            ),
-        )
-        for operation_id in EXPECTED
-    ],
-)
+def test_operacao_marcada_como_nao_implementada_nao_tem_rota() -> None:
+    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    ready = planned_operations(contract) & set(_app_operations())
+    assert not ready, f"rota pronta: mude a marca no contrato para IMPLEMENTADO: {ready}"
+
+
+@pytest.mark.parametrize("operation_id", EXPECTED)
 def test_cada_operacao_do_contrato_tem_rota_no_servico(operation_id: str) -> None:
     method, path, _ = EXPECTED[operation_id]
 

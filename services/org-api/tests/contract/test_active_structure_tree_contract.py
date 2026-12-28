@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 import yaml
 from property_contract_support import ContractContext
+from sura_common.contract_testing import assert_matches_contract
 from sura_common.service_auth import ServiceTokenVerifier
 from sura_common.service_auth.testing import ServiceTokenIssuer
 
@@ -206,9 +207,8 @@ def test_ConsumidorEOServicoDeUsuarios() -> None:
     operation = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))["paths"][
         "/structure-tree"
     ]["get"]
-    assert set(operation["x-sura-consumidor"]) == INTERNAL_OPERATION_CONSUMERS[
-        "getActiveStructureTree"
-    ]
+    consumers = INTERNAL_OPERATION_CONSUMERS["getActiveStructureTree"]
+    assert_matches_contract(consumers, operation["x-sura-consumidor"], operation)
 
 
 # A2: qualquer parametro e recusado.
