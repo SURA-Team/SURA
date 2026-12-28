@@ -236,8 +236,9 @@ export default function ReviewStepForm({
         loading={isSubmitting}
         loadingLabel="Enviando…"
         onPress={isReview ? handleSubmit : goToReview}
+        shrinkLabel={isFrame}
         size={BUTTON_SIZES.LARGE}
-        style={[styles.actionButton, isFrame && frameStyles.button]}
+        style={[styles.actionButton, isFrame && frameStyles.primaryButton]}
         textStyle={[styles.actionText, isFrame && frameStyles.buttonText]}
       />
     </View>
@@ -397,6 +398,8 @@ const frameStyles = StyleSheet.create({
   button: { borderRadius: 12 },
   // "Cancelar"/"Voltar" do tamanho do texto: 12 de cada lado.
   secondaryButton: { paddingHorizontal: 12, borderRadius: 12 },
+  // Com o rótulo que encolhe, "Continuar: Revisão" cabe com a letra grande do celular.
+  primaryButton: { paddingHorizontal: 12, borderRadius: 12 },
   buttonText: { fontSize: 16, lineHeight: 20 },
   unavailable: { opacity: 1 },
   unavailableText: { color: colors.palette.grey[400] },

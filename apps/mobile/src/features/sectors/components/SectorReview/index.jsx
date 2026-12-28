@@ -30,8 +30,6 @@ export default function SectorReview({ values, onEditData, isSubmitting = false 
         accessibilityRole="button"
         accessibilityState={{ disabled: isSubmitting }}
         disabled={isSubmitting}
-        // O texto tem 20 de altura; a área de toque chega aos 44 do frame.
-        hitSlop={12}
         onPress={onEditData}
         style={({ pressed }) => [styles.edit, (pressed || isSubmitting) && styles.dimmed]}
       >
@@ -58,7 +56,8 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.brand.deep,
   },
-  edit: { alignSelf: "flex-start" },
+  // 44 de toque: a margem desconta o respiro, porque o navegador ignora o `hitSlop`.
+  edit: { alignSelf: "flex-start", paddingVertical: 12, marginVertical: -12 },
   editText: {
     ...fontVariants.inter.semiBold,
     fontSize: 14,

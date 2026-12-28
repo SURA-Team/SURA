@@ -61,7 +61,7 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 
 1. **Listas mostram todas as situações por padrão.** O filtro de situação começa em "Todas", que inclui os inativos, e restringe a lista a uma situação quando o colaborador escolhe outra opção (4.1, `RN-ORG-167` a `RN-ORG-170`).
 2. **Cadastros longos são divididos em etapas com revisão.** Propriedade em quatro etapas (Dados, Endereço, Contato, Foto); setor em duas (Dados, Revisão), sem a etapa Cargos dos frames; cargo em duas (Dados, Revisão).
-3. **A edição é feita por seção.** As telas de edição têm o seletor "Seção da edição" e salvam a seção aberta. Todas mostram a nota "As alterações serão registradas no histórico".
+3. **A edição é feita por seção.** As telas de edição têm o seletor "Seção da edição" e salvam a seção aberta. Todas mostram a nota do histórico: "As mudanças ficam no histórico da propriedade." ou "do setor." e, no cargo, "As alterações serão registradas no histórico do cargo.".
 4. **Os setores de uma propriedade são somente leitura.** Eles vêm do tipo de propriedade e são alterados em uma operação própria, que atinge todas as propriedades do tipo (ADR-017).
 5. **Edição sobre versão desatualizada nunca sobrescreve.** Ao receber HTTP 412, o aplicativo recarrega o registro e mostra o que mudou antes de nova tentativa (ADR-017 e [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md)).
 6. **Ações sensíveis pedem confirmação.** Inativar e alterar setores do tipo exigem confirmação explícita ([Matriz de permissões](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) e seção 16 do Mapa do Módulo).

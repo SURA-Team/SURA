@@ -684,6 +684,8 @@ describe("cadastro de setor", () => {
     expect(textStyle("Voltar")).toMatchObject({ fontSize: 16, color: colors.brand.deep });
     expect(screenButton("Cancelar").props.buttonStyle).toBe(BUTTON_STYLES.CLEAR);
     expect(textStyle("Continuar: Revisão")).toMatchObject({ fontSize: 16 });
+    // Com a letra grande do celular, o rótulo encolhe em vez de ser cortado.
+    expect(screenButton("Continuar: Revisão").props.shrinkLabel).toBe(true);
   });
 
   it("os campos do cadastro têm a altura, o raio e as letras do SET 06.22 (AJUSTE-023)", async () => {
@@ -730,6 +732,12 @@ describe("cadastro de setor", () => {
       .findByType(SectorReview)
       .find((node) => node.props.accessibilityRole === "button" && node.props.onPress);
     expect(edit.findByType(Text).props.children).toBe("Editar dados");
+    const { marginVertical, paddingVertical } = StyleSheet.flatten(
+      edit.props.style({ pressed: false }),
+    );
+    // Texto de 20 com 44 de toque, sem ocupar mais espaço na página.
+    expect(20 + 2 * paddingVertical).toBe(44);
+    expect(paddingVertical + marginVertical).toBe(0);
     await act(async () => edit.props.onPress());
 
     expect(texts()).toContain("Etapa 1 de 2");
@@ -993,6 +1001,7 @@ describe("edição de setor — dados gerais (SPEC-006, história 4)", () => {
         .map((button) => button.props.label);
 
     expect(barLabels()).toEqual(["Cancelar", "Salvar alterações"]);
+    expect(screenButton("Salvar alterações").props.shrinkLabel).toBe(true);
     expect(screenButton("Cancelar").props.buttonStyle).toBe(BUTTON_STYLES.CLEAR);
     expect(textStyle("Salvar alterações").color).toBe(colors.palette.grey[400]);
 

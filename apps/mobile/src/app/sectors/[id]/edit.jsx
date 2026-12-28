@@ -402,6 +402,7 @@ export default function EditSectorScreen() {
               loading={isSubmitting}
               loadingLabel="Enviando…"
               onPress={handleSubmit}
+              shrinkLabel
               size={BUTTON_SIZES.LARGE}
               style={styles.submitButton}
             />
