@@ -4,7 +4,6 @@ import BottomSheet from "@/components/ui/BottomSheet";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineSelect from "@/components/ui/InlineSelect";
-import { taskButtonStyles } from "@/features/tasks/task-button-styles";
 import {
   NO_FILTER,
   propertyNameOf,
@@ -109,14 +108,12 @@ function TeamFilterSheet({ units, applied, onApply, onClose }) {
             label={TEXTS.apply}
             onPress={() => onApply(draft)}
             size={BUTTON_SIZES.LARGE}
-            {...taskButtonStyles()}
           />
           <Button
             buttonStyle={BUTTON_STYLES.CLEAR}
             label={TEXTS.clear}
             onPress={() => onApply(NO_FILTER)}
             size={BUTTON_SIZES.LARGE}
-            {...taskButtonStyles({ buttonStyle: BUTTON_STYLES.CLEAR })}
           />
         </>
       }
@@ -176,24 +173,24 @@ export default function TeamFilter({ units, filter, onApply, disabled = false })
   return (
     <View style={styles.pills}>
       {filter.propertyId === null ? (
-        <FilterPill disabled={disabled} icon="building-regular" label={TEXTS.property} onPress={open} />
+        <FilterPill disabled={disabled} icon="building" label={TEXTS.property} onPress={open} />
       ) : (
         <AppliedPill
           disabled={disabled}
           field={TEXTS.property}
-          icon="building-regular"
+          icon="building"
           label={propertyNameOf(units, filter.propertyId)}
           onPress={open}
           onRemove={() => onApply(NO_FILTER)}
         />
       )}
       {filter.sectorId === null ? (
-        <FilterPill disabled={disabled} icon="users-regular" label={TEXTS.sector} onPress={open} />
+        <FilterPill disabled={disabled} icon="users" label={TEXTS.sector} onPress={open} />
       ) : (
         <AppliedPill
           disabled={disabled}
           field={TEXTS.sector}
-          icon="users-regular"
+          icon="users"
           label={sectorNameOf(units, filter.sectorId)}
           onPress={open}
           onRemove={() => onApply({ ...filter, sectorId: null })}

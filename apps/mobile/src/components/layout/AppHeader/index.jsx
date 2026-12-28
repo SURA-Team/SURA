@@ -23,10 +23,10 @@ import useTeamAccess from "@/features/tasks/team/useTeamAccess";
 import { useTasksNewsCount } from "@/features/tasks/useTasksNews";
 import { colors, fontVariants, typography } from "@/theme";
 
-const HEADER_ELEMENT_HEIGHT = 52;
-const HEADER_VERTICAL_GAP = 26;
-const HEADER_CONTENT_HEIGHT =
-  HEADER_ELEMENT_HEIGHT + HEADER_VERTICAL_GAP * 2;
+// Altura sem a área segura. No NOTIF 40.01 ela é maior porque o espaço a mais no topo
+// simula a barra do celular.
+const HEADER_CONTENT_HEIGHT = 104;
+const HEADER_RADIUS = 16;
 
 // Inclua novas telas aqui somente quando a respectiva rota for implementada.
 const AVAILABLE_SCREENS = [
@@ -34,7 +34,7 @@ const AVAILABLE_SCREENS = [
   {
     key: "structures",
     label: "Estruturas",
-    icon: "structure",
+    icon: "tree-structure",
     children: [
       {
         key: "properties",
@@ -46,14 +46,14 @@ const AVAILABLE_SCREENS = [
       {
         key: "sectors",
         label: "Setores",
-        icon: "grid",
+        icon: "list",
         path: "/sectors",
         permission: "structures.sectors.read",
       },
       {
         key: "job-titles",
         label: "Cargos",
-        icon: "briefcase",
+        icon: "user",
         path: "/job-titles",
         permission: "structures.jobTitles.read",
       },
@@ -85,7 +85,7 @@ const AVAILABLE_SCREENS = [
   },
   // Sem permissão: a lista de conversas exige só a autenticação, e todo
   // colaborador ativo participa ao menos do canal geral (SPEC-022).
-  { key: "chat", label: "Chat", icon: "chat", path: "/chat" },
+  { key: "chat", label: "Chat", icon: "thread", path: "/chat" },
   // Tarefas (SPEC-037, TAR 37.07 e 37.08): Minhas tarefas, sem ícone, com o
   // contador das tarefas com aviso não lido. Abaixo dela, o Painel da equipe, só
   // para quem é gestor de alguma equipe (SPEC-038, TAR 38.07; `getTeamAccess`).
@@ -145,18 +145,26 @@ function Brand() {
       <Logo
         background
         backgroundColor={colors.surface.brandMark}
-        backgroundRadius={16}
-        iconColor={colors.brand.accent}
-        iconSize={34}
-        size={52}
+        backgroundRadius={15}
+        iconColor={colors.palette.primary[400]}
+        iconSize={29}
+        size={46}
       />
-      <View>
-        <Text style={styles.brandName}>S.U.R.A.</Text>
-        <Text style={styles.brandSubtitle}>Rede Andrade</Text>
+      {/* Com a letra grande do sistema, o texto cresce até o espaço ao lado dos botões. */}
+      <View style={styles.brandText}>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.brandName}>
+          S.U.R.A.
+        </Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.brandSubtitle}>
+          Rede Andrade
+        </Text>
       </View>
     </View>
   );
 }
+
+// À esquerda, a área de toque para no meio do espaço de 4 até o sino, sem cobri-lo.
+const ROUND_BUTTON_HIT_SLOP = { top: 8, right: 8, bottom: 8, left: 2 };
 
 function RoundButton({ icon, label, onPress }) {
   return (
@@ -164,14 +172,14 @@ function RoundButton({ icon, label, onPress }) {
       accessibilityLabel={label}
       accessibilityRole="button"
       disabled={!onPress}
-      hitSlop={8}
+      hitSlop={ROUND_BUTTON_HIT_SLOP}
       onPress={onPress}
       style={({ pressed }) => [
         styles.roundButton,
         pressed && styles.buttonPressed,
       ]}
     >
-      <Icon name={icon} size={24} color={colors.text.onBrand} />
+      <Icon name={icon} size={20} color={colors.text.onBrand} />
     </Pressable>
   );
 }
@@ -266,7 +274,11 @@ function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
   );
 }
 
-export default function AppHeader({ user, permissions, onLogout }) {
+/**
+ * @param {boolean} [hasShadow] `false` nas telas com uma barra branca logo abaixo, que
+ *   no Figma cobre a sombra, como a conversa (CHAT 24.01).
+ */
+export default function AppHeader({ user, permissions, onLogout, hasShadow = true }) {
   const pathname = usePathname();
   const requestedPermissions = useUserPermissions();
   const effectivePermissions = permissions ?? requestedPermissions;
@@ -276,7 +288,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const collapsedHeight = insets.top + HEADER_CONTENT_HEIGHT;
   const headerTopLayoutStyle = {
     height: collapsedHeight,
-    paddingTop: insets.top + HEADER_VERTICAL_GAP,
+    paddingTop: insets.top,
   };
   const [expansion] = useState(() => new Animated.Value(0));
   const [isMenuVisible, setIsMenuVisible] = useState(false);
@@ -359,7 +371,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
   });
   const animatedRadius = expansion.interpolate({
     inputRange: [0, 1],
-    outputRange: [24, 0],
+    outputRange: [HEADER_RADIUS, 0],
   });
   const expandedContentOpacity = expansion.interpolate({
     inputRange: [0, 0.35, 1],
@@ -381,13 +393,14 @@ export default function AppHeader({ user, permissions, onLogout }) {
 
   return (
     <>
-      <View style={[styles.collapsedHeader, { height: collapsedHeight }]}>
-        <LinearGradient
-          colors={colors.gradients.header.colors}
-          locations={colors.gradients.header.locations}
-          style={StyleSheet.absoluteFill}
-        />
-
+      <View
+        style={[
+          styles.collapsedHeader,
+          hasShadow && styles.headerShadow,
+          { height: collapsedHeight },
+        ]}
+        testID="app-header-bar"
+      >
         <View
           style={[styles.headerTop, headerTopLayoutStyle]}
         >
@@ -424,18 +437,24 @@ export default function AppHeader({ user, permissions, onLogout }) {
               },
             ]}
           >
-            <LinearGradient
-              colors={colors.gradients.header.colors}
-              locations={colors.gradients.header.locations}
-              style={StyleSheet.absoluteFill}
-            />
+            {/* O menu aberto tem degradê (TAR 38.07); ele surge aos poucos, para a cor
+                não pular em relação à barra, que é lisa. */}
+            <Animated.View
+              style={[StyleSheet.absoluteFill, { opacity: expandedContentOpacity }]}
+            >
+              <LinearGradient
+                colors={colors.gradients.header.colors}
+                locations={colors.gradients.header.locations}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
 
             <View
               style={[styles.headerTop, headerTopLayoutStyle]}
             >
               <Brand />
               <RoundButton
-                icon="close"
+                icon="x"
                 label="Fechar menu"
                 onPress={closeMenu}
               />
@@ -576,21 +595,30 @@ export default function AppHeader({ user, permissions, onLogout }) {
 }
 
 const styles = StyleSheet.create({
+  // `Chat / Navbar Top` (NOTIF 40.01), igual nos frames de todos os módulos. Sem
+  // `overflow: "hidden"`, que cortaria a sombra no iOS.
   collapsedHeader: {
     zIndex: 10,
-    overflow: "hidden",
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    borderBottomLeftRadius: HEADER_RADIUS,
+    borderBottomRightRadius: HEADER_RADIUS,
+    backgroundColor: colors.palette.primary[900],
+  },
+  headerShadow: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 8,
   },
   menuOverlay: {
     flex: 1,
   },
   expandingHeader: {
     overflow: "hidden",
+    backgroundColor: colors.palette.primary[900],
   },
   headerTop: {
-    paddingHorizontal: 16,
-    paddingBottom: HEADER_VERTICAL_GAP,
+    paddingHorizontal: 30,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -598,18 +626,27 @@ const styles = StyleSheet.create({
   },
   brand: {
     minWidth: 0,
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 15,
+  },
+  brandText: {
+    minWidth: 0,
+    flexShrink: 1,
   },
   brandName: {
-    ...typography.h4,
     ...fontVariants.montserrat.bold,
+    fontSize: 20,
+    lineHeight: 24,
     color: colors.text.onBrand,
   },
+  // No frame, as duas linhas se sobrepõem em 2.
   brandSubtitle: {
-    ...typography.small,
     ...fontVariants.montserrat.regular,
+    marginTop: -2,
+    fontSize: 13,
+    lineHeight: 16,
     color: colors.text.onBrandMuted,
   },
   headerActions: {
@@ -618,9 +655,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   roundButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay.whiteSoft,

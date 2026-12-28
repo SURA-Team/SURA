@@ -536,7 +536,7 @@ export default function JobTitlesScreen() {
                   >
                     <Icon
                       color={colors.brand.primary}
-                      name={sort.sortOrder === "asc" ? "sort-up" : "sort-down"}
+                      name={sort.sortOrder === "asc" ? "arrow-up" : "arrow-down"}
                       size={16}
                     />
                   </Pressable>

@@ -19,7 +19,7 @@ export default function CommandSuggestion({ onSelect }) {
         testID="command-suggestion-task"
       >
         <View style={styles.icon}>
-          <Icon color={colors.palette.primary[600]} name="task-square" size={18} />
+          <Icon color={colors.palette.primary[600]} name="task" size={18} />
         </View>
         <View style={styles.texts}>
           <Text style={styles.name}>{TASK_COMMAND}</Text>

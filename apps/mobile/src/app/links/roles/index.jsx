@@ -100,7 +100,7 @@ export default function LinkRolesScreen() {
       return (
         <StateCard
           description="Cadastre o primeiro perfil para começar a organizar os vínculos."
-          icon="users"
+          icon="shield"
           title="Nenhum perfil cadastrado ainda"
         />
       );

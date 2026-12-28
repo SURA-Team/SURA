@@ -282,7 +282,7 @@ export default function LinkPropertyTypeSectorsScreen() {
     } catch (error) {
       switch (error?.code) {
         case "SECTOR_HAS_LINKED_USERS":
-          setDialog(blockedRemovalDialog(describeBlockedRemoval(error.details), "buildings-phosphor"));
+          setDialog(blockedRemovalDialog(describeBlockedRemoval(error.details), "building"));
           return;
         // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
@@ -343,7 +343,7 @@ export default function LinkPropertyTypeSectorsScreen() {
 
       setDialog(
         impact.blocked
-          ? blockedRemovalDialog(describeBlockedRemoval(impact.details), "buildings-phosphor")
+          ? blockedRemovalDialog(describeBlockedRemoval(impact.details), "building")
           : typeSectorsScopeDialog(
               typeLabel,
               {
@@ -420,7 +420,7 @@ export default function LinkPropertyTypeSectorsScreen() {
               : undefined
           }
           description="Cadastre um setor para vinculá-lo a este tipo de propriedade."
-          icon="sector"
+          icon="list"
           title="Nenhum setor ativo cadastrado"
         />
       );

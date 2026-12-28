@@ -27,7 +27,7 @@ export default function SessionResumeOverlay({ status, onRetry, onGoToLogin }) {
 
       <AppModal
         visible={status === RESUME_STATUS.OFFLINE}
-        iconName="offline"
+        iconName="offline-bold"
         title={RESUME_MESSAGES.OFFLINE_TITLE}
         description={RESUME_MESSAGES.OFFLINE_MESSAGE}
         primaryAction={{
@@ -40,7 +40,7 @@ export default function SessionResumeOverlay({ status, onRetry, onGoToLogin }) {
 
       <AppModal
         visible={status === RESUME_STATUS.CONNECTION_LOST}
-        iconName="offline"
+        iconName="offline-bold"
         description={RESUME_MESSAGES.CONNECTION_LOST_MESSAGE}
         primaryAction={{
           label: RESUME_MESSAGES.CONNECTION_LOST_ACTION,
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     color: colors.text.onBrand,
     textAlign: "center",
   },

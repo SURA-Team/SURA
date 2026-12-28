@@ -30,16 +30,11 @@ export function detailBadgeOf(task) {
 export const isManagerView = (task, userId) =>
   task.createdById !== userId && task.assigneeId !== userId;
 
-/**
- * Os selos do detalhe. Pelo Painel da equipe, a atrasada mostra também "Atrasada" (TAR
- * 38.13 e 38.14); em Minhas tarefas, o atraso só aparece no prazo.
- */
-export function detailBadgesOf(task, { isTeam = false } = {}) {
+/** Os selos do detalhe: a atrasada mostra também "Atrasada" (TAR 36.21, 38.13 e 38.14). */
+export function detailBadgesOf(task) {
   const badge = detailBadgeOf(task);
 
-  return isTeam && task.overdue && badge !== TASK_BADGES.DONE
-    ? [badge, TASK_BADGES.OVERDUE]
-    : [badge];
+  return task.overdue && badge !== TASK_BADGES.DONE ? [badge, TASK_BADGES.OVERDUE] : [badge];
 }
 
 /**

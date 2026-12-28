@@ -12,13 +12,11 @@ const colors = {
   surface: {
     default: "#FFFFFF",
     modal: "#FEFCF5",
-    brandMark: "#FFFDF5",
+    brandMark: "#F9F5EA",
     tint: "#F0EEFF",
     tintAlt: "#F0EFFF",
     tintStrong: "#F1F0FF",
     tintSoft: "#F0EDFF",
-    // Cartão de registro inativo, esmaecido (PROP 01).
-    inactive: "#F7F7F8",
   },
   text: {
     primary: "#202534",
@@ -35,7 +33,7 @@ const colors = {
     onBrand: "#FFFFFF",
     onBrandSoft: "#F1F0FF",
     onBrandFaint: "#DEDDFE",
-    onBrandMuted: "#D7D2FA",
+    onBrandMuted: "#C9C7F7",
     onBrandDim: "#C8C2EC",
     // Subitens do menu (VINC 01 da página REVIEW TELAS; TASK-ORG-045).
     onBrandSubitem: "#C9C7F7",
@@ -57,7 +55,7 @@ const colors = {
   },
   brand: {
     primary: "#4A45C0",
-    // Mesmo tom do gradiente do cabeçalho, usado quando uma etapa já foi
+    // Mesma cor do cabeçalho, usada quando uma etapa já foi
     // concluída: precisa ficar mais escuro que `primary` (a etapa atual) para
     // que os dois estados do passo a passo se distingam sem depender da cor.
     deep: "#1A1265",
@@ -177,6 +175,11 @@ const colors = {
     successBadgeSurface: "#E7F5EC",
     successBadgeText: "#1F6B3D",
     acceptedCheck: "#2E7D4F",
+    // Aviso acima do título do login (AUTH 06.3).
+    loginNoticeSurface: "#E6F4FF",
+    loginNoticeBorder: "#0095FF",
+    // Regra da senha já atendida (AUTH 03.3).
+    passwordRuleMet: "#20B486",
   },
   // Cores dos frames da página SPEC 007 — CARGOS que não estão nas escalas
   // acima; usadas só nas telas de cargo (SPEC-007, D18).
@@ -216,6 +219,7 @@ const colors = {
     secondaryText: "#8A5A08",
   },
   gradients: {
+    // Fundo do menu aberto. A barra do cabeçalho tem cor lisa.
     header: {
       colors: ["#211071", "#17085F", "#12064D"],
       locations: [0, 0.58, 1],

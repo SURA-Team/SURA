@@ -23,6 +23,7 @@ import {
   createEditTaskForm,
   fieldErrorOf,
   isUnassigned,
+  newDueNoticeNameOf,
   validateTaskForm,
 } from "@/features/tasks/task-form-model";
 import { markTaskRefused } from "@/features/tasks/task-refusal";
@@ -45,6 +46,7 @@ const TEXTS = Object.freeze({
   subtitle: "As mudanças ficam no histórico da tarefa.",
   reminderBecomesTask: (name) =>
     `Ao salvar, sai de Lembretes e vai para Enviadas. ${name} passa a ver.`,
+  newDueNotice: (name) => `${name} vai ser avisado do novo prazo.`,
   submit: "Salvar alterações",
   submitting: "Salvando…",
   cancel: "Cancelar",
@@ -77,6 +79,7 @@ function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }
   const submittingRef = useRef(false);
 
   const isOffline = !connection.online;
+  const newDueNoticeName = newDueNoticeNameOf(task, form);
   // Só quem criou chega aqui.
   const selfName =
     user?.name || user?.fullName || task.createdBy?.name || SELF_INITIALS_FALLBACK;
@@ -215,6 +218,7 @@ function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }
           form={form}
           isEditing
           isSubmitting={isSubmitting}
+          newDueNotice={newDueNoticeName ? TEXTS.newDueNotice(newDueNoticeName) : undefined}
           onChange={update}
           onChangeAssignee={() => setIsPickerOpen(true)}
           pastDueText={TEXTS.pastDue}

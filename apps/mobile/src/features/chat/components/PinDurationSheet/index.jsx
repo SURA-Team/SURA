@@ -11,7 +11,7 @@ const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
 
 // Opções do CHAT 34.03, na ordem do frame (DEC-018 q3).
 const OPTIONS = Object.freeze([
-  { value: PIN_DURATION.ONE_DAY, icon: "clock-regular", label: "24 horas" },
+  { value: PIN_DURATION.ONE_DAY, icon: "clock", label: "24 horas" },
   { value: PIN_DURATION.SEVEN_DAYS, icon: "calendar", label: "7 dias" },
   { value: PIN_DURATION.ALWAYS, icon: "pin", label: "Sempre", description: "Até alguém desafixar" },
 ]);

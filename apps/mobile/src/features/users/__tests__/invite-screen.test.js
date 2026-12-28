@@ -29,9 +29,10 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const { Stack, router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
+const Icon = require("@/components/ui/Icon").default;
 const InvitationForm = require("@/features/users/components/InvitationForm").default;
 const LockedField = require("@/features/users/components/LockedField").default;
 const permissionsService = require("@/services/permissions/permissions-service");
@@ -109,6 +110,15 @@ const openDialogs = () =>
     .findAllByType(AppModal)
     .filter((node) => node.props.visible)
     .map((node) => node.props.title);
+
+/** O ícone do pop-up aberto e o círculo atrás dele. */
+function dialogIcon() {
+  const dialog = renderer.root.findAllByType(AppModal).find((node) => node.props.visible);
+  const circle = dialog.findByProps({ testID: "app-modal-icon-circle" });
+  const { name, size, color } = circle.findByType(Icon).props;
+  const { width, height, borderRadius, backgroundColor } = StyleSheet.flatten(circle.props.style);
+  return { name, size, color, circle: { width, height, borderRadius, backgroundColor } };
+}
 
 const expectedInput = () => ({
   email: "novo@exemplo.com",
@@ -215,6 +225,13 @@ describe("ano da admissão diferente do atual (cenário 2.5)", () => {
     await press("Enviar convite");
 
     expect(openDialogs()).toEqual([YEAR_TITLE]);
+    // USR 15.31: ícone de 32 num círculo de 64.
+    expect(dialogIcon()).toEqual({
+      name: "calendar",
+      size: 32,
+      color: "#B26A00",
+      circle: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#FFF3D6" },
+    });
     expect(texts()).toContain(
       `O colaborador novo@exemplo.com será convidado com admissão em ${LAST_YEAR}, um ano diferente do atual. Confira antes de enviar.`,
     );
