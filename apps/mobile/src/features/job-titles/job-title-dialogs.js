@@ -28,7 +28,7 @@ const DIALOG_LOOK = Object.freeze({
 export const JOB_TITLE_DIALOG_LOOKS = Object.freeze({
   lock: Object.freeze({
     ...DIALOG_LOOK,
-    iconName: "lock-dot",
+    iconName: "lock",
     iconColor: colors.palette.grey[500],
     iconBackground: colors.palette.grey[100],
   }),
@@ -222,7 +222,7 @@ export function jobTitleCreatedResult(
   { onShowJobTitle, onBackToList, onCreateAnother },
 ) {
   return {
-    iconName: "confirmed",
+    iconName: "check-circle",
     tone: "success",
     title: "Cargo cadastrado",
     description: `${name} foi criado e já aparece na lista de cargos.`,

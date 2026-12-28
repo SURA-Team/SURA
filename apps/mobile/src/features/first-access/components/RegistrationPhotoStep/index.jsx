@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 export const PHOTO_STATE = Object.freeze({
   EMPTY: "empty",
@@ -64,7 +64,7 @@ export default function RegistrationPhotoStep({
           {showPhoto ? (
             <Image contentFit="cover" source={{ uri: photo.uri }} style={styles.avatarImage} />
           ) : (
-            <Icon color={colors.brand.primary} name="camera" size={30} />
+            <Icon color={colors.brand.primary} name="camera" size={32} />
           )}
         </View>
         {/* A orientação fica também com a foto escolhida, sem nome nem tamanho
@@ -137,18 +137,18 @@ export default function RegistrationPhotoStep({
           buttonStyle={BUTTON_STYLES.CLEAR}
           label="Pular por agora"
           onPress={onSkip}
-          size={BUTTON_SIZES.MEDIUM}
+          size={BUTTON_SIZES.LARGE}
         />
       ) : null}
     </View>
   );
 }
 
-const AVATAR_SIZE = 128;
+const AVATAR_SIZE = 120;
 
 const styles = StyleSheet.create({
-  container: { gap: 16 },
-  avatarArea: { alignItems: "center", gap: 12, paddingVertical: 8 },
+  container: { gap: 20 },
+  avatarArea: { alignItems: "center", gap: 12 },
   avatar: {
     width: AVATAR_SIZE,
     height: AVATAR_SIZE,
@@ -156,13 +156,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: AVATAR_SIZE / 2,
-    backgroundColor: colors.surface.tint,
+    backgroundColor: colors.surface.tintStrong,
   },
-  avatarEmpty: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.border.violet },
+  avatarEmpty: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.border.violet },
   avatarImage: { width: "100%", height: "100%" },
   hint: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
     color: colors.text.secondary,
   },
   row: { flexDirection: "row", gap: 12 },

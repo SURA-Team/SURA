@@ -154,7 +154,7 @@ export default function ConversationListScreen() {
       return (
         <StateCard
           description="Assim que o seu acesso estiver ativo, o canal geral e o canal da sua propriedade aparecem aqui."
-          icon="chat"
+          icon="thread"
           title="Nenhuma conversa ainda"
         />
       );
@@ -188,7 +188,7 @@ export default function ConversationListScreen() {
         {hasOnlyAutomaticChannels(items) && !hasMore && !isFetching ? (
           <StateCard
             description="Você já participa do canal geral e do canal da sua propriedade. Procure um colega pelo nome para conversar."
-            icon="edit"
+            icon="message-plus"
             title="Comece uma conversa"
           />
         ) : null}

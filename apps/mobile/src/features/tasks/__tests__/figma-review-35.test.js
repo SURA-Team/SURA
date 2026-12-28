@@ -91,7 +91,7 @@ describe("Nova tarefa (TAR 35.01)", () => {
   });
 
   it("o prazo tem os ícones de calendário e de relógio", () => {
-    expect(iconNames()).toEqual(expect.arrayContaining(["calendar", "clock-outline"]));
+    expect(iconNames()).toEqual(expect.arrayContaining(["calendar", "clock"]));
   });
 
   it("os campos têm a altura, o canto e a letra do frame", () => {

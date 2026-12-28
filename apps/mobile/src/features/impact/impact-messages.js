@@ -9,11 +9,11 @@ import { BUTTON_STYLES } from "@/components/ui/Button";
 import { colors } from "@/theme";
 
 export const IMPACT_ICONS = Object.freeze({
-  INVITATIONS: "user-plus-phosphor",
-  HISTORY: "clock-outline",
-  USERS: "users-phosphor",
-  JOB_TITLES: "list-bullets-phosphor",
-  LEAVING: "x-circle-phosphor",
+  INVITATIONS: "user-plus",
+  HISTORY: "clock",
+  USERS: "users",
+  JOB_TITLES: "list",
+  LEAVING: "x-circle",
 });
 
 /** Âmbar dos convites que serão cancelados, nas confirmações (PROP, SET, CARG 10.01; VINC 10.01 e 10.04). */
@@ -27,14 +27,14 @@ export const IMPACT_ICON_STYLES = Object.freeze({
   WARNING: Object.freeze({
     variant: "frame",
     iconSize: 32,
-    iconName: "warning-phosphor",
+    iconName: "alert-triangle",
     iconColor: colors.frames.warningIcon,
     iconBackgroundColor: colors.frames.warningSurface,
   }),
   BLOCKED: Object.freeze({
     variant: "frame",
     iconSize: 32,
-    iconName: "x-circle-phosphor",
+    iconName: "x-circle",
     iconColor: colors.frames.error,
     iconBackgroundColor: colors.frames.errorSurface,
   }),
