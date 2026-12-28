@@ -1,0 +1,271 @@
+/* SURA — cores das tags do vault.
+ *
+ * Paleta derivada de #7668ff = hsl(246, 100%, 70%).
+ *
+ * As famílias que precisam de contraste (destaque e area/) ficam na faixa viva
+ * em torno da cor base, variando o matiz entre 210° e 294° para se distinguirem
+ * entre si sem perder o parentesco com ela.
+ * As famílias que devem recuar (status/, decisao/, execucao/, modulo/ e tipo/) ficam presas
+ * ao matiz 246°, com saturação baixa: continuam da mesma família, mas apagadas.
+ *
+ * Hierarquia de contraste, do mais visível ao mais discreto:
+ *
+ *   1. destaque   pílula clara com anel e estrela  -> olhe isto primeiro
+ *   2. area/      contorno grosso, tom vivo        -> de quem é
+ *   3. tipo/      pílula sólida, tom médio         -> o que é
+ *   4. execucao/  pílula com marca de conclusão    -> a entrega foi encerrada
+ *   5. modulo/    contorno fino                    -> de que parte do produto
+ *   6. status/    pílula sólida, quase neutra      -> em que pé está
+ *   6. decisao/   contorno tracejado, quase neutro -> a decisão foi aceita
+ *
+ * Dentro de status/ o contraste também é ordenado:
+ * aprovado > em-revisao > rascunho > obsoleto.
+ *
+ * Alcance: tags renderizadas no modo de leitura (Reading view) e no painel de tags.
+ * O Obsidian não permite colorir por CSS as tags do editor em Live Preview nem as
+ * etiquetas do painel de propriedades, porque o nome da tag não chega ao seletor.
+ * Para cores dos documentos no grafo, use os grupos do Graph view (nativo);
+ * a cor dos nós de tag está no fim deste arquivo.
+ * Ver: docs/00-governanca/convencoes-do-vault-obsidian.md
+ */
+
+/* ---------- Base comum ---------- */
+
+a.tag {
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* ===========================================================================
+   1. destaque — documento favoritado. O ponto de maior contraste do vault.
+   =========================================================================== */
+
+a.tag[href="#destaque" i] {
+  background-color: #b3a8ff;
+  border: 2px solid #7668ff;
+  box-shadow: 0 0 0 3px rgba(118, 104, 255, 0.4);
+  color: #1a0b6b;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+a.tag[href="#destaque" i]::before {
+  content: "\2605";
+  margin-right: 4px;
+}
+
+/* ===========================================================================
+   2. area/ — disciplina responsável. Contorno grosso em tom vivo.
+   Segundo maior contraste, logo abaixo do destaque.
+   =========================================================================== */
+
+a.tag[href^="#area/" i] {
+  background-color: transparent;
+  border-width: 2px;
+  border-style: solid;
+  font-weight: 700;
+}
+
+a.tag[href="#area/arquitetura" i] { color: #7668ff; border-color: #7668ff; }
+a.tag[href="#area/produto" i] { color: #a46afb; border-color: #a46afb; }
+a.tag[href="#area/backend" i] { color: #5c7cff; border-color: #5c7cff; }
+a.tag[href="#area/contratos" i] { color: #c968f3; border-color: #c968f3; }
+a.tag[href="#area/ux-ui" i] { color: #3899fa; border-color: #3899fa; }
+a.tag[href="#area/documentacao" i] { color: #de70eb; border-color: #de70eb; }
+a.tag[href="#area/governanca" i] { color: #6487d8; border-color: #6487d8; }
+a.tag[href="#area/frontend" i] { color: #a58fff; border-color: #a58fff; }
+a.tag[href="#area/testes" i] { color: #3942ef; border-color: #3942ef; }
+a.tag[href="#area/infraestrutura" i] { color: #9a59cf; border-color: #9a59cf; }
+
+/* ===========================================================================
+   3. tipo/ — o que o documento é. Pílula sólida em tom médio.
+   A escala acompanha os agrupamentos da seção 3 das convenções.
+   =========================================================================== */
+
+a.tag[href^="#tipo/" i] {
+  background-color: #4a485b;
+  border-color: #5f5d73;
+  color: #ffffff;
+}
+
+/* Decisão e arquitetura */
+a.tag[href="#tipo/adr" i] { background-color: #2f20b6; border-color: #4133cb; }
+a.tag[href="#tipo/hld" i] { background-color: #3f32ae; border-color: #5144c4; }
+
+/* Produto */
+a.tag[href="#tipo/feature" i] { background-color: #4739c6; border-color: #5a4dd8; }
+a.tag[href="#tipo/requisito" i] { background-color: #42379e; border-color: #5449b4; }
+a.tag[href="#tipo/requisito-nao-funcional" i] { background-color: #3e3782; border-color: #514a99; }
+a.tag[href="#tipo/regra" i] { background-color: #4a3fae; border-color: #5c51c4; }
+a.tag[href="#tipo/overview" i] { background-color: #393372; border-color: #4c4689; }
+a.tag[href="#tipo/produto" i] { background-color: #4b4590; border-color: #5d57a7; }
+
+/* Execução e integração */
+a.tag[href="#tipo/task" i] { background-color: #5246b9; border-color: #6458cd; }
+a.tag[href="#tipo/contrato" i] { background-color: #5b51a8; border-color: #6d63bf; }
+
+/* Execução concluída — estado operacional da Task, separado do status documental. */
+a.tag[href="#execucao/concluida" i] {
+  background-color: #574ac2;
+  border-color: #8d85cc;
+  color: #ffffff;
+}
+
+a.tag[href="#execucao/concluida" i]::before {
+  content: "\2713";
+  margin-right: 4px;
+}
+
+/* Experiência */
+a.tag[href="#tipo/ux" i] { background-color: #6353e0; border-color: #7565f2; }
+
+/* Apoio */
+a.tag[href="#tipo/referencia" i] { background-color: #4a485b; border-color: #5f5d73; }
+a.tag[href="#tipo/indice" i] { background-color: #52506a; border-color: #67657f; }
+a.tag[href="#tipo/modelo" i] { background-color: #5a5875; border-color: #6f6d8a; }
+a.tag[href="#tipo/governanca" i] { background-color: #423f57; border-color: #56536d; }
+
+/* ===========================================================================
+   4. modulo/ — parte do produto. Contorno fino e discreto.
+   =========================================================================== */
+
+a.tag[href^="#modulo/" i] {
+  background-color: transparent;
+  border-color: #6f6b93;
+  color: #6f6b93;
+  font-weight: 500;
+}
+
+/* ===========================================================================
+   5. status/ — situação documental. Pílula quase neutra, em versalete.
+   É a família de menor contraste: informa sem competir com as demais.
+   Contraste decrescente: aprovado > em-revisao > rascunho > obsoleto.
+   =========================================================================== */
+
+a.tag[href^="#status/" i] {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+a.tag[href="#status/aprovado" i] {
+  background-color: #3c2fb1;
+  border-color: #4d40c2;
+  color: #d5d1f2;
+}
+
+a.tag[href="#status/em-revisao" i] {
+  background-color: #433e6a;
+  border-color: #534e7c;
+  color: #b6b2d1;
+}
+
+a.tag[href="#status/rascunho" i] {
+  background-color: #3e3d4d;
+  border-color: #4d4c5e;
+  color: #a7a5b6;
+}
+
+a.tag[href="#status/obsoleto" i] {
+  background-color: #38373e;
+  border-color: #46454e;
+  color: #918f9c;
+  text-decoration: line-through;
+}
+
+/* ===========================================================================
+   5. decisao/ — situação da decisão de um ADR. Contorno tracejado, discreto.
+   =========================================================================== */
+
+a.tag[href^="#decisao/" i] {
+  background-color: transparent;
+  border-style: dashed;
+  font-weight: 500;
+}
+
+a.tag[href="#decisao/aceito" i] { color: #8d85cc; border-color: #8d85cc; }
+a.tag[href="#decisao/proposto" i] { color: #8582ab; border-color: #8582ab; }
+a.tag[href="#decisao/substituido" i] { color: #85839a; border-color: #85839a; }
+a.tag[href="#decisao/descontinuado" i] {
+  color: #7d7b8c;
+  border-color: #7d7b8c;
+  text-decoration: line-through;
+}
+
+/* ===========================================================================
+   Tema claro — a hierarquia é a mesma, mas invertida em luminosidade:
+   o que precisa de contraste escurece, e o que precisa recuar clareia.
+   =========================================================================== */
+
+.theme-light a.tag[href="#destaque" i] {
+  background-color: #4a35ff;
+  border-color: #2a12e8;
+  box-shadow: 0 0 0 2px rgba(74, 53, 255, 0.28);
+  color: #ffffff;
+}
+
+.theme-light a.tag[href="#area/arquitetura" i] { color: #1700eb; border-color: #1700eb; }
+.theme-light a.tag[href="#area/produto" i] { color: #5f06e5; border-color: #5f06e5; }
+.theme-light a.tag[href="#area/backend" i] { color: #002feb; border-color: #002feb; }
+.theme-light a.tag[href="#area/contratos" i] { color: #9d12d9; border-color: #9d12d9; }
+.theme-light a.tag[href="#area/ux-ui" i] { color: #0675e5; border-color: #0675e5; }
+.theme-light a.tag[href="#area/documentacao" i] { color: #bc1dcd; border-color: #bc1dcd; }
+.theme-light a.tag[href="#area/governanca" i] { color: #2f59bc; border-color: #2f59bc; }
+.theme-light a.tag[href="#area/frontend" i] { color: #2f00eb; border-color: #2f00eb; }
+.theme-light a.tag[href="#area/testes" i] { color: #121cd9; border-color: #121cd9; }
+.theme-light a.tag[href="#area/infraestrutura" i] { color: #7c35b6; border-color: #7c35b6; }
+
+.theme-light a.tag[href="#status/aprovado" i] {
+  background-color: #d3d0f1;
+  border-color: #bdb9e4;
+  color: #281f7a;
+}
+
+.theme-light a.tag[href="#status/em-revisao" i] {
+  background-color: #e3e1ef;
+  border-color: #d0cde1;
+  color: #514b8b;
+}
+
+.theme-light a.tag[href="#status/rascunho" i] {
+  background-color: #e8e8ed;
+  border-color: #d6d6de;
+  color: #6d698c;
+}
+
+.theme-light a.tag[href="#status/obsoleto" i] {
+  background-color: #ececef;
+  border-color: #dbdbe0;
+  color: #828093;
+}
+
+.theme-light a.tag[href="#execucao/concluida" i] {
+  background-color: #d9d5f5;
+  border-color: #8d85cc;
+  color: #312777;
+}
+
+.theme-light a.tag[href^="#modulo/" i] { color: #514b8b; border-color: #a6a2c4; }
+.theme-light a.tag[href="#decisao/aceito" i] { color: #4237a8; border-color: #4237a8; }
+.theme-light a.tag[href="#decisao/proposto" i] { color: #5f5b8f; border-color: #5f5b8f; }
+.theme-light a.tag[href="#decisao/substituido" i] { color: #6d6b84; border-color: #6d6b84; }
+.theme-light a.tag[href="#decisao/descontinuado" i] { color: #7a7890; border-color: #7a7890; }
+
+.theme-light a.tag[href^="#area/" i] { background-color: rgba(118, 104, 255, 0.05); }
+.theme-light a.tag[href^="#decisao/" i] { background-color: rgba(118, 104, 255, 0.03); }
+.theme-light a.tag[href^="#modulo/" i] { background-color: rgba(118, 104, 255, 0.03); }
+
+/* ===========================================================================
+   Grafo — cor dos nós de tag: índigo escuro da paleta do grafo, para que as
+   tags sirvam só de ligação e não disputem atenção com os documentos.
+   As cores dos nós de documento ficam nos grupos de .obsidian/graph.json.
+   =========================================================================== */
+
+.graph-view.color-fill-tag {
+  color: #540d6e;
+}

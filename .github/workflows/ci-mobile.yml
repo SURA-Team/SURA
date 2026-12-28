@@ -1,0 +1,42 @@
+# CI do aplicativo React Native em apps/mobile (antigo repositório sura-app, ADR-038).
+# Quem chama e o ci.yml, quando o aplicativo muda, para tudo terminar no check "CI verde".
+name: CI do aplicativo
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    name: Testes, lint e tipos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Testes
+        run: npm test -- --ci
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+
+      - name: Tipos
+        if: ${{ !cancelled() }}
+        run: npx tsc --noEmit

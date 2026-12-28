@@ -1,0 +1,51 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    name: Validar liberacao
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmar pre-condicoes
+        run: echo "CI concluido com sucesso ou execucao manual autorizada."
+
+  deploy-dev:
+    name: Promover DEV
+    needs: release-gate
+    runs-on: ubuntu-latest
+    environment: DEV
+    steps:
+      - name: Placeholder de deploy DEV
+        run: echo "Publicar artefatos no ambiente DEV quando o deploy real estiver configurado."
+
+  deploy-hml:
+    name: Promover HML
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: HML
+    steps:
+      - name: Placeholder de deploy HML
+        run: echo "Promover de DEV para HML apos validacao."
+
+  deploy-prd:
+    name: Promover PRD
+    needs: deploy-hml
+    runs-on: ubuntu-latest
+    environment: PRD
+    steps:
+      - name: Placeholder de deploy PRD
+        run: echo "Promover de HML para PRD apos aprovacao."

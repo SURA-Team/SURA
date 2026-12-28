@@ -1,0 +1,239 @@
+// Acesso individual, a exceção (SPEC-002, US3; T077): formulário (ARQ 02.29),
+// motivo e validade obrigatórios (ARQ 02.30), salvando (ARQ 02.31), falha (ARQ
+// 02.32), concedido (ARQ 02.33) e vencido (ARQ 02.34).
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+
+const mockAuth = { user: null };
+const mockParams = {};
+const mockRouter = {
+  back: jest.fn(),
+  canGoBack: () => true,
+  navigate: jest.fn(),
+  push: jest.fn(),
+  replace: jest.fn(),
+  setParams: jest.fn(),
+};
+
+jest.mock("expo-router", () => ({
+  router: mockRouter,
+  useFocusEffect: (effect) => require("react").useEffect(effect, [effect]),
+  useLocalSearchParams: () => mockParams,
+}));
+jest.mock("@/hooks/useAuth", () => () => mockAuth);
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock("@/components/ui/SegmentedControl", () => {
+  const { View } = require("react-native");
+  return {
+    __esModule: true,
+    ...jest.requireActual("@/components/ui/SegmentedControl/tones"),
+    default: function MockSegmentedControl(props) {
+      return require("react").createElement(View, props);
+    },
+  };
+});
+jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { ScrollView } = require("react-native");
+  return function MockScrollView({ extraBottomInset, ...props }) {
+    return require("react").createElement(ScrollView, props);
+  };
+});
+
+const React = require("react");
+const { Text, TextInput } = require("react-native");
+const { act, create } = require("react-test-renderer");
+const FolderAccessScreen = require("@/app/files/folders/[id]/access").default;
+const { resetFilesMock } = require("@/services/files/files-service.mock");
+const foldersMock = require("@/services/files/folders-service.mock");
+const { resetFoldersMockState } = require("@/services/files/folders-mock-state");
+const { MOCK_FOLDER_IDS, MOCK_FOLDER_USERS } = require("@/services/mocks/fixtures/folders-fixtures");
+const { ROLES } = require("@/services/permissions/roles");
+
+jest.setTimeout(20000);
+
+const IDS = MOCK_FOLDER_IDS;
+const FINANCE = { roles: [ROLES.HR], userId: MOCK_FOLDER_USERS.FINANCE_MANAGER };
+let renderer;
+
+async function render(Component) {
+  await act(async () => {
+    renderer = create(React.createElement(Component));
+  });
+  await flush();
+}
+
+async function flush() {
+  for (let index = 0; index < 6; index += 1) {
+    await act(async () => {});
+  }
+}
+
+function texts() {
+  return renderer.root.findAllByType(Text).map((node) =>
+    []
+      .concat(node.props.children)
+      .filter((child) => typeof child === "string" || typeof child === "number")
+      .join(""),
+  );
+}
+
+const hasText = (text) => texts().some((value) => value.includes(text));
+
+function pressable(label) {
+  return renderer.root.findAll(
+    (node) =>
+      (node.props.label === label || node.props.accessibilityLabel === label) &&
+      typeof node.props.onPress === "function",
+  )[0];
+}
+
+async function press(label) {
+  const target = pressable(label);
+  if (!target) throw new Error(`sem o botão "${label}"`);
+  await act(async () => {
+    await target.props.onPress();
+  });
+  await flush();
+}
+
+async function type(placeholderOrLabel, value) {
+  const input = renderer.root
+    .findAllByType(TextInput)
+    .find(
+      (node) =>
+        node.props.placeholder === placeholderOrLabel || node.props.accessibilityLabel === placeholderOrLabel,
+    );
+  if (!input) throw new Error(`sem o campo "${placeholderOrLabel}"`);
+  await act(async () => {
+    input.props.onChangeText(value);
+  });
+}
+
+async function choosePerson(search, name) {
+  await type("Buscar pelo nome ou e-mail", search);
+  // A busca espera a pessoa parar de digitar (300 ms) antes de consultar.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+  await flush();
+  const suggestion = renderer.root
+    .findAll((node) => node.props.accessibilityRole === "button" && typeof node.props.onPress === "function")
+    .find((node) => node.findAll((child) => child.type === Text && child.props.children === name).length);
+  if (!suggestion) throw new Error(`sem a sugestão "${name}"`);
+  await act(async () => suggestion.props.onPress());
+  await flush();
+}
+
+function nextYearDate() {
+  return `31/12/${new Date().getFullYear() + 1}`;
+}
+
+async function openIndividualForm() {
+  await press("Dar acesso");
+  const segmented = renderer.root.findAll((node) => node.props.accessibilityLabel === "Dar acesso por")[0];
+  await act(async () => segmented.props.onChange("person"));
+  await flush();
+  await press("Escolher pessoa");
+}
+
+beforeEach(() => {
+  resetFilesMock();
+  resetFoldersMockState();
+  jest.clearAllMocks();
+  for (const key of Object.keys(mockParams)) delete mockParams[key];
+  Object.assign(mockParams, { id: IDS.CONTRACTS, name: "Contratos" });
+  mockAuth.user = { id: FINANCE.userId, roles: FINANCE.roles };
+});
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  renderer = null;
+});
+
+describe("acesso por pessoa (ARQ 02.29 a 02.34)", () => {
+  it("abre o formulário de exceção a partir de \"Dar acesso\" (ARQ 02.29)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+
+    expect(hasText("Acesso por pessoa")).toBe(true);
+    expect(hasText("Use só como exceção. O normal é dar acesso por perfil ou por unidade.")).toBe(true);
+    expect(hasText("O acesso termina sozinho nesta data.")).toBe(true);
+  });
+
+  it("sem motivo nem validade, não cria e diz o que falta (ARQ 02.30, US3-c2)", async () => {
+    const spy = jest.spyOn(foldersMock, "createFolderGrant");
+    try {
+      await render(FolderAccessScreen);
+      await openIndividualForm();
+      await choosePerson("Menezes", "Carlos Menezes");
+      await press("Dar acesso");
+
+      expect(hasText("Informe o motivo do acesso.")).toBe(true);
+      expect(hasText("Informe até quando o acesso vale.")).toBe(true);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("recusa a validade que já passou", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+    await choosePerson("Menezes", "Carlos Menezes");
+    await type("Por que esta pessoa precisa de acesso?", "Revisão dos contratos");
+    await type("dd/mm/aaaa", "01012020");
+    await press("Dar acesso");
+
+    expect(hasText("Informe uma data a partir de hoje.")).toBe(true);
+  });
+
+  it("concede até a data e avisa (ARQ 02.31 e 02.33, US3-c1)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+    await choosePerson("Menezes", "Carlos Menezes");
+    await type("Por que esta pessoa precisa de acesso?", "Revisão dos contratos de 2026.");
+    await type("dd/mm/aaaa", nextYearDate().replace(/\//g, ""));
+    await press("Dar acesso");
+
+    expect(hasText(`Acesso de Carlos Menezes válido até ${nextYearDate()}.`)).toBe(true);
+    expect(hasText("POR PESSOA (EXCEÇÃO) · 2")).toBe(true);
+    const access = await foldersMock.getFolderAccess(IDS.CONTRACTS, FINANCE);
+    const created = access.grants.find((grant) => grant.userName === "Carlos Menezes");
+    expect(created).toMatchObject({ type: "user", reason: "Revisão dos contratos de 2026.", expired: false });
+  });
+
+  it("na falha, mantém o que foi preenchido (ARQ 02.32)", async () => {
+    const spy = jest
+      .spyOn(foldersMock, "createFolderGrant")
+      .mockRejectedValueOnce(Object.assign(new Error("indisponível"), { status: 503, code: "SERVICE_UNAVAILABLE" }));
+    try {
+      await render(FolderAccessScreen);
+      await openIndividualForm();
+      await choosePerson("Menezes", "Carlos Menezes");
+      await type("Por que esta pessoa precisa de acesso?", "Revisão dos contratos");
+      await type("dd/mm/aaaa", nextYearDate().replace(/\//g, ""));
+      await press("Dar acesso");
+
+      expect(hasText("Não foi possível dar o acesso. O que você preencheu continua aqui.")).toBe(true);
+      expect(hasText("Carlos Menezes")).toBe(true);
+      const reason = renderer.root
+        .findAllByType(TextInput)
+        .find((node) => node.props.placeholder === "Por que esta pessoa precisa de acesso?");
+      expect(reason.props.value).toBe("Revisão dos contratos");
+      expect(pressable("Tentar novamente")).toBeDefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("mostra a concessão vencida apagada, com o selo \"Vencido\" (ARQ 02.34, US3-c3)", async () => {
+    await render(FolderAccessScreen);
+
+    expect(hasText("Fernanda Rocha")).toBe(true);
+    expect(hasText("Venceu em 30/11/2026")).toBe(true);
+    expect(hasText("Vencido")).toBe(true);
+    expect(hasText("Quando o acesso vence, a pasta some para a pessoa automaticamente.")).toBe(true);
+    // A vencida não tem o "x": ela já não vale.
+    expect(pressable("Retirar o acesso de Fernanda Rocha")).toBeUndefined();
+  });
+});

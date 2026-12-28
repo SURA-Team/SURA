@@ -1,0 +1,71 @@
+---
+tipo: modelo
+status: aprovado
+area: governanca
+atualizado_em: 2026-12-24
+tags:
+  - tipo/modelo
+  - status/aprovado
+  - area/governanca
+---
+
+# Template — ADR
+
+Use este template em `docs/02-arquitetura/adrs/ADR-<NNN>-<titulo>.md` para registrar uma decisão arquitetural relevante, seu contexto e suas consequências.
+
+Um ADR que decide algo de um módulo específico recebe `modulo` e a tag `modulo/<modulo>`. Um ADR que vale para todo o SURA permanece sem `modulo`.
+
+Só decisão de mão única vira ADR, de 1 página, no PR que precisa dela. Ele nasce com `decisao: aceito`, conforme a seção "Decisão que falta" do [AGENTS.md](../AGENTS.md).
+
+```markdown
+---
+tipo: adr
+status: aprovado
+identificador: ADR-<NNN>
+decisao: aceito
+modulo: <modulo, quando a decisão for de um módulo>
+area: arquitetura
+atualizado_em: AAAA-MM-DD
+tags:
+  - tipo/adr
+  - status/aprovado
+  - decisao/aceito
+  - modulo/<modulo>
+  - area/arquitetura
+---
+
+# ADR-<NNN> — <Título>
+
+| Campo | Valor |
+| --- | --- |
+| Status | Aceito |
+| Data | AAAA-MM-DD |
+| Decisores | <papel de quem decide, como Tech Lead ou PO> |
+| Decisão no Suricato | <id `DEC-xxx`> na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
+
+## Contexto
+
+<o problema, as forças em jogo e as fontes que o evidenciam>
+
+## Decisão
+
+<a decisão confirmada, em texto afirmativo>
+
+## Consequências
+
+<efeitos sobre contratos, módulos, operação e evolução>
+
+## Alternativas consideradas
+
+<somente as alternativas efetivamente avaliadas>
+
+## Referências
+
+- <documento que motivou ou que é afetado pela decisão>
+```
+
+Regras de preenchimento:
+
+- remova a linha `modulo` quando a decisão for transversal;
+- registre em "Alternativas consideradas" apenas o que foi realmente comparado; se não houve comparação, diga isso;
+- ao citar uma seção de outro documento, aponte para a âncora dela.
