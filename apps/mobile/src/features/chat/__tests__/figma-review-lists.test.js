@@ -41,12 +41,14 @@ const { act, create } = require("react-test-renderer");
 const { StyleSheet, Text, TextInput, View } = require("react-native");
 const Icon = require("@/components/ui/Icon").default;
 const ScreenHeader = require("@/components/ui/ScreenHeader").default;
+const StateCard = require("@/components/ui/StateCard").default;
 const { SelectedChip, SelectionMark, TypeBadge } = require("@/features/chat/components/ChatParts");
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const ConversationRow = require("@/features/chat/components/ConversationRow").default;
 const { AvatarPresenceDot } = require("@/features/chat/components/PresenceIndicator");
 const { PillTabs, RequestRow, RequestSummaryCard } = require("@/features/chat/components/RequestParts");
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
+const { CONVERSATION_TYPE } = require("@/services/chat/chat-types");
 const { realtimeClient } = require("@/services/chat/realtime/realtime-client");
 const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
 const { markUserInteraction, resetUserActivity } = require("@/services/chat/realtime/user-activity");
@@ -147,6 +149,7 @@ afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
   realtimeClient.stop();
+  realtimeMock.resetMockRealtime();
 });
 
 describe("lista de conversas (CHAT 22.01 e 23.01)", () => {
@@ -232,8 +235,22 @@ describe("ponto de online no avatar da lista (CHAT 22.01)", () => {
     expect(labelOf(IDS.direct)).not.toMatch(/online|ausente/i);
   });
 
-  it("não aparece em grupo nem em canal, nem sem a conexão em tempo real", async () => {
+  it("não aparece em grupo, em canal nem no colega inativado, e some sem a conexão", async () => {
+    realtimeClient.start({ roles: ADMIN.roles, userId: ADMIN.id });
     await render(ConversationListScreen);
+    act(() => realtimeMock.setMockPresence(CARLOS_ID, "online"));
+    await settle();
+
+    const withDot = renderer.root
+      .findAllByType(ConversationRow)
+      .filter((row) => row.findByType(AvatarPresenceDot).props.presence)
+      .map((row) => row.props.conversation);
+    expect(withDot.map(({ id }) => id)).toContain(IDS.direct);
+    expect(withDot.map(({ id }) => id)).not.toContain(IDS.directInactive);
+    expect(withDot.every(({ type }) => type === CONVERSATION_TYPE.DIRECT)).toBe(true);
+
+    act(() => realtimeClient.stop());
+    await settle();
 
     expect(visibleDots()).toHaveLength(0);
   });
@@ -424,7 +441,9 @@ describe("contato pela liderança (CHAT 23.15)", () => {
 
     expect(textStyle("Para falar com Camila, fale com sua liderança")).toMatchObject({ ...inter.bold });
     expect(textNode("Sua liderança leva o assunto até Camila.")).toBeDefined();
-    expect(iconNamed("shield-check").props).toMatchObject({ color: yellow[700], size: 32 });
+    // Pelo cartão, e não pelo nome: o desenho do escudo é da AJUSTE-002.
+    const [shield] = renderer.root.findByType(StateCard).findAllByType(Icon);
+    expect(shield.props).toMatchObject({ color: yellow[700], size: 32 });
     expect(iconNamed("lock").props).toMatchObject({ color: colors.text.black, size: 20 });
     expect(textStyle("Você não pode iniciar conversa com esta pessoa.")).toMatchObject({
       ...inter.medium,
