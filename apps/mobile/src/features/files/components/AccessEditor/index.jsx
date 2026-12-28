@@ -273,7 +273,7 @@ export default function AccessEditor({
         ) : null}
         {showOwnerNotice && notice && state !== ACCESS_LOAD_STATES.DENIED ? (
           <View style={styles.notice}>
-            <Icon color={colors.brand.primary} name="building" size={18} />
+            <Icon color={colors.brand.primary} name="building" size={20} />
             <View style={styles.noticeTexts}>
               <Text style={styles.noticeTitle}>{notice.title}</Text>
               <Text style={styles.noticeText}>{notice.description}</Text>

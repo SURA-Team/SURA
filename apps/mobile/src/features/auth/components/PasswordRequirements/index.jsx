@@ -88,12 +88,12 @@ const styles = StyleSheet.create({
   },
   strengthTitle: {
     ...typography.small,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.semiBold,
     color: colors.text.input,
   },
   strengthLabel: {
     ...typography.small,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
   },
   strengthBar: { flexDirection: "row", gap: 8 },
   strengthSegment: {
@@ -104,12 +104,12 @@ const styles = StyleSheet.create({
   },
   tooLong: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     color: colors.status.dangerText,
   },
   listTitle: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
     marginTop: 8,
     color: colors.text.secondary,
   },
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", alignItems: "center", gap: 8 },
   itemText: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
     color: colors.text.secondary,
   },
 });

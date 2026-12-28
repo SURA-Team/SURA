@@ -33,7 +33,7 @@ jest.mock("@/components/ui/AppModal", () => "AppModal");
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const { ALERT_TONES } = require("@/components/ui/InlineAlert");
@@ -51,11 +51,13 @@ const {
   normalizeConversationName,
   validateGroupForm,
 } = require("@/features/chat/group-model");
+const { initialSearchFiltersOf } = require("@/features/chat/search-model");
 const chatService = require("@/services/chat/chat-service");
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
+const { fontVariants } = require("@/theme");
 const ConversationListScreen = require("../../../app/chat/index").default;
 const NewConversationScreen = require("../../../app/chat/new").default;
 const CreateConversationScreen = require("../../../app/chat/create").default;
@@ -187,6 +189,33 @@ describe("detalhe do grupo", () => {
     expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}/add-participants`);
   });
 
+  it("o resumo traz Silenciar, Buscar e Adicionar, nesta ordem; sem ser dono, os dois primeiros (CHAT 22.11 e 22.12)", async () => {
+    const actions = () => texts().filter((text) => ["Silenciar", "Buscar", "Adicionar"].includes(text));
+
+    await render(ConversationDetailsScreen, ADMIN, IDS.group);
+    // O segundo "Adicionar" é o link ao lado de "PARTICIPANTES".
+    expect(actions()).toEqual(["Silenciar", "Buscar", "Adicionar", "Adicionar"]);
+    for (const label of ["Silenciar", "Buscar", "Adicionar"]) {
+      const [text] = renderer.root.findAll((node) => node.type === Text && node.props.children === label);
+      expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontSize: 13, lineHeight: 19 });
+    }
+
+    act(() => renderer.unmount());
+    await render(ConversationDetailsScreen, ADMIN, IDS.otherOwnerGroup);
+    expect(actions()).toEqual(["Silenciar", "Buscar"]);
+  });
+
+  it("\"Buscar\" abre a busca filtrada pelo grupo (AJUSTE-006)", async () => {
+    await render(ConversationDetailsScreen, ADMIN, IDS.group);
+
+    await press(buttonWithLabel("Buscar"));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/chat/search",
+      params: { conversationId: IDS.group },
+    });
+  });
+
   it("pede confirmação antes de remover (CHAT 22.15)", async () => {
     const remove = jest.spyOn(chatService, "removeConversationParticipant");
 
@@ -292,6 +321,24 @@ describe("detalhe do grupo", () => {
 });
 
 describe("escolher o novo dono (cenário 3.6, CHAT 22.17)", () => {
+  it("\"Transferir e sair\" tem o vermelho e a letra do frame", async () => {
+    await render(ChooseNewOwnerScreen, ADMIN, IDS.group);
+
+    const button = buttonWithLabel("Transferir e sair");
+    const { style } = button.find((node) => typeof node.props.style === "function").props;
+    expect(StyleSheet.flatten(style({ pressed: false }))).toMatchObject({
+      backgroundColor: "#A9302D",
+      borderColor: "#A9302D",
+      borderRadius: 12,
+    });
+    expect(StyleSheet.flatten(button.findByType(Text).props.style)).toMatchObject({
+      ...fontVariants.inter.semiBold,
+      fontSize: 16,
+      lineHeight: 20,
+      color: "#FFFFFF",
+    });
+  });
+
   it("lista só os outros participantes e exige a escolha antes da confirmação", async () => {
     const leave = jest.spyOn(chatService, "leaveConversation");
 
@@ -379,6 +426,25 @@ describe("conversa do grupo", () => {
     await render(ConversationScreen, ADMIN, IDS.direct);
 
     expect(renderer.root.findByType(ConversationHeader).props.onOpenDetails).toBeUndefined();
+  });
+
+  it.each([
+    ["grupo", IDS.group, "Turno da noite"],
+    ["conversa 1 pra 1", IDS.direct, "Carlos Menezes"],
+  ])("a lupa do cabeçalho abre a busca filtrada pela conversa: %s (AJUSTE-006, CHAT 24.01 e 24.04)", async (_, id, title) => {
+    await render(ConversationScreen, ADMIN, id);
+
+    const [lupa] = renderer.root.findAll(
+      (node) => node.props.accessibilityLabel === "Buscar na conversa" && typeof node.props.onPress === "function",
+    );
+    await press(lupa);
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/chat/search",
+      params: { conversationId: id },
+    });
+    // O nome não vai no endereço: o filtro o recebe pela memória.
+    expect(initialSearchFiltersOf({ conversationId: id }).conversation).toEqual({ id, title });
   });
 
   it("(cenário 3.5) os demais veem o aviso de quem saiu, do mais antigo ao mais recente", () => {

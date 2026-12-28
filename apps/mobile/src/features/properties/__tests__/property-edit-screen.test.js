@@ -40,6 +40,7 @@ jest.mock("@/services/properties/properties-service", () => {
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const Icon = require("@/components/ui/Icon").default;
 const SectionSelect = require("@/components/ui/SectionSelect").default;
 const TextField = require("@/components/ui/TextField").default;
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
@@ -340,6 +341,15 @@ describe("edição de propriedade — seções e estados (SPEC-005, história 4)
 
     expect(openModalProps().title).toBe("Descartar alterações?");
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("na seção Foto, os sinais de certo das orientações são verdes (PROP 05.33)", async () => {
+    await render({ id: propertyWith("active").id });
+    await openSection("photo");
+
+    const checks = renderer.root.findAllByType(Icon).filter((icon) => icon.props.name === "check");
+
+    expect(checks.map((icon) => icon.props.color)).toEqual(["#2E7D4F", "#2E7D4F", "#2E7D4F"]);
   });
 
   it("a seção Foto pede confirmação para remover; sem foto, avisa (cenário 7; PROP 05.46 e 05.47)", async () => {

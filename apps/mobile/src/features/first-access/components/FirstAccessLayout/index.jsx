@@ -36,6 +36,7 @@ export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, foo
           <BackButton
             onPress={backDisabled ? undefined : onBack}
             style={[styles.backButton, backDisabled && styles.dimmed]}
+            variant="entry"
           />
         ) : null}
 
@@ -67,10 +68,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     backgroundColor: colors.background.default,
   },
-  backButton: { zIndex: 1, paddingTop: 8, paddingHorizontal: 24 },
+  backButton: { zIndex: 1, minHeight: 66, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 24 },
   dimmed: { opacity: 0.45 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },
-  withoutBack: { paddingTop: 32 },
+  withoutBack: { paddingTop: 28 },
   content: { width: "100%", maxWidth: 560, alignSelf: "center" },
   // Mesma barra do cadastro de propriedade (PROP 02.1).
   footer: {
