@@ -57,7 +57,7 @@ describe("campo do navegador", () => {
     return Object.defineProperties(node, {
       offsetHeight: { get: shown },
       clientHeight: { get: () => shown() - 2 },
-      scrollHeight: { get: () => Math.max(shown() - 2, contentOf(node.lines) - 2) },
+      scrollHeight: { configurable: true, get: () => Math.max(shown() - 2, contentOf(node.lines) - 2) },
     });
   }
 
@@ -70,6 +70,29 @@ describe("campo do navegador", () => {
     });
 
     expect(heights).toEqual(["44px", "67px", "159px", "159px", "90px", "44px"]);
+  });
+
+  it("durante a medida, a caixa em volta mantém a altura, para a lista de mensagens não rolar", () => {
+    const node = textarea();
+    const box = { style: {} };
+    Object.defineProperty(box, "offsetHeight", { get: () => parseFloat(box.style.height) || node.offsetHeight });
+    const measured = [];
+    const asked = Object.getOwnPropertyDescriptor(node, "scrollHeight").get;
+    Object.defineProperty(node, "scrollHeight", {
+      get: () => {
+        measured.push(box.offsetHeight);
+        return asked();
+      },
+    });
+    node.parentElement = box;
+    node.lines = 6;
+    fitWebField(node, composerMaxHeight());
+    fitWebField(node, composerMaxHeight());
+
+    expect(measured).toEqual([44, 159]);
+    // Depois, a caixa volta a seguir o campo.
+    expect(box.style.height).toBe("");
+    expect(box.offsetHeight).toBe(159);
   });
 
   it("sem o elemento da página, não faz nada", () => {

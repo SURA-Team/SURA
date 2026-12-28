@@ -41,7 +41,12 @@ export function fitWebField(node, maxHeight) {
   if (!node?.style) return;
 
   // O navegador não mede menos que a altura atual: sem zerar, o campo só cresceria.
+  // A caixa em volta segura a altura durante a medida; sem isso, a lista de mensagens
+  // cresce por um instante e, no navegador que não a corrige, sai do fim a cada letra.
+  const box = node.parentElement;
+  if (box) box.style.height = `${box.offsetHeight}px`;
   node.style.height = "0px";
   const border = node.offsetHeight - node.clientHeight;
   node.style.height = `${composerHeight(node.scrollHeight + border, maxHeight)}px`;
+  if (box) box.style.height = "";
 }
