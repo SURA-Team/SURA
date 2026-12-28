@@ -108,6 +108,27 @@ def test_tarefa_inexistente_ou_excluida_responde_404(excluida: bool) -> None:
     assert_error_example(response, 404, "TaskNotFound")
 
 
+def test_lembrete_responde_404_porque_so_quem_criou_pode_ve_lo() -> None:
+    # O aviso do Chat leva o titulo a todos da conversa (ADR-047, item 4).
+    uow = MemoryUnitOfWork()
+    task_id = _store(uow, assignee_id="u-12", source=SOURCE)
+
+    response = _client(uow).get(URL.format(task_id))
+
+    assert_error_example(response, 404, "TaskNotFound")
+    assert "late checkout" not in response.text
+
+
+def test_tarefa_devolvida_a_quem_criou_continua_com_resumo() -> None:
+    # Sem responsavel, ela ainda e uma tarefa entre pessoas, e nao um lembrete.
+    uow = MemoryUnitOfWork()
+    task_id = _store(uow, assignee_id=None)
+
+    response = _client(uow).get(URL.format(task_id))
+
+    assert response.status_code == 200, response.text
+
+
 @pytest.mark.parametrize(
     "headers",
     [{}, {"Authorization": "Bearer invalido"}, {"Authorization": "Basic token-chat"}],

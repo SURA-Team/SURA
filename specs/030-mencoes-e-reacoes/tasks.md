@@ -194,6 +194,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 - [X] T070 [P] [US5] Teste do aplicativo do cenário 5.4: sem `tasks.tasks.create` a ação não aparece, e o 403 mostra o aviso (CHAT 30.19), em `apps/mobile/src/features/chat/__tests__/create-task-permission.test.js`
 - [X] T071 [P] [US5] Teste do aplicativo do `/tarefa` (abre o formulário com o texto e não envia nada) e do cenário 5.5 (`/tarefas` mostra o aviso, não envia e mantém o texto) em `apps/mobile/src/features/chat/__tests__/command-model.test.js`
 - [X] T072 [US5] Teste do aplicativo do cenário 5.6: a tarefa continua e o link mostra o aviso da SPEC-031 quando a origem foi apagada ou removida (TAR 35.18 e 35.19), em `apps/mobile/src/features/tasks/__tests__/task-source-deleted.test.js`
+- [X] T088 [P] [US5] Testes do cenário 5.7: o lembrete responde 404 em `getTaskSummary` (`services/tasks-api/tests/contract/test_task_summary_contract.py`), e o aplicativo não pede o aviso dele (`apps/mobile/src/features/chat/__tests__/create-task-action.test.js`)
 
 ### Implementação da história 5
 

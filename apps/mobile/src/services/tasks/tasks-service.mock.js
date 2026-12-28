@@ -1001,11 +1001,12 @@ export async function listTeamMemberTasks(userId, { section, page, pageSize } = 
 /**
  * `getTaskSummary` (SPEC-030, T073): a operação interna que o Serviço de Chat chama
  * com o token de serviço; o aparelho nunca a chama. Existe só para o mock do Chat
- * conferir a tarefa do aviso. Excluída ou inexistente: `null` (HTTP 404 na API).
+ * conferir a tarefa do aviso. Excluída, inexistente ou lembrete, que só quem criou pode
+ * ver (ADR-047, item 4): `null` (HTTP 404 na API).
  */
 export function mockTaskSummaryOf(taskId) {
   const task = tasks.get(String(taskId ?? ""));
-  if (!task || task.deletedAt) return null;
+  if (!task || task.deletedAt || task.createdById === task.assigneeId) return null;
 
   return {
     id: task.id,
