@@ -40,7 +40,7 @@ Com o ADR-007, este serviço passa a estar no caminho da emissão do token e de 
 ## Repositório e branch
 
 - **Repositório:** `SURA-Team/SURA`, onde o Serviço de Usuários já existe em `services/users-api`, criado pela [TASK-USER-001](task-user-001-expor-consulta-de-usuario-para-a-auth-api.md);
-- **Branch de trabalho:** `backend/task-user-004-manter-perfis-e-expor-a-auth-api`, nos dois repositórios, conforme o [Guia de tarefas no ClickUp](../../00-governanca/guia-de-tarefas-no-clickup.md);
+- **Branch de trabalho:** `backend/task-user-004-manter-perfis-e-expor-a-auth-api`, nos dois repositórios;
 - **Branch base:** `dev` no `SURA` e `main` no `docs-sura`, conforme a seção 7 do [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md);
 - **Responsável:** João Emanuel Danielski, com o código de Guilherme Fischer.
 
