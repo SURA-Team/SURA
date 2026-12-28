@@ -25,8 +25,11 @@ export const ZIP_CODE_NOT_FOUND_MESSAGE = "CEP não encontrado. Preencha o ender
 export const ZIP_CODE_UNAVAILABLE_MESSAGE =
   "Não foi possível buscar o endereço agora. Preencha abaixo.";
 
-// Com menos que isso, "Complemento" e "Opcional" não cabem em meia linha.
-const SIDE_BY_SIDE_MIN_WIDTH = 360;
+// Larguras de tela a partir das quais cada par cabe lado a lado. Com menos que isso,
+// "Florianópolis" e "Pernambuco" quebrariam no meio da palavra, e "Complemento" e
+// "Opcional" não caberiam em meia linha.
+const STATE_AND_CITY_MIN_WIDTH = 390;
+const NUMBER_AND_COMPLEMENT_MIN_WIDTH = 360;
 // Largura do Número no PROP 05.07; o Complemento fica com o resto da linha.
 const NUMBER_FIELD_WIDTH = 120;
 
@@ -79,9 +82,9 @@ export default function PropertyAddressStep({
   else if (isNotFound) zipCodeNotice = ZIP_CODE_NOT_FOUND_MESSAGE;
   else if (isUnavailable) zipCodeNotice = ZIP_CODE_UNAVAILABLE_MESSAGE;
   const isLocked = (field) => addressLookup?.lockedFields.includes(field) ?? false;
-  const isSideBySide = width >= SIDE_BY_SIDE_MIN_WIDTH * fontScale;
-  const pairStyle = isSideBySide ? styles.pair : styles.fields;
-  const halfStyle = isSideBySide && styles.half;
+  const fitsSideBySide = (minWidth) => width >= minWidth * fontScale;
+  const isStateBesideCity = fitsSideBySide(STATE_AND_CITY_MIN_WIDTH);
+  const isNumberBesideComplement = fitsSideBySide(NUMBER_AND_COMPLEMENT_MIN_WIDTH);
 
   function changeZipCode(value) {
     const masked = maskZipCode(value);
@@ -133,8 +136,8 @@ export default function PropertyAddressStep({
         pointerEvents={isLookingUp ? "none" : "auto"}
         style={[styles.fields, isLookingUp && styles.dimmed]}
       >
-        <View style={pairStyle}>
-          <View style={halfStyle}>
+        <View style={isStateBesideCity ? styles.pair : styles.fields}>
+          <View style={isStateBesideCity && styles.half}>
             {isLocked("stateCode") ? (
               <TextField
                 appearance={FIELD_APPEARANCES.FRAME}
@@ -168,7 +171,7 @@ export default function PropertyAddressStep({
             locked={isLocked("city")}
             onChangeText={(value) => onChange("city", value)}
             placeholder="Ex.: Curitiba"
-            style={halfStyle}
+            style={isStateBesideCity && styles.half}
             value={values.city}
             {...fieldHints?.city}
           />
@@ -186,7 +189,7 @@ export default function PropertyAddressStep({
           {...fieldHints?.street}
         />
 
-        <View style={pairStyle}>
+        <View style={isNumberBesideComplement ? styles.pair : styles.fields}>
           <TextField
             appearance={FIELD_APPEARANCES.FRAME}
             error={errors.number}
@@ -195,7 +198,7 @@ export default function PropertyAddressStep({
             onChangeText={(value) => onChange("number", value)}
             optional
             placeholder="Ex.: 1200"
-            style={isSideBySide && { width: NUMBER_FIELD_WIDTH * fontScale }}
+            style={isNumberBesideComplement && { width: NUMBER_FIELD_WIDTH * fontScale }}
             value={values.number}
             {...fieldHints?.number}
           />
@@ -208,7 +211,7 @@ export default function PropertyAddressStep({
             onChangeText={(value) => onChange("complement", value)}
             optional
             placeholder="Ex.: Bloco B, sala 2"
-            style={halfStyle}
+            style={isNumberBesideComplement && styles.half}
             value={values.complement}
             {...fieldHints?.complement}
           />

@@ -74,7 +74,12 @@ export default function MessageActions({ message, sections = [], preview, header
         header={header}
         notice={
           topNotice ? (
-            <View accessibilityLiveRegion="polite" style={[styles.topNotice, { top: topInset + TOP_NOTICE_OFFSET }]}>
+            // O toque passa para o fundo, que fecha o menu.
+            <View
+              accessibilityLiveRegion="polite"
+              pointerEvents="none"
+              style={[styles.topNotice, { top: topInset + TOP_NOTICE_OFFSET }]}
+            >
               <Icon color={colors.surface.default} name="wifi-off" size={18} />
               <Text style={styles.topNoticeText}>{topNotice}</Text>
             </View>

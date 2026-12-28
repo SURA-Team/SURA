@@ -3,6 +3,7 @@ import { PERIOD_ORDER_ERROR } from "@/features/history/history-filters";
 import { SEARCH_QUERY_MAX_LENGTH, SEARCH_QUERY_MIN_LENGTH } from "@/services/chat/chat-types";
 import { describeConversation } from "./conversation-presentation";
 import { messageRouteOf } from "./history-presentation";
+import { searchOriginOf, setSearchOrigin } from "./search-origin";
 
 // Regras puras da busca no histórico (SPEC-033; pesquisa, R10), sem tela. O
 // alcance, a regra do texto e a validação ficam no servidor (constituição,
@@ -27,17 +28,14 @@ export const EMPTY_SEARCH_FILTERS = Object.freeze({
 });
 
 /**
- * Rota da busca já filtrada pela conversa (AJUSTE-006). O título vai junto para
- * o filtro mostrar o nome na hora, sem buscar a conversa de novo.
+ * Rota da busca já filtrada pela conversa (AJUSTE-006). Leva só o id; o título
+ * fica guardado, para o filtro mostrar o nome na hora, sem buscar a conversa de
+ * novo (`search-origin.js`).
  */
 export function searchRouteOf(conversation) {
-  return {
-    pathname: "/chat/search",
-    params: {
-      conversationId: conversation.id,
-      conversationTitle: describeConversation(conversation).title,
-    },
-  };
+  setSearchOrigin({ id: conversation.id, title: describeConversation(conversation).title });
+
+  return { pathname: "/chat/search", params: { conversationId: conversation.id } };
 }
 
 function firstParam(value) {
@@ -49,7 +47,7 @@ export function initialSearchFiltersOf(params) {
   const id = firstParam(params?.conversationId);
   if (!id) return EMPTY_SEARCH_FILTERS;
 
-  const title = firstParam(params?.conversationTitle)?.trim() || "Conversa";
+  const title = searchOriginOf(id)?.title || "Conversa";
   return { ...EMPTY_SEARCH_FILTERS, conversation: { id, title } };
 }
 
