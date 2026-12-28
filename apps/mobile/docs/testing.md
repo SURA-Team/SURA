@@ -196,7 +196,7 @@ telas de setor sobre o mock: o detalhe mostra as propriedades em que o setor
 está ativo, os cargos do setor só para leitura (inclusive o cargo recém-vinculado
 por `replaceSectorJobTitles`) e nunca o código interno, e só oferece editar e
 inativar com a permissão; o cadastro não avança sem nome nem tipo, aponta o nome repetido e
-termina no pop-up "Setor cadastrado"; o cadastro e a edição mostram "Sem
+termina na conclusão "<nome> cadastrado!", na própria página; o cadastro e a edição mostram "Sem
 permissão para esta ação" ao perfil `manager`. `sector-form-model.test.js` cobre
 a validação e a leitura das recusas.
 `src/features/job-titles/__tests__/job-title-screens.test.js` cobre a busca por
@@ -242,6 +242,8 @@ um segundo 412 durante a revisão, sem perder o que foi digitado.
 `src/features/properties/__tests__/property-edit-compiled.test.js` abre a edição
 da propriedade compilada com o React Compiler, como no aplicativo. O Jest não o
 aplica, e os demais testes não pegam o que quebra só no código compilado.
+`src/features/sectors/__tests__/sector-new-compiled.test.js` faz o mesmo com o
+cadastro de setor, do formulário à conclusão.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
@@ -571,6 +573,9 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 - [ ] Buscar `erro` e exportar mostra "Não foi possível exportar".
 - [ ] Com a API real, a requisição de `/api/v1/sectors/report` leva o cabeçalho
       `Authorization` e a URL não tem token.
+- [ ] O cadastro tem as etapas em barras, a revisão com "Editar dados" e a
+      conclusão na própria página, com o nome do setor (SET 06.22 a 06.25).
+- [ ] A edição mostra "Situação" travada e os botões na barra de baixo (SET 06.49).
 - [ ] O detalhe da propriedade mostra os setores só para leitura, sem "Alterar
       setores do tipo".
 

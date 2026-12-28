@@ -1,6 +1,7 @@
 // Pop-ups de Setores com o texto dos frames e do Conteúdo e Mensagens de
 // Estrutura Organizacional (seções 3 e 5). Cada um é o objeto de props do
-// `AppModal`, sem `visible` nem `onRequestClose`, que ficam com a tela.
+// `AppModal`, sem `visible` nem `onRequestClose`, que ficam com a tela. Só a
+// conclusão do cadastro (`sectorCreatedResult`) é um cartão na página.
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import {
@@ -213,14 +214,17 @@ export function sectorNameChangeDialog(onConfirm) {
   };
 }
 
-/** SET 02.8 (seção 3.3 das Mensagens). */
-export function sectorCreatedDialog(name, { onLinkProperties, onShowSector, onCreateAnother }) {
-  // Ações do frame SET 02.8 (clarificação da SPEC-006 de 2026-11-27); título e
-  // texto das Mensagens.
+/**
+ * SET 06.25: a conclusão do cadastro, num cartão na própria página
+ * (`SectorCreatedCard`), e não num pop-up. As ações são as do SET 02.8
+ * (clarificação da SPEC-006 de 2026-11-27).
+ */
+export function sectorCreatedResult(name, { onLinkProperties, onShowSector, onCreateAnother }) {
   return {
     iconName: "check-circle",
-    title: "Setor cadastrado",
-    description: `${name} foi criado e já aparece na lista de setores.`,
+    title: `${name} cadastrado!`,
+    description:
+      "Ele já aparece na lista. Próximo passo: vincular o setor aos tipos de propriedade.",
     primaryAction: { label: "Vincular a propriedades", onPress: onLinkProperties },
     secondaryAction: { label: "Ver setor", onPress: onShowSector },
     tertiaryAction: { label: "Cadastrar outro setor", onPress: onCreateAnother },

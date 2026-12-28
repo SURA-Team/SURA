@@ -64,8 +64,9 @@ function noticeOf(errors) {
  * @param {string} [nextIconRight] ícone à direita desse botão.
  * @param {string} [cancelButtonStyle] estilo do botão "Cancelar"/"Voltar";
  *   padrão contornado.
- * @param {(values) => ReactNode} [renderReview] conteúdo próprio da etapa
- *   "Revisão", no lugar da lista de `describeReview`.
+ * @param {(values, { onEditData, isSubmitting }) => ReactNode} [renderReview]
+ *   conteúdo próprio da etapa "Revisão", no lugar da lista de `describeReview`.
+ *   `onEditData` volta à etapa "Dados", como o "Editar dados" do SET 06.24.
  * @param {ReactNode} [banner] aviso no topo do conteúdo, como a faixa de sem
  *   conexão do cadastro de cargo (SPEC-007, D8).
  * @param {boolean} [submitDisabled] deixa o botão de envio indisponível
@@ -286,7 +287,7 @@ export default function ReviewStepForm({
       </View>
 
       {isReview && renderReview ? (
-        renderReview(values)
+        renderReview(values, { onEditData: () => goToStep(0), isSubmitting })
       ) : isReview ? (
         <FormSection description={reviewDescription} title={reviewTitle}>
           {describeReview(values).map(([label, value]) => (

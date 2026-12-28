@@ -3,14 +3,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import Button, {
+  BUTTON_DISABLED_APPEARANCES,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
+import InlineNotice, { NOTICE_APPEARANCES, NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import { getFormErrorNotice } from "@/features/properties/property-form-model";
 import SectorDataFields from "@/features/sectors/components/SectorDataFields";
+import SectorEditSummary from "@/features/sectors/components/SectorEditSummary";
 import {
   sectorChangesDialog,
   sectorConflictDialog,
@@ -21,6 +26,7 @@ import {
 } from "@/features/sectors/sector-dialogs";
 import {
   describeSectorVersionChanges,
+  getSectorStatusPresentation,
   hasSectorNameChanged,
 } from "@/features/sectors/sector-presentation";
 import {
@@ -41,10 +47,10 @@ import {
   getSectorFormOptions,
   updateSector,
 } from "@/services/sectors/sectors-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * Edição de setor, dados gerais (TASK-ORG-013; SET 04.1 e 04.5 a 04.7).
+ * Edição de setor, dados gerais (TASK-ORG-013; SET 06.49 e 04.5 a 04.7).
  *
  * Salva com o `ETag` da leitura em `If-Match`; com HTTP 412, nada foi salvo e
  * a tela recarrega antes de nova tentativa, sem repetir o envio (ADR-017). A
@@ -324,8 +330,9 @@ export default function EditSectorScreen() {
         <PageHeading
           backAccessibilityLabel="Voltar para o setor"
           onBack={handleCancel}
-          subtitle={canShowForm ? `Atualize as informações do setor ${sector.name}.` : undefined}
+          subtitle={canShowForm ? `Atualize os dados gerais do setor ${sector.name}.` : undefined}
           title="Editar setor"
+          variant="frame"
         />
 
         {canShowForm ? (
@@ -338,47 +345,54 @@ export default function EditSectorScreen() {
               />
             ) : null}
 
+            <SectorEditSummary sector={sector} />
+
             <SectorDataFields
               errors={errors}
               isEditing
               notice={getFormErrorNotice(errors)}
               onChange={updateValue}
+              statusLabel={getSectorStatusPresentation(sector.status).label}
               typeOptions={options.types}
               values={values}
             />
 
-            {submitError ? <InlineNotice message={submitError} /> : null}
+            {submitError ? (
+              <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={submitError} />
+            ) : null}
 
-            <View style={styles.actions}>
-              <Button
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                disabled={isSubmitting}
-                label="Cancelar"
-                onPress={handleCancel}
-                size={BUTTON_SIZES.LARGE}
-                style={[styles.actionButton, isSubmitting && styles.dimmed]}
-                textStyle={styles.actionText}
-              />
-              <Button
-                disabled={!isDirty}
-                label="Salvar alterações"
-                loading={isSubmitting}
-                loadingLabel="Enviando…"
-                onPress={handleSubmit}
-                size={BUTTON_SIZES.LARGE}
-                style={[styles.actionButton, !isDirty && !isSubmitting && styles.dimmed]}
-                textStyle={styles.actionText}
-              />
-            </View>
-
-            <Text style={styles.footnote}>
-              As alterações serão registradas no histórico do setor.
-            </Text>
+            <Text style={styles.footnote}>As mudanças ficam no histórico do setor.</Text>
           </>
         ) : (
           renderBlocked()
         )}
       </KeyboardAwareScrollView>
+
+      {canShowForm ? (
+        // Fora da rolagem, a barra fica fixa no rodapé (SET 06.49).
+        <View style={styles.actionBar} testID="sector-edit-action-bar">
+          <View style={styles.actions}>
+            <Button
+              buttonStyle={BUTTON_STYLES.CLEAR}
+              disabled={isSubmitting}
+              label="Cancelar"
+              onPress={handleCancel}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.cancelButton}
+            />
+            <Button
+              disabled={!isDirty}
+              disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
+              label="Salvar alterações"
+              loading={isSubmitting}
+              loadingLabel="Enviando…"
+              onPress={handleSubmit}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.submitButton}
+            />
+          </View>
+        </View>
+      ) : null}
 
       <AppModal
         {...(dialog ?? {})}
@@ -396,16 +410,36 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
-  actions: { gap: 16 },
-  actionButton: { borderRadius: 8 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
-  dimmed: { opacity: 0.5 },
   footnote: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  // O texto começa a 28 da borda da tela, e a borda do botão conta 1.
+  cancelButton: { alignSelf: "auto", paddingHorizontal: 11 },
+  submitButton: { flex: 1, alignSelf: "auto" },
 });

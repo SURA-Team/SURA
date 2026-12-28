@@ -223,10 +223,10 @@ Valem para os cadastros de propriedade, setor e cargo, e não para as edições.
 | Cadastro | Texto |
 | --- | --- |
 | Propriedade | "Etapa <X> de 4 · cerca de 2 min" |
-| Setor | "Etapa <X> de 2 · cerca de 2 min" |
+| Setor | "Etapa <X> de 2 · cerca de 1 min" |
 | Cargo | "Etapa <X> de 2 · cerca de 1 min" |
 
-O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PROP 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [SET 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11476) e [CARG 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13826)). Os textos "cerca de 1 min" e "menos de 1 min" das demais etapas do SET 02 deixam de ser usados.
+O tempo de cada cadastro é o da primeira etapa nos frames: [PROP 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [SET 06.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3121-5688) e [CARG 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13826). No setor, o SET 06.22 trocou os 2 min do SET 02.1 por 1 min.
 
 > **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): a estimativa de tempo fica, é fixa e não é calculada. Ela se refere ao preenchimento do formulário inteiro, e não à etapa, e o número não muda entre as etapas. Por Eduardo Kipper, na mesma data, os tempos de cada cadastro são os da tabela acima.
 
@@ -622,7 +622,7 @@ Os frames do histórico do setor na propriedade são o [HIST 12.26](https://www.
 | Etapa | Conteúdo | Validações e regras |
 | --- | --- | --- |
 | 1. Dados | Nome do setor ("Ex.: Financeiro"); Tipo do setor ("Selecione o tipo") | Nome e tipo obrigatórios (`RN-ORG-200`). Nome único, sem diferenciar maiúsculas e acentos (`RN-ORG-67`). Tipo: operacional, administrativo ou apoio, conforme o contrato |
-| 2. Revisão | Nome e tipo; "Voltar" e "Cadastrar setor" | — |
+| 2. Revisão ([SET 06.24](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3121-5872)) | Nome, tipo e situação; aviso de que o setor começa sem cargos e sem propriedades; "Editar dados", "Voltar" e "Cadastrar setor" | — |
 
 O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no `createSector`: o setor nasce sem cargos, e eles são escolhidos em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)). O frame [SET 02.2 · Cadastrar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18827) deixa de ser usado, e o SET 02.3 deixa de mostrar os cargos selecionados; os ajustes de frame estão na [TASK-UX-015](../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
 
@@ -630,7 +630,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 | Resultado | Comportamento |
 | --- | --- |
-| Sucesso | O setor é criado ativo, com presença vazia e contagens em zero (FEAT-ORG-003). O pop-up "Setor cadastrado" / "<nome> foi criado e já aparece na lista de setores." oferece "Ver setor" e "Voltar à lista"; texto na seção 3.3 das Mensagens |
+| Sucesso | O setor é criado ativo, com presença vazia e contagens em zero (FEAT-ORG-003). A conclusão ocupa a página ([SET 06.25](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3121-5966)), com o tipo e a situação, e oferece "Vincular a propriedades", "Ver setor" e "Cadastrar outro setor"; texto na seção 3.3 das Mensagens |
 | Nome já usado | `SECTOR_ALREADY_EXISTS`; volta à etapa Dados, com o campo Nome em destaque e a mensagem "Já existe um setor com este nome." |
 | Nome ou tipo inválidos | `VALIDATION_ERROR`; mensagem no campo; texto na seção 3.4 das Mensagens |
 
@@ -654,7 +654,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Frames:** [SET 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18413) e [SET 04 · Editar — Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149). Os estados estão em [SET 04.5 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [SET 04.6 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) e [SET 04.7 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402).
 
-**Dados gerais:** nome e tipo do setor. A troca de nome é permitida e fica no histórico com o nome anterior e o novo (`RN-ORG-68` e `RN-ORG-69`); o nome continua único.
+**Dados gerais** ([SET 06.49](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3123-6606)): nome e tipo do setor. A situação aparece travada, porque só muda em Inativar ou Reativar. A troca de nome é permitida e fica no histórico com o nome anterior e o novo (`RN-ORG-68` e `RN-ORG-69`); o nome continua único.
 
 **Cargos:** a edição do setor não altera os cargos do setor. A lista de cargos do setor é mantida em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), especificada na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). O frame [SET 04.4 · Editar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18483) deixa de ser usado nesta tela, e o seletor "Seção da edição" do setor deixa de oferecer a seção Cargos. Confirmado por Eduardo Kipper em 2026-11-09, na TASK-DOC-067.
 
