@@ -246,14 +246,14 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     const carlosName = "Carlos Menezes";
     const rafaelName = "Rafael Costa";
     expect(publishSwitches()).toHaveLength(3);
-    expect(switchOf(carlosName).props.value).toBe(false);
+    expect(switchOf(carlosName).props).toMatchObject({ value: false, label: "Só lê", trackWidth: 46 });
     await act(async () => {
       switchOf(carlosName).props.onChange(true);
     });
     await act(async () => {
       switchOf(rafaelName).props.onChange(true);
     });
-    expect(switchOf(carlosName).props.value).toBe(true);
+    expect(switchOf(carlosName).props).toMatchObject({ value: true, label: "Pode publicar", trackWidth: 46 });
     expect(switchOf(rafaelName).props.value).toBe(true);
     await pick(RAFAEL_ID);
     expect(switchOf(rafaelName)).toBeUndefined();

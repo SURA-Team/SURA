@@ -64,7 +64,7 @@ describe("ToggleSwitch", () => {
     });
   });
 
-  it("o toque pede o valor contrário; desabilitado, fica esmaecido e não responde", () => {
+  it("o toque pede o valor contrário; desabilitado, fica esmaecido", () => {
     const onChange = jest.fn();
     render({ value: false, onChange });
     act(() => button().props.onPress());
@@ -86,7 +86,7 @@ describe("ToggleSwitch", () => {
     expect(StyleSheet.flatten(label.props.style)).toMatchObject({ fontSize: 11, color: "#4D5461" });
   });
 
-  it("no navegador, a barra de espaço também liga e desliga", () => {
+  it("no navegador, a barra de espaço também liga e desliga, menos com o botão desabilitado", () => {
     const replaced = jest.replaceProperty(Platform, "OS", "web");
     try {
       const onChange = jest.fn();
@@ -100,6 +100,11 @@ describe("ToggleSwitch", () => {
       act(() => button().props.onKeyDown({ key: " ", repeat: true, preventDefault }));
       expect(onChange.mock.calls).toEqual([[true]]);
       expect(preventDefault).toHaveBeenCalledTimes(2);
+      act(() => renderer.unmount());
+
+      render({ value: false, onChange, disabled: true });
+      act(() => button().props.onKeyDown({ key: " ", preventDefault }));
+      expect(onChange).toHaveBeenCalledTimes(1);
     } finally {
       replaced.restore();
     }
