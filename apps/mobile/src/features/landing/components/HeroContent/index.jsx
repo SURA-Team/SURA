@@ -17,7 +17,7 @@ export default function HeroContent({ onContinue }) {
 
       <Button
         label="Continuar"
-        size={BUTTON_SIZES.GIANT}
+        size={BUTTON_SIZES.LARGE}
         content={BUTTON_CONTENTS.ICON_TEXT}
         buttonStyle={BUTTON_STYLES.SECONDARY}
         style={styles.continueButton}
@@ -43,10 +43,17 @@ const styles = StyleSheet.create({
   description: {
     ...typography.h6,
     ...fontVariants.montserrat.regular,
+    lineHeight: 24,
     color: colors.text.onBrandFaint,
   },
   continueButton: {
     marginTop: 28,
-    marginBottom: 48,
+    // Distância até o fim da tela no frame AUTH 01.
+    marginBottom: 138,
+    shadowColor: "#0A0538",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.28,
+    shadowRadius: 24,
+    elevation: 8,
   },
 });

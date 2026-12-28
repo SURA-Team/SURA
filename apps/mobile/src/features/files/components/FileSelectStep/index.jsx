@@ -124,7 +124,7 @@ export default function FileSelectStep({
       <View style={styles.formats}>
         {acceptedFormatLines(formatGroups).map((line) => (
           <View key={line} style={styles.formatRow}>
-            <Icon color={colors.wireframe.acceptedCheck} name="check-thin" size={16} />
+            <Icon color={colors.wireframe.acceptedCheck} name="check" size={16} />
             <Text style={styles.formatText}>{line}</Text>
           </View>
         ))}

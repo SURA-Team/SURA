@@ -1,5 +1,9 @@
 import { StyleSheet, View } from "react-native";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Button, {
+  BUTTON_DISABLED_APPEARANCES,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
 import { colors, fontVariants } from "@/theme";
 
 /** "Salvar alterações (2)", ou "Salvar alterações" sem mudanças (FR-003 da SPEC-008). */
@@ -19,8 +23,8 @@ export const RELOAD_AND_REVIEW_LABEL = "Atualizar e revisar";
  * Com `fixed`, é a barra de ação fixa das seleções (VINC 08.06, 08.29 e 08.50;
  * D2 da pesquisa da SPEC-008): a tela a renderiza fora da área de
  * rolagem, "Cancelar" é um botão de texto e, com `changesCount`, o salvar
- * mostra "Salvar alterações (N)" e fica desabilitado com N = 0. Sem `fixed`,
- * fica dentro de um bloco, como o "Salvar perfil" do bloco de perfis.
+ * mostra "Salvar alterações (N)" e fica desabilitado, em cinza, com N = 0. Sem
+ * `fixed`, fica dentro de um bloco, como o "Salvar perfil" do bloco de perfis.
  */
 export default function SelectionActions({
   saveLabel,
@@ -59,6 +63,12 @@ export default function SelectionActions({
       ) : (
         <Button
           disabled={disabled}
+          // Durante a gravação, o botão continua roxo, com o indicador girando.
+          disabledAppearance={
+            fixed && !isSaving
+              ? BUTTON_DISABLED_APPEARANCES.NEUTRAL
+              : BUTTON_DISABLED_APPEARANCES.FADED
+          }
           label={label}
           loading={isSaving}
           loadingLabel="Salvando…"
@@ -86,7 +96,7 @@ const styles = StyleSheet.create({
   button: { flex: 1, borderRadius: 8 },
   // Barra fixa (VINC 08.06, 08.29 e 08.50): "Cancelar" só com a largura do texto
   // e o salvar com o resto, raio 12, em Inter seminegrito de 16 px.
-  cancelFixed: { paddingHorizontal: 16 },
+  cancelFixed: { paddingHorizontal: 11 },
   saveFixed: { flex: 1, borderRadius: 12 },
   fixedText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   actionBar: {

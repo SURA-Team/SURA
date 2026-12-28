@@ -116,7 +116,7 @@ export default function LinkedCollaboratorsStates({ subject, state, search, onRe
         <StateCard
           action={{ label: "Tentar novamente", onPress: onRetry }}
           description={texts.unavailable}
-          icon="alert"
+          icon="alert-triangle"
           title="Serviço indisponível no momento"
           tone={STATE_CARD_TONES.WARNING}
           variant="frame"
@@ -149,7 +149,7 @@ export default function LinkedCollaboratorsStates({ subject, state, search, onRe
         <StateCard
           action={{ label: "Tentar novamente", onPress: onRetry }}
           description="Confira sua internet e tente novamente."
-          icon="alert"
+          icon="alert-triangle"
           title={texts.errorTitle}
           tone={STATE_CARD_TONES.WARNING}
           variant="frame"

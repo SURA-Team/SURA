@@ -413,8 +413,9 @@ operations:
     description: |
       Substitui a assinatura anterior da conexão. Até 100 identificadores, sem repetição;
       a lista vazia cancela. Enviada quando a tela que mostra presença abre ou muda
-      (conversa 1 pra 1, busca de colegas, detalhe do grupo) e a cada conexão nova. Não
-      renova a sessão (ADR-005): o Serviço de Chat responde sem consultar a Auth API.
+      (lista de conversas, conversa 1 pra 1, busca de colegas, detalhe do grupo) e a cada
+      conexão nova. Não renova a sessão (ADR-005): o Serviço de Chat responde sem
+      consultar a Auth API.
       Inválida, é ignorada, sem resposta.
     x-sura-status: IMPLEMENTADO
     security:

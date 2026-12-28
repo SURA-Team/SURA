@@ -70,12 +70,6 @@ export function propertyTypesOfPresence(presence) {
   return presenceValuesOf(presence).map((value) => PROPERTY_TYPE_BY_PRESENCE[value]);
 }
 
-/** Presença só em sedes: o gráfico usa a série das sedes. */
-export function isHeadquartersOnly(presence) {
-  const values = presenceValuesOf(presence);
-  return values.length === 1 && values[0] === SECTOR_PRESENCE.HEADQUARTERS;
-}
-
 export function getSectorTypeLabel(type) {
   return (
     SECTOR_TYPE_OPTIONS.find((option) => option.value === type)?.label ??

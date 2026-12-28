@@ -92,7 +92,7 @@ function InlineSource({ source }) {
     return (
       <View style={styles.group} testID="task-source">
         <View style={styles.chip}>
-          <Icon color={colors.palette.grey[500]} name={removed ? "shield-check" : "trash"} size={16} />
+          <Icon color={colors.palette.grey[500]} name={removed ? "shield" : "trash"} size={16} />
           <Text style={styles.chipText}>{removed ? TASK_SOURCE_TEXTS.removed : TASK_SOURCE_TEXTS.deleted}</Text>
         </View>
         <Text style={styles.caption}>{TASK_SOURCE_TEXTS.copiedTextKept}</Text>

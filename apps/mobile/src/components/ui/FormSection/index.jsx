@@ -10,13 +10,16 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * @param {"default" | "edit" | "frame"} [appearance] o cadastro tem borda cinza
  *   e sombra (PROP 02.x); a edição, borda bege e sem sombra (PROP 04.x); os
- *   frames de cargo, raio 16, sem sombra e descrição cinza (CARG 07.14).
+ *   frames por spec, raio 16, sem sombra e descrição cinza (CARG 07.14 e PROP
+ *   05.02).
  * @param {boolean} [optional] "Opcional" à direita do título, como no bloco
  *   Foto da revisão do cadastro (PROP 05.52).
  * @param {React.ReactNode} [action] ação à direita do título, como o "Alterar"
  *   dos blocos da revisão.
  * @param {object} [style] estilo próprio do cartão, como o raio dos frames de
  *   cargo.
+ * @param {object} [titleStyle] estilo próprio do título, como o de 15 dos blocos
+ *   da revisão (PROP 05.52).
  * @param {object} [descriptionStyle] estilo próprio da descrição; nos frames
  *   de cargo, ela é cinza (CARG 07.14).
  */
@@ -28,33 +31,32 @@ export default function FormSection({
   action,
   children,
   style,
+  titleStyle,
   descriptionStyle,
 }) {
+  const isFrame = appearance === FIELD_APPEARANCES.FRAME;
+
   return (
     <View
       style={[
         styles.card,
         appearance === FIELD_APPEARANCES.EDIT ? styles.cardEdit : styles.cardDefault,
-        appearance === FIELD_APPEARANCES.FRAME && styles.cardFrame,
+        isFrame && styles.cardFrame,
         style,
       ]}
     >
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text accessibilityRole="header" style={[styles.title, titleStyle]}>
             {title}
           </Text>
-          {optional ? <Text style={styles.optional}>Opcional</Text> : null}
+          {optional ? (
+            <Text style={[styles.optional, isFrame && styles.optionalFrame]}>Opcional</Text>
+          ) : null}
           {action}
         </View>
         {description ? (
-          <Text
-            style={[
-              styles.description,
-              appearance === FIELD_APPEARANCES.FRAME && styles.descriptionFrame,
-              descriptionStyle,
-            ]}
-          >
+          <Text style={[styles.description, isFrame && styles.descriptionFrame, descriptionStyle]}>
             {description}
           </Text>
         ) : null}
@@ -91,6 +93,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.palette.grey[600],
   },
+  optionalFrame: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   title: {
     flex: 1,
     ...typography.h6,
