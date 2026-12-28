@@ -61,9 +61,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: colors.palette.yellow[50],
+    backgroundColor: colors.palette.brown[100],
   },
   option: {
     width: 40,
