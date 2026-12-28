@@ -120,6 +120,13 @@ describe("Montserrat só nos títulos, na linha acima deles e na marca", () => {
     expect(lettersIn("Inter")).toHaveLength(written().length - titles.length);
   });
 
+  it("o nome da etapa encolhe, em vez de cortar, com a letra grande do sistema", async () => {
+    await render(RegistrationProgress, { currentStep: 1, furthestStep: 1, onStepPress: noop });
+
+    const name = renderer.root.findAllByType(Text).find((node) => node.props.children === "Endereço");
+    expect(name.props).toMatchObject({ adjustsFontSizeToFit: true, minimumFontScale: 0.6 });
+  });
+
   it("o título é mais leve, com 28 no login e 26 nas outras telas", async () => {
     await render(LoginScreen);
     expect(styleOf("Que bom ter você aqui")).toMatchObject({ fontFamily: "Montserrat_600SemiBold", fontSize: 28 });
