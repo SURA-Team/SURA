@@ -176,7 +176,6 @@ export default function TaskSearchFilters({
             label={texts.clear}
             onPress={onClear}
             size={BUTTON_SIZES.LARGE}
-            {...taskButtonStyles({ buttonStyle: BUTTON_STYLES.CLEAR })}
           />
         </>
       }

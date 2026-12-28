@@ -4,7 +4,6 @@ import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import TextField, {
   FIELD_APPEARANCES,
-  fieldStyles,
   frameFieldStyles,
 } from "@/components/ui/TextField";
 import TaskSourceLink from "@/features/tasks/components/TaskSourceLink";
@@ -65,7 +64,9 @@ function WarningText({ message, icon = "alert-triangle", isFrame = false }) {
 /**
  * Campos da tarefa, na criação (SPEC-035) e na edição (SPEC-036, D21): título,
  * descrição, origem, responsável e prazo com hora opcional, com as mensagens de
- * erro de cada campo.
+ * erro de cada campo. As duas têm a mesma aparência (TAR 35.01, 35.03 e 36.17 a
+ * 36.20): campos `frame`, "Opcional", ícones do prazo, avatar colorido e campos
+ * cinza ao salvar.
  *
  * @param {object} form estado de `task-form-model`.
  * @param {object} errors erro de cada campo, de `TASK_FORM_ERRORS`.
@@ -75,13 +76,10 @@ function WarningText({ message, icon = "alert-triangle", isFrame = false }) {
  * @param {string} [titleHint] dica abaixo do título.
  * @param {string} [pastDueText] aviso do prazo que já passou; sem ele, não aparece.
  * @param {string} [assigneeWarning] aviso no lugar da dica do responsável (TAR 36.20).
- * @param {boolean} [isFromTeam] criação pelo Painel da equipe (TAR 38.15): a aparência
- * da edição, com o exemplo do título, as alturas e a cor da hora desse frame, e sem a
- * dica do prazo sem hora.
- * @param {boolean} [isEditing] segue os frames da edição (TAR 36.17 a 36.20):
- * os campos na aparência `frame`, "Opcional", os ícones do prazo, a caixa do
- * responsável, o avatar colorido e os campos cinza ao salvar. A criação fica como
- * a SPEC-035 a entregou.
+ * @param {boolean} [isFromTeam] criação pelo Painel da equipe (TAR 38.15): o exemplo
+ * do título e a altura da descrição desse frame, e sem a dica do prazo sem hora.
+ * @param {boolean} [isEditing] edição (TAR 36.17): a descrição mais baixa que a da
+ * criação e o texto "Hora" mais claro.
  */
 export default function TaskFormFields({
   form,
@@ -94,7 +92,7 @@ export default function TaskFormFields({
   assigneeWarning,
   isSubmitting = false,
   isFromTeam = false,
-  isEditing = isFromTeam,
+  isEditing = false,
 }) {
   const { assignee } = form;
   const hasNoAssignee = isUnassigned(assignee);
@@ -104,34 +102,33 @@ export default function TaskFormFields({
   const assigneeDetail = assignee
     ? (assignee.detail ?? assignee.jobTitleName)
     : TEXTS.selfDetail;
-  const isLocked = isEditing && isSubmitting;
   const dueError = errors.dueDate ?? errors.dueTime;
-  // Edição (TAR 36.17 a 36.19): campos, rótulos e dicas da aparência `frame`. O
-  // "Opcional" vai no `labelAside`, que recebe o estilo do frame.
-  const appearance = isEditing ? FIELD_APPEARANCES.FRAME : FIELD_APPEARANCES.DEFAULT;
-  const optionalAside = isEditing ? TEXTS.optional : undefined;
-  const hintStyle = [fieldStyles.hintText, isEditing && frameFieldStyles.hintText];
+  let descriptionStyle = styles.descriptionCreating;
+  if (isFromTeam) descriptionStyle = styles.descriptionFromTeam;
+  else if (isEditing) descriptionStyle = undefined;
 
   function renderAssigneeHint() {
     if (errors.assignee) {
       return <FieldError message={TASK_FORM_ERROR_MESSAGES[errors.assignee]} />;
     }
     if (assigneeWarning) {
-      return <WarningText icon="alert-triangle" isFrame={isEditing} message={assigneeWarning} />;
+      return <WarningText icon="alert-triangle" isFrame message={assigneeWarning} />;
     }
     if (assignee && !assignee.name) return null;
 
     return (
-      <Text style={hintStyle}>{assignee ? TEXTS.sharedHint(assignee.name) : TEXTS.selfHint}</Text>
+      <Text style={frameFieldStyles.hintText}>
+        {assignee ? TEXTS.sharedHint(assignee.name) : TEXTS.selfHint}
+      </Text>
     );
   }
 
   return (
     <View style={styles.formCard}>
       <TextField
-        appearance={appearance}
+        appearance={FIELD_APPEARANCES.FRAME}
         autoCapitalize="sentences"
-        disabled={isLocked}
+        disabled={isSubmitting}
         editable={!isSubmitting}
         error={TASK_FORM_ERROR_MESSAGES[errors.title]}
         highlightOnFocus
@@ -143,14 +140,14 @@ export default function TaskFormFields({
         value={form.title}
       />
       <TextField
-        appearance={appearance}
-        disabled={isLocked}
+        appearance={FIELD_APPEARANCES.FRAME}
+        disabled={isSubmitting}
         editable={!isSubmitting}
         error={TASK_FORM_ERROR_MESSAGES[errors.description]}
-        frameInputStyle={isFromTeam ? styles.descriptionFromTeam : undefined}
+        frameInputStyle={descriptionStyle}
         highlightOnFocus
         label="DESCRIÇÃO"
-        labelAside={optionalAside}
+        labelAside={TEXTS.optional}
         maxLength={TASK_DESCRIPTION_MAX_LENGTH}
         multiline
         onChangeText={(value) => onChange("description", value)}
@@ -159,37 +156,31 @@ export default function TaskFormFields({
       />
       <TaskSourceLink source={form.source} />
       <View style={styles.field}>
-        <Text style={[fieldStyles.label, isEditing && frameFieldStyles.label]}>RESPONSÁVEL</Text>
+        <Text style={frameFieldStyles.label}>RESPONSÁVEL</Text>
         <View
           accessibilityLabel={`Responsável: ${assigneeName}`}
           style={[
             styles.assignee,
-            isEditing && styles.assigneeFrame,
-            isFromTeam && styles.assigneeFromTeam,
             errors.assignee && styles.assigneeError,
-            isLocked && styles.assigneeLocked,
+            isSubmitting && styles.assigneeLocked,
           ]}
         >
           {hasNoAssignee ? null : (
             <Avatar
-              colored={isEditing}
+              colored
               name={assignee ? assignee.name : selfName}
               size={32}
               uri={assignee?.photoUrl}
             />
           )}
           <View accessible style={styles.assigneeTexts}>
-            <Text numberOfLines={1} style={[styles.assigneeName, isEditing && styles.assigneeNameFrame]}>
+            <Text numberOfLines={1} style={styles.assigneeName}>
               {assigneeName}
             </Text>
             {assigneeDetail ? (
               <Text
                 numberOfLines={1}
-                style={[
-                  styles.assigneeDetail,
-                  isEditing && styles.assigneeDetailFrame,
-                  isLocked && styles.assigneeDetailLocked,
-                ]}
+                style={[styles.assigneeDetail, isSubmitting && styles.assigneeDetailLocked]}
               >
                 {assigneeDetail}
               </Text>
@@ -200,10 +191,11 @@ export default function TaskFormFields({
             accessibilityLabel={`${TEXTS.change} o responsável`}
             accessibilityRole="button"
             disabled={isSubmitting}
-            hitSlop={10}
+            // O texto tem 20 de altura: com 12 em cada lado, a área de toque dá 44.
+            hitSlop={12}
             onPress={onChangeAssignee}
           >
-            <Text style={[styles.change, isEditing && styles.changeFrame]}>{TEXTS.change}</Text>
+            <Text style={styles.change}>{TEXTS.change}</Text>
           </Pressable>
         </View>
         {renderAssigneeHint()}
@@ -212,12 +204,12 @@ export default function TaskFormFields({
         <View style={styles.dueRow}>
           <TextField
             accessibilityLabel="Data do prazo, DD/MM/AAAA"
-            appearance={appearance}
-            disabled={isLocked}
+            appearance={FIELD_APPEARANCES.FRAME}
+            disabled={isSubmitting}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueDate]}
             highlightOnFocus
-            icon={isEditing ? "calendar" : undefined}
+            icon="calendar"
             keyboardType="number-pad"
             label="PRAZO"
             onChangeText={(value) => onChange("dueDate", maskDate(value))}
@@ -228,19 +220,19 @@ export default function TaskFormFields({
           {/* Sem rótulo próprio no frame: o espaço mantém a hora alinhada à data. */}
           <TextField
             accessibilityLabel="Hora do prazo, HH:MM"
-            appearance={appearance}
+            appearance={FIELD_APPEARANCES.FRAME}
             // Acinzentada até haver data, como no frame 35.01 (revisão do PR #177).
-            disabled={isLocked || !form.dueDate}
+            disabled={isSubmitting || !form.dueDate}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueTime]}
             highlightOnFocus
-            icon={isEditing ? "clock" : undefined}
+            icon="clock"
             keyboardType="number-pad"
             label=" "
-            labelAside={optionalAside}
+            labelAside={TEXTS.optional}
             onChangeText={(value) => onChange("dueTime", maskTime(value))}
             placeholder={TEXTS.timePlaceholder}
-            placeholderTextColor={colors.palette.grey[isFromTeam ? 600 : 500]}
+            placeholderTextColor={colors.palette.grey[isEditing ? 500 : 600]}
             style={styles.dueTime}
             value={form.dueTime}
           />
@@ -248,7 +240,7 @@ export default function TaskFormFields({
         {dueError ? null : pastDueText && isPastDue(form) ? (
           <WarningText message={pastDueText} />
         ) : isFromTeam ? null : (
-          <Text style={hintStyle}>{TEXTS.dueHint}</Text>
+          <Text style={frameFieldStyles.hintText}>{TEXTS.dueHint}</Text>
         )}
       </View>
     </View>
@@ -265,38 +257,40 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   field: { gap: 6 },
-  // Duas linhas em 72, no TAR 38.15. O `auto` desfaz, na web, a altura fixa do campo.
+  // A partir de 96 no TAR 35.01 e de duas linhas, em 72, no TAR 38.15. O `auto`
+  // desfaz, na web, a altura fixa do campo.
+  descriptionCreating: { height: "auto", minHeight: 96 },
   descriptionFromTeam: { height: "auto", minHeight: 72, paddingBottom: 11 },
   assignee: {
-    minHeight: 64,
+    minHeight: 70,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 13,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: colors.surface.default,
   },
-  // Caixa do responsável da edição (TAR 36.17 a 36.20).
-  assigneeFrame: { gap: 8, paddingHorizontal: 14, borderRadius: 12 },
-  assigneeFromTeam: { minHeight: 70 },
   assigneeError: { borderColor: colors.wireframe.errorStrong },
   assigneeLocked: { backgroundColor: colors.palette.grey[100] },
   assigneeTexts: { flex: 1, minWidth: 0 },
-  change: { ...typography.small, ...fontVariants.inter.semiBold, color: colors.brand.primary },
-  assigneeName: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.text.primary },
-  assigneeDetail: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
-  assigneeNameFrame: {
+  change: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.brand.primary },
+  assigneeName: {
     ...fontVariants.inter.medium,
     fontSize: 16,
     lineHeight: 23,
     color: colors.palette.grey[900],
   },
-  assigneeDetailFrame: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
+  assigneeDetail: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
   // Ao salvar, o cargo fica cinza 600, como o texto dos campos travados (TAR 36.19).
   assigneeDetailLocked: { color: colors.palette.grey[600] },
-  changeFrame: { fontSize: 14, lineHeight: 20 },
   dueRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   dueDate: { flex: 186 },
   dueTime: { flex: 128 },

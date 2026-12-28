@@ -274,7 +274,7 @@ export default function MessageBubble({
           style={inactiveAuthor && styles.inactiveAvatar}
           testID={inactiveAuthor ? "inactive-author-avatar" : undefined}
         >
-          <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+          <Avatar colored name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
         </View>
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>

@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
   badgeTextBrand: { color: colors.brand.primary },
   badgeTextNeutral: { color: colors.text.secondary },
   skeletonRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  skeletonAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wireframe.skeletonStrong },
+  skeletonAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.wireframe.skeletonStrong },
   skeletonTexts: { flex: 1, gap: 8 },
   skeletonLineStrong: {
     width: "60%",

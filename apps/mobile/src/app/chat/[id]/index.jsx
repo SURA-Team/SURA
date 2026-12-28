@@ -61,6 +61,7 @@ import {
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
 import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
+import { searchRouteOf } from "@/features/chat/search-model";
 import { mutedBannerTextOf, muteSubtitleOf, muteSuccessOf, UNMUTE_SUCCESS } from "@/features/chat/mute-presentation";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import {
@@ -733,6 +734,8 @@ export default function ConversationScreen() {
         onBack={leave}
         onOpenDetails={openDetails}
         onOpenMenu={canMute ? () => setMenuOpen(true) : undefined}
+        // A busca alcança também a conversa de que a pessoa já saiu (SPEC-033).
+        onSearch={() => router.push(searchRouteOf(conversation))}
         presence={presenceTarget ? presenceOf(presenceTarget) : null}
         subtitle={subtitle}
       />

@@ -5,7 +5,7 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import CategoryNameSheet, { categoryLimitMessageOf } from "@/features/chat/components/CategoryNameSheet";
 import CategoryRow, {
   categoriesCountLabelOf,
@@ -330,6 +330,7 @@ export default function SavedMessagesScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isOffline && hasList ? <OfflineBanner message={SAVED_OFFLINE_NOTICE} /> : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar ao Chat"
           onBack={leave}
           subtitle="Só você vê suas favoritas e categorias."

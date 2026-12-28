@@ -23,13 +23,13 @@ import useUserList, { LOAD_MORE_STATUS } from "@/features/users/useUserList";
 import {
   DEFAULT_USER_SORT,
   EMPTY_USER_FILTERS,
-  USER_SORT_ORDERS,
   buildUserFilterChips,
   describeSort,
   formatFiltersButtonLabel,
   formatSortFieldLabel,
   initialUserFilters,
   isListNarrowed,
+  isSortReversed,
   removeUserFilter,
   toServiceFilters,
   toggleSortField,
@@ -60,7 +60,10 @@ function openInvite() {
   router.push("/users/invite");
 }
 
-/** Critério, "Nome" ou "Data", e a seta da direção (DOC-056; SPEC-015, D8). */
+/**
+ * Critério, "Nome" ou "Data", e a seta da direção (DOC-056; SPEC-015, D8): "⌄" na
+ * ordem inicial do critério, como no USR 15.09, e "⌃" na inversa.
+ */
 function SortControl({ sort, onChange }) {
   return (
     <View style={styles.sort}>
@@ -78,13 +81,13 @@ function SortControl({ sort, onChange }) {
         accessibilityHint="Inverte a ordem da lista"
         accessibilityLabel={`Ordem: ${describeSort(sort)}`}
         accessibilityRole="button"
-        hitSlop={{ top: 12, bottom: 12, right: 12 }}
+        hitSlop={{ top: 14, bottom: 14, right: 16 }}
         onPress={() => onChange(toggleSortOrder)}
         style={({ pressed }) => [styles.sortArrow, pressed && styles.pressed]}
       >
         <Icon
           color={colors.brand.primary}
-          name={sort.sortOrder === USER_SORT_ORDERS.DESC ? "arrow-down" : "arrow-up"}
+          name={isSortReversed(sort) ? "chevron-up" : "chevron-down"}
           size={16}
         />
       </Pressable>
@@ -332,7 +335,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.brand.primary,
   },
-  sortArrow: { paddingLeft: 6 },
+  sortArrow: { paddingLeft: 4 },
   pressed: { opacity: 0.72 },
   more: { gap: 10 },
   loadedSummary: {

@@ -68,8 +68,9 @@ export default function PasswordRequirements({ value, showTooLong = true }) {
           >
             <Icon
               name={requirement.met ? "check-circle-fill" : "close-circle-fill"}
-              size={16}
-              color={requirement.met ? colors.palette.green[600] : colors.icon.faint}
+              size={22}
+              color={requirement.met ? colors.wireframe.passwordRuleMet : colors.icon.faint}
+              style={styles.itemIcon}
             />
             <Text style={styles.itemText}>{requirement.label}</Text>
           </View>
@@ -80,44 +81,52 @@ export default function PasswordRequirements({ value, showTooLong = true }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8 },
+  // O espaço de baixo afasta a lista do botão, como no frame.
+  container: { gap: 8, paddingBottom: 20 },
   strengthHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   strengthTitle: {
-    ...typography.small,
-    ...fontVariants.montserrat.medium,
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
     color: colors.text.input,
   },
   strengthLabel: {
-    ...typography.small,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 20,
   },
-  strengthBar: { flexDirection: "row", gap: 8 },
+  strengthBar: { flexDirection: "row", gap: 12 },
   strengthSegment: {
     flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border.default,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.frames.stepTrack,
   },
   tooLong: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     color: colors.status.dangerText,
   },
   listTitle: {
-    ...typography.small,
-    ...fontVariants.montserrat.regular,
-    marginTop: 8,
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 6,
+    marginBottom: 3,
     color: colors.text.secondary,
   },
-  list: { gap: 8 },
-  item: { flexDirection: "row", alignItems: "center", gap: 8 },
+  list: { gap: 12 },
+  item: { flexDirection: "row", alignItems: "center", gap: 10 },
+  // O círculo tem 18, e o desenho do ícone deixa 2 de folga em cada lado.
+  itemIcon: { margin: -2 },
   itemText: {
-    ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
 });

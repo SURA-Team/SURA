@@ -148,10 +148,10 @@ describe("estados da lista de propriedades", () => {
     await render();
 
     expect(hasText("Nenhuma propriedade cadastrada ainda")).toBe(true);
-    // Um único ponto de "Adicionar propriedade": o do cartão (PROP 01.3).
+    // Um único ponto de "Cadastrar propriedade": o do cartão (PROP 01.3).
     const Button = require("@/components/ui/Button").default;
     const addButtons = renderer.root.findAll(
-      (node) => node.type === Button && node.props.label === "Adicionar propriedade",
+      (node) => node.type === Button && node.props.label === "Cadastrar propriedade",
     );
     expect(addButtons).toHaveLength(1);
   });
@@ -390,11 +390,11 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
   });
 });
 
-describe("botão fixo \"Adicionar propriedade\" (TASK-ORG-029; PROP 01)", () => {
+describe("botão fixo \"Cadastrar propriedade\" (TASK-ORG-029; PROP 11.01)", () => {
   function addButtons() {
     const Button = require("@/components/ui/Button").default;
     return renderer.root.findAll(
-      (node) => node.type === Button && node.props.label === "Adicionar propriedade",
+      (node) => node.type === Button && node.props.label === "Cadastrar propriedade",
     );
   }
 
@@ -410,8 +410,10 @@ describe("botão fixo \"Adicionar propriedade\" (TASK-ORG-029; PROP 01)", () => 
     await render();
 
     expect(addButtons()).toHaveLength(1);
+    // Sem o "+" (PROP 11.01).
+    expect(addButtons()[0].props.iconLeft).toBeUndefined();
     const Button = require("@/components/ui/Button").default;
-    expect(scrollArea().findAll((node) => node.type === Button && node.props.label === "Adicionar propriedade"))
+    expect(scrollArea().findAll((node) => node.type === Button && node.props.label === "Cadastrar propriedade"))
       .toHaveLength(0);
   });
 
@@ -442,7 +444,25 @@ describe("botão fixo \"Adicionar propriedade\" (TASK-ORG-029; PROP 01)", () => 
   });
 });
 
-describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
+describe("topo da lista (PROP 11.01)", () => {
+  it("a frase abaixo do título e o texto da busca são cinza", async () => {
+    const { StyleSheet } = require("react-native");
+    const { colors } = require("@/theme");
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockResolvedValue(page([PROPERTY]));
+
+    await render();
+
+    const subtitle = renderer.root.find(
+      (node) => node.type === "Text" && node.props.children === "Gerencie todas as propriedades cadastradas.",
+    );
+    const search = renderer.root.findAll((node) => node.props.placeholder === "Buscar propriedade" && node.props.placeholderTextColor)[0];
+    expect(StyleSheet.flatten(subtitle.props.style).color).toBe(colors.palette.grey[500]);
+    expect(search.props.placeholderTextColor).toBe(colors.palette.grey[500]);
+  });
+});
+
+describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 05.50)", () => {
   async function openPanel() {
     const filters = renderer.root.find(
       (node) => node.props.accessibilityLabel === "Exibir filtros" && node.props.onPress,
@@ -528,8 +548,11 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
 
     expect(hasText("Filtrar propriedades")).toBe(true);
     expect(radios()).toHaveLength(0);
-    // Com o painel aberto, o total e a ordenação saem de cima da lista.
-    expect(texts()).not.toContain("58 propriedades encontradas");
+    // A folha sobe por cima da tela: a lista atrás dela não muda.
+    const FilterPanel = require("@/components/ui/FilterPanel").default;
+    expect(renderer.root.findByType(FilterPanel).props.presentation).toBe("scrollSheet");
+    expect(texts()).toContain("58 propriedades encontradas");
+    expect(hasText("Situação: Inativas")).toBe(true);
 
     const InlineSelect = require("@/components/ui/InlineSelect").default;
     await act(async () => {
@@ -575,12 +598,44 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
 
     expect(hasText("Limpar (1)")).toBe(true);
     await act(async () => {
-      renderer.root.find((node) => node.type === Button && node.props.label === "Limpar (1)").props.onPress();
+      renderer.root
+        .find(
+          (node) =>
+            node.props.accessibilityRole === "button" &&
+            node.props.onPress &&
+            typeof node.props.style === "function" &&
+            node.findAll((child) => child.props.children === "Limpar (1)").length > 0,
+        )
+        .props.onPress();
     });
 
     expect(hasText("Limpar (1)")).toBe(false);
     const listCalls = listProperties.mock.calls.filter(([args]) => args.pageSize === 10);
     expect(listCalls[listCalls.length - 1][0].filters).toMatchObject({ type: "", status: "active" });
+  });
+
+  it("o \"x\" fecha o painel sem aplicar a escolha", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockImplementation(async () => page([PROPERTY], 58));
+    const FilterPanel = require("@/components/ui/FilterPanel").default;
+
+    await render();
+    await openPanel();
+    await act(async () => {
+      renderer.root.findByType(FilterPanel).props.onChange("type", "hotel");
+    });
+    await act(async () => {
+      renderer.root
+        .find((node) => node.props.accessibilityLabel === "Fechar" && node.props.onPress)
+        .props.onPress();
+    });
+
+    expect(renderer.root.findAllByType(FilterPanel)).toHaveLength(0);
+    const listCalls = listProperties.mock.calls.filter(([args]) => args.pageSize === 10);
+    expect(listCalls.every(([args]) => args.filters.type === "")).toBe(true);
+
+    await openPanel();
+    expect(renderer.root.findByType(FilterPanel).props.values.type).toBe("");
   });
 });
 
@@ -618,15 +673,27 @@ describe("campo Região do filtro", () => {
     expect(hasText("Sede Curitiba")).toBe(true);
   });
 
-  it("disponível: as opções do servidor, com \"Todas as regiões\" primeiro", async () => {
+  it("disponível: as opções do servidor à vista, com \"Todas as regiões\" primeiro e marcada", async () => {
     getPropertyFormOptions.mockResolvedValueOnce({ types: [], states: [], regions: REGIONS });
     await render();
     await openFilters();
 
-    expect(regionSelect().props.options).toEqual([
-      { label: "Todas as regiões", value: "" },
-      ...REGIONS,
+    const options = renderer.root.findAll(
+      (node) => node.props.accessibilityRole === "radio" && node.props.onPress,
+    );
+    expect(options.map((node) => node.props.accessibilityLabel)).toEqual([
+      "Todas as regiões",
+      "Norte",
+      "Centro-Oeste",
     ]);
+    expect(options.map((node) => node.props.accessibilityState.checked)).toEqual([true, false, false]);
+
+    await act(async () => {
+      options[1].props.onPress();
+    });
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageSize: 1, filters: expect.objectContaining({ region: "north" }) }),
+    );
   });
 
   it("erro ao obter as opções: só o campo Região fica indisponível", async () => {

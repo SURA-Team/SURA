@@ -1,9 +1,11 @@
-// Cartão da lista de propriedades (PROP 01, TASK-ORG-029): seta para o
-// detalhe, sem o lápis, e a propriedade inativa esmaecida.
+// Lista de propriedades (PROP 11.01, TASK-ORG-029): um cartão só, com uma linha
+// por propriedade, seta para o detalhe, sem o lápis, e o nome da inativa em cinza.
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const PropertyCard = require("../components/PropertyCard").default;
+const PropertyList = require("../components/PropertyList").default;
 const Icon = require("@/components/ui/Icon").default;
+const StatusBadge = require("@/components/ui/StatusBadge").default;
 const { colors } = require("@/theme");
 
 const PROPERTY = {
@@ -29,7 +31,7 @@ function flatStyle(node) {
   return Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 }
 
-describe("cartão de propriedade", () => {
+describe("linha de propriedade", () => {
   it("mostra nome, CNPJ com máscara, colaboradores e situação", () => {
     const texts = render(PROPERTY)
       .root.findAll((node) => typeof node.props.children === "string")
@@ -44,11 +46,20 @@ describe("cartão de propriedade", () => {
     expect(document.props.children.join("")).toBe("CNPJ: 46.905.193/0001-20");
   });
 
-  it("mostra a seta e não oferece o lápis de edição", () => {
-    const icons = render(PROPERTY).root.findAllByType(Icon).map((icon) => icon.props.name);
+  it("mostra o ícone, a seta cinza e não oferece o lápis de edição", () => {
+    const icons = render(PROPERTY).root.findAllByType(Icon);
 
-    expect(icons).toContain("chevron-right");
-    expect(icons).not.toContain("pencil");
+    expect(icons.map((icon) => icon.props.name)).toEqual(["building", "chevron-right"]);
+    expect(icons[1].props.color).toBe(colors.palette.grey[400]);
+  });
+
+  it("o selo fica na mesma linha do nome, nas cores do frame", () => {
+    const badge = render(PROPERTY).root.findByType(StatusBadge);
+    const heading = badge.parent;
+
+    expect(flatStyle(heading).flexDirection).toBe("row");
+    expect(heading.findAll((node) => node.props.children === "Sede Curitiba").length).toBeGreaterThan(0);
+    expect(badge.props).toMatchObject({ background: "#E7F5EC", color: "#1F6B3D" });
   });
 
   it("tocar no cartão abre o detalhe", () => {
@@ -69,21 +80,31 @@ describe("cartão de propriedade", () => {
     expect(texts).toContain("Nenhum colaborador");
   });
 
-  it("a propriedade inativa aparece esmaecida", () => {
-    const root = render({ ...PROPERTY, status: "inactive" }).root;
-    const card = root.find((node) => node.props.accessibilityRole === "button" && node.props.onPress);
-    const faded = root.findAll((node) => node.type === "View" && flatStyle(node).opacity === 0.6);
+  it("só a propriedade inativa tem o nome em cinza (PROP 19.01)", () => {
+    const nameColor = (property) =>
+      flatStyle(render(property).root.find((node) => node.type === "Text" && node.props.children === property.name))
+        .color;
 
-    expect(flatStyle(card).backgroundColor).toBe(colors.surface.inactive);
-    // Identificação e colaboradores; o selo "Inativa" fica sem esmaecer.
-    expect(faded).toHaveLength(2);
+    expect(nameColor({ ...PROPERTY, status: "inactive" })).toBe(colors.palette.grey[500]);
+    expect(nameColor(PROPERTY)).toBe(colors.palette.grey[900]);
   });
+});
 
-  it("a propriedade ativa não é esmaecida", () => {
-    const root = render(PROPERTY).root;
-    const card = root.find((node) => node.props.accessibilityRole === "button" && node.props.onPress);
+describe("lista de propriedades", () => {
+  it("é um cartão só, com divisor entre as linhas", () => {
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(PropertyList, {
+          onPress: jest.fn(),
+          properties: [PROPERTY, { ...PROPERTY, id: "property-2" }, { ...PROPERTY, id: "property-3" }],
+        }),
+      );
+    });
+    const views = renderer.root.findAll((node) => node.type === "View").map(flatStyle);
 
-    expect(flatStyle(card).backgroundColor).toBe(colors.surface.default);
-    expect(root.findAll((node) => node.type === "View" && flatStyle(node).opacity === 0.6)).toHaveLength(0);
+    expect(renderer.root.findAllByType(PropertyCard)).toHaveLength(3);
+    expect(views.filter((style) => style.borderWidth === 1 && style.borderRadius === 16)).toHaveLength(1);
+    expect(views.filter((style) => style.borderTopWidth === 1)).toHaveLength(2);
   });
 });

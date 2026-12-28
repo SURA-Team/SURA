@@ -162,6 +162,7 @@ export default function VerifyResetCodeScreen({
           buttonStyle={BUTTON_STYLES.OUTLINE}
           disabled={Boolean(secondsLeft) || Boolean(busyAction)}
           onPress={handleResend}
+          style={styles.outlineButton}
         />
       </View>
       <View style={styles.infoBox}>
@@ -189,26 +190,30 @@ export default function VerifyResetCodeScreen({
 const styles = StyleSheet.create({
   notice: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     marginTop: -8,
     marginBottom: 20,
     color: colors.brand.primary,
   },
   buttonGroup: {
-    gap: 10,
-    marginVertical: 20,
+    gap: 16,
+    marginTop: 24,
+    marginBottom: 20,
   },
+  // Nos frames da entrada, o contorno é mais fino que no resto do app (AUTH 03.2).
+  outlineButton: { borderWidth: 1 },
   infoBox: {
-    marginTop: 2,
     borderWidth: 1,
     borderColor: colors.border.violet,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 16,
+    paddingVertical: 13,
+    paddingHorizontal: 19,
     backgroundColor: colors.surface.tintSoft,
   },
   infoText: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.violetStrong,
   },
 });
