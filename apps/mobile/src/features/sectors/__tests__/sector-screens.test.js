@@ -35,6 +35,7 @@ jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const {
   HANDOFF_KINDS,
@@ -57,6 +58,7 @@ const {
   updateSector,
 } = require("@/services/sectors/sectors-service");
 const propertiesService = require("@/services/properties/properties-service");
+const { colors } = require("@/theme");
 const AppModal = require("@/components/ui/AppModal").default;
 const SectorDataFields = require("@/features/sectors/components/SectorDataFields").default;
 const SectorDetailsScreenModule = require("../../../app/sectors/[id]/index");
@@ -82,6 +84,14 @@ function texts() {
   return renderer.root
     .findAll((node) => typeof node.props.children === "string")
     .map((node) => node.props.children);
+}
+
+/** Estilo achatado do primeiro texto com esse conteúdo. */
+function textStyle(content) {
+  return StyleSheet.flatten(
+    renderer.root.findAll((node) => node.props.children === content && node.props.style)[0].props
+      .style,
+  );
 }
 
 async function pressButton(label) {
@@ -181,6 +191,14 @@ describe("detalhe do setor", () => {
     expect(texts()).toContain(hotels[10]);
     expect(texts().some((text) => /SET-\d{4}/.test(text))).toBe(false);
     expect(texts().some((text) => /Responsáveis por hotel/.test(text))).toBe(false);
+  });
+
+  it("\"Voltar\" em 16 com a seta escura, como no SET 11.01 (AJUSTE-024)", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+
+    expect(textStyle("Voltar")).toMatchObject({ fontSize: 16, color: colors.brand.deep });
+    const arrow = renderer.root.findAll((node) => node.props.name === "arrow-left")[0];
+    expect(arrow.props.color).toBe(colors.brand.deep);
   });
 
   it("mostra os cargos com nome, colaboradores e Ver, sem o código do cargo (SET 11.01)", async () => {
@@ -387,6 +405,10 @@ describe("inativação de setor (SPEC-006, história 3)", () => {
         "Histórico mantido · dá para reativar depois.",
       ]),
     );
+    expect(textStyle("Histórico mantido · dá para reativar depois.")).toMatchObject({
+      fontSize: 13,
+      lineHeight: 19,
+    });
     expect(texts().join(" ")).not.toMatch(/avisad/i);
 
     await pressDialogButton("Sim, inativar setor");
@@ -424,6 +446,7 @@ describe("inativação de setor (SPEC-006, história 3)", () => {
       "O Recepção ainda está nos setores destes tipos de propriedade. Retire-o desses tipos antes de inativar.",
     );
     expect(texts()).toEqual(expect.arrayContaining(["O QUE IMPEDE", "Hotéis"]));
+    expect(textStyle("O QUE IMPEDE")).toMatchObject({ fontSize: 13, lineHeight: 19 });
     expect(texts().some((text) => /convite/i.test(text))).toBe(false);
     expect(dialogProps().primaryAction.label).toBe("Abrir Vínculos → Propriedades");
     expect(dialogProps().secondaryAction.label).toBe("Ver colaboradores");

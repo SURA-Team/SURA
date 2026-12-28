@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import ImpactSections from "@/components/ui/ImpactSections";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Conteúdo entre o texto e os botões dos pop-ups da inativação de setor: as
@@ -20,10 +20,10 @@ export default function SectorInactivationContent({ sections, blockingTypes }) {
         {blockingTypes.map((type, index) => (
           <View key={type} style={[styles.record, index > 0 && styles.recordDivider]}>
             <View style={styles.thumbnail}>
-              <Icon color={colors.palette.primary[600]} name="buildings-phosphor" size={20} />
+              <Icon color={colors.palette.primary[600]} name="building" size={20} />
             </View>
             <Text style={styles.recordName}>{type}</Text>
-            <Icon color={colors.palette.grey[400]} name="caret-right-phosphor" size={16} />
+            <Icon color={colors.palette.grey[400]} name="chevron-right" size={16} />
           </View>
         ))}
       </View>
@@ -34,8 +34,9 @@ export default function SectorInactivationContent({ sections, blockingTypes }) {
 const styles = StyleSheet.create({
   blocking: { alignSelf: "stretch", gap: 8 },
   label: {
-    ...typography.small,
     ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.palette.grey[600],
   },
   card: {

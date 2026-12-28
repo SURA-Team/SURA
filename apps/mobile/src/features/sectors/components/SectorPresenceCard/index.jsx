@@ -1,60 +1,32 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Loading from "@/components/ui/Loading";
 import ProgressBar from "@/components/ui/ProgressBar";
-import SegmentedControl from "@/components/ui/SegmentedControl";
+import SegmentedControl, { SEGMENTED_CONTROL_APPEARANCES } from "@/components/ui/SegmentedControl";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
   formatCollaboratorsCount,
   formatSectorPropertiesCount,
-  isHeadquartersOnly,
 } from "@/features/sectors/sector-presentation";
 import { SECTOR_PRESENCE_METRICS } from "@/services/sectors/sectors-service";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
-// Linhas de altura fixa: a área visível do gráfico é a de 6 linhas, e o resto
-// fica na rolagem.
-const ROW_HEIGHT = 28;
+// A área visível do gráfico é a de 6 linhas, e o resto fica na rolagem. Só o
+// texto da linha cresce com a letra do sistema.
+const ROW_TEXT_HEIGHT = 19;
+const ROW_BAR_GAP = 6;
+const ROW_BAR_HEIGHT = 6;
 const ROW_GAP = 12;
 const VISIBLE_ROWS = 6;
+
+function rowsViewportHeight(fontScale) {
+  const rowHeight = ROW_TEXT_HEIGHT * fontScale + ROW_BAR_GAP + ROW_BAR_HEIGHT;
+  return Math.ceil(VISIBLE_ROWS * rowHeight + (VISIBLE_ROWS - 1) * ROW_GAP);
+}
 
 const METRIC_OPTIONS = [
   { label: "Propriedades", value: SECTOR_PRESENCE_METRICS.PROPERTIES },
   { label: "Colaboradores", value: SECTOR_PRESENCE_METRICS.COLLABORATORS },
 ];
-
-const HOTEL_SERIES = {
-  label: "Hotéis",
-  bar: colors.chart.primary,
-  text: colors.chart.primaryText,
-};
-const HEADQUARTERS_SERIES = {
-  label: "Sedes",
-  bar: colors.chart.secondary,
-  text: colors.chart.secondaryText,
-};
-
-// `presence` é uma lista (ADR-017). Só a presença exclusiva em sedes usa a série
-// das sedes; a cor de um setor presente nos dois tipos não está definida nos
-// frames, e ele fica na série dos hotéis.
-function seriesOf(metric, item) {
-  return metric === SECTOR_PRESENCE_METRICS.PROPERTIES &&
-    isHeadquartersOnly(item.presence)
-    ? HEADQUARTERS_SERIES
-    : HOTEL_SERIES;
-}
-
-function Legend() {
-  return (
-    <View style={styles.legend}>
-      {[HOTEL_SERIES, HEADQUARTERS_SERIES].map((series) => (
-        <View key={series.label} style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: series.bar }]} />
-          <Text style={styles.legendText}>{series.label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 function formatValue(metric, item) {
   return metric === SECTOR_PRESENCE_METRICS.COLLABORATORS
@@ -63,8 +35,8 @@ function formatValue(metric, item) {
 }
 
 /**
- * Gráfico de alcance dos setores. Só desenha: o ranking vem de quem usa, e
- * `ranking` é `null` enquanto carrega.
+ * Gráfico de presença dos setores (SET 06.01). Só desenha: o ranking vem de quem
+ * usa, e `ranking` é `null` enquanto carrega.
  */
 export default function SectorPresenceCard({
   metric,
@@ -72,10 +44,11 @@ export default function SectorPresenceCard({
   hasError = false,
   onMetricChange,
 }) {
+  const { fontScale } = useWindowDimensions();
   const leader = ranking?.items[0];
   // DEC-029 q4 (item 6 do plano da SPEC-006): com o Serviço de Usuários fora
   // do ar, `max` vem nulo; as barras ficam vazias, sem número e sem "Maior
-  // alcance" (D8).
+  // presença" (D8).
   const withoutCounts = ranking?.max === null;
 
   function renderContent() {
@@ -105,45 +78,39 @@ export default function SectorPresenceCard({
       <>
         {withoutCounts ? null : (
           <StatusBadge
-            accessibilityLabel={`Maior alcance: ${formatValue(ranking.metric, leader)}, ${leader.name}`}
+            accessibilityLabel={`Maior presença: ${formatValue(ranking.metric, leader)}, ${leader.name}`}
             background={colors.surface.tintStrong}
             color={colors.brand.primary}
-            label={`Maior alcance: ${formatValue(ranking.metric, leader)}`}
+            label={`Maior presença: ${formatValue(ranking.metric, leader)}`}
             style={styles.leaderBadge}
+            textStyle={styles.leaderBadgeText}
           />
         )}
-
-        {ranking.metric === SECTOR_PRESENCE_METRICS.PROPERTIES ? <Legend /> : null}
 
         <ScrollView
           accessibilityLabel="Setores comparados"
           contentContainerStyle={styles.rows}
           nestedScrollEnabled
-          style={styles.rowsViewport}
+          style={{ maxHeight: rowsViewportHeight(fontScale) }}
         >
-          {ranking.items.map((item) => {
-            const series = seriesOf(ranking.metric, item);
-
-            return (
-              <View key={item.id} style={styles.row}>
-                <View style={styles.rowText}>
-                  <Text numberOfLines={1} style={styles.rowName}>
-                    {item.name}
-                  </Text>
-                  {item.value === null ? null : (
-                    <Text style={[styles.rowValue, { color: series.text }]}>
-                      {formatValue(ranking.metric, item)}
-                    </Text>
-                  )}
-                </View>
-                <ProgressBar
-                  color={series.bar}
-                  max={ranking.max}
-                  value={item.value}
-                />
+          {ranking.items.map((item) => (
+            <View key={item.id} style={styles.row}>
+              <View style={styles.rowText}>
+                <Text numberOfLines={1} style={styles.rowName}>
+                  {item.name}
+                </Text>
+                {item.value === null ? null : (
+                  <Text style={styles.rowValue}>{formatValue(ranking.metric, item)}</Text>
+                )}
               </View>
-            );
-          })}
+              <ProgressBar
+                color={colors.chart.primary}
+                max={ranking.max}
+                style={styles.track}
+                value={item.value}
+              />
+            </View>
+          ))}
         </ScrollView>
       </>
     );
@@ -160,6 +127,7 @@ export default function SectorPresenceCard({
 
       <SegmentedControl
         accessibilityLabel="Comparar setores por"
+        appearance={SEGMENTED_CONTROL_APPEARANCES.SOFT}
         onChange={onMetricChange}
         options={METRIC_OPTIONS}
         value={metric}
@@ -172,39 +140,36 @@ export default function SectorPresenceCard({
 
 const styles = StyleSheet.create({
   card: {
-    padding: 15,
-    gap: 14,
+    padding: 16,
+    gap: 12,
     borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 17,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
   heading: { gap: 4 },
   title: {
-    ...typography.h6,
     ...fontVariants.inter.bold,
-    color: colors.text.primary,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
   },
   description: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
-  leaderBadge: { alignSelf: "flex-start" },
-  legend: { flexDirection: "row", gap: 16 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 10, height: 10, borderRadius: 5 },
-  legendText: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.text.subtle,
+  leaderBadge: {
+    alignSelf: "flex-start",
+    minHeight: 20,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
   },
-  rowsViewport: {
-    maxHeight: VISIBLE_ROWS * ROW_HEIGHT + (VISIBLE_ROWS - 1) * ROW_GAP,
-  },
+  leaderBadgeText: { fontSize: 11, lineHeight: 16 },
   rows: { gap: ROW_GAP },
-  row: { height: ROW_HEIGHT, justifyContent: "space-between" },
+  row: { gap: ROW_BAR_GAP },
   rowText: {
     flexDirection: "row",
     alignItems: "center",
@@ -212,15 +177,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rowName: {
-    ...typography.small,
-    ...fontVariants.inter.semiBold,
+    ...fontVariants.inter.medium,
     flex: 1,
-    color: colors.text.primary,
+    fontSize: 13,
+    lineHeight: ROW_TEXT_HEIGHT,
+    color: colors.palette.grey[900],
   },
   rowValue: {
-    ...typography.small,
     ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: ROW_TEXT_HEIGHT,
+    color: colors.chart.primaryText,
   },
+  track: { height: ROW_BAR_HEIGHT, backgroundColor: colors.palette.grey[100] },
   loading: { minHeight: 180, alignItems: "center", justifyContent: "center" },
   feedbackText: {
     ...typography.p,

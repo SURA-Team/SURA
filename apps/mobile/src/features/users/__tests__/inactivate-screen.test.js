@@ -37,9 +37,10 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const { Stack, router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
+const Icon = require("@/components/ui/Icon").default;
 const TextField = require("@/components/ui/TextField").default;
 const NewPrimaryManagersField =
   require("@/features/users/components/NewPrimaryManagersField").default;
@@ -108,6 +109,15 @@ const openDialogs = () =>
     .findAllByType(AppModal)
     .filter((node) => node.props.visible)
     .map((node) => node.props.title);
+
+/** O ícone do pop-up aberto e o círculo atrás dele. */
+function dialogIcon() {
+  const dialog = renderer.root.findAllByType(AppModal).find((node) => node.props.visible);
+  const circle = dialog.findByProps({ testID: "app-modal-icon-circle" });
+  const { name, size, color } = circle.findByType(Icon).props;
+  const { width, height, borderRadius, backgroundColor } = StyleSheet.flatten(circle.props.style);
+  return { name, size, color, circle: { width, height, borderRadius, backgroundColor } };
+}
 
 /** Se o gesto de voltar do iOS está ligado. */
 const isGestureEnabled = () =>
@@ -181,6 +191,13 @@ describe("confirmação e envio (cenários 4.3 a 4.5)", () => {
     await press("Inativar usuário");
 
     expect(openDialogs()).toEqual([CONFIRM_TITLE]);
+    // USR 15.47: ícone de 32 num círculo de 64.
+    expect(dialogIcon()).toEqual({
+      name: "alert-triangle",
+      size: 32,
+      color: "#B26A00",
+      circle: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#FFF3D6" },
+    });
     expect(texts()).toContain(
       "O acesso será bloqueado e o usuário sairá das listas. O histórico é mantido e dá para reativar depois.",
     );

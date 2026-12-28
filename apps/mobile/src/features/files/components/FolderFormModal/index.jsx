@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
-import TextField from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import {
   FOLDER_NAME_MAX_LENGTH,
   describeCreateLocation,
@@ -21,6 +21,9 @@ const TEXTS = {
     description: "Os arquivos continuam dentro dela, e a mudança fica no histórico.",
   },
 };
+
+// Altura da entrada do ARQ 02.10, com a borda do foco; com erro, ela não muda.
+const FIELD_BOX = { height: 53 };
 
 /**
  * Criar e renomear pasta (ARQ 02.10, 02.11 e 02.12). O nome repetido no mesmo nível
@@ -81,7 +84,7 @@ export default function FolderFormModal({
       iconBackground={colors.palette.primary[50]}
       iconColor={colors.brand.primary}
       iconName="archive"
-      iconSize={28}
+      iconSize={32}
       onRequestClose={onClose}
       primaryAction={{
         label: texts.action,
@@ -95,11 +98,15 @@ export default function FolderFormModal({
         onPress: onClose,
       }}
       title={texts.title}
+      variant="frame"
       visible={visible}
     >
       <TextField
+        appearance={FIELD_APPEARANCES.FRAME}
         autoFocus
         error={error ?? undefined}
+        frameInputStyle={FIELD_BOX}
+        highlightOnFocus
         label="Nome da pasta"
         maxLength={FOLDER_NAME_MAX_LENGTH}
         onChangeText={(value) => {

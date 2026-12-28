@@ -7,7 +7,7 @@ import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Participante no detalhe do grupo ou canal (CHAT 22.11 a 22.13): foto ou
- * iniciais (Avatar do Design System), nome ("Você" para a própria pessoa),
+ * iniciais coloridas, nome ("Você" para a própria pessoa),
  * cargo e propriedade, e, à direita, a etiqueta "Dono" no grupo e no canal
  * manual (DEC-026 q4), no canal manual "Publica" ou "Só lê", e o "Remover" de
  * quem gerencia. Nunca telefone nem e-mail (DEC-003 q3).
@@ -41,7 +41,7 @@ export default function ParticipantRow({
 
   const content = (
     <>
-      <Avatar name={avatar.name} size={44} uri={avatar.uri} />
+      <Avatar colored name={avatar.name} size={48} uri={avatar.uri} />
       <View style={styles.texts}>
         <Text numberOfLines={1} style={styles.name}>
           {name}
@@ -111,14 +111,16 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.72 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   name: {
-    ...typography.p,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.semiBold,
-    color: colors.text.primary,
+    color: colors.palette.grey[900],
   },
   detail: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    color: colors.palette.grey[500],
   },
   tags: { alignItems: "flex-end", gap: 6 },
   remove: {

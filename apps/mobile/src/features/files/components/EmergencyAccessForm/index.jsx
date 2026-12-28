@@ -10,7 +10,7 @@ export const EMERGENCY_REASON_ERROR = "Informe o motivo para abrir o acesso.";
 // O frame nomeia a unidade ("do setor Financeiro"), mas o `admin`, negado na
 // pasta, não recebe a unidade dona: o texto usa o genérico do ARQ 02.35.
 const RULES = [
-  { icon: "clock-outline", text: "O acesso abre na hora e vale 1 hora. Não dá para estender." },
+  { icon: "clock", text: "O acesso abre na hora e vale 1 hora. Não dá para estender." },
   { icon: "bell", text: "Os responsáveis da unidade são avisados." },
   { icon: "shield", text: "A abertura, o motivo e cada arquivo aberto ficam registrados." },
 ];

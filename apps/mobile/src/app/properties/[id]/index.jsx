@@ -418,6 +418,7 @@ export default function PropertyDetailsScreen() {
             loadState === "ready" ? "Veja os dados e a equipe desta propriedade." : undefined
           }
           title="Detalhes da propriedade"
+          variant="frame"
         />
         {/* A edição do setor volta aqui quando o setor deixou a propriedade
             durante a edição (SPEC-009, casos de borda). */}
@@ -524,7 +525,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
 });

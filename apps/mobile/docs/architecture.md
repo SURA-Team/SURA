@@ -724,6 +724,8 @@ ambiente.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client
   precisa de um build novo.
+- `expo-clipboard` (AJUSTE-007), de "Copiar texto" no menu da mensagem, é módulo
+  nativo: depois desta mudança o dev client precisa de um build novo.
 - `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
   client precisa de um build novo. O push só chega com as contas do FCM e do
   APNs, ainda `PENDENTE`. O `google-services.json` fica fora do repositório, e o

@@ -175,7 +175,7 @@ export default function LinkRolePermissionsScreen() {
         <StateCard
           action={{ label: "Voltar", onPress: requestLeave }}
           description="Este perfil não existe mais. Volte à lista e tente de novo."
-          icon="users"
+          icon="shield"
           title="Perfil não encontrado"
         />
       );

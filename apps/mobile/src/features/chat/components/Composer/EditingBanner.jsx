@@ -13,7 +13,7 @@ import { colors, fontVariants } from "@/theme";
 export default function EditingBanner({ original, onCancel }) {
   return (
     <View style={styles.banner}>
-      <Icon color={colors.palette.primary[600]} name="edit" size={16} />
+      <Icon color={colors.palette.primary[600]} name="pencil" size={16} />
       <View style={styles.texts}>
         <Text style={styles.title}>Editando mensagem</Text>
         <Text ellipsizeMode="tail" numberOfLines={1} style={styles.original}>

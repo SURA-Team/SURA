@@ -7,7 +7,7 @@ import BackButton from "@/components/ui/BackButton";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import SearchField from "@/components/ui/SearchField";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import FileCard, { FileCardDivider } from "@/features/files/components/FileCard";
@@ -41,7 +41,7 @@ import {
 } from "@/services/files/folders-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { isAdmin } from "@/services/permissions/roles";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const FILES_PAGE_SIZE = 20;
 
@@ -351,6 +351,7 @@ export default function FolderScreen() {
           }
           title="Esta pasta está vazia"
           tone={STATE_CARD_TONES.NEUTRAL}
+          variant="frame"
         />
       );
     }
@@ -444,7 +445,7 @@ export default function FolderScreen() {
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
-        <BackButton onPress={goBack} />
+        <BackButton onPress={goBack} style={styles.back} variant="frame" />
         <Breadcrumb
           items={[
             { key: "root", label: "Arquivos", onPress: goToFiles },
@@ -468,7 +469,7 @@ export default function FolderScreen() {
               onPress={() => setSheetVisible(true)}
               style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
             >
-              <Icon color={colors.text.primary} name="dots-vertical" size={20} />
+              <Icon color={colors.palette.grey[900]} name="dots-vertical" size={20} />
             </Pressable>
           ) : null}
         </View>
@@ -483,7 +484,7 @@ export default function FolderScreen() {
             ) : null}
             {remaining ? (
               <View accessibilityRole="alert" style={styles.emergencyBanner}>
-                <Icon color={colors.palette.yellow[800]} name="clock-outline" size={18} />
+                <Icon color={colors.palette.yellow[800]} name="clock" size={18} />
                 <View style={styles.emergencyTexts}>
                   <Text style={styles.emergencyTitle}>Acesso de emergência aberto</Text>
                   <Text style={styles.emergencyText}>{`${remaining}. Cada arquivo aberto fica registrado.`}</Text>
@@ -494,6 +495,7 @@ export default function FolderScreen() {
               // ARQ 02.03 e 02.40: a pasta vazia e o acesso de emergência não mostram a busca.
               <SearchField
                 accessibilityLabel={`Buscar em ${displayName}`}
+                appearance={SEARCH_FIELD_APPEARANCES.FRAME}
                 onChangeText={setSearch}
                 onClear={() => setSearch("")}
                 placeholder={`Buscar em ${displayName}`}
@@ -516,7 +518,7 @@ export default function FolderScreen() {
               onPress={() => setForm(FOLDER_FORM_MODES.CREATE)}
               size={BUTTON_SIZES.LARGE}
               shrinkLabel
-              style={styles.actionButton}
+              style={styles.newFolderButton}
             />
           ) : null}
           {canOrganize ? (
@@ -525,7 +527,7 @@ export default function FolderScreen() {
               onPress={openUpload}
               size={BUTTON_SIZES.LARGE}
               shrinkLabel
-              style={styles.actionButton}
+              style={styles.uploadButton}
             />
           ) : null}
         </View>
@@ -588,10 +590,10 @@ export default function FolderScreen() {
 
       <AppModal
         description={`${isEmptyFolder ? "A pasta está vazia. " : ""}Ela sai de ${parentName} e a exclusão fica registrada.`}
-        iconBackground={colors.palette.red[50]}
-        iconColor={colors.palette.red[700]}
+        iconBackground={colors.wireframe.dangerNoticeSurface}
+        iconColor={colors.wireframe.dangerNoticeText}
         iconName="trash"
-        iconSize={28}
+        iconSize={32}
         onRequestClose={() => setConfirmDelete(false)}
         primaryAction={{
           label: "Sim, excluir pasta",
@@ -602,19 +604,21 @@ export default function FolderScreen() {
         }}
         secondaryAction={{ label: "Manter pasta", onPress: () => setConfirmDelete(false) }}
         title={`Excluir a pasta ${displayName}?`}
+        variant="frame"
         visible={confirmDelete}
       />
 
       <AppModal
         description={describeDeleteRefusal(refusal ?? {})}
-        iconBackground={colors.palette.yellow[50]}
-        iconColor={colors.palette.yellow[700]}
+        iconBackground={colors.wireframe.stateWarningSurface}
+        iconColor={colors.wireframe.stateWarningIcon}
         iconName="alert-triangle"
-        iconSize={28}
+        iconSize={32}
         onRequestClose={() => setRefusal(null)}
         primaryAction={{ label: "Ver conteúdo da pasta", onPress: () => setRefusal(null) }}
         secondaryAction={{ label: "Entendi", onPress: () => setRefusal(null) }}
         title={`${displayName} ainda tem conteúdo`}
+        variant="frame"
         visible={Boolean(refusal)}
       />
 
@@ -625,6 +629,7 @@ export default function FolderScreen() {
         onRequestClose={() => setNoPermission(false)}
         primaryAction={{ label: "Entendi", onPress: () => setNoPermission(false) }}
         title="Sem permissão para organizar"
+        variant="frame"
         visible={noPermission}
       />
 
@@ -639,6 +644,7 @@ export default function FolderScreen() {
         onRequestClose={() => setFailure(null)}
         primaryAction={{ label: "Entendi", onPress: () => setFailure(null) }}
         title="Não foi possível concluir"
+        variant="frame"
         visible={Boolean(failure)}
       />
     </View>
@@ -652,11 +658,19 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
+  // "Voltar" do ARQ 02.02: linha de 44, com 13 acima e 8 abaixo do texto.
+  back: { minHeight: 44, paddingTop: 13, paddingBottom: 8, gap: 6 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { ...typography.h4, ...fontVariants.inter.bold, flex: 1, color: colors.text.primary },
+  title: {
+    ...fontVariants.inter.bold,
+    flex: 1,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
+  },
   menuButton: {
     width: 44,
     height: 44,
@@ -664,12 +678,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
   pressed: { opacity: 0.7 },
-  ownerRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  ownerText: { ...fontVariants.inter.medium, flex: 1, fontSize: 13, color: colors.brand.primary },
+  ownerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  ownerText: {
+    ...fontVariants.inter.medium,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.brand.primary,
+  },
   emergencyBanner: {
     flexDirection: "row",
     gap: 10,
@@ -689,8 +709,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
-  section: { gap: 12 },
-  sectionTitle: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.palette.grey[900] },
+  section: { gap: 16 },
+  sectionTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[900],
+  },
   actionBar: {
     flexDirection: "row",
     gap: 12,
@@ -700,5 +725,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
-  actionButton: { flex: 1, borderRadius: 12 },
+  // Com o recuo de 8, dá as larguras do ARQ 02.02 (143 e 203), e o texto cabe em
+  // telas estreitas.
+  newFolderButton: { flex: 2, paddingHorizontal: 8 },
+  uploadButton: { flex: 3, paddingHorizontal: 8 },
 });

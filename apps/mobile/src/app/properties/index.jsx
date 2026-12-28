@@ -5,10 +5,13 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import ChipGroup from "@/components/ui/ChipGroup";
 import FilterChips from "@/components/ui/FilterChips";
-import FilterPanel from "@/components/ui/FilterPanel";
+import FilterPanel, { FILTER_PANEL_PRESENTATIONS } from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -312,7 +315,7 @@ export default function PropertiesScreen() {
           action={
             canCreate
               ? {
-                  label: "Adicionar propriedade",
+                  label: "Cadastrar propriedade",
                   onPress: () => router.push("/properties/new"),
                   primary: true,
                 }
@@ -334,7 +337,7 @@ export default function PropertiesScreen() {
               ? `Não encontramos propriedades para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos propriedades com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhuma propriedade encontrada"
         />
       );
@@ -384,6 +387,7 @@ export default function PropertiesScreen() {
         <PageHeading
           subtitle="Gerencie todas as propriedades cadastradas."
           title="Propriedades"
+          variant="frame"
         />
 
         {isForbidden ? (
@@ -397,24 +401,23 @@ export default function PropertiesScreen() {
         ) : (
           <>
             <SearchFilterBar
+              // "Filtros" em pílula e texto da busca cinza (PROP 11.01).
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
               filtersVisible={filtersVisible}
               onChangeText={handleSearchChange}
-              onFilterPress={() => setFiltersVisible((visible) => !visible)}
+              onFilterPress={() => setFiltersVisible(true)}
               placeholder="Buscar propriedade"
               value={search}
-              // Busca e "Filtros" em pílula (PROP 05.49 a 05.51).
               variant={SEARCH_FILTER_VARIANTS.PILL}
             />
             {filtersVisible ? (
-              // PROP 01.1: tipo e região em seletores; a situação está na pílula
-              // da lista (PROP 19.01). "Limpar (n)" volta tipo e região ao padrão
-              // e já aplica na lista.
+              // PROP 05.50: folha que sobe do rodapé, com tipo e região; a
+              // situação está na pílula da lista (PROP 19.01). "Limpar (n)" volta
+              // tipo e região ao padrão e já aplica na lista.
               <FilterPanel
                 applyLabel={formatPreviewLabel(previewTotal)}
-                clearButtonStyle={BUTTON_STYLES.OUTLINE}
                 clearLabel={formatClearFiltersLabel(draftFilters)}
                 fields={buildPropertySelectFilterFields(regionField)}
-                fillApply
                 onApply={() => {
                   applyFilters(draftFilters);
                   setFiltersVisible(false);
@@ -423,39 +426,44 @@ export default function PropertiesScreen() {
                   setDraftFilters((current) => ({ ...current, [key]: value }))
                 }
                 onClear={handleClearFilters}
+                // Fechar sem "Ver N propriedades" descarta a escolha em andamento.
+                onClose={() => {
+                  setDraftFilters(appliedFilters);
+                  setFiltersVisible(false);
+                }}
+                presentation={FILTER_PANEL_PRESENTATIONS.SCROLL_SHEET}
                 title="Filtrar propriedades"
                 values={draftFilters}
+                visible
               />
             ) : null}
             {/* Pílula "Situação" da lista (PROP 19.01, DEC-114 q3). Aberta, mostra
                 os chips de situação; o frame dela está pedido à UX/UI. */}
-            {!filtersVisible ? (
-              <View style={styles.statusPill}>
-                <Pressable
-                  accessibilityHint="Escolhe a situação das propriedades da lista"
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: statusPillOpen }}
-                  onPress={() => setStatusPillOpen((open) => !open)}
-                  style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
-                >
-                  <Text style={styles.pillText}>{formatStatusPillLabel(appliedFilters.status)}</Text>
-                  <Icon
-                    color={colors.brand.primary}
-                    name={statusPillOpen ? "chevron-up" : "chevron-down"}
-                    size={16}
-                  />
-                </Pressable>
-                {statusPillOpen ? (
-                  <ChipGroup
-                    label="Situação"
-                    onChange={handleStatusChange}
-                    options={PROPERTY_STATUS_CHIP_OPTIONS}
-                    value={statusChipKey(appliedFilters.status)}
-                  />
-                ) : null}
-                {!appliedFilters.status ? <Text style={styles.pillHint}>{STATUS_ALL_HINT}</Text> : null}
-              </View>
-            ) : null}
+            <View style={styles.statusPill}>
+              <Pressable
+                accessibilityHint="Escolhe a situação das propriedades da lista"
+                accessibilityRole="button"
+                accessibilityState={{ expanded: statusPillOpen }}
+                onPress={() => setStatusPillOpen((open) => !open)}
+                style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+              >
+                <Text style={styles.pillText}>{formatStatusPillLabel(appliedFilters.status)}</Text>
+                <Icon
+                  color={colors.brand.primary}
+                  name={statusPillOpen ? "chevron-up" : "chevron-down"}
+                  size={16}
+                />
+              </Pressable>
+              {statusPillOpen ? (
+                <ChipGroup
+                  label="Situação"
+                  onChange={handleStatusChange}
+                  options={PROPERTY_STATUS_CHIP_OPTIONS}
+                  value={statusChipKey(appliedFilters.status)}
+                />
+              ) : null}
+              {!appliedFilters.status ? <Text style={styles.pillHint}>{STATUS_ALL_HINT}</Text> : null}
+            </View>
             {/* PROP 11.03: sem o Serviço de Usuários, o aviso fica acima do total. */}
             {hasList && items.some((property) => property.collaboratorsCount === null) ? (
               <InlineAlert
@@ -466,9 +474,8 @@ export default function PropertiesScreen() {
                 tone={ALERT_TONES.WARNING}
               />
             ) : null}
-            {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros.
-                Com o painel aberto, a lista vem logo abaixo dele (PROP 01.1). */}
-            {hasList && !filtersVisible ? (
+            {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros. */}
+            {hasList ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
                 <Pressable
@@ -500,9 +507,7 @@ export default function PropertiesScreen() {
       {canCreate && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="plus"
-            iconSize={20}
-            label="Adicionar propriedade"
+            label="Cadastrar propriedade"
             onPress={() => router.push("/properties/new")}
             size={BUTTON_SIZES.LARGE}
             style={styles.addButton}
@@ -553,8 +558,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.palette.grey[900],
   },
-  sortButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 12 },
-  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
+  // PROP 11.01: texto na margem direita e a 16 da lista. As margens negativas
+  // tiram do desenho o espaço que serve só para a área de toque.
+  sortButton: {
+    marginVertical: -12,
+    marginRight: -8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 13,
+  },
+  sortText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19, color: colors.brand.primary },
   // "Situação: Todas" (PROP 19.01).
   statusPill: { gap: 8 },
   pill: {
