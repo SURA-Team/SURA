@@ -37,6 +37,11 @@ describe("o texto copiado", () => {
       "Cardápio de hoje:\nhttps://exemplo.test/cardapio",
     );
   });
+
+  it("mantém os marcadores das listas, como no balão", () => {
+    expect(copyTextOf({ body: "Levar ao 304:\n- toalhas\n- **lençóis**" })).toBe("Levar ao 304:\n• toalhas\n• lençóis");
+    expect(copyTextOf({ body: "1. conferir\n2. liberar" })).toBe("1. conferir\n2. liberar");
+  });
 });
 
 describe("a opção no menu", () => {
