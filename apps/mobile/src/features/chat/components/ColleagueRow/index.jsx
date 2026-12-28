@@ -113,7 +113,7 @@ export default function ColleagueRow({
       ) : presenceLabel ? (
         <PresenceIndicator presence={presence} />
       ) : (
-        <Icon color={colors.icon.faint} name="chevron-right" size={18} />
+        <Icon color={colors.palette.grey[400]} name="chevron-right" size={20} />
       )}
     </Pressable>
   );

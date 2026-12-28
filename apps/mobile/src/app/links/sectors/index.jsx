@@ -6,9 +6,13 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import StateCard from "@/components/ui/StateCard";
-import LinkCard from "@/features/links/components/LinkCard";
+import LinkCard, { LINK_CARD_VARIANTS } from "@/features/links/components/LinkCard";
+import LinkList from "@/features/links/components/LinkList";
 import {
   LIST_SORT_ORDERS,
   LinkListHeader,
@@ -16,6 +20,7 @@ import {
 } from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, describeSectorTypes } from "@/features/links/link-messages";
+import { listStatusBadge } from "@/features/links/link-presentation";
 import {
   EMPTY_SECTOR_FILTERS,
   buildSectorFilterChips,
@@ -32,6 +37,7 @@ import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import useLoadMoreList from "@/features/links/use-load-more-list";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
+  SECTOR_STATUS,
   getSectorFormOptions,
   getSectorJobTitles,
   listSectors,
@@ -207,26 +213,27 @@ export default function LinkSectorsScreen() {
 
     return (
       <>
-        <View style={styles.list}>
+        <LinkList>
           {list.items.map((sector) => {
             const status = getSectorStatusPresentation(sector.status);
             const count = list.details[sector.id];
 
-            // VINC 08.23: ícone de grade, tipos sob o nome, "N cargos" no
-            // rodapé e a situação à direita.
+            // VINC 08.23: tipos sob o nome, "N cargos" embaixo e a situação ao
+            // lado do nome.
             return (
               <LinkCard
-                badges={[{ ...status, accessibilityLabel: `Situação: ${status.label}` }]}
+                badges={[listStatusBadge(status, sector.status === SECTOR_STATUS.ACTIVE)]}
                 icon="list"
                 key={sector.id}
                 lines={[describePresence(sector.presence)]}
                 meta={count === undefined ? undefined : countLabel(count, "cargo", "cargos")}
                 onPress={() => router.push(`/links/sectors/${sector.id}`)}
                 title={sector.name}
+                variant={LINK_CARD_VARIANTS.ROW}
               />
             );
           })}
-        </View>
+        </LinkList>
         <LinkLoadMore
           entity="os setores"
           failed={list.loadMoreFailed}
@@ -254,6 +261,7 @@ export default function LinkSectorsScreen() {
           onBack={leave}
           subtitle="Escolha um setor para ver e editar os cargos."
           title="Setores"
+          variant="frame"
         />
 
         {isForbidden ? (
@@ -261,11 +269,13 @@ export default function LinkSectorsScreen() {
         ) : (
           <>
             <SearchFilterBar
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
               filtersVisible={filtersVisible}
               onChangeText={handleSearchChange}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar setor"
               value={search}
+              variant={SEARCH_FILTER_VARIANTS.PILL}
             />
             {filtersVisible ? (
               <FilterPanel
@@ -309,8 +319,6 @@ export default function LinkSectorsScreen() {
       {canCreate && !isForbidden ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="plus"
-            iconSize={20}
             label="Adicionar setor"
             onPress={() => router.push("/sectors/new")}
             size={BUTTON_SIZES.LARGE}
@@ -330,10 +338,10 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 08.23: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
   },
-  list: { gap: 16 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,

@@ -49,6 +49,7 @@ const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const Icon = require("@/components/ui/Icon").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const LinkList = require("@/features/links/components/LinkList").default;
 const {
   JobTitleTree,
   ParentJobTitleField,
@@ -189,6 +190,7 @@ describe("cenário 1: lista de cargos (VINC 08.44)", () => {
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
       expect(card.props.icon).toBe("user");
+      expect(card.props.variant).toBe("row");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Cargo superior: .+|^Sem cargo superior$/);
       if (card.props.meta) expect(card.props.meta).toMatch(/^\d+ perf(il|is)$/);
@@ -196,8 +198,31 @@ describe("cenário 1: lista de cargos (VINC 08.44)", () => {
     });
     expect(cards.some((card) => card.props.lines[0] === "Sem cargo superior")).toBe(true);
 
-    // Barra fixa: fora da área de rolagem.
+    // "Sem perfil" continua, no lugar da quantidade (AJUSTE-025).
+    const withoutRoles = cards.filter((card) => card.props.badges.length > 1);
+    expect(withoutRoles.length).toBeGreaterThan(0);
+    withoutRoles.forEach((card) => {
+      expect(card.props.badges[1].label).toBe("Sem perfil");
+      expect(card.props.meta).toBeUndefined();
+    });
+
+    // AJUSTE-025: um cartão só, com o topo e a busca do frame.
+    expect(renderer.root.findAllByType(LinkList)).toHaveLength(1);
+    expect(renderer.root.findByType(LinkList).findAllByType(LinkCard)).toHaveLength(cards.length);
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
+    expect(renderer.root.findByType(SearchFilterBar).props).toMatchObject({
+      appearance: "pill",
+      variant: "pill",
+    });
+    // Selo no verde do frame.
+    expect(cards.find((card) => card.props.badges[0].label === "Ativo").props.badges[0]).toMatchObject({
+      background: "#E7F5EC",
+      color: "#1F6B3D",
+    });
+
+    // Barra fixa: fora da área de rolagem, com o botão sem o "+".
     expect(hasButton("Adicionar cargo")).toBe(true);
+    expect(button("Adicionar cargo").props.iconLeft).toBeUndefined();
     expect(insideScrollArea("Adicionar cargo")).toBe(false);
 
     await pressButton("Adicionar cargo");
