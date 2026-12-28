@@ -16,7 +16,7 @@ const {
   USER_STATUS,
 } = require("../users/users-service");
 const { resetUsersMock } = require("../users/users-service.mock");
-const { ApiRequestError, getLoginErrorMessage } = require("../http/errors");
+const { ApiRequestError, getLoginErrorFeedback } = require("../http/errors");
 const { MOCK_PASSWORD, MOCK_TEMPORARY_PASSWORD } = require("../mocks/fixtures/auth-fixtures");
 
 const INVITEE = "primeiro.acesso@gmail.com";
@@ -479,12 +479,12 @@ describe("primeiro acesso do reativado (SPEC-016, cenário 1.4)", () => {
 
   it("a senha temporária vencida orienta o convidado e o reativado (DEC-108 q1)", () => {
     expect(
-      getLoginErrorMessage(
+      getLoginErrorFeedback(
         new ApiRequestError("Texto do servidor.", {
           status: 401,
           code: "AUTH_TEMPORARY_PASSWORD_EXPIRED",
         }),
-      ),
+      ).description,
     ).toBe(
       'Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha".',
     );
