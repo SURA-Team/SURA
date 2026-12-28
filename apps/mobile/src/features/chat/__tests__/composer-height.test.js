@@ -95,6 +95,18 @@ describe("campo do navegador", () => {
     expect(box.offsetHeight).toBe(159);
   });
 
+  it("a barra de rolagem fica escondida durante a medida, para não somar uma linha", () => {
+    const node = textarea();
+    // Com a barra à vista, o texto fica mais estreito e pede uma linha a mais.
+    Object.defineProperty(node, "scrollHeight", {
+      get: () => contentOf(node.style.overflowY === "hidden" ? 2 : 3) - 2,
+    });
+    fitWebField(node, composerMaxHeight());
+
+    expect(node.style.height).toBe("67px");
+    expect(node.style.overflowY).toBe("");
+  });
+
   it("sem o elemento da página, não faz nada", () => {
     expect(() => fitWebField(null, 159)).not.toThrow();
     expect(() => fitWebField({}, 159)).not.toThrow();

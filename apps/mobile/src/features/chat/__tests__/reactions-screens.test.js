@@ -125,6 +125,14 @@ describe("Reações rápidas nas ações (CHAT 30.01 e 30.21)", () => {
     );
 
     expect(texts()).toContain(notice);
+    // O aviso não segura o toque: tocar nele também fecha o menu.
+    const banner = renderer.root.find(
+      (node) =>
+        node.type === "View" &&
+        node.props.accessibilityLiveRegion === "polite" &&
+        node.findAll((child) => child.props.children === notice).length > 0,
+    );
+    expect(banner.props.pointerEvents).toBe("none");
     expect(byLabel(`Reagir com ${THUMBS}`).props.disabled).toBe(true);
     expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Mais emojis")).toHaveLength(0);
   });

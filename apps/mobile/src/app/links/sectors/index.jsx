@@ -225,6 +225,7 @@ export default function LinkSectorsScreen() {
                 badges={[listStatusBadge(status, sector.status === SECTOR_STATUS.ACTIVE)]}
                 icon="list"
                 key={sector.id}
+                lineLimit={2}
                 lines={[describePresence(sector.presence)]}
                 meta={count === undefined ? undefined : countLabel(count, "cargo", "cargos")}
                 onPress={() => router.push(`/links/sectors/${sector.id}`)}

@@ -183,10 +183,13 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     await render();
 
     ["Editar", "Ver todos (7)"].forEach((label) => {
-      const { style, hitSlop } = button(label).props;
-      const { minHeight, paddingHorizontal, borderWidth } = StyleSheet.flatten(style);
-      expect({ paddingHorizontal, borderWidth }).toEqual({ paddingHorizontal: 0, borderWidth: 0 });
-      expect(minHeight + 2 * hitSlop).toBeGreaterThanOrEqual(44);
+      const { minHeight, marginVertical, paddingHorizontal, marginHorizontal, borderWidth } =
+        StyleSheet.flatten(button(label).props.style);
+      expect(borderWidth).toBe(0);
+      expect(paddingHorizontal + marginHorizontal).toBe(0);
+      expect(minHeight).toBeGreaterThanOrEqual(44);
+      // Na linha, ocupa só os 23 do título.
+      expect(minHeight + 2 * marginVertical).toBe(23);
     });
   });
 
