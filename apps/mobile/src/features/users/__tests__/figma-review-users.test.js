@@ -1,5 +1,6 @@
 // Conferência com o Figma das telas de Usuários (AJUSTE-016; USR 15.09, 15.18, 15.23,
-// 15.45, 16.05 e 19.10): "Voltar", campos e cartões na versão dos frames.
+// 15.45, 16.05 e 19.10): "Voltar", campos e cartões na versão dos frames. Na transferência,
+// também o título, o cartão da pessoa e a conclusão (AJUSTE-018; USR 19.10 e 19.15).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -44,6 +45,7 @@ const ReactivationForm = require("@/features/users/components/ReactivationForm")
 const UsersScreenFrame = require("@/features/users/components/UsersScreenFrame").default;
 const { EMPTY_INVITATION_VALUES } = require("@/features/users/invitation-form-model");
 const jobTitleRoles = require("@/services/job-title-roles/job-title-roles-service");
+const usersService = require("@/services/users/users-service");
 const { resetUsersMock } = require("@/services/users/users-service.mock");
 const { colors, fontVariants } = require("@/theme");
 const InactivateUserScreen = require("../../../app/users/[id]/inactivate").default;
@@ -139,6 +141,15 @@ function expectFrameSelects(names) {
     expect(textStyle(label)).toMatchObject(LABEL);
     expect(boxStyle(label)).toMatchObject(BOX);
   }
+}
+
+async function chooseOption(label, value) {
+  await act(async () => {
+    renderer.root
+      .findAllByType(SelectField)
+      .find((node) => node.props.label === label)
+      .props.onChange(value);
+  });
 }
 
 beforeEach(() => {
@@ -377,12 +388,7 @@ describe("Transferir (USR 19.10)", () => {
       ["Setor", "sector-atendimento"],
       ["Cargo", "job-title-atendente"],
     ]) {
-      await act(async () => {
-        renderer.root
-          .findAllByType(SelectField)
-          .find((node) => node.props.label === label)
-          .props.onChange(value);
-      });
+      await chooseOption(label, value);
     }
 
     expectFrameCard("Perfis do novo cargo", "Confira os perfis que o colaborador vai ter no novo cargo.");
@@ -390,5 +396,71 @@ describe("Transferir (USR 19.10)", () => {
     expect(
       textStyle("Este cargo não tem perfis sugeridos. Marque ao menos um perfil."),
     ).toMatchObject(ERROR_MESSAGE);
+  });
+
+  it("título, subtítulo e cartão da pessoa têm a letra do frame", async () => {
+    await render(TransferUserScreen);
+
+    expect(textStyle("Transferir usuário")).toMatchObject({
+      ...fontVariants.inter.bold,
+      fontSize: 22,
+      lineHeight: 32,
+      color: grey[900],
+    });
+    expect(textStyle("Escolha onde Marina Souza vai trabalhar.")).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 14,
+      lineHeight: 20,
+      color: grey[500],
+    });
+    expect(textStyle("Marina Souza")).toMatchObject({
+      ...fontVariants.inter.bold,
+      fontSize: 16,
+      lineHeight: 23,
+      color: colors.brand.deep,
+    });
+    expect(textStyle("Hoje: Gerente Financeiro · Financeiro · Sede Curitiba")).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: grey[600],
+    });
+    let card = textNode("Marina Souza");
+    while (!flat(card.props.style).backgroundColor) card = card.parent;
+    expect(flat(card.props.style)).toMatchObject({ paddingHorizontal: 14, paddingVertical: 12 });
+  });
+
+  it("na conclusão, o texto tem o tamanho do frame, e o título não muda", async () => {
+    const user = await usersService.getUser("user-1", { roles: ["admin"] });
+    jest.spyOn(usersService, "transferUser").mockResolvedValue({ user });
+    await render(TransferUserScreen);
+    for (const [label, value] of [
+      ["Propriedade", "property-2"],
+      ["Setor", "sector-financeiro"],
+      ["Cargo", "job-title-gerente-financeiro"],
+    ]) {
+      await chooseOption(label, value);
+    }
+    const confirmation = () =>
+      renderer.root.find((node) => node.props.primaryAction?.label === "Sim, transferir");
+    await act(async () => {
+      confirmation().props.primaryAction.onPress();
+    });
+
+    expect(textStyle("Transferência de Marina Souza concluída")).toMatchObject({
+      ...fontVariants.inter.bold,
+      fontSize: 22,
+      lineHeight: 32,
+    });
+    expect(
+      textStyle("A mudança já vale. Onde trabalhava antes fica no histórico."),
+    ).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 14,
+      lineHeight: 20,
+      color: grey[500],
+      textAlign: "center",
+    });
+    expect(textNode("Transferir usuário")).toBeUndefined();
   });
 });

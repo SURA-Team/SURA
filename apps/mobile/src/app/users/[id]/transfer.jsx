@@ -739,6 +739,7 @@ export default function TransferUserScreen() {
       footer={footer}
       onBack={transferredUser ? undefined : handleCancel}
       overlays={overlays}
+      revised
       subtitle={
         user && !transferredUser
           ? `Escolha onde ${getDisplayName(user)} vai trabalhar.`
@@ -755,7 +756,8 @@ export default function TransferUserScreen() {
 
 const styles = StyleSheet.create({
   todayCard: {
-    padding: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -764,13 +766,15 @@ const styles = StyleSheet.create({
   },
   todayText: { flex: 1, gap: 2 },
   todayName: {
-    ...typography.p,
     ...fontVariants.inter.bold,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.palette.primary[900],
   },
   summaryMeta: {
-    ...typography.small,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.text.secondary,
   },
   fields: { gap: 16 },
@@ -802,7 +806,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   doneDescription: {
-    ...typography.small,
+    ...typography.p,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
     textAlign: "center",
