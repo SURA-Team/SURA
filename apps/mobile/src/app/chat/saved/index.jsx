@@ -224,7 +224,7 @@ export default function SavedMessagesScreen() {
             <Text style={[styles.newCategory, atCategoryLimit && styles.newCategoryAtLimit]}>+ Nova categoria</Text>
           </Pressable>
         </View>
-        <ListCard accessibilityLabel="Categorias" style={styles.list}>
+        <ListCard accessibilityLabel="Categorias">
           {categories.items.map((category, index) => (
             <CategoryRow
               canEdit={canEditCategories}
@@ -290,7 +290,7 @@ export default function SavedMessagesScreen() {
       <>
         {/* O CHAT 34.18 não traz o total. */}
         {isOffline ? null : <Text style={styles.count}>{favoritesCountLabelOf(saved.totalCount)}</Text>}
-        <ListCard accessibilityLabel="Favoritas" style={styles.list}>
+        <ListCard accessibilityLabel="Favoritas">
           {saved.items.map((item, index) => (
             <SavedMessageRow
               canMark={saved.canMark}
