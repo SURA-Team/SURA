@@ -1,9 +1,9 @@
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import FormSection from "@/components/ui/FormSection";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
 import TextField, { FIELD_APPEARANCES, HINT_TONES, HintedField } from "@/components/ui/TextField";
+import { EditGuidance } from "@/features/properties/components/PropertyRevisionNotice";
 import { PROPERTY_FIELD_MESSAGES, maskZipCode } from "@/features/properties/property-form-model";
 import { getStateName, getStateNameOptions } from "@/features/properties/property-presentation";
 import {
@@ -42,7 +42,7 @@ export function formatAddressReference(addressLine) {
  * (`usePropertyAddressLookup`); os que ela preencheu ficam bloqueados até o
  * CEP mudar. A região é derivada da UF pelo servidor.
  *
- * Estado e Cidade dividem uma linha, e Número e Complemento, outra (PROP 05.07).
+ * Estado e Cidade dividem uma linha, e Número e Complemento, outra (PROP 05.07 e 05.30).
  * Em tela estreita ou com a letra do sistema maior, ficam um embaixo do outro.
  *
  * Na edição, o endereço gravado que não volta ao mesmo texto pela regra de ida
@@ -68,7 +68,6 @@ export default function PropertyAddressStep({
   onFieldBlur,
 }) {
   const { width, fontScale } = useWindowDimensions();
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.FRAME;
   const lookupState = addressLookup?.lookupState ?? ADDRESS_LOOKUP_STATE.IDLE;
   const isLookingUp = lookupState === ADDRESS_LOOKUP_STATE.LOADING;
   const isNotFound = lookupState === ADDRESS_LOOKUP_STATE.NOT_FOUND;
@@ -80,7 +79,7 @@ export default function PropertyAddressStep({
   else if (isNotFound) zipCodeNotice = ZIP_CODE_NOT_FOUND_MESSAGE;
   else if (isUnavailable) zipCodeNotice = ZIP_CODE_UNAVAILABLE_MESSAGE;
   const isLocked = (field) => addressLookup?.lockedFields.includes(field) ?? false;
-  const isSideBySide = !isEditing && width >= SIDE_BY_SIDE_MIN_WIDTH * fontScale;
+  const isSideBySide = width >= SIDE_BY_SIDE_MIN_WIDTH * fontScale;
   const pairStyle = isSideBySide ? styles.pair : styles.fields;
   const halfStyle = isSideBySide && styles.half;
 
@@ -93,7 +92,7 @@ export default function PropertyAddressStep({
 
   return (
     <FormSection
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       description={
         isEditing
           ? "O endereço só é buscado de novo se você mudar o CEP."
@@ -102,22 +101,18 @@ export default function PropertyAddressStep({
       title="Endereço"
     >
       {notice ? (
-        <InlineNotice
-          appearance={isEditing ? NOTICE_APPEARANCES.DEFAULT : NOTICE_APPEARANCES.FRAME}
-          message={notice}
-        />
+        <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} />
       ) : null}
 
       {isEditing && values.addressReference ? (
-        <InlineAlert
+        <EditGuidance
           description={formatAddressReference(values.addressReference)}
           title={ADDRESS_REFERENCE_TITLE}
-          tone={ALERT_TONES.INFO}
         />
       ) : null}
 
       <TextField
-        appearance={appearance}
+        appearance={FIELD_APPEARANCES.FRAME}
         error={errors.zipCode ?? zipCodeNotice}
         errorTone={errors.zipCode || isIncomplete ? "error" : "warning"}
         {...fieldHints?.zipCode}
@@ -142,16 +137,16 @@ export default function PropertyAddressStep({
           <View style={halfStyle}>
             {isLocked("stateCode") ? (
               <TextField
-                appearance={appearance}
+                appearance={FIELD_APPEARANCES.FRAME}
                 error={errors.stateCode}
                 label="Estado"
                 locked
                 value={getStateName(options.states, values.stateCode)}
               />
             ) : (
-              <HintedField {...fieldHints?.stateCode}>
+              <HintedField appearance={FIELD_APPEARANCES.FRAME} {...fieldHints?.stateCode}>
                 <SelectField
-                  appearance={appearance}
+                  appearance={FIELD_APPEARANCES.FRAME}
                   error={errors.stateCode}
                   label="Estado"
                   onChange={(value) => onChange("stateCode", value)}
@@ -165,7 +160,7 @@ export default function PropertyAddressStep({
           </View>
 
           <TextField
-            appearance={appearance}
+            appearance={FIELD_APPEARANCES.FRAME}
             autoCapitalize="words"
             error={errors.city}
             label="Cidade"
@@ -180,7 +175,7 @@ export default function PropertyAddressStep({
         </View>
 
         <TextField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.street}
           label="Logradouro"
           onBlur={() => onFieldBlur?.("street")}
@@ -193,7 +188,7 @@ export default function PropertyAddressStep({
 
         <View style={pairStyle}>
           <TextField
-            appearance={appearance}
+            appearance={FIELD_APPEARANCES.FRAME}
             error={errors.number}
             label="Número"
             onBlur={() => onFieldBlur?.("number")}
@@ -206,7 +201,7 @@ export default function PropertyAddressStep({
           />
 
           <TextField
-            appearance={appearance}
+            appearance={FIELD_APPEARANCES.FRAME}
             error={errors.complement}
             label="Complemento"
             onBlur={() => onFieldBlur?.("complement")}
@@ -220,7 +215,7 @@ export default function PropertyAddressStep({
         </View>
 
         <TextField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.district}
           label="Bairro"
           onBlur={() => onFieldBlur?.("district")}

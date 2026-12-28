@@ -69,7 +69,6 @@ export default function PropertyPhotoStep({
   titleStyle,
   descriptionStyle,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.FRAME;
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [removeDialog, setRemoveDialog] = useState(null);
@@ -135,7 +134,7 @@ export default function PropertyPhotoStep({
 
   return (
     <FormSection
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       description={description}
       descriptionStyle={descriptionStyle}
       optional={optional}
@@ -144,10 +143,7 @@ export default function PropertyPhotoStep({
       titleStyle={titleStyle}
     >
       {notice ? (
-        <InlineNotice
-          appearance={isEditing ? NOTICE_APPEARANCES.DEFAULT : NOTICE_APPEARANCES.FRAME}
-          message={notice}
-        />
+        <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} />
       ) : null}
 
       <PhotoField
@@ -163,15 +159,19 @@ export default function PropertyPhotoStep({
       />
       <FieldError
         message={errors.photo}
-        tone={isEditing ? FIELD_ERROR_TONES.ERROR : FIELD_ERROR_TONES.FRAME}
+        tone={FIELD_ERROR_TONES.FRAME}
       />
       {fieldHints?.photo ? (
-        <FieldHint hint={fieldHints.photo.hint} tone={fieldHints.photo.hintTone} />
+        <FieldHint
+          appearance={FIELD_APPEARANCES.FRAME}
+          hint={fieldHints.photo.hint}
+          tone={fieldHints.photo.hintTone}
+        />
       ) : null}
 
       {showsDescription ? (
         <TextField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.photoDescription}
           hint="Até 500 caracteres. Descreva a foto para quem usa leitor de tela."
           label="Descrição da foto"
@@ -186,12 +186,14 @@ export default function PropertyPhotoStep({
       {showsGuidelines ? (
         <View style={styles.guidelines}>
           <Text style={styles.guidelinesTitle}>Orientações da imagem</Text>
-          {PHOTO_GUIDELINES.map((guideline) => (
-            <View key={guideline} style={styles.guideline}>
-              <Icon color={colors.wireframe.acceptedCheck} name="check" size={16} />
-              <Text style={styles.guidelineText}>{guideline}</Text>
-            </View>
-          ))}
+          <View style={styles.guidelineList}>
+            {PHOTO_GUIDELINES.map((guideline) => (
+              <View key={guideline} style={styles.guideline}>
+                <Icon color={colors.wireframe.acceptedCheck} name="check" size={16} />
+                <Text style={styles.guidelineText}>{guideline}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       ) : null}
 
@@ -214,7 +216,9 @@ export default function PropertyPhotoStep({
 }
 
 const styles = StyleSheet.create({
-  guidelines: { gap: 10 },
+  // Valores do PROP 05.33.
+  guidelines: { gap: 16 },
+  guidelineList: { gap: 8 },
   guidelinesTitle: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
@@ -222,9 +226,10 @@ const styles = StyleSheet.create({
   },
   guideline: { flexDirection: "row", alignItems: "center", gap: 8 },
   guidelineText: {
-    ...typography.p,
     ...fontVariants.inter.regular,
     flex: 1,
-    color: colors.palette.grey[800],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[900],
   },
 });

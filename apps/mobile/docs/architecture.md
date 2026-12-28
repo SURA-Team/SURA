@@ -340,7 +340,7 @@ componente (`<Nome>/index.jsx`):
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
   `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
-  `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
+  `StatusBadge`, `Stepper`, `SummaryCard`, `TextField`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
   também às telas de setores, cargos e usuários.
@@ -412,7 +412,7 @@ O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
 
 A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
-independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
+independentes, escolhidas no `SelectField` "O que editar" e salvas uma de cada vez. Só a seção
 aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
 o "Descartar alterações?" (PROP 04.8). Ao salvar, o que vai para
 `updateProperty` é a propriedade gravada com os campos da seção por cima

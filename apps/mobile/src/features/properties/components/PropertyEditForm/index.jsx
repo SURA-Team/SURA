@@ -2,14 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import SectionSelect from "@/components/ui/SectionSelect";
-import { HINT_TONES } from "@/components/ui/TextField";
+import Button, {
+  BUTTON_DISABLED_APPEARANCES,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
+import SelectField from "@/components/ui/SelectField";
+import { FIELD_APPEARANCES, HINT_TONES } from "@/components/ui/TextField";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import { propertyEditDiscardChangesDialog } from "@/features/properties/property-dialogs";
 import {
   PROPERTY_FIELD_MESSAGES,
@@ -27,7 +31,7 @@ import usePropertyAddressLookup, {
   isZipCodeIncomplete,
 } from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const STEP_COMPONENTS = [
   PropertyDataStep,
@@ -246,7 +250,8 @@ export default function PropertyEditForm({
         {header}
 
         {revision ? null : (
-          <SectionSelect
+          <SelectField
+            appearance={FIELD_APPEARANCES.FRAME}
             label="O que editar"
             onChange={handleSectionChange}
             options={SECTION_OPTIONS}
@@ -266,7 +271,9 @@ export default function PropertyEditForm({
           values={values}
         />
 
-        {submitError ? <InlineNotice message={submitError} /> : null}
+        {submitError ? (
+          <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={submitError} />
+        ) : null}
 
         {revision ? null : (
           <Text style={styles.footnote}>As mudanças ficam no histórico da propriedade.</Text>
@@ -282,20 +289,18 @@ export default function PropertyEditForm({
             label="Cancelar"
             onPress={onCancel}
             size={BUTTON_SIZES.LARGE}
-            style={[styles.secondaryAction, isSubmitting && styles.dimmed]}
-            textStyle={styles.actionText}
+            style={styles.secondaryAction}
+            textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
           />
           <Button
             disabled={!isDirty || isAddressBlocked}
+            disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
             label="Salvar alterações"
             loading={isSubmitting}
             loadingLabel="Salvando…"
             onPress={handleSubmit}
             size={BUTTON_SIZES.LARGE}
-            style={[
-              styles.primaryAction,
-              (!isDirty || isAddressBlocked) && !isSubmitting && styles.dimmed,
-            ]}
+            style={styles.primaryAction}
             textStyle={styles.actionText}
           />
         </View>
@@ -318,7 +323,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     paddingBottom: 20,
     gap: 16,
   },
@@ -328,6 +333,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
   },
   actions: {
     width: "100%",
@@ -335,15 +345,18 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
   },
-  secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
+  // O texto começa a 28 da borda da tela, e a borda do botão conta 1 (PROP 05.29).
+  // Ao salvar, só o texto fica cinza (PROP 13.15).
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 11, opacity: 1 },
   primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  dimmed: { opacity: 0.5 },
+  disabledText: { color: colors.palette.grey[400] },
   footnote: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
 });
