@@ -436,6 +436,22 @@ describe("filtros (cenários 2.2 e 2.3)", () => {
     expect(texts()).toContain("20/10/2026 a 22/10/2026");
   });
 
+  it("o leitor de tela alcança o botão do calendário dentro da folha", async () => {
+    jest.spyOn(historyService, "listPropertyHistory").mockResolvedValue(page([entry(1)]));
+    await render();
+    await press(pressable("Todo o período"));
+    await press(pressable("Personalizado"));
+
+    // No iPhone, quem está dentro de um elemento `accessible` não é lido.
+    const around = [];
+    for (let node = pressable("Abrir o calendário: De").parent; node; node = node.parent) {
+      if (typeof node.type === "string" && node.props.accessible) {
+        around.push(node.props.accessibilityLabel);
+      }
+    }
+    expect(around).toEqual([]);
+  });
+
   it("data incompleta só é acusada ao aplicar, e também não consulta", async () => {
     const list = jest
       .spyOn(historyService, "listPropertyHistory")

@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-12-17
+atualizado_em: 2026-12-28
 tags:
   - tipo/ux
   - status/aprovado
