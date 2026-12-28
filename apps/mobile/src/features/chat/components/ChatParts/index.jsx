@@ -74,8 +74,7 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
 /**
  * Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29).
  *
- * @param {string} [icon] `wifi-off` é o ícone branco do TAR 36.09; o padrão, o
- * `offline`, tem cor própria.
+ * @param {string} [icon] o padrão é o de sem conexão, `offline`, em branco.
  * @param {object} [style] opcional: ajuste da faixa, como o recuo 14/12, o espaço
  * de 10 e o ícone no alto das telas de tarefas (TAR 36.09 e 36.16).
  * @param {object} [textStyle] opcional: ajuste do texto, pelo mesmo motivo. Sem
@@ -297,7 +296,7 @@ export function SelectionMark({ checked, single = false, disabled = false }) {
 
   return (
     <View style={[styles.box, checked && styles.boxChecked, disabled && styles.markDisabled]}>
-      {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+      {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
     </View>
   );
 }
@@ -342,7 +341,7 @@ export function OptionRow({ icon, title, description, onPress, danger = false, c
       onPress={onPress}
       style={({ pressed }) => [styles.option, pressed && styles.pressed, disabled && styles.markDisabled]}
     >
-      <Icon color={tint} name={icon} size={22} />
+      <Icon color={tint} name={icon} size={20} />
       <View style={styles.optionTexts}>
         <Text style={[styles.optionTitle, danger && { color: tint }]}>{title}</Text>
         {description ? <Text style={styles.optionDescription}>{description}</Text> : null}

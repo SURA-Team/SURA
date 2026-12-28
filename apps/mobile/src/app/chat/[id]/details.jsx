@@ -10,12 +10,14 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import {
   Caption,
+  FloatingNotice,
   InfoNote,
   ListCard,
   OptionRow,
   SectionLabel,
 } from "@/features/chat/components/ChatParts";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import MuteDurationSheet from "@/features/chat/components/MuteDurationSheet";
 import ParticipantRow from "@/features/chat/components/ParticipantRow";
 import {
   CONVERSATION_KIND,
@@ -38,6 +40,10 @@ import {
   offlineNoticeOf,
   publicationLabelOf,
 } from "@/features/chat/group-model";
+import { isFormerParticipant } from "@/features/chat/history-access";
+import { muteSuccessOf, UNMUTE_SUCCESS } from "@/features/chat/mute-presentation";
+import { searchRouteOf } from "@/features/chat/search-model";
+import useConversationMute from "@/features/chat/useConversationMute";
 import useParticipantPages from "@/features/chat/useParticipantPages";
 import usePresence from "@/features/chat/usePresence";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -90,6 +96,25 @@ function summaryLineOf(conversation, presentation) {
   return parts.filter(Boolean).join(DETAIL_SEPARATOR);
 }
 
+/** Ação redonda do resumo, com o nome embaixo (CHAT 22.11). */
+function QuickAction({ icon, label, hint, disabled = false, onPress }) {
+  return (
+    <Pressable
+      accessibilityHint={hint}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}
+    >
+      <View style={styles.quickIcon}>
+        <Icon color={colors.brand.primary} name={icon} size={20} />
+      </View>
+      <Text style={styles.quickLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /**
  * Detalhe do grupo ou canal (SPEC-022, histórias 2 a 4; CHAT 22.11 a 22.16,
  * 22.24 e 22.26): o resumo e as ações que `viewer` permite.
@@ -109,7 +134,12 @@ function summaryLineOf(conversation, presentation) {
  *   (cenários 3.6 e 4.6, CHAT 22.17 e 22.27).
  *
  * As regras ficam no servidor (princípio VIII): uma recusa vira aviso, e a tela
- * recarrega o que mudou. Silenciar e buscar, nos frames, são de outras specs.
+ * recarrega o que mudou.
+ *
+ * No grupo e no canal manual, o resumo traz "Silenciar", que abre a folha do
+ * período (ou "Ativar avisos", com a conversa silenciada), e "Buscar", que abre
+ * a busca filtrada pela conversa (AJUSTE-006; CHAT 22.11 a 22.13). Quem não
+ * participa mais não silencia, como no menu da conversa.
  */
 export default function ConversationDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -124,6 +154,11 @@ export default function ConversationDetailsScreen() {
     useCallback(() => getConversation(conversationId, context), [context, conversationId]),
     { onFocus: true },
   );
+  const mute = useConversationMute(conversationId, context, { conversation });
+  const [muteSheetOpen, setMuteSheetOpen] = useState(false);
+  const [isUnmuting, setIsUnmuting] = useState(false);
+  const [muteNotice, setMuteNotice] = useState(null);
+  const hideMuteNotice = useCallback(() => setMuteNotice(null), []);
   const presentation = conversation ? describeConversation(conversation) : null;
   const isAutomatic = Boolean(presentation) && AUTOMATIC_KINDS.has(presentation.kind);
   const participants = useParticipantPages(conversationId, context, {
@@ -278,6 +313,61 @@ export default function ConversationDetailsScreen() {
     router.push(`${conversationPath}/add-participants`);
   }
 
+  async function confirmMute(duration) {
+    const result = await mute.muteFor(duration);
+    setMuteSheetOpen(false);
+    setMuteNotice(muteSuccessOf(result));
+  }
+
+  async function activateNotifications() {
+    setIsUnmuting(true);
+    try {
+      await mute.unmute();
+      setMuteNotice(UNMUTE_SUCCESS);
+    } catch {
+      // Na falha, a ação continua ali para repetir, como na faixa da conversa.
+    } finally {
+      setIsUnmuting(false);
+    }
+  }
+
+  function renderQuickActions() {
+    // O canal automático não tem essas ações no resumo (CHAT 22.14).
+    if (isAutomatic) return null;
+
+    return (
+      <View style={styles.quickActions}>
+        {isFormerParticipant(conversation) ? null : (
+          <QuickAction
+            disabled={isUnmuting}
+            hint={
+              mute.isMuted
+                ? "Volta a receber as notificações desta conversa"
+                : "Escolhe por quanto tempo ficar sem notificações"
+            }
+            icon={mute.isMuted ? "bell" : "bell-off"}
+            label={mute.isMuted ? "Ativar avisos" : "Silenciar"}
+            onPress={mute.isMuted ? activateNotifications : () => setMuteSheetOpen(true)}
+          />
+        )}
+        <QuickAction
+          hint="Busca nas mensagens desta conversa"
+          icon="search"
+          label="Buscar"
+          onPress={() => router.push(searchRouteOf(conversation))}
+        />
+        {actions.canAdd ? (
+          <QuickAction
+            hint={`Busca colegas ativos para adicionar ao ${noun}`}
+            icon="user-plus"
+            label="Adicionar"
+            onPress={openAddParticipants}
+          />
+        ) : null}
+      </View>
+    );
+  }
+
   function renderParticipants() {
     if (participants.isLoading) return <SkeletonList count={4} label="Carregando participantes…" />;
 
@@ -357,7 +447,7 @@ export default function ConversationDetailsScreen() {
 
     return (
       <>
-        {/* Só a quantidade, sem a lista (DEC-026 q2); silenciar é da SPEC-028. */}
+        {/* Só a quantidade, sem a lista (DEC-026 q2). */}
         <InfoNote message="Este canal acompanha a sua lotação. Não é possível sair dele." />
         {typeof count === "number" ? (
           <ListCard>
@@ -443,19 +533,7 @@ export default function ConversationDetailsScreen() {
             {presentation.title}
           </Text>
           <Text style={styles.summaryLine}>{summaryLineOf(conversation, presentation)}</Text>
-          {actions.canAdd ? (
-            <Pressable
-              accessibilityHint={`Busca colegas ativos para adicionar ao ${noun}`}
-              accessibilityRole="button"
-              onPress={openAddParticipants}
-              style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}
-            >
-              <View style={styles.quickIcon}>
-                <Icon color={colors.brand.primary} name="user-plus" size={20} />
-              </View>
-              <Text style={styles.quickLabel}>Adicionar</Text>
-            </Pressable>
-          ) : null}
+          {renderQuickActions()}
         </View>
         {notice ? (
           <InlineAlert
@@ -478,7 +556,7 @@ export default function ConversationDetailsScreen() {
                     onPress={openAddParticipants}
                     style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
                   >
-                    <Icon color={colors.brand.primary} name="user-plus" size={18} />
+                    <Icon color={colors.brand.primary} name="user-plus" size={16} />
                     <Text style={styles.addLinkText}>Adicionar</Text>
                   </Pressable>
                 ) : null
@@ -504,6 +582,12 @@ export default function ConversationDetailsScreen() {
           </ListCard>
         ) : null}
       </ScrollView>
+      <FloatingNotice isProminent message={muteNotice} onHide={hideMuteNotice} />
+      <MuteDurationSheet
+        onClose={() => setMuteSheetOpen(false)}
+        onConfirm={confirmMute}
+        visible={muteSheetOpen}
+      />
       <AppModal
         description={modal?.description}
         iconName={modal?.iconName}
@@ -552,7 +636,16 @@ const styles = StyleSheet.create({
     color: colors.text.muted,
     textAlign: "center",
   },
-  quickAction: { alignItems: "center", gap: 6, marginTop: 8 },
+  // Quebra a linha com a letra grande do sistema, sem cortar os nomes.
+  quickActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    columnGap: 24,
+    rowGap: 12,
+    marginTop: 4,
+  },
+  quickAction: { alignItems: "center", gap: 6 },
   quickIcon: {
     width: 44,
     height: 44,
@@ -561,7 +654,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: colors.surface.tint,
   },
-  quickLabel: { ...typography.small, ...fontVariants.inter.medium, color: colors.text.secondary },
+  quickLabel: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.medium, color: colors.text.secondary },
   pressed: { opacity: 0.72 },
   addLink: { flexDirection: "row", alignItems: "center", gap: 6 },
   addLinkText: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.brand.primary },

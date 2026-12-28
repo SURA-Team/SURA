@@ -87,6 +87,7 @@ describe("AUTH 03.1 — pedido do código", () => {
     expect(forgotPassword).toHaveBeenCalledWith({ email: "pessoa@exemplo.com" });
     expect(onCodeRequested).toHaveBeenCalledWith("pessoa@exemplo.com");
     expect(modal()).toMatchObject({
+      iconName: "confirmed-bold",
       visible: true,
       title: "Confira seu e-mail",
       description: "Se esse e-mail estiver cadastrado, enviaremos um código de 6 dígitos.",
@@ -190,7 +191,7 @@ describe("AUTH 03.2 — verificação do código", () => {
     await type("Código de verificação", "987654");
     await press("Verificar código");
 
-    expect(modal().visible).toBe(true);
+    expect(modal()).toMatchObject({ iconName: "error-bold", visible: true });
     expect(modal().primaryAction.label).toBe("Pedir novo código");
     // A ação e o voltar do Android fecham o modal pelo mesmo caminho.
     await act(async () => modal().onRequestClose());
@@ -298,7 +299,11 @@ describe("AUTH 03.3 — nova senha", () => {
     });
 
     expect(resetPassword).toHaveBeenCalledTimes(1);
-    expect(modal()).toMatchObject({ visible: true, title: "Senha criada" });
+    expect(modal()).toMatchObject({
+      iconName: "confirmed-bold",
+      visible: true,
+      title: "Senha criada",
+    });
   });
 
   it("envia a senha de exatamente 72 bytes com o resetToken e conclui no login", async () => {
@@ -311,7 +316,11 @@ describe("AUTH 03.3 — nova senha", () => {
       resetToken: "token-opaco",
       newPassword: SEVENTY_TWO_BYTES,
     });
-    expect(modal()).toMatchObject({ visible: true, title: "Senha criada" });
+    expect(modal()).toMatchObject({
+      iconName: "confirmed-bold",
+      visible: true,
+      title: "Senha criada",
+    });
 
     await act(async () => modal().onRequestClose());
     expect(screenProps.onDone).toHaveBeenCalledTimes(1);
@@ -327,6 +336,7 @@ describe("AUTH 03.3 — nova senha", () => {
     await fill("NovaSenha@1");
     await press("Criar nova senha");
 
+    expect(modal().iconName).toBe("error-bold");
     expect(modal().primaryAction.label).toBe("Pedir novo código");
     await act(async () => modal().onRequestClose());
     expect(screenProps.onRestart).toHaveBeenCalledTimes(1);

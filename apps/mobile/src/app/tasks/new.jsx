@@ -223,7 +223,11 @@ export default function NewTaskScreen() {
     return (
       <View style={styles.screen}>
         <View style={styles.content}>
-          <PageHeading onBack={leave} title={fromChat ? TEXTS.titleFromChat : TEXTS.title} />
+          <PageHeading
+            onBack={leave}
+            title={fromChat ? TEXTS.titleFromChat : TEXTS.title}
+            variant="frame"
+          />
           {isLoading ? (
             <SkeletonList count={3} label="Carregando" />
           ) : hasError ? (
@@ -272,7 +276,7 @@ export default function NewTaskScreen() {
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
-        contentContainerStyle={[styles.content, isFromTeam && styles.contentFromTeam]}
+        contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -280,7 +284,7 @@ export default function NewTaskScreen() {
           onBack={leave}
           subtitle={subtitle}
           title={fromChat ? TEXTS.titleFromChat : TEXTS.title}
-          variant={isFromTeam ? "frame" : "default"}
+          variant="frame"
         />
         {isOffline ? (
           <OfflineBanner
@@ -364,11 +368,10 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    // O "Voltar" do frame já tem 13 em cima do texto: 11 + 13 dão os 24.
+    paddingTop: 11,
     gap: 16,
   },
-  // O "Voltar" do frame já tem 13 em cima do texto: 11 + 13 dão os 24.
-  contentFromTeam: { paddingTop: 11 },
   serverError: { gap: 4 },
   retry: { alignSelf: "flex-start" },
 });

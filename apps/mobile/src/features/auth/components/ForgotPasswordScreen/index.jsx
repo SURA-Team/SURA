@@ -54,7 +54,7 @@ export default function ForgotPasswordScreen({
       await forgotPassword({ email: normalizedEmail });
       onCodeRequested?.(normalizedEmail);
       setDialog({
-        iconName: "confirmed",
+        iconName: "confirmed-bold",
         title: PASSWORD_RESET_MESSAGES.REQUEST_SENT_TITLE,
         description: PASSWORD_RESET_MESSAGES.REQUEST_SENT_DESCRIPTION,
         primaryAction: { label: PASSWORD_RESET_MESSAGES.REQUEST_SENT_ACTION, onPress: onEnterCode },
@@ -66,7 +66,7 @@ export default function ForgotPasswordScreen({
         setEmailError(feedback.message);
       } else {
         setDialog({
-          iconName: "error",
+          iconName: "error-bold",
           title: feedback.title,
           description: feedback.description,
           primaryAction: { label: feedback.actionLabel },

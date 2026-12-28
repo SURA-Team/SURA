@@ -60,3 +60,40 @@ describe("avatarColor", () => {
     expect(colors.wireframe.avatarPalette).toContain(avatarColor(""));
   });
 });
+
+describe("letra do Avatar", () => {
+  const React = require("react");
+  const { StyleSheet, Text } = require("react-native");
+  const { act, create } = require("react-test-renderer");
+  const Avatar = require("../Avatar").default;
+
+  function initialsOf(props) {
+    let renderer;
+    act(() => {
+      renderer = create(React.createElement(Avatar, { name: "Ana Souza", ...props }));
+    });
+    return renderer.root.findByType(Text).props;
+  }
+
+  const fontSizeOf = (props) => StyleSheet.flatten(initialsOf(props).style).fontSize;
+
+  it.each([
+    [32, 16],
+    [40, 18],
+    [48, 24],
+  ])("no colorido de %i, a letra é de %i, como nos frames", (size, fontSize) => {
+    expect(fontSizeOf({ colored: true, size })).toBe(fontSize);
+  });
+
+  it("no lilás, a letra não muda", () => {
+    expect(fontSizeOf({ size: 24 })).toBe(10);
+    expect(fontSizeOf({ size: 48 })).toBe(12);
+  });
+
+  it("no colorido, as iniciais não quebram com a letra grande do sistema nem com letras largas", () => {
+    const { allowFontScaling, style } = initialsOf({ colored: true, name: "Marcos Moura", size: 32 });
+
+    expect(allowFontScaling).toBe(false);
+    expect(StyleSheet.flatten(style)).toMatchObject({ width: 64, textAlign: "center" });
+  });
+});

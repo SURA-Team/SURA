@@ -41,7 +41,7 @@ export default function CheckboxGroup({ label, options, values, onToggle, error,
               </View>
             ) : (
               <View style={[styles.box, checked && styles.boxChecked]}>
-                {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+                {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
               </View>
             )}
             <View style={styles.texts}>

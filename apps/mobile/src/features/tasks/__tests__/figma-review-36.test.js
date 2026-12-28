@@ -1,6 +1,6 @@
 // Conferência com o Figma da SPEC-036 (TAR 36.01 a 36.21): os acréscimos opcionais
 // nos componentes compartilhados não mudam o padrão das outras telas, e os campos
-// da edição seguem os frames sem mudar a criação da SPEC-035.
+// da edição seguem os frames. Os da criação estão em `figma-review-35.test.js`.
 const React = require("react");
 const { StyleSheet, Text, TextInput, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
@@ -186,21 +186,6 @@ describe("TaskFormFields", () => {
       labelAside: node.props.labelAside,
       optional: node.props.optional,
     }));
-
-  it("na criação (SPEC-035), os campos ficam na aparência padrão, sem Opcional", () => {
-    const renderer = fieldsOf({});
-
-    for (const field of fieldProps(renderer)) {
-      expect(field.appearance).toBe(FIELD_APPEARANCES.DEFAULT);
-      expect(field.labelAside).toBeUndefined();
-      expect(field.optional).toBeUndefined();
-    }
-    expect(flat(textNode(renderer, "Bruno Lima").props.style)).toMatchObject({
-      ...fontVariants.inter.semiBold,
-      fontSize: 14,
-    });
-    expect(flat(textNode(renderer, "Trocar").props.style)).toMatchObject({ fontSize: 12 });
-  });
 
   it("na edição, os campos, os rótulos e as dicas seguem os frames (TAR 36.17)", () => {
     const renderer = fieldsOf({ isEditing: true });
