@@ -128,7 +128,6 @@ export default function RegistrationPhotoStep({
           label={isPhotoFileError(photoState) || isRejected ? "Escolher outra foto" : "Escolher foto"}
           onPress={onPick}
           size={BUTTON_SIZES.LARGE}
-          style={styles.button}
         />
       )}
 
@@ -167,8 +166,7 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
   },
   row: { flexDirection: "row", gap: 12 },
-  rowButton: { flex: 1, borderRadius: 14 },
+  rowButton: { flex: 1 },
   removeButton: { borderColor: colors.status.dangerBorder },
   removeText: { color: colors.status.danger },
-  button: { borderRadius: 14 },
 });

@@ -13,6 +13,7 @@ const {
   formatSortFieldLabel,
   initialUserFilters,
   isListNarrowed,
+  isSortReversed,
   removeUserFilter,
   toServiceFilters,
   toggleSortField,
@@ -201,6 +202,15 @@ describe("ordem da lista (DOC-056)", () => {
     expect(descending).toEqual({ sortBy: "name", sortOrder: "desc" });
     expect(describeSort(descending)).toBe("Nome, de Z a A");
     expect(toggleSortOrder(descending)).toEqual(DEFAULT_USER_SORT);
+  });
+
+  it.each([
+    ["name", "asc", false],
+    ["name", "desc", true],
+    ["createdAt", "desc", false],
+    ["createdAt", "asc", true],
+  ])("%s em %s: ordem inversa da inicial = %s", (sortBy, sortOrder, isReversed) => {
+    expect(isSortReversed({ sortBy, sortOrder })).toBe(isReversed);
   });
 });
 

@@ -48,7 +48,7 @@ export default function VerifyResetCodeScreen({
 
   function showDialog(feedback) {
     setDialog({
-      iconName: "error",
+      iconName: "error-bold",
       title: feedback.title,
       description: feedback.description,
       primaryAction: { label: feedback.actionLabel },
@@ -162,6 +162,7 @@ export default function VerifyResetCodeScreen({
           buttonStyle={BUTTON_STYLES.OUTLINE}
           disabled={Boolean(secondsLeft) || Boolean(busyAction)}
           onPress={handleResend}
+          style={styles.outlineButton}
         />
       </View>
       <View style={styles.infoBox}>
@@ -198,6 +199,8 @@ const styles = StyleSheet.create({
     gap: 10,
     marginVertical: 20,
   },
+  // Nos frames da entrada, o contorno é mais fino que no resto do app (AUTH 03.2).
+  outlineButton: { borderWidth: 1 },
   infoBox: {
     marginTop: 2,
     borderWidth: 1,

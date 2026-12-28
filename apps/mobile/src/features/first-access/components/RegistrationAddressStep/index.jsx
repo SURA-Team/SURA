@@ -43,7 +43,7 @@ function PostalCodeStatus({ lookupState, error }) {
   if (lookupState === LOOKUP_STATE.FOUND) {
     return (
       <View style={styles.statusRow}>
-        <Icon color={colors.status.successText} name="check" size={12} />
+        <Icon color={colors.status.successText} name="check" size={14} />
         <Text style={[styles.statusText, styles.found]}>{MESSAGES.POSTAL_CODE_FOUND}</Text>
       </View>
     );

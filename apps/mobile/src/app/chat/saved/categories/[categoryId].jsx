@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ListCard, OfflineBanner, SkeletonRows } from "@/features/chat/components/ChatParts";
 import SavedMessageRow from "@/features/chat/components/SavedMessageRow";
@@ -85,7 +85,7 @@ export default function CategoryMessagesScreen() {
           accessibilityState={{ busy: true }}
           style={[styles.card, styles.list]}
         >
-          <SkeletonRows count={3} />
+          <SkeletonRows avatarSize={40} count={3} />
         </View>
       );
     }
@@ -133,7 +133,7 @@ export default function CategoryMessagesScreen() {
               showCategories={false}
             />
           ))}
-          {saved.isLoadingMore ? <SkeletonRows count={2} /> : null}
+          {saved.isLoadingMore ? <SkeletonRows avatarSize={40} count={2} /> : null}
         </ListCard>
         {loadMoreFailure ? (
           // Padrão do CHAT 22 (Suricato ef322258, 034-10).
@@ -162,6 +162,7 @@ export default function CategoryMessagesScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isOffline && hasList ? <OfflineBanner message={SAVED_OFFLINE_NOTICE} /> : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar às mensagens salvas"
           onBack={leave}
           subtitle={ready ? categorySubtitleOf(saved.totalCount) : undefined}
