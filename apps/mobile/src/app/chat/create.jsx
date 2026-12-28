@@ -7,11 +7,11 @@ import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import {
   ActionBar,
   ListCard,
   OfflineBanner,
-  PublishSwitch,
   rowDivider,
   SectionLabel,
 } from "@/features/chat/components/ChatParts";
@@ -79,10 +79,12 @@ function PublisherRow({ name, detail, value, onChange, locked = false, isLast = 
           </Text>
         ) : null}
       </View>
-      <PublishSwitch
+      <ToggleSwitch
         accessibilityLabel={`${name} pode publicar`}
         disabled={locked}
+        label={value ? "Pode publicar" : "Só lê"}
         onChange={onChange}
+        trackWidth={46}
         value={value}
       />
     </View>

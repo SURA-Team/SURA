@@ -1,8 +1,8 @@
 import FormSection from "@/components/ui/FormSection";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import { SectorInfoNote } from "@/features/properties/components/PropertySectorParts";
 import { maskDocument } from "@/features/properties/property-form-model";
 import { getPropertyTypeLabel } from "@/features/properties/property-presentation";
 import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service";
@@ -34,10 +34,9 @@ export default function PropertyDataStep({
   fieldHints,
   onFieldBlur,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const documentField = (
     <TextField
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       error={errors.document}
       keyboardType="number-pad"
       label="CNPJ"
@@ -51,16 +50,18 @@ export default function PropertyDataStep({
 
   return (
     <FormSection
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       description="Preencha os dados da propriedade."
       title={isEditing ? "Dados gerais" : "Dados básicos"}
     >
-      {notice ? <InlineNotice message={notice} /> : null}
+      {notice ? (
+        <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} />
+      ) : null}
 
       {isEditing ? null : documentField}
 
       <TextField
-        appearance={appearance}
+        appearance={FIELD_APPEARANCES.FRAME}
         autoCapitalize="words"
         error={errors.name}
         label="Nome da propriedade"
@@ -73,6 +74,7 @@ export default function PropertyDataStep({
 
       {isEditing ? (
         <TextField
+          appearance={FIELD_APPEARANCES.FRAME}
           hint="O tipo não pode ser alterado depois do cadastro."
           label="Tipo de propriedade"
           locked
@@ -80,6 +82,7 @@ export default function PropertyDataStep({
         />
       ) : (
         <SelectField
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.type}
           label="Tipo de propriedade"
           onChange={(value) => onChange("type", value)}
@@ -93,16 +96,14 @@ export default function PropertyDataStep({
 
       {isEditing ? (
         <TextField
+          appearance={FIELD_APPEARANCES.FRAME}
           hint="Para mudar a situação, use Inativar ou Reativar."
           label="Situação"
           locked
           value={PROPERTY_STATUS_LABELS[values.status] ?? ""}
         />
       ) : (
-        <InlineAlert
-          title="A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar."
-          tone={ALERT_TONES.INFO}
-        />
+        <SectorInfoNote message="A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar." />
       )}
     </FormSection>
   );

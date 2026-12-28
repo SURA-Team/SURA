@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import ImpactSections from "@/components/ui/ImpactSections";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Conteúdo entre o texto e os botões dos pop-ups da inativação de setor: as
@@ -34,8 +34,9 @@ export default function SectorInactivationContent({ sections, blockingTypes }) {
 const styles = StyleSheet.create({
   blocking: { alignSelf: "stretch", gap: 8 },
   label: {
-    ...typography.small,
     ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.palette.grey[600],
   },
   card: {

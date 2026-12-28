@@ -35,6 +35,11 @@ function Tile({ value, label }) {
   );
 }
 
+/** Selo da situação no cartão do setor (PROP 09.03). */
+function SectorBadge(props) {
+  return <StatusBadge {...props} style={styles.badge} textStyle={styles.badgeText} />;
+}
+
 /**
  * Os 5 primeiros colaboradores do setor na propriedade, relidos a cada foco,
  * com o total para "Ver todos" (`listPropertyLinkedUsers` com `sectorId`).
@@ -231,16 +236,16 @@ export default function PropertySectorScreen() {
                 <Text style={styles.sectorName}>{sectorName}</Text>
                 {/* Sem a situação (Usuários fora do ar), o selo não aparece. Na
                     propriedade inativa, o selo é o dela (PROP 09.49). */}
-                {isPropertyInactive ? <StatusBadge label="Propriedade inativa" /> : null}
+                {isPropertyInactive ? <SectorBadge label="Propriedade inativa" /> : null}
                 {!isPropertyInactive && data.link?.status === "withCollaborators" ? (
-                  <StatusBadge
-                    background={colors.palette.green[50]}
-                    color={colors.palette.green[900]}
+                  <SectorBadge
+                    background={colors.wireframe.badgeActiveSurface}
+                    color={colors.wireframe.badgeActiveText}
                     label="Com colaboradores"
                   />
                 ) : null}
                 {!isPropertyInactive && data.link?.status === "withoutCollaborators" ? (
-                  <StatusBadge label="Sem colaboradores" />
+                  <SectorBadge label="Sem colaboradores" />
                 ) : null}
               </View>
               {propertyName ? (
@@ -268,11 +273,13 @@ export default function PropertySectorScreen() {
                 canEditManagers && !isPropertyInactive ? (
                   <Button
                     buttonStyle={BUTTON_STYLES.CLEAR}
+                    hitSlop={12}
                     label="Editar"
                     onPress={() =>
                       router.push(propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "edit"))
                     }
                     size={BUTTON_SIZES.SMALL}
+                    style={styles.headerLink}
                     textStyle={styles.linkText}
                   />
                 ) : null
@@ -315,6 +322,7 @@ export default function PropertySectorScreen() {
                 team.state === "ready" && team.totalItems > SECTOR_DETAIL_COLLABORATORS ? (
                   <Button
                     buttonStyle={BUTTON_STYLES.CLEAR}
+                    hitSlop={12}
                     label={`Ver todos (${team.totalItems})`}
                     onPress={() =>
                       router.push(
@@ -322,6 +330,7 @@ export default function PropertySectorScreen() {
                       )
                     }
                     size={BUTTON_SIZES.SMALL}
+                    style={styles.headerLink}
                     textStyle={styles.linkText}
                   />
                 ) : null
@@ -370,12 +379,13 @@ const styles = StyleSheet.create({
   gap8: { gap: 8 },
   gap12: { gap: 12 },
   nameRow: {
-    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    gap: 8,
   },
+  badge: { minHeight: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  badgeText: { fontSize: 11, lineHeight: 16 },
   // Valores do PROP 09.03: cartões brancos com borda cinza 200 e raio 16;
   // títulos em 16, links em 14 e os números em 22 sobre o lilás.
   sectorName: {
@@ -429,6 +439,8 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
+  // Encostado à direita e da altura do título; o `hitSlop` completa os 44 de toque.
+  headerLink: { height: "auto", minHeight: 23, paddingHorizontal: 0, borderWidth: 0 },
   linkText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   historyButton: { borderRadius: 8 },
 });

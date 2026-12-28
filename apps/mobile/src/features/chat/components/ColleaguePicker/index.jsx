@@ -150,7 +150,6 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
         onChangeText={picker.setSearch}
         onClear={() => picker.setSearch("")}
         placeholder="Buscar colega"
-        style={styles.search}
         value={picker.search}
       />
       {renderResults()}
@@ -168,7 +167,5 @@ const styles = StyleSheet.create({
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   results: { gap: 16 },
-  // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

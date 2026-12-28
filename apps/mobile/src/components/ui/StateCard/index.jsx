@@ -147,8 +147,14 @@ export default function StateCard({
           label={secondaryAction.label}
           onPress={secondaryAction.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, action && styles.actionWide, styles.actionOutline]}
-          textStyle={styles.actionText}
+          style={[
+            styles.action,
+            action && styles.actionWide,
+            styles.actionOutline,
+            isFrame && frameStyles.action,
+            isFrame && frameStyles.actionOutline,
+          ]}
+          textStyle={[styles.actionText, isFrame && frameStyles.actionText]}
         />
       ) : null}
     </View>

@@ -123,7 +123,6 @@ export default function GrantForm({
                 onClear={() => setSearch("")}
                 placeholder={kind === GRANT_KINDS.ROLE ? "Buscar perfil" : "Buscar setor ou propriedade"}
                 value={search}
-                style={styles.search}
               />
               <ScrollView style={styles.listScroll}>
                 {choices.length ? (
@@ -210,9 +209,6 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.h6, ...fontVariants.inter.bold, color: colors.text.primary },
   hint: { ...fontVariants.inter.regular, fontSize: 14, color: colors.text.subtle },
-  // O campo tem `flex: 1` para dividir a linha com "Filtros"; na folha, de altura
-  // limitada, ele ficaria achatado.
-  search: { flex: 0, flexShrink: 0 },
   listScroll: { flexGrow: 0, flexShrink: 1 },
   card: {
     paddingHorizontal: 14,

@@ -1,10 +1,11 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import FormSection from "@/components/ui/FormSection";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
 import TextField, { FIELD_APPEARANCES, HINT_TONES, HintedField } from "@/components/ui/TextField";
+import { EditGuidance } from "@/features/properties/components/PropertyRevisionNotice";
 import { PROPERTY_FIELD_MESSAGES, maskZipCode } from "@/features/properties/property-form-model";
+import { getStateName, getStateNameOptions } from "@/features/properties/property-presentation";
 import {
   ADDRESS_LOOKUP_STATE,
   isZipCodeIncomplete,
@@ -24,6 +25,11 @@ export const ZIP_CODE_NOT_FOUND_MESSAGE = "CEP não encontrado. Preencha o ender
 export const ZIP_CODE_UNAVAILABLE_MESSAGE =
   "Não foi possível buscar o endereço agora. Preencha abaixo.";
 
+// Com menos que isso, "Complemento" e "Opcional" não cabem em meia linha.
+const SIDE_BY_SIDE_MIN_WIDTH = 360;
+// Largura do Número no PROP 05.07; o Complemento fica com o resto da linha.
+const NUMBER_FIELD_WIDTH = 120;
+
 // Referência do endereço gravado fora do formato novo (PROP 05.31).
 export const ADDRESS_REFERENCE_TITLE = "Preencha o endereço nos campos novos";
 export function formatAddressReference(addressLine) {
@@ -35,6 +41,9 @@ export function formatAddressReference(addressLine) {
  * Logradouro e Bairro pela consulta do Serviço de Estrutura Organizacional
  * (`usePropertyAddressLookup`); os que ela preencheu ficam bloqueados até o
  * CEP mudar. A região é derivada da UF pelo servidor.
+ *
+ * Estado e Cidade dividem uma linha, e Número e Complemento, outra (PROP 05.07 e 05.30).
+ * Em tela estreita ou com a letra do sistema maior, ficam um embaixo do outro.
  *
  * Na edição, o endereço gravado que não volta ao mesmo texto pela regra de ida
  * e volta não é separado: os quatro campos ficam vazios e o texto aparece como
@@ -58,7 +67,7 @@ export default function PropertyAddressStep({
   fieldHints,
   onFieldBlur,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
+  const { width, fontScale } = useWindowDimensions();
   const lookupState = addressLookup?.lookupState ?? ADDRESS_LOOKUP_STATE.IDLE;
   const isLookingUp = lookupState === ADDRESS_LOOKUP_STATE.LOADING;
   const isNotFound = lookupState === ADDRESS_LOOKUP_STATE.NOT_FOUND;
@@ -70,9 +79,9 @@ export default function PropertyAddressStep({
   else if (isNotFound) zipCodeNotice = ZIP_CODE_NOT_FOUND_MESSAGE;
   else if (isUnavailable) zipCodeNotice = ZIP_CODE_UNAVAILABLE_MESSAGE;
   const isLocked = (field) => addressLookup?.lockedFields.includes(field) ?? false;
-  const stateLabel =
-    options.states?.find((option) => option.value === values.stateCode)?.label ??
-    values.stateCode;
+  const isSideBySide = width >= SIDE_BY_SIDE_MIN_WIDTH * fontScale;
+  const pairStyle = isSideBySide ? styles.pair : styles.fields;
+  const halfStyle = isSideBySide && styles.half;
 
   function changeZipCode(value) {
     const masked = maskZipCode(value);
@@ -83,7 +92,7 @@ export default function PropertyAddressStep({
 
   return (
     <FormSection
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       description={
         isEditing
           ? "O endereço só é buscado de novo se você mudar o CEP."
@@ -91,18 +100,19 @@ export default function PropertyAddressStep({
       }
       title="Endereço"
     >
-      {notice ? <InlineNotice message={notice} /> : null}
+      {notice ? (
+        <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} />
+      ) : null}
 
       {isEditing && values.addressReference ? (
-        <InlineAlert
+        <EditGuidance
           description={formatAddressReference(values.addressReference)}
           title={ADDRESS_REFERENCE_TITLE}
-          tone={ALERT_TONES.INFO}
         />
       ) : null}
 
       <TextField
-        appearance={appearance}
+        appearance={FIELD_APPEARANCES.FRAME}
         error={errors.zipCode ?? zipCodeNotice}
         errorTone={errors.zipCode || isIncomplete ? "error" : "warning"}
         {...fieldHints?.zipCode}
@@ -123,37 +133,49 @@ export default function PropertyAddressStep({
         pointerEvents={isLookingUp ? "none" : "auto"}
         style={[styles.fields, isLookingUp && styles.dimmed]}
       >
-        {isLocked("stateCode") ? (
-          <TextField error={errors.stateCode} label="Estado" locked value={stateLabel} />
-        ) : (
-          <HintedField {...fieldHints?.stateCode}>
-            <SelectField
-              appearance={appearance}
-              error={errors.stateCode}
-              label="Estado"
-              onChange={(value) => onChange("stateCode", value)}
-              options={options.states}
-              placeholder="Selecione"
-              value={values.stateCode}
-            />
-          </HintedField>
-        )}
+        <View style={pairStyle}>
+          <View style={halfStyle}>
+            {isLocked("stateCode") ? (
+              <TextField
+                appearance={FIELD_APPEARANCES.FRAME}
+                error={errors.stateCode}
+                label="Estado"
+                locked
+                value={getStateName(options.states, values.stateCode)}
+              />
+            ) : (
+              <HintedField appearance={FIELD_APPEARANCES.FRAME} {...fieldHints?.stateCode}>
+                <SelectField
+                  appearance={FIELD_APPEARANCES.FRAME}
+                  error={errors.stateCode}
+                  label="Estado"
+                  onChange={(value) => onChange("stateCode", value)}
+                  options={getStateNameOptions(options.states)}
+                  placeholder="Selecione"
+                  value={values.stateCode}
+                  wrapValue
+                />
+              </HintedField>
+            )}
+          </View>
+
+          <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
+            autoCapitalize="words"
+            error={errors.city}
+            label="Cidade"
+            onBlur={() => onFieldBlur?.("city")}
+            locked={isLocked("city")}
+            onChangeText={(value) => onChange("city", value)}
+            placeholder="Ex.: Curitiba"
+            style={halfStyle}
+            value={values.city}
+            {...fieldHints?.city}
+          />
+        </View>
 
         <TextField
-          appearance={appearance}
-          autoCapitalize="words"
-          error={errors.city}
-          label="Cidade"
-          onBlur={() => onFieldBlur?.("city")}
-          locked={isLocked("city")}
-          onChangeText={(value) => onChange("city", value)}
-          placeholder="Ex.: Curitiba"
-          value={values.city}
-          {...fieldHints?.city}
-        />
-
-        <TextField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.street}
           label="Logradouro"
           onBlur={() => onFieldBlur?.("street")}
@@ -164,32 +186,36 @@ export default function PropertyAddressStep({
           {...fieldHints?.street}
         />
 
-        <TextField
-          appearance={appearance}
-          error={errors.number}
-          label="Número"
-          onBlur={() => onFieldBlur?.("number")}
-          onChangeText={(value) => onChange("number", value)}
-          optional
-          placeholder="Ex.: 1200"
-          value={values.number}
-          {...fieldHints?.number}
-        />
+        <View style={pairStyle}>
+          <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
+            error={errors.number}
+            label="Número"
+            onBlur={() => onFieldBlur?.("number")}
+            onChangeText={(value) => onChange("number", value)}
+            optional
+            placeholder="Ex.: 1200"
+            style={isSideBySide && { width: NUMBER_FIELD_WIDTH * fontScale }}
+            value={values.number}
+            {...fieldHints?.number}
+          />
+
+          <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
+            error={errors.complement}
+            label="Complemento"
+            onBlur={() => onFieldBlur?.("complement")}
+            onChangeText={(value) => onChange("complement", value)}
+            optional
+            placeholder="Ex.: Bloco B, sala 2"
+            style={halfStyle}
+            value={values.complement}
+            {...fieldHints?.complement}
+          />
+        </View>
 
         <TextField
-          appearance={appearance}
-          error={errors.complement}
-          label="Complemento"
-          onBlur={() => onFieldBlur?.("complement")}
-          onChangeText={(value) => onChange("complement", value)}
-          optional
-          placeholder="Ex.: Bloco B, sala 2"
-          value={values.complement}
-          {...fieldHints?.complement}
-        />
-
-        <TextField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.district}
           label="Bairro"
           onBlur={() => onFieldBlur?.("district")}
@@ -207,5 +233,7 @@ export default function PropertyAddressStep({
 
 const styles = StyleSheet.create({
   fields: { gap: 16 },
+  pair: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  half: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.55 },
 });

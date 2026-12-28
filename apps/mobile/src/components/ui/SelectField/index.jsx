@@ -42,6 +42,9 @@ import { colors, fontVariants, typography } from "@/theme";
  *   tela que segue um frame com outro rótulo (Vínculos, VINC 05.2).
  * @param {object} [fieldStyle] estilo da caixa na variante `field`.
  * @param {object} [valueStyle] estilo do texto escolhido na variante `field`.
+ * @param {boolean} [wrapValue] na aparência `frame`, o valor comprido quebra a linha
+ *   e a caixa cresce, em vez de terminar com reticências. Para campo de meia linha,
+ *   em que "Rio Grande do Norte" e "Rio Grande do Sul" ficariam iguais (PROP 05.07).
  */
 export default function SelectField({
   label,
@@ -59,6 +62,7 @@ export default function SelectField({
   labelStyle,
   fieldStyle,
   valueStyle,
+  wrapValue = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const selectedOption = options.find((option) => option.value === value);
@@ -117,11 +121,12 @@ export default function SelectField({
               fieldStyle,
               error && styles.fieldError,
               isFrame && error && [frameFieldStyles.inputError, frameFieldStyles.inputErrorSingleLine],
+              isFrame && wrapValue && styles.fieldWrap,
               pressed && styles.pressed,
             ]}
           >
             <Text
-              numberOfLines={1}
+              numberOfLines={isFrame && wrapValue ? undefined : 1}
               style={[
                 styles.value,
                 isFrame && styles.valueFrame,
@@ -159,6 +164,8 @@ const styles = StyleSheet.create({
   label: fieldStyles.label,
   field: fieldStyles.input,
   fieldError: fieldStyles.inputError,
+  // 13 em cima e embaixo do texto de 23, mais a borda: os 51 do campo de uma linha.
+  fieldWrap: { height: "auto", paddingVertical: 13 },
   value: {
     ...typography.p,
     ...fontVariants.inter.regular,

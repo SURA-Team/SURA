@@ -7,9 +7,9 @@ import {
   TextInput,
   View,
 } from "react-native";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
-import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import { FIELD_APPEARANCES, fieldStyles, frameFieldStyles } from "@/components/ui/TextField";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import useAsyncSuggestions from "./useAsyncSuggestions";
 import { colors, fontVariants, typography } from "@/theme";
@@ -34,6 +34,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {(query: string) => Promise<{ id: string, name: string }[]>} onSearch
  *   consulta de fato. Recebe o texto já com espaços aparados.
  * @param {number} [minQueryLength] a partir de quantos caracteres buscar.
+ * @param {"default" | "edit" | "frame"} [appearance] `FIELD_APPEARANCES`, como no
+ *   `TextField`.
  */
 export default function AutocompleteField({
   label,
@@ -58,6 +60,7 @@ export default function AutocompleteField({
   ...textInputProps
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const isFrame = appearance === FIELD_APPEARANCES.FRAME;
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
   const notifyFocus = useKeyboardAwareInput(effectiveRef, onFocus);
@@ -102,13 +105,15 @@ export default function AutocompleteField({
 
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, isFrame && frameFieldStyles.label]}>{label}</Text>
 
       <View
         style={[
           styles.inputContainer,
           appearance === FIELD_APPEARANCES.EDIT && fieldStyles.inputEdit,
+          isFrame && frameFieldStyles.input,
           error && styles.inputContainerError,
+          isFrame && error && [frameFieldStyles.inputError, frameFieldStyles.inputErrorSingleLine],
         ]}
       >
         <TextInput
@@ -120,7 +125,7 @@ export default function AutocompleteField({
           placeholder={placeholder}
           placeholderTextColor={colors.palette.grey[500]}
           ref={effectiveRef}
-          style={styles.input}
+          style={[styles.input, isFrame && frameFieldStyles.inputText]}
           value={query}
           {...textInputProps}
         />
@@ -195,9 +200,12 @@ export default function AutocompleteField({
       ) : null}
 
       {error ? (
-        <FieldError message={error} />
+        <FieldError
+          message={error}
+          tone={isFrame ? FIELD_ERROR_TONES.FRAME : FIELD_ERROR_TONES.ERROR}
+        />
       ) : hint ? (
-        <Text style={styles.hintText}>{hint}</Text>
+        <Text style={[styles.hintText, isFrame && frameFieldStyles.hintText]}>{hint}</Text>
       ) : null}
     </View>
   );
