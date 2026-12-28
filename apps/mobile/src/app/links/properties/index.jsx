@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import PageHeading from "@/components/ui/PageHeading";
-import LinkCard from "@/features/links/components/LinkCard";
+import LinkCard, { LINK_CARD_VARIANTS } from "@/features/links/components/LinkCard";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, getPropertyTypeLinkLabel } from "@/features/links/link-messages";
 import { LINK_TYPES, canEditLinkType } from "@/features/links/link-permissions";
@@ -111,6 +111,7 @@ export default function LinkPropertyTypesScreen() {
               .join(" · ")}
             onPress={() => router.push(`/links/properties/${type}`)}
             title={getPropertyTypeLinkLabel(type)}
+            variant={LINK_CARD_VARIANTS.PROPERTY_TYPE}
           />
         ))}
       </View>
@@ -128,6 +129,7 @@ export default function LinkPropertyTypesScreen() {
           onBack={leave}
           subtitle="Escolha o tipo para ver os setores vinculados."
           title="Propriedades"
+          variant="frame"
         />
         {renderContent()}
       </ScrollView>
@@ -143,7 +145,8 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 11.01: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
   },
   list: { gap: 16 },

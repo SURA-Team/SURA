@@ -197,7 +197,7 @@ export default function InvitationsScreen() {
           <EmptyState
             action={{ label: "Convidar colaborador", onPress: () => router.push("/users/invite") }}
             description="Os convites enviados aparecem aqui até serem aceitos ou expirarem."
-            iconName="clock-outline"
+            iconName="clock"
             title="Nenhum convite pendente"
           />
         </>
@@ -239,7 +239,7 @@ export default function InvitationsScreen() {
               ? `O convite para ${toCancel.email} deixará de valer e a senha temporária enviada não poderá mais ser usada.`
               : ""
           }
-          iconName="alert"
+          iconName="alert-triangle"
           onRequestClose={() => setToCancel(null)}
           primaryAction={{
             buttonStyle: BUTTON_STYLES.DANGER,

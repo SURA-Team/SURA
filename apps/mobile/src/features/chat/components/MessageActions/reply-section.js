@@ -45,7 +45,7 @@ export function replySectionOf(
   if (onCreateTask && isText) {
     section.items.push({
       id: "create-task",
-      icon: "task-square",
+      icon: "task",
       label: CREATE_TASK_ACTION.label,
       description: CREATE_TASK_ACTION.description,
       disabled: isOffline,

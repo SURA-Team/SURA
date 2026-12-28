@@ -177,7 +177,7 @@ export function getReactivationOutcome(error, user, names = {}) {
       return {
         type: REACTIVATION_OUTCOME.UNAVAILABLE,
         dialog: {
-          iconName: "alert",
+          iconName: "alert-triangle",
           title: "Não foi possível concluir agora",
           description: `A reativação não foi concluída e o ${accessOf(user)} continua inativo. Você pode tentar novamente sem problema.`,
           actionLabel: "Tentar novamente",

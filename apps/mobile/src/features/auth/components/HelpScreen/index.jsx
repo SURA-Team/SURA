@@ -9,12 +9,12 @@ const FAQ_ITEMS = [
   {
     question: "Como crio uma nova senha?",
     answer:
-      "Na tela de entrada, toque em ‘Esqueci minha senha’. Informe seu e-mail ou telefone e abra o link recebido.",
+      "Na tela de entrada, toque em “Esqueci minha senha”. Informe seu e-mail e digite o código de 6 dígitos que enviarmos.",
     linkLabel: "Redefinir minha senha",
   },
   {
-    question: "Não recebi o link. O que faço?",
-    answer: "Confira a caixa de spam e se os dados informados estão corretos. Depois, solicite um novo link.",
+    question: "Não recebi o código. O que faço?",
+    answer: "Confira a caixa de spam e se o e-mail está certo. Depois, peça um novo código.",
   },
   {
     question: "Por que minha conta foi bloqueada?",
@@ -34,6 +34,7 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        support
         eyebrow="Central de ajuda"
         title="Como podemos ajudar?"
         description="Veja as dúvidas mais comuns ou fale com o suporte se não encontrar o que precisa."
@@ -73,10 +74,10 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
 const styles = StyleSheet.create({
   container: { gap: 12 },
   sectionTitle: {
-    ...typography.h4,
-    ...fontVariants.montserrat.semiBold,
+    ...typography.h5,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
-    marginTop: -12,
+    marginTop: -8,
   },
   list: { gap: 12 },
   supportCard: {
@@ -89,15 +90,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   supportCopy: { flexDirection: "row", alignItems: "center", gap: 12 },
-  supportTextContainer: { flex: 1, gap: 2 },
+  supportTextContainer: { flex: 1, gap: 4 },
   supportTitle: {
     ...typography.h6,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
   },
   supportDescription: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
 });
