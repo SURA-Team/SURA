@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
-  badgeBelow: { flexDirection: "row", marginTop: 2 },
+  badgeBelow: { flexDirection: "row" },
   badgeRight: { alignSelf: "center" },
   badge: {
     paddingVertical: 2,
@@ -170,12 +170,13 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.brand.primary,
   },
-  link: { alignSelf: "flex-start", marginTop: 2 },
+  link: { alignSelf: "flex-start" },
   linkText: {
     fontSize: 13,
     lineHeight: 19,
     ...fontVariants.inter.semiBold,
     color: colors.brand.primary,
   },
-  remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -12 },
+  // Caixa de 32, como no frame; o `hitSlop` leva a área de toque a mais de 44.
+  remove: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
 });

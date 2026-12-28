@@ -18,6 +18,10 @@ export const SEARCH_FIELD_APPEARANCES = Object.freeze({
  * Traz só o campo. O que costuma acompanhá-lo — botão de filtros, atalhos,
  * contagem de resultados — pertence à tela, que compõe do lado de fora.
  *
+ * Nasce com 48 de altura e a largura de quem o contém. Para dividir uma linha com
+ * um botão, quem monta a linha passa `flex: 1` no `style`: numa coluna, o `flex`
+ * vale para a altura e achataria o campo.
+ *
  * @param {(value: string) => void} [onSubmit] chamado com o valor atual quando o
  *   teclado confirma a busca.
  * @param {() => void} [onClear] com ele, o campo preenchido mostra o "x" que
@@ -112,7 +116,6 @@ export default function SearchField({
 const styles = StyleSheet.create({
   container: {
     minWidth: 0,
-    flex: 1,
     height: 48,
     paddingHorizontal: 14,
     flexDirection: "row",

@@ -423,6 +423,7 @@ export default function PropertyForm({
           onBack={goBack}
           subtitle={STEP_SUBTITLES[PROPERTY_FORM_STEPS[currentStep].key]}
           title={title}
+          variant="frame"
         />
 
         {/* Avisos do rascunho acima das etapas (PROP 14.08, 14.09 e 14.10). */}
@@ -501,8 +502,6 @@ export default function PropertyForm({
             // Seção 5.2.1: avançar espera a consulta do CEP e o CEP completo;
             // na etapa Contato, os responsáveis indisponíveis (PROP 13.06).
             disabled={isStepBlocked}
-            iconRight={isLastStep ? undefined : "arrow-right"}
-            iconSize={18}
             label={nextLabel}
             loading={isSubmitting}
             loadingLabel="Cadastrando…"
@@ -532,24 +531,13 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     paddingBottom: 20,
     gap: 16,
   },
-  // A margem negativa devolve à sombra do card o espaço que o recorte da
-  // transição tiraria dela.
-  viewport: {
-    position: "relative",
-    marginHorizontal: -8,
-    paddingHorizontal: 8,
-    overflow: "hidden",
-  },
-  outgoingStep: {
-    position: "absolute",
-    top: 0,
-    right: 8,
-    left: 8,
-  },
+  // Esconde a etapa que entra ou sai durante a transição.
+  viewport: { position: "relative", overflow: "hidden" },
+  outgoingStep: { position: "absolute", top: 0, right: 0, left: 0 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -557,10 +545,10 @@ const styles = StyleSheet.create({
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
     shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
   },
   actions: {
     width: "100%",
@@ -568,9 +556,10 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
   },
-  secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
+  // O texto começa a 28 da borda da tela, e a borda do botão conta 1 (PROP 05.02).
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 11 },
   primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   dimmed: { opacity: 0.5 },

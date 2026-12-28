@@ -94,6 +94,7 @@ export default function SearchFilterBar({
         onSubmit={onSubmit}
         appearance={isPill ? SEARCH_FIELD_APPEARANCES.FRAME : SEARCH_FIELD_APPEARANCES.DEFAULT}
         placeholder={placeholder}
+        style={styles.search}
         value={value}
       />
 
@@ -132,6 +133,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  // A busca ocupa o que sobra ao lado do botão.
+  search: { flex: 1 },
   filterButton: {
     width: 92,
     paddingHorizontal: 10,
@@ -173,7 +176,7 @@ const styles = StyleSheet.create({
   pillButtonTextIdle: { color: colors.palette.grey[600] },
   // Variante PILL das Propriedades (PROP 05.49 a 05.51).
   variantPillContainer: { gap: 8 },
-  variantPillSearch: { borderRadius: 12 },
+  variantPillSearch: { flex: 1, borderRadius: 12 },
   variantPillButton: {
     height: 44,
     paddingHorizontal: 12,
