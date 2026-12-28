@@ -1,10 +1,11 @@
 import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
 import { markRejectedPhotoNoticeSeen } from "@/features/first-access/rejected-photo-notice";
 import { updateMyProfile, uploadProfilePhoto } from "@/services/users/users-service";
+import { colors } from "@/theme";
 
 const SEND_STATE = Object.freeze({
   IDLE: "idle",
@@ -88,8 +89,12 @@ export default function RejectedPhotoNotice({ profile, visible, onClose, marksSe
   return (
     <AppModal
       visible={visible}
+      iconBackgroundColor={colors.wireframe.stateWarningSurface}
+      iconColor={colors.wireframe.stateWarningIcon}
       iconName="image"
+      iconSize={32}
       title="Sua foto foi recusada"
+      titleStyle={styles.title}
       description="A foto não passou na verificação. Envie outra para completar seu perfil."
       primaryAction={{
         label: isSending ? "Enviando foto…" : hasFailed ? "Tentar novamente" : "Enviar nova foto",
@@ -115,3 +120,7 @@ export default function RejectedPhotoNotice({ profile, visible, onClose, marksSe
     </AppModal>
   );
 }
+
+const styles = StyleSheet.create({
+  title: { marginBottom: 16, color: colors.text.input },
+});

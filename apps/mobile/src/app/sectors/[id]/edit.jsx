@@ -284,7 +284,7 @@ export default function EditSectorScreen() {
         <StateCard
           action={{ label: "Voltar à lista", onPress: () => router.dismissTo("/sectors") }}
           description="Não encontramos este registro. Volte à lista e tente de novo."
-          icon="sector"
+          icon="list"
           title="Setor não encontrado"
         />
       );

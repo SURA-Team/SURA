@@ -15,7 +15,7 @@ export function LoadErrorState({ title, onRetry }) {
       action={{ buttonStyle: BUTTON_STYLES.OUTLINE, label: "Tentar novamente", onPress: onRetry }}
       alert
       description="Verifique sua conexão e tente novamente."
-      iconName="offline"
+      iconName="wifi-off"
       title={title}
     />
   );

@@ -185,6 +185,17 @@ export function describeSort(sort) {
   return `${formatSortFieldLabel(sort)}, ${SORT_DESCRIPTIONS[`${sort.sortBy}:${sort.sortOrder}`]}`;
 }
 
+/**
+ * Se a lista está na ordem inversa da inicial do critério, que é de A a Z em
+ * "Nome" e a dos mais recentes em "Data". Decide a ponta da seta (AJUSTE-016).
+ */
+export function isSortReversed(sort) {
+  return (
+    sort.sortOrder !==
+    (sort.sortBy === USER_SORT_FIELDS.NAME ? USER_SORT_ORDERS.ASC : USER_SORT_ORDERS.DESC)
+  );
+}
+
 /** Troca o critério: "Nome" começa de A a Z e "Data", dos mais recentes. */
 export function toggleSortField(sort) {
   return sort.sortBy === USER_SORT_FIELDS.NAME

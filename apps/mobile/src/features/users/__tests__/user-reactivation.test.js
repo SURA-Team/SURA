@@ -186,7 +186,7 @@ describe("resultado de cada resposta (research D11)", () => {
     expect(outcome).toEqual({
       type: REACTIVATION_OUTCOME.UNAVAILABLE,
       dialog: {
-        iconName: "alert",
+        iconName: "alert-triangle",
         title: "Não foi possível concluir agora",
         description:
           "A reativação não foi concluída e o acesso de Fábio Siqueira continua inativo. Você pode tentar novamente sem problema.",

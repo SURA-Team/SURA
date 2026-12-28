@@ -88,6 +88,7 @@ it("monta a linha de apoio com hora, módulo e autor", () => {
 it("escolhe o ícone pelo tipo, depois pelo módulo, e o sino no desconhecido", () => {
   expect(notificationIcon({ type: "files.fileReleased", module: "files" })).toBe("check-circle");
   expect(notificationIcon({ type: "files.fileRejected", module: "files" })).toBe("x-circle");
+  expect(notificationIcon({ type: "files.novo", module: "files" })).toBe("file-text");
   expect(notificationIcon({ type: "users.invitationCancelled" })).toBe("user-plus");
   expect(notificationIcon({ type: "profile.photoRejected" })).toBe("user");
   expect(notificationIcon({ type: "chat.mention", module: "chat" })).toBe("at");

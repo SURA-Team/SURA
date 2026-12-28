@@ -62,7 +62,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
         variant="frame"
         action={{ label: "Tentar novamente", onPress: onRetry }}
         description="Não foi possível conectar. Verifique sua internet e tente novamente."
-        icon="alert"
+        icon="alert-triangle"
         title="Sem conexão"
         tone={STATE_CARD_TONES.WARNING}
       />
@@ -75,7 +75,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
         variant="frame"
         action={{ label: "Tentar novamente", onPress: onRetry }}
         description="O serviço está indisponível no momento. Tente novamente em instantes."
-        icon="alert"
+        icon="alert-triangle"
         title="Serviço indisponível"
         tone={STATE_CARD_TONES.WARNING}
       />
@@ -87,7 +87,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
       variant="frame"
       action={{ label: "Tentar novamente", onPress: onRetry }}
       description="Confira sua internet e tente novamente."
-      icon="alert"
+      icon="alert-triangle"
       title={texts.errorTitle}
       tone={STATE_CARD_TONES.WARNING}
     />

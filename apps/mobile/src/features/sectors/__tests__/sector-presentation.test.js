@@ -8,7 +8,6 @@ import {
   getSectorPresenceLabel,
   getSectorStatusPresentation,
   getSectorTypeLabel,
-  isHeadquartersOnly,
 } from "../sector-presentation";
 
 describe("formatSectorPropertiesCount", () => {
@@ -49,14 +48,6 @@ describe("getSectorPresenceLabel (ADR-017)", () => {
     expect(getSectorPresenceLabel([])).toBe(SECTOR_WITHOUT_PRESENCE_LABEL);
     expect(getSectorPresenceLabel(undefined)).toBe(SECTOR_WITHOUT_PRESENCE_LABEL);
     expect(getSectorPresenceLabel(["outro"])).toBe(SECTOR_WITHOUT_PRESENCE_LABEL);
-  });
-});
-
-describe("isHeadquartersOnly", () => {
-  it("só é verdadeiro com presença exclusiva em sedes", () => {
-    expect(isHeadquartersOnly(["headquarters"])).toBe(true);
-    expect(isHeadquartersOnly(["hotels", "headquarters"])).toBe(false);
-    expect(isHeadquartersOnly([])).toBe(false);
   });
 });
 

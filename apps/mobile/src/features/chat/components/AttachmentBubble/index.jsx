@@ -48,7 +48,7 @@ function VerifyingBlock({ isOwn, compact = false }) {
       style={[styles.verifying, compact && styles.verifyingCompact, !isOwn && styles.blockReceived]}
       testID="attachment-verifying"
     >
-      <Icon color={isOwn ? colors.text.onBrand : colors.palette.primary[600]} name="shield-verifying" size={32} />
+      <Icon color={isOwn ? colors.text.onBrand : colors.palette.primary[600]} name="shield" size={32} />
       <Text style={[styles.verifyingTitle, !isOwn && styles.textReceived]}>{VERIFYING_TITLE}</Text>
       <Text style={[styles.verifyingText, !isOwn && styles.subtleReceived]}>{VERIFYING_DESCRIPTION}</Text>
     </View>
@@ -119,7 +119,7 @@ function DocumentBlock({ attachment, message, isOwn, context, isOffline }) {
         <Text style={[styles.documentMeta, !isOwn && styles.subtleReceived]}>{documentMetaOf(attachment)}</Text>
       </View>
       {canOpen ? (
-        <Icon color={isOwn ? colors.text.onBrand : colors.palette.primary[600]} name="download-phosphor" size={20} />
+        <Icon color={isOwn ? colors.text.onBrand : colors.palette.primary[600]} name="download" size={20} />
       ) : null}
     </View>
   );

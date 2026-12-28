@@ -46,6 +46,20 @@ describe("selo e aba", () => {
     expect(boxLabelOf(RETURNED, "ana")).toBe("Enviada");
     expect(boxLabelOf(REMINDER, "ana")).toBe("Lembrete · só você vê");
   });
+
+  it.each([
+    ["a tarefa", TASK, TASK_BADGES.TODO],
+    ["em andamento", { ...TASK, status: "inProgress" }, TASK_BADGES.IN_PROGRESS],
+    ["o lembrete", REMINDER, TASK_BADGES.TODO],
+    ["a devolvida", RETURNED, TASK_BADGES.RETURNED],
+  ])("%s com o prazo vencido mostra também Atrasada (TAR 36.21)", (_, task, badge) => {
+    expect(detailBadgesOf({ ...task, overdue: true })).toEqual([badge, TASK_BADGES.OVERDUE]);
+    expect(detailBadgesOf({ ...task, overdue: false })).toEqual([badge]);
+  });
+
+  it("a concluída não mostra Atrasada", () => {
+    expect(detailBadgesOf({ ...TASK, status: "done", overdue: true })).toEqual([TASK_BADGES.DONE]);
+  });
 });
 
 describe("pessoas", () => {
@@ -83,20 +97,6 @@ describe("pelo Painel da equipe (SPEC-038, TAR 38.13 e 38.14)", () => {
     expect(boxLabelOf({ ...TASK, assignee: undefined }, "gestor", { isTeam: true })).toBe("Equipe");
     expect(boxLabelOf(TASK, "ana", { isTeam: true })).toBe("Equipe · criada por você");
     expect(boxLabelOf(TASK, "ana")).toBe("Enviada");
-  });
-
-  it("a atrasada mostra os dois selos, e em Minhas tarefas só o do status", () => {
-    const overdue = { ...TASK, overdue: true };
-
-    expect(detailBadgesOf(overdue, { isTeam: true })).toEqual([
-      TASK_BADGES.TODO,
-      TASK_BADGES.OVERDUE,
-    ]);
-    expect(detailBadgesOf(TASK, { isTeam: true })).toEqual([TASK_BADGES.TODO]);
-    expect(detailBadgesOf(overdue)).toEqual([TASK_BADGES.TODO]);
-    expect(detailBadgesOf({ ...overdue, status: "done" }, { isTeam: true })).toEqual([
-      TASK_BADGES.DONE,
-    ]);
   });
 
   it("só o gestor não tem papel na tarefa", () => {
