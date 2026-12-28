@@ -19,6 +19,7 @@ const { OPTION_SHEET_APPEARANCES } = require("@/components/ui/OptionSheet");
 const PageHeading = require("@/components/ui/PageHeading").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const { SEARCH_FILTER_APPEARANCES } = require("@/components/ui/SearchFilterBar");
+const SelectField = require("@/components/ui/SelectField").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
 const Stepper = require("@/components/ui/Stepper").default;
@@ -462,6 +463,60 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
       borderColor: colors.frames.error,
       paddingHorizontal: 14,
       borderRadius: 12,
+    });
+  });
+
+  // AJUSTE-016 (USR 15.18 e 15.23): a seleção acompanha o campo de texto.
+  describe("SelectField", () => {
+    const renderField = (props) =>
+      render(
+        <SelectField
+          label="Cargo"
+          onChange={() => {}}
+          options={[{ label: "Recepcionista", value: "job-title-1" }]}
+          placeholder="Selecione o cargo"
+          value="job-title-1"
+          {...props}
+        />,
+      );
+
+    it("nome cinza, campo de 51 com texto de 16 e seta de 20", () => {
+      renderField({ appearance: FIELD_APPEARANCES.FRAME });
+
+      expect(textStyle("Cargo")).toMatchObject({
+        fontSize: 13,
+        letterSpacing: 0,
+        color: colors.palette.grey[600],
+      });
+      expect(styleOf(pressable("Cargo"))).toMatchObject({ height: 51, borderWidth: 1, borderRadius: 12 });
+      expect(textStyle("Recepcionista")).toMatchObject({ fontSize: 16, lineHeight: 23 });
+      expect(iconSizes("chevron-down")).toEqual([20]);
+      expect(iconColors("chevron-down")).toEqual([colors.palette.grey[500]]);
+    });
+
+    it("com erro, borda de 2 e mensagem no vermelho do frame", () => {
+      renderField({ appearance: FIELD_APPEARANCES.FRAME, error: "Escolha o cargo." });
+
+      expect(styleOf(pressable("Cargo"))).toMatchObject({
+        height: 53,
+        borderWidth: 2,
+        borderColor: colors.frames.error,
+      });
+      expect(textStyle("Escolha o cargo.").color).toBe(colors.frames.error);
+    });
+
+    it("sem a opção, continua como antes", () => {
+      renderField({ error: "Escolha o cargo." });
+
+      expect(textStyle("Cargo")).toMatchObject({ fontSize: 12, letterSpacing: 1.2 });
+      expect(styleOf(pressable("Cargo"))).toMatchObject({
+        height: 46,
+        borderWidth: 1,
+        borderColor: colors.wireframe.errorStrong,
+        borderRadius: 8,
+      });
+      expect(iconSizes("chevron-down")).toEqual([16]);
+      expect(textStyle("Escolha o cargo.").color).toBe(colors.wireframe.errorStrong);
     });
   });
 
