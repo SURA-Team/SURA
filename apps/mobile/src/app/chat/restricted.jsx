@@ -48,7 +48,7 @@ export default function RestrictedContactScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <StateCard
           description={card.description}
-          icon="shield-check"
+          icon="shield"
           iconColor={colors.palette.yellow[700]}
           title={card.title}
           tone={STATE_CARD_TONES.WARNING}

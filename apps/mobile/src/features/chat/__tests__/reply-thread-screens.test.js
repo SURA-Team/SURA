@@ -20,6 +20,7 @@ jest.mock("expo-router", () => {
 });
 jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
@@ -45,6 +46,7 @@ const ConversationScreen = require("../../../app/chat/[id]/index").default;
 const MessageActions = require("@/features/chat/components/MessageActions").default;
 const MessageArea = require("@/features/chat/components/MessageArea").default;
 const { router } = require("expo-router");
+const { setStringAsync } = require("expo-clipboard");
 const { createConversationMessagesStore } = require("@/features/chat/useConversationMessages");
 
 const account = MOCK_ACCOUNTS.find((item) => item.email === "admin@sura.test");
@@ -271,6 +273,36 @@ describe("na conversa (cenários 3.1 e 3.4)", () => {
     expect(router.push).toHaveBeenCalledWith(
       `/chat/${encodeURIComponent(IDS.group)}/messages/${encodeURIComponent(original.id)}/thread`,
     );
+  });
+});
+
+describe("copiar texto na conversa (AJUSTE-007; CHAT 30.01)", () => {
+  it("depois de \"Criar tarefa\" e antes de fixar, copia o texto e fecha o menu", async () => {
+    mockSession.user = ADMIN;
+    mockParams.id = IDS.group;
+    mockParams.messageId = undefined;
+    const message = await send("Confere o **304**?");
+    await act(async () => {
+      renderer = create(React.createElement(ConversationScreen));
+    });
+
+    act(() => renderer.root.findByType(MessageArea).props.onLongPressMessage(message));
+    const labels = renderer.root
+      .findByType(MessageActions)
+      .props.sections.flatMap((section) => section.items)
+      .map((item) => item.label);
+    expect(labels.slice(0, 5)).toEqual([
+      "Responder citando",
+      "Responder em tópico",
+      "Criar tarefa",
+      "Copiar texto",
+      "Fixar no topo",
+    ]);
+
+    await act(async () => byLabel("Copiar texto").props.onPress());
+
+    expect(setStringAsync).toHaveBeenCalledWith("Confere o 304?");
+    expect(renderer.root.findByType(MessageActions).props.message).toBeNull();
   });
 });
 

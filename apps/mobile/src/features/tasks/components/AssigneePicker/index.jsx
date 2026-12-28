@@ -100,7 +100,7 @@ export default function AssigneePicker({
         <StateCard
           action={{ label: texts.retry, onPress: options.reload }}
           description={texts.errorDescription}
-          icon="alert"
+          icon="alert-triangle"
           title={texts.errorTitle}
           tone={STATE_CARD_TONES.WARNING}
         />

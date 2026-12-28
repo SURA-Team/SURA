@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useCallback } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import BackButton from "@/components/ui/BackButton";
+import NotificationBackButton from "@/features/notifications/components/NotificationBackButton";
 import UnavailableItem from "@/features/notifications/components/UnavailableItem";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { NOTIFICATION_ROUTES } from "@/services/notifications/notification-routes";
@@ -25,7 +25,7 @@ export default function UnavailableItemScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
-      <BackButton accessibilityLabel="Voltar para as notificações" onPress={backToCenter} variant="frame" />
+      <NotificationBackButton accessibilityLabel="Voltar para as notificações" onPress={backToCenter} />
       <UnavailableItem onBackToCenter={backToCenter} />
     </ScrollView>
   );

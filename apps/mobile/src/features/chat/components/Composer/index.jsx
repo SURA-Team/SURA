@@ -555,7 +555,7 @@ export default function Composer({
             style={({ pressed }) => [styles.roundAction, pressed && styles.smilePressed]}
             testID="composer-attach"
           >
-            <Icon color={colors.palette.primary[600]} name="plus-phosphor" size={20} />
+            <Icon color={colors.palette.primary[600]} name="plus" size={20} />
           </Pressable>
         ) : null}
         <View onLayout={handleFieldLayout} style={styles.field}>

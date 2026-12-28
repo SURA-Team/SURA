@@ -36,8 +36,7 @@ const colors = {
     onBrandSoft: "#F1F0FF",
     onBrandFaint: "#DEDDFE",
     onBrandMuted: "#C9C7F7",
-    onBrandDim: "#C8C2EC",
-    // Subitens do menu (VINC 01 da página REVIEW TELAS; TASK-ORG-045).
+    // Subitens do menu (TAR 38.07).
     onBrandSubitem: "#C9C7F7",
     onDarkMuted: "#FFFFFFE0",
     violetStrong: "#291C7A",
@@ -48,12 +47,10 @@ const colors = {
     lavender: "#F1F0FF",
     lavenderStrong: "#DEDDFE",
     violet: "#C7BFFF",
-    onDark: "#35237E",
-    onDarkSubtle: "rgba(255,255,255,0.08)",
+    onDark: "#1A0F61",
+    onDarkSubtle: "rgba(255,255,255,0.14)",
     onDarkStrong: "rgba(255,255,255,0.16)",
     onDarkFaint: "#FFFFFF38",
-    // Borda do item selecionado do menu (VINC 01; TASK-ORG-045).
-    menuSelected: "rgba(115,102,217,0.6)",
   },
   brand: {
     primary: "#4A45C0",
@@ -65,7 +62,7 @@ const colors = {
     primaryAlt: "#6156D9",
     primaryVivid: "#5147D8",
     eyebrow: "#4A45BF",
-    accent: "#786CF3",
+    accent: "#7866F0",
     onPrimary: "#FFFFFF",
   },
   icon: {
@@ -96,15 +93,16 @@ const colors = {
     expiredBadgeBackground: "#FEF3F2",
     expiredBadgeBorder: "#D92D20",
     expiredBadgeText: "#B42318",
-    online: "#49D17D",
+    online: "#33C773",
   },
   overlay: {
     scrim: "rgba(10,8,28,0.56)",
     loading: "rgba(14, 13, 32, 0.68)",
     modal: "rgba(14, 13, 32, 0.5)",
     whiteSoft: "rgba(255,255,255,0.10)",
-    brandActive: "rgba(122,105,244,0.28)",
-    // Fundo do item selecionado do menu (VINC 01; TASK-ORG-045).
+    // Cartão da pessoa no menu (TAR 38.07).
+    whiteFaint: "rgba(255,255,255,0.08)",
+    // Fundo do item selecionado do menu (TAR 37.07 e 38.07).
     menuSelected: "rgba(74,61,168,0.75)",
     onDarkFill: "#FFFFFF1A",
   },
@@ -177,6 +175,11 @@ const colors = {
     successBadgeSurface: "#E7F5EC",
     successBadgeText: "#1F6B3D",
     acceptedCheck: "#2E7D4F",
+    // Aviso acima do título do login (AUTH 06.3).
+    loginNoticeSurface: "#E6F4FF",
+    loginNoticeBorder: "#0095FF",
+    // Regra da senha já atendida (AUTH 03.3).
+    passwordRuleMet: "#20B486",
   },
   // Cores dos frames da página SPEC 007 — CARGOS que não estão nas escalas
   // acima; usadas só nas telas de cargo (SPEC-007, D18).
@@ -216,10 +219,12 @@ const colors = {
     secondaryText: "#8A5A08",
   },
   gradients: {
-    // Fundo do menu aberto. A barra do cabeçalho tem cor lisa.
+    // Fundo do menu aberto, da esquerda para a direita (TAR 38.07). A barra do
+    // cabeçalho tem cor lisa.
     header: {
-      colors: ["#211071", "#17085F", "#12064D"],
-      locations: [0, 0.58, 1],
+      colors: ["#1A0F6F", "#130A57"],
+      start: { x: 0, y: 0.5 },
+      end: { x: 1, y: 0.5 },
     },
     screen: {
       colors: ["#170c63", "#24138b", "#12084f"],

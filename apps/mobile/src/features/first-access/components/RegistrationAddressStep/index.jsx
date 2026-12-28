@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Icon from "@/components/ui/Icon";
 import OptionSheet from "@/components/ui/OptionSheet";
 import FormField from "@/features/auth/components/FormField";
 import {
   FOUND_FIELD_STYLE,
   LOCKED_FIELD_STYLE,
+  LOCKED_FIELD_TEXT_STYLE,
   errorFieldStyle,
 } from "@/features/first-access/components/registration-field-styles";
 import {
@@ -41,12 +41,7 @@ function PostalCodeStatus({ lookupState, error }) {
   }
 
   if (lookupState === LOOKUP_STATE.FOUND) {
-    return (
-      <View style={styles.statusRow}>
-        <Icon color={colors.status.successText} name="check" size={14} />
-        <Text style={[styles.statusText, styles.found]}>{MESSAGES.POSTAL_CODE_FOUND}</Text>
-      </View>
-    );
+    return <Text style={[styles.statusText, styles.found]}>{MESSAGES.POSTAL_CODE_FOUND}</Text>;
   }
 
   const warning = WARNING_MESSAGES[lookupState];
@@ -137,8 +132,10 @@ export default function RegistrationAddressStep({
           editable: false,
           error: errors[field],
           iconRight: "lock",
-          iconRightColor: colors.icon.muted,
+          iconRightColor: colors.text.black,
+          iconRightSize: 24,
           inputContainerStyle: LOCKED_FIELD_STYLE,
+          inputStyle: LOCKED_FIELD_TEXT_STYLE,
           accessibilityState: { disabled: true },
         }
       : { error: errors[field], inputContainerStyle: errorFieldStyle(errors[field]) };
@@ -240,14 +237,12 @@ const styles = StyleSheet.create({
   number: { flex: 1 },
   complement: { flex: 1.7 },
   dimmed: { opacity: 0.55 },
-  statusRow: { marginTop: -2, flexDirection: "row", alignItems: "center", gap: 6 },
   statusText: {
-    ...typography.small,
-    ...fontVariants.montserrat.regular,
-    marginTop: -2,
+    ...typography.p,
+    ...fontVariants.inter.regular,
     color: colors.text.secondary,
   },
-  found: { marginTop: 0, color: colors.status.successText },
+  found: { color: colors.frames.successIcon },
   warning: { color: colors.status.warningText },
   warningBorder: { borderColor: colors.status.warningText, borderWidth: 2 },
 });

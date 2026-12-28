@@ -28,8 +28,7 @@ import { colors, fontVariants } from "@/theme";
 const PROPERTY_TYPES_COUNT = 2;
 
 // VINC 02 e 08: descrições, ícones e o contador de cada tipo. Os ícones são os
-// do menu; o de Perfis, que os frames revisados não têm, é o de Usuários
-// (TASK-ORG-045). A descrição de Cargos continua a da especificação (6.1) até
+// do VINC 20.01 (AJUSTE-002). A descrição de Cargos continua a da especificação (6.1) até
 // a decisão sobre Perfis em Vínculos (TASK-DOC-071).
 const LINK_TYPE_CARDS = [
   {
@@ -42,7 +41,7 @@ const LINK_TYPE_CARDS = [
   },
   {
     type: LINK_TYPES.SECTORS,
-    icon: "grid",
+    icon: "list",
     title: "Setores",
     description: "Cargos de cada setor",
     count: () => listSectors({ page: 1, pageSize: 1 }).then((r) => r.pagination.totalItems),
@@ -50,7 +49,7 @@ const LINK_TYPE_CARDS = [
   },
   {
     type: LINK_TYPES.JOB_TITLES,
-    icon: "briefcase",
+    icon: "user",
     title: "Cargos",
     description: "Perfis e cargo superior de cada cargo",
     count: (context) =>
@@ -59,7 +58,7 @@ const LINK_TYPE_CARDS = [
   },
   {
     type: LINK_TYPES.ROLES,
-    icon: "users",
+    icon: "shield",
     title: "Perfis",
     description: "Permissões de cada perfil",
     count: (context) =>

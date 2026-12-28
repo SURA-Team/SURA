@@ -106,6 +106,13 @@ describe("AUTH 03.1 — pedido do código", () => {
     expect(StyleSheet.flatten(button("Voltar à tela de entrada").props.style)).toMatchObject({ borderWidth: 1 });
   });
 
+  it("deixa 16 entre os botões, como no frame", async () => {
+    await render(React.createElement(ForgotPasswordScreen));
+    const group = button("Enviar código").parent;
+
+    expect(StyleSheet.flatten(group.props.style).gap).toBe(16);
+  });
+
   it("não envia e-mail inválido", async () => {
     await render(React.createElement(ForgotPasswordScreen));
 
