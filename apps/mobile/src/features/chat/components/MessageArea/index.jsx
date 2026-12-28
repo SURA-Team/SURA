@@ -435,7 +435,7 @@ function NewMessagesButton({ count, onPress }) {
         style={styles.newButton}
       >
         <Text style={styles.newText}>{label}</Text>
-        <Icon color={colors.brand.onPrimary} name="sort-down" size={16} />
+        <Icon color={colors.brand.onPrimary} name="arrow-down" size={16} />
       </Pressable>
     </View>
   );
@@ -484,7 +484,7 @@ function DefaultEmpty() {
   return (
     <View style={styles.empty}>
       <View style={styles.icon}>
-        <Icon color={colors.brand.primary} name="chat" size={26} />
+        <Icon color={colors.brand.primary} name="thread" size={26} />
       </View>
       <Text style={styles.title}>Nenhuma mensagem por aqui</Text>
       <Text style={styles.description}>As mensagens desta conversa aparecem aqui.</Text>

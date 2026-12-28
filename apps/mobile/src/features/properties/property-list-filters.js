@@ -1,4 +1,6 @@
-// Filtros da lista de propriedades (PROP 01.1, 01.7, 01.8 e 01.9).
+import { FILTER_FIELD_DISPLAYS } from "@/components/ui/FilterPanel";
+
+// Filtros da lista de propriedades (PROP 05.50, 01.7, 01.8 e 01.9).
 //
 // "Situação" é o parâmetro `status` de `listProperties` (RN-ORG-168), uma
 // situação por vez: "Todas", o padrão, envia `status=all`; "Ativas", `active`; e
@@ -81,10 +83,23 @@ export function buildRegionField({ state = REGION_OPTIONS_STATE.LOADING, regions
   };
 }
 
-/** Campos de seletor do painel: tipo e região. A situação vai em chips. */
+/**
+ * Campos do painel: o tipo num campo que abre e a região com todas as opções à
+ * vista (PROP 05.50). Sem as regiões do servidor, a lista teria só "Todas as
+ * regiões"; o campo, então, mostra que está carregando ou indisponível (PROP
+ * 05.49 e 05.51).
+ */
 export function buildPropertySelectFilterFields(regionField) {
   const [typeField] = PROPERTY_FILTER_FIELDS;
-  return [typeField, regionField];
+  const hasRegions = regionField.options.length > 1;
+
+  return [
+    { ...typeField, display: FILTER_FIELD_DISPLAYS.SELECT },
+    {
+      ...regionField,
+      display: hasRegions ? FILTER_FIELD_DISPLAYS.LIST : FILTER_FIELD_DISPLAYS.SELECT,
+    },
+  ];
 }
 
 // Situação na pílula "Situação: Todas" da própria lista, fora do painel

@@ -26,12 +26,14 @@ jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const permissionsService = require("@/services/permissions/permissions-service");
 const propertySectorsService = require("@/services/property-sectors/property-sectors-service");
+const StatusBadge = require("@/components/ui/StatusBadge").default;
 const PropertySectorScreen = require("../../../app/properties/[id]/sectors/[sectorId]/index").default;
 
 const { PERMISSIONS } = permissionsService;
@@ -104,6 +106,17 @@ function button(label) {
   return renderer.root.findAll((node) => node.type === Button && node.props.label === label)[0];
 }
 
+/** Medidas do selo da situação e do texto dele. */
+function badgeStyles() {
+  const { style, textStyle, ...props } = renderer.root.findByType(StatusBadge).props;
+  return { ...props, style: StyleSheet.flatten(style), textStyle: StyleSheet.flatten(textStyle) };
+}
+
+const FRAME_BADGE = Object.freeze({
+  style: { minHeight: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  textStyle: { fontSize: 11, lineHeight: 16 },
+});
+
 beforeEach(() => {
   globalThis.fetch = jest.fn(() => {
     throw new Error("O teste não deve chamar a rede.");
@@ -147,6 +160,37 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(numbers).toEqual(expect.arrayContaining([7, 2]));
     expect(list).toHaveBeenCalledWith("property-1", "sector-1", { page: 1, pageSize: 5 });
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("o selo tem o tamanho e a cor do PROP 09.03 (AJUSTE-024)", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ);
+    serve();
+
+    await render();
+
+    expect(badgeStyles()).toMatchObject({
+      ...FRAME_BADGE,
+      background: "#E7F5EC",
+      color: "#1F6B3D",
+      label: "Com colaboradores",
+    });
+  });
+
+  it("\"Editar\" e \"Ver todos\" ficam encostados à direita, com 44 ou mais de toque (AJUSTE-024)", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ, PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE);
+    serve();
+
+    await render();
+
+    ["Editar", "Ver todos (7)"].forEach((label) => {
+      const { minHeight, marginVertical, paddingHorizontal, marginHorizontal, borderWidth } =
+        StyleSheet.flatten(button(label).props.style);
+      expect(borderWidth).toBe(0);
+      expect(paddingHorizontal + marginHorizontal).toBe(0);
+      expect(minHeight).toBeGreaterThanOrEqual(44);
+      // Na linha, ocupa só os 23 do título.
+      expect(minHeight + 2 * marginVertical).toBe(23);
+    });
   });
 
   it("\"Cargos ativos\" não conta o cargo inativado, que continua na lista do setor (RN-ORG-99)", async () => {
@@ -223,6 +267,7 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(texts()).toContain("Sem responsável");
     // PROP 09.49: o selo é o da propriedade inativa, no lugar da situação.
     expect(texts()).toContain("Propriedade inativa");
+    expect(badgeStyles()).toMatchObject(FRAME_BADGE);
     expect(texts()).not.toContain("Com colaboradores");
     expect(texts()).not.toContain(
       "Este setor não tem responsável próprio. Quem responde é o responsável da propriedade.",
@@ -273,6 +318,7 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     await render();
 
     expect(texts()).toContain("Sem colaboradores");
+    expect(badgeStyles()).toMatchObject(FRAME_BADGE);
     expect(texts()).not.toContain("Com colaboradores");
     expect(texts()).toContain("Colaboradores");
     expect(texts()).toContain("Cargos ativos");

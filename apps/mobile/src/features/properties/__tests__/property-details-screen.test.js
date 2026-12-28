@@ -28,7 +28,7 @@ jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
-const { Linking } = require("react-native");
+const { Linking, StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
@@ -38,6 +38,7 @@ const permissionsService = require("@/services/permissions/permissions-service")
 const propertiesService = require("@/services/properties/properties-service");
 const usersService = require("@/services/users/users-service");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
+const { colors } = require("@/theme");
 const PropertyDetailsScreen = require("../../../app/properties/[id]/index").default;
 
 let renderer;
@@ -54,6 +55,14 @@ function texts() {
   return renderer.root
     .findAll((node) => typeof node.props.children === "string")
     .map((node) => node.props.children);
+}
+
+/** Estilo achatado do primeiro texto com esse conteúdo. */
+function textStyle(content) {
+  return StyleSheet.flatten(
+    renderer.root.findAll((node) => node.props.children === content && node.props.style)[0].props
+      .style,
+  );
 }
 
 async function pressButton(label) {
@@ -125,6 +134,21 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     // O que o frame não tem sai do detalhe (DEC-049, q2).
     expect(shown).not.toContain("Situação");
     expect(shown).not.toContain("Dados cadastrais e principais contatos.");
+  });
+
+  it("\"Voltar\" em 16 com a seta escura e a frase de apoio cinza, como no PROP 05.12 (AJUSTE-024)", async () => {
+    withRecord({});
+    await render("property-1");
+
+    expect(textStyle("Voltar")).toMatchObject({ fontSize: 16, color: colors.brand.deep });
+    const arrow = renderer.root.findAll((node) => node.props.name === "arrow-left")[0];
+    expect(arrow.props.color).toBe(colors.brand.deep);
+    expect(textStyle("Veja os dados e a equipe desta propriedade.").color).toBe(
+      colors.palette.grey[500],
+    );
+    expect(
+      renderer.root.findAll((node) => node.props.accessibilityLabel === "Voltar para propriedades"),
+    ).not.toHaveLength(0);
   });
 
   it("telefone e e-mail abrem a ligação e o e-mail (cenário 2)", async () => {
@@ -216,6 +240,10 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     expect(openModal().primaryAction.label).toBe("Ver colaboradores");
     expect(openModal().secondaryAction.label).toBe("Entendi");
     expect(inactivate).not.toHaveBeenCalled();
+    // Rótulo e linhas das caixas em 13 (AJUSTE-024).
+    ["O que impede", "120 pessoas ativas", "Ao inativar, também"].forEach((text) =>
+      expect(textStyle(text)).toMatchObject({ fontSize: 13, lineHeight: 19 }),
+    );
 
     await pressModal("primaryAction");
 

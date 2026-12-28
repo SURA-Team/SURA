@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BottomSheet from "@/components/ui/BottomSheet";
 import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
@@ -12,9 +13,21 @@ import { colors, fontVariants, typography } from "@/theme";
 // `CARD` (padrão): cartão na página, com um `InlineSelect` por campo. `SHEET`:
 // folha que sobe do rodapé, com "x", as opções de cada campo em chips, "Ver N"
 // em largura total e "Limpar" como link, como nos frames de cargo (CARG 07.04).
+// `SCROLL_SHEET`: a mesma folha sobre o `BottomSheet`, para painéis altos: os
+// campos rolam, os botões ficam fixos, e cada campo escolhe o seu `display`
+// (PROP 05.50).
 export const FILTER_PANEL_PRESENTATIONS = Object.freeze({
   CARD: "card",
   SHEET: "sheet",
+  SCROLL_SHEET: "scrollSheet",
+});
+
+// Como um campo aparece na `SCROLL_SHEET`: botões lado a lado (padrão), campo
+// que abre as opções ou lista com todas à vista.
+export const FILTER_FIELD_DISPLAYS = Object.freeze({
+  CHIPS: "chips",
+  SELECT: "select",
+  LIST: "list",
 });
 
 /**
@@ -30,9 +43,10 @@ export const FILTER_PANEL_PRESENTATIONS = Object.freeze({
  *   de limpar fica do tamanho do texto, como no PROP 01.1 revisado.
  * @param {boolean} [applyDisabled] bloqueia o botão de aplicar enquanto o
  *   rascunho tem erro, como o período inválido do ARQ 01.9.
- * @param {"card" | "sheet"} [presentation] `FILTER_PANEL_PRESENTATIONS`.
- * @param {boolean} [visible] só na folha: se ela está aberta.
- * @param {() => void} [onClose] só na folha: "x", toque fora e voltar do
+ * @param {"card" | "sheet" | "scrollSheet"} [presentation]
+ *   `FILTER_PANEL_PRESENTATIONS`.
+ * @param {boolean} [visible] só nas folhas: se ela está aberta.
+ * @param {() => void} [onClose] só nas folhas: "x", toque fora e voltar do
  *   Android; o rascunho não é aplicado.
  */
 export default function FilterPanel({
@@ -54,9 +68,12 @@ export default function FilterPanel({
   onClose,
   style,
 }) {
-  if (presentation === FILTER_PANEL_PRESENTATIONS.SHEET) {
+  if (presentation !== FILTER_PANEL_PRESENTATIONS.CARD) {
+    const Sheet =
+      presentation === FILTER_PANEL_PRESENTATIONS.SCROLL_SHEET ? FilterScrollSheet : FilterSheet;
+
     return (
-      <FilterSheet
+      <Sheet
         applyDisabled={applyDisabled}
         applyLabel={applyLabel}
         clearLabel={clearLabel}
@@ -71,7 +88,7 @@ export default function FilterPanel({
         visible={visible}
       >
         {children}
-      </FilterSheet>
+      </Sheet>
     );
   }
 
@@ -158,6 +175,188 @@ function FilterCard({
   );
 }
 
+/** Campo em chips de escolha única, lado a lado. */
+function ChipsField({ field, value, onChange }) {
+  return (
+    <View style={sheetStyles.field}>
+      <Text style={sheetStyles.fieldLabel}>{field.label.toUpperCase()}</Text>
+      <View accessibilityLabel={field.label} accessibilityRole="radiogroup" style={sheetStyles.options}>
+        {field.options.map((option) => {
+          const isSelected = value === option.value;
+
+          return (
+            <Pressable
+              accessibilityLabel={option.label}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              key={String(option.value)}
+              onPress={() => onChange?.(field.key, option.value)}
+              style={({ pressed }) => [
+                sheetStyles.option,
+                isSelected && sheetStyles.optionSelected,
+                pressed && sheetStyles.pressed,
+              ]}
+            >
+              {isSelected ? <Icon color={colors.brand.primary} name="check" size={16} /> : null}
+              <Text style={[sheetStyles.optionText, isSelected && sheetStyles.optionTextSelected]}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Campo com todas as opções à vista, uma por linha (Região do PROP 05.50). */
+function ListField({ field, value, onChange }) {
+  return (
+    <View style={sheetStyles.field}>
+      <Text style={sheetStyles.fieldLabel}>{field.label.toUpperCase()}</Text>
+      <View accessibilityLabel={field.label} accessibilityRole="radiogroup" style={sheetStyles.list}>
+        {field.options.map((option, index) => {
+          const isSelected = value === option.value;
+
+          return (
+            <Pressable
+              accessibilityLabel={option.label}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              key={String(option.value)}
+              onPress={() => onChange?.(field.key, option.value)}
+              style={({ pressed }) => [
+                sheetStyles.listOption,
+                index > 0 && sheetStyles.listDivider,
+                pressed && sheetStyles.pressed,
+              ]}
+            >
+              <Text style={[sheetStyles.listText, isSelected && sheetStyles.listTextSelected]}>
+                {option.label}
+              </Text>
+              <View style={[sheetStyles.radio, isSelected && sheetStyles.radioSelected]}>
+                {isSelected ? <View style={sheetStyles.radioDot} /> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      {field.hint ? <Text style={sheetStyles.hint}>{field.hint}</Text> : null}
+    </View>
+  );
+}
+
+/** Campo que abre as opções no próprio lugar, nas medidas da folha. */
+function SelectField({ field, value, onChange, isOpen, onOpenChange }) {
+  // "Todos os tipos" é uma escolha, em texto escuro; "Carregando as opções…"
+  // e "Indisponível" não são, e ficam no cinza do texto de exemplo.
+  const isChoice = field.options.some(
+    (option) => option.value === value && (value || option.label === field.placeholder),
+  );
+
+  return (
+    <InlineSelect
+      hint={field.hint}
+      iconSize={20}
+      isOpen={isOpen}
+      label={field.label}
+      labelStyle={[sheetStyles.fieldLabel, sheetStyles.selectLabel]}
+      onChange={(nextValue) => onChange?.(field.key, nextValue)}
+      onOpenChange={onOpenChange}
+      options={field.options}
+      placeholder={field.placeholder}
+      selectStyle={sheetStyles.select}
+      textStyle={[sheetStyles.selectText, isChoice && sheetStyles.selectTextChoice]}
+      value={value}
+    />
+  );
+}
+
+/** "Ver N" em largura total e "Limpar" sem borda, um embaixo do outro. */
+function SheetActions({ applyLabel, applyDisabled, onApply, clearLabel, onClear }) {
+  return (
+    <>
+      <Button
+        disabled={applyDisabled}
+        label={applyLabel}
+        onPress={onApply}
+        size={BUTTON_SIZES.LARGE}
+        style={sheetStyles.apply}
+        textStyle={sheetStyles.applyText}
+      />
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={4}
+        onPress={onClear}
+        style={({ pressed }) => [sheetStyles.clear, pressed && sheetStyles.pressed]}
+      >
+        <Text style={sheetStyles.clearText}>{clearLabel}</Text>
+      </Pressable>
+    </>
+  );
+}
+
+/** A folha do PROP 05.50: campos de tipos diferentes, com rolagem e botões fixos. */
+function FilterScrollSheet({
+  visible,
+  title,
+  fields,
+  values,
+  onChange,
+  onClear,
+  onApply,
+  onClose,
+  clearLabel,
+  applyLabel,
+  applyDisabled,
+  leading,
+  children,
+}) {
+  const [openField, setOpenField] = useState(null);
+
+  return (
+    <BottomSheet
+      footer={
+        <SheetActions
+          applyDisabled={applyDisabled}
+          applyLabel={applyLabel}
+          clearLabel={clearLabel}
+          onApply={onApply}
+          onClear={onClear}
+        />
+      }
+      onClose={onClose}
+      title={title}
+      visible={visible}
+    >
+      {leading}
+
+      {fields.map((field) => {
+        const fieldProps = { field, onChange, value: values[field.key] };
+
+        if (field.display === FILTER_FIELD_DISPLAYS.SELECT) {
+          return (
+            <SelectField
+              {...fieldProps}
+              isOpen={openField === field.key}
+              key={field.key}
+              onOpenChange={(isOpen) => setOpenField(isOpen ? field.key : null)}
+            />
+          );
+        }
+
+        return field.display === FILTER_FIELD_DISPLAYS.LIST ? (
+          <ListField {...fieldProps} key={field.key} />
+        ) : (
+          <ChipsField {...fieldProps} key={field.key} />
+        );
+      })}
+
+      {children}
+    </BottomSheet>
+  );
+}
+
 /** A folha do CARG 07.04: cada campo vira uma linha de chips de escolha única. */
 function FilterSheet({
   visible,
@@ -207,56 +406,18 @@ function FilterSheet({
           {leading}
 
           {fields.map((field) => (
-            <View key={field.key} style={sheetStyles.field}>
-              <Text style={sheetStyles.fieldLabel}>{field.label.toUpperCase()}</Text>
-              <View accessibilityLabel={field.label} accessibilityRole="radiogroup" style={sheetStyles.options}>
-                {field.options.map((option) => {
-                  const isSelected = values[field.key] === option.value;
-
-                  return (
-                    <Pressable
-                      accessibilityLabel={option.label}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: isSelected }}
-                      key={String(option.value)}
-                      onPress={() => onChange?.(field.key, option.value)}
-                      style={({ pressed }) => [
-                        sheetStyles.option,
-                        isSelected && sheetStyles.optionSelected,
-                        pressed && sheetStyles.pressed,
-                      ]}
-                    >
-                      {isSelected ? (
-                        <Icon color={colors.brand.primary} name="check" size={16} />
-                      ) : null}
-                      <Text style={[sheetStyles.optionText, isSelected && sheetStyles.optionTextSelected]}>
-                        {option.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
+            <ChipsField field={field} key={field.key} onChange={onChange} value={values[field.key]} />
           ))}
 
           {children}
 
-          <Button
-            disabled={applyDisabled}
-            label={applyLabel}
-            onPress={onApply}
-            size={BUTTON_SIZES.LARGE}
-            style={sheetStyles.apply}
-            textStyle={sheetStyles.applyText}
+          <SheetActions
+            applyDisabled={applyDisabled}
+            applyLabel={applyLabel}
+            clearLabel={clearLabel}
+            onApply={onApply}
+            onClear={onClear}
           />
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={4}
-            onPress={onClear}
-            style={({ pressed }) => [sheetStyles.clear, pressed && sheetStyles.pressed]}
-          >
-            <Text style={sheetStyles.clearText}>{clearLabel}</Text>
-          </Pressable>
         </Pressable>
       </Pressable>
     </Modal>
@@ -368,6 +529,47 @@ const sheetStyles = StyleSheet.create({
     color: colors.palette.grey[600],
   },
   optionTextSelected: { color: colors.brand.primary },
+  // Lista de opções do PROP 05.50: uma por linha, com o marcador à direita.
+  list: {
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
+  listOption: { paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  listDivider: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
+  listText: {
+    ...fontVariants.inter.regular,
+    flex: 1,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  listTextSelected: { ...fontVariants.inter.semiBold },
+  radio: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors.palette.grey[400],
+    borderRadius: 11,
+  },
+  radioSelected: { borderColor: colors.brand.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.primary },
+  hint: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  // O rótulo do `InlineSelect` nasce com letras espaçadas; no frame, não.
+  selectLabel: { letterSpacing: 0 },
+  select: { paddingHorizontal: 14, paddingVertical: 13, borderWidth: 1 },
+  selectText: { fontSize: 16, lineHeight: 23 },
+  selectTextChoice: { color: colors.palette.grey[900] },
   apply: { width: "100%", borderRadius: 12 },
   applyText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
   // "Limpar": botão de texto da largura da folha, com 48 de altura.

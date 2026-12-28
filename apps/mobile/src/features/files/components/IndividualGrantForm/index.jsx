@@ -5,7 +5,7 @@ import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import TextField from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES, frameFieldStyles } from "@/components/ui/TextField";
 import {
   GRANT_REASON_MAX_LENGTH,
   describePerson,
@@ -95,9 +95,9 @@ export default function IndividualGrantForm({
         <View style={styles.card}>
           {person ? (
             <View style={styles.personField}>
-              <Text style={styles.label}>PESSOA</Text>
+              <Text style={frameFieldStyles.label}>PESSOA</Text>
               <View style={styles.person}>
-                <Avatar name={person.name} size={36} />
+                <Avatar colored name={person.name} size={32} />
                 <View style={styles.personTexts}>
                   <Text numberOfLines={1} style={styles.personName}>
                     {person.name}
@@ -111,7 +111,7 @@ export default function IndividualGrantForm({
                 <Pressable
                   accessibilityLabel={`Trocar ${person.name}`}
                   accessibilityRole="button"
-                  hitSlop={8}
+                  hitSlop={12}
                   onPress={() => {
                     setPerson(null);
                     setQuery("");
@@ -123,6 +123,7 @@ export default function IndividualGrantForm({
             </View>
           ) : (
             <AutocompleteField
+              appearance={FIELD_APPEARANCES.FRAME}
               emptyMessage="Nenhuma pessoa encontrada."
               error={errors.user}
               label="PESSOA"
@@ -140,6 +141,7 @@ export default function IndividualGrantForm({
           )}
 
           <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
             error={errors.reason}
             label="MOTIVO"
             maxLength={GRANT_REASON_MAX_LENGTH}
@@ -152,6 +154,7 @@ export default function IndividualGrantForm({
             value={reason}
           />
           <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
             error={errors.expiresAt}
             hint={errors.expiresAt ? undefined : "O acesso termina sozinho nesta data."}
             iconLeft="calendar"
@@ -189,28 +192,38 @@ export default function IndividualGrantForm({
 
 const styles = StyleSheet.create({
   card: {
-    gap: 14,
+    gap: 16,
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
-  label: { ...fontVariants.inter.semiBold, fontSize: 12, letterSpacing: 0.4, color: colors.palette.grey[700] },
   personField: { gap: 6 },
   person: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 12,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
   },
-  personTexts: { flex: 1, gap: 2 },
-  personName: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.text.primary },
-  personSubtitle: { ...fontVariants.inter.regular, fontSize: 13, color: colors.text.subtle },
-  change: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.brand.primary },
+  personTexts: { flex: 1 },
+  personName: {
+    ...fontVariants.inter.medium,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  personSubtitle: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  change: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20, color: colors.brand.primary },
   cancel: { paddingHorizontal: 12, paddingVertical: 12 },
   cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },
   disabledText: { opacity: 0.5 },

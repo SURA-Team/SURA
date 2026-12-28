@@ -33,7 +33,8 @@ export const SEARCH_FILTER_VARIANTS = Object.freeze({
  *   botão fica preenchido.
  * @param {() => void} [onClear] mostra o "x" que apaga a busca (`SearchField`).
  * @param {boolean} [highlightOnFocus] moldura roxa na busca com foco.
- * @param {"default" | "pill"} [variant] `SEARCH_FILTER_VARIANTS`.
+ * @param {"default" | "pill"} [variant] `SEARCH_FILTER_VARIANTS`. Com a `PILL` das
+ *   duas, só o texto da busca e a lupa seguem a aparência: ficam cinza (PROP 11.01).
  */
 export default function SearchFilterBar({
   value = "",
@@ -59,6 +60,7 @@ export default function SearchFilterBar({
     return (
       <View style={[styles.container, styles.variantPillContainer, style]}>
         <SearchField
+          appearance={isPill ? SEARCH_FIELD_APPEARANCES.FRAME : SEARCH_FIELD_APPEARANCES.DEFAULT}
           onChangeText={onChangeText}
           onSubmit={onSubmit}
           placeholder={placeholder}
@@ -92,6 +94,7 @@ export default function SearchFilterBar({
         onSubmit={onSubmit}
         appearance={isPill ? SEARCH_FIELD_APPEARANCES.FRAME : SEARCH_FIELD_APPEARANCES.DEFAULT}
         placeholder={placeholder}
+        style={styles.search}
         value={value}
       />
 
@@ -130,6 +133,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  // A busca ocupa o que sobra ao lado do botão.
+  search: { flex: 1 },
   filterButton: {
     width: 92,
     paddingHorizontal: 10,
@@ -171,7 +176,7 @@ const styles = StyleSheet.create({
   pillButtonTextIdle: { color: colors.palette.grey[600] },
   // Variante PILL das Propriedades (PROP 05.49 a 05.51).
   variantPillContainer: { gap: 8 },
-  variantPillSearch: { borderRadius: 12 },
+  variantPillSearch: { flex: 1, borderRadius: 12 },
   variantPillButton: {
     height: 44,
     paddingHorizontal: 12,
