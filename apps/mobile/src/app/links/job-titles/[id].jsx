@@ -473,7 +473,7 @@ export default function LinkJobTitleScreen() {
         <StateCard
           action={{ label: "Voltar", onPress: requestLeave }}
           description="Este cargo não existe mais. Volte à lista e tente de novo."
-          icon="list"
+          icon="user"
           title="Cargo não encontrado"
         />
       );

@@ -209,7 +209,7 @@ export default function LinkJobTitlesScreen() {
     if (rolesCount === 0) badges.push(WITHOUT_ROLES_BADGE);
 
     return (
-      // VINC 08.44: ícone de maleta, cargo superior sob o nome, "N perfis" no
+      // VINC 08.44: ícone de pessoa, cargo superior sob o nome, "N perfis" no
       // rodapé e os selos à direita.
       <LinkCard
         badges={badges}

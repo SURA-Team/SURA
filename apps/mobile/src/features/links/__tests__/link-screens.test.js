@@ -199,7 +199,11 @@ describe("menu e tipos de vínculo", () => {
         .at(-1);
     const iconOf = (label) => itemOf(label).findAllByType(Icon)[0].props.name;
 
-    expect(iconOf("Estruturas")).toBe("tree-structure");
+    expect(["Tela Inicial", "Estruturas", "Tarefas"].map(iconOf)).toEqual([
+      "home",
+      "tree-structure",
+      "task",
+    ]);
     if (!texts().includes("Setores")) {
       await act(async () => itemOf("Estruturas").props.onPress());
     }

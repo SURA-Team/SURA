@@ -32,12 +32,15 @@ const OUTSIDE_PHOSPHOR = {
 
 // Quem pode desenhar SVG. A barra de formatação do Chat traz os `ic/…` do CHAT 32.02
 // no próprio arquivo.
-const SVG_FILES = [
+const DRAWING_FILES = [
   "components/ui/Icon/index.jsx",
   "components/ui/Loading/index.jsx",
   "components/ui/Logo/index.jsx",
   "features/chat/components/FormatToolbar/index.jsx",
 ];
+
+// O desenho à mão e os pacotes com outros conjuntos de ícones.
+const DRAWING_PACKAGES = /["'](react-native-svg|expo-symbols|@expo\/vector-icons)(\/[^"']*)?["']/;
 
 function sourceFiles(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -195,12 +198,10 @@ describe("ícones usados no código (AJUSTE-002)", () => {
     expect(iconNames.filter((name) => !used.has(name))).toEqual([]);
   });
 
-  it("nenhuma tela desenha o próprio ícone", () => {
-    const drawing = files.filter((file) =>
-      fs.readFileSync(file, "utf8").includes('from "react-native-svg"'),
-    );
+  it("nenhuma tela desenha o próprio ícone nem usa outro conjunto", () => {
+    const drawing = files.filter((file) => DRAWING_PACKAGES.test(fs.readFileSync(file, "utf8")));
 
-    expect(drawing.map(relative).sort()).toEqual(SVG_FILES);
+    expect(drawing.map(relative).sort()).toEqual(DRAWING_FILES);
   });
 
   it("a leitura do código acha o nome em cada jeito de escrever", () => {
@@ -245,10 +246,11 @@ describe("desenhos da peça `Icon` (AJUSTE-002)", () => {
     expect(viewBox).toBe("0 0 256 256");
     expect(paths).toHaveLength(1);
     // Um contorno só, pintado, sem traço por cima, com até duas casas, como nos
-    // arquivos do Phosphor: caminho exportado de um frame de 20 ou 24 não passa.
+    // arquivos do Phosphor: caminho exportado de um frame do Figma não passa.
     expect(paths[0]).toMatchObject({ fill: "#123456" });
     expect(paths[0].stroke).toBeUndefined();
-    expect(paths[0].d).toMatch(/^M(-?(\d+(\.\d{1,2})?|\.\d{1,2})|[A-Za-z,])+$/);
+    expect(paths[0].d).toMatch(/^M[\dA-Za-z.,-]+$/);
+    expect(paths[0].d).not.toMatch(/\.\d{3}/);
   });
 
   it("cada desenho tem um nome só", () => {
