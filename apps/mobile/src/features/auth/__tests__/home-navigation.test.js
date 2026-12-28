@@ -447,7 +447,10 @@ describe("login e home integrada", () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(saveSession).not.toHaveBeenCalled();
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AppModal").props.visible).toBe(true);
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      iconName: "error-bold",
+      visible: true,
+    });
     if (status === 401) {
       expect(result.fieldErrors).toEqual({
         email: "Confira seu e-mail.",
@@ -465,7 +468,10 @@ describe("login e home integrada", () => {
 
     expect(router.replace).not.toHaveBeenCalled();
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AppModal").props.visible).toBe(true);
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      iconName: "error-bold",
+      visible: true,
+    });
   });
 
   it("entrega o usuário autenticado ao cabeçalho da home e aguarda a limpeza da sessão ao sair", async () => {

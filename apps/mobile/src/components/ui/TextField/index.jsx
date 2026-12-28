@@ -74,7 +74,7 @@ export const HINT_TONES = Object.freeze({
 
 const HINT_TONE_STYLES = {
   [HINT_TONES.INFO]: { icon: "alert-circle", color: colors.brand.primary },
-  [HINT_TONES.SUCCESS]: { icon: "check", color: colors.status.successText },
+  [HINT_TONES.SUCCESS]: { icon: "check", iconSize: 16, color: colors.status.successText },
   [HINT_TONES.KEPT]: { icon: "check-circle", iconSize: 16, color: colors.status.successText },
 };
 

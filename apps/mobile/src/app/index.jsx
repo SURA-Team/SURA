@@ -32,7 +32,7 @@ export default function HomeScreen() {
       router.replace(entryRouteFor(accessStage));
     } catch (error) {
       setModalConfig({
-        iconName: "error",
+        iconName: "error-bold",
         title: "Não foi possível conectar",
         description: getLoginErrorMessage(error),
         primaryAction: { label: "Fechar" },
@@ -55,7 +55,7 @@ export default function HomeScreen() {
 
   function handleContactSubmit() {
     setModalConfig({
-      iconName: "confirmed",
+      iconName: "confirmed-bold",
       title: "Mensagem enviada",
       description: "Sua solicitação foi recebida.",
       primaryAction: { label: "Fechar" },
