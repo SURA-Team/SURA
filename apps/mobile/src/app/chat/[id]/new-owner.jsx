@@ -5,7 +5,7 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FieldError from "@/components/ui/FieldError";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ActionBar, ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
@@ -59,7 +59,12 @@ export default function ChooseNewOwnerScreen() {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
-          <PageHeading backAccessibilityLabel="Voltar aos participantes" onBack={leave} title="Escolha o novo dono" />
+          <PageHeading
+            appearance={PAGE_HEADING_APPEARANCES.FRAME}
+            backAccessibilityLabel="Voltar aos participantes"
+            onBack={leave}
+            title="Escolha o novo dono"
+          />
           {isLoading ? (
             <SkeletonList count={4} label="Carregando participantes…" />
           ) : (
@@ -220,6 +225,7 @@ export default function ChooseNewOwnerScreen() {
           <OfflineBanner message={`Sem conexão. A saída do ${noun} fica bloqueada até a conexão voltar.`} />
         ) : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar aos participantes"
           onBack={leave}
           subtitle={subtitle}
@@ -274,7 +280,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   hint: {

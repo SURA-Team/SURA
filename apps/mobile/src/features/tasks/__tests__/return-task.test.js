@@ -32,10 +32,12 @@ const {
   type,
   UNAVAILABLE_MESSAGE,
 } = require("../test-support/task-screens");
+const { StyleSheet, Text } = require("react-native");
 const AssigneePicker = require("@/features/tasks/components/AssigneePicker").default;
 const ReturnTaskSheet = require("@/features/tasks/components/ReturnTaskSheet").default;
 const { currentTaskNotice, currentTaskNoticeDetails } = require("@/features/tasks/task-notice");
 const { rememberedTask } = require("@/features/tasks/task-cache");
+const { fontVariants } = require("@/theme");
 
 jest.setTimeout(20000);
 
@@ -103,6 +105,18 @@ describe("devolver, na conta do responsável", () => {
       bottom: 89,
       isProminent: true,
     });
+  });
+
+  it("os botões da folha usam a letra do frame (TAR 36.21)", async () => {
+    await openSheet(await createReceived());
+
+    for (const label of [CONFIRM, "Cancelar"]) {
+      expect(StyleSheet.flatten(button(label).findByType(Text).props.style)).toMatchObject({
+        ...fontVariants.inter.semiBold,
+        fontSize: 16,
+        lineHeight: 20,
+      });
+    }
   });
 
   it.each([

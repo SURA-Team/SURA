@@ -92,25 +92,26 @@ const styles = StyleSheet.create({
   blockHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   blockTitle: {
     ...typography.h6,
-    ...fontVariants.montserrat.bold,
+    ...fontVariants.inter.semiBold,
+    lineHeight: 24,
     color: colors.text.input,
   },
   edit: {
     ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.medium,
     color: colors.brand.primary,
   },
   disabled: { opacity: 0.45 },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   rowLabel: {
     ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     color: colors.text.secondary,
   },
   // À direita, como no USR 17.17.
   rowValue: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     flex: 1,
     textAlign: "right",
     color: colors.text.input,
@@ -119,12 +120,13 @@ const styles = StyleSheet.create({
   photoTexts: { flex: 1, gap: 2 },
   photoName: {
     ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     color: colors.text.input,
   },
   photoStatus: {
-    ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
   avatar: {
@@ -139,7 +141,7 @@ const styles = StyleSheet.create({
   avatarImage: { width: "100%", height: "100%" },
   initials: {
     ...typography.p,
-    ...fontVariants.montserrat.bold,
+    ...fontVariants.inter.semiBold,
     color: colors.brand.primary,
   },
 });

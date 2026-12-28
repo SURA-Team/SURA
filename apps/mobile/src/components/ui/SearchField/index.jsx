@@ -46,7 +46,7 @@ export default function SearchField({
   ...textInputProps
 }) {
   // Os frames de cargo (`appearance`) e os das SPEC 009 e 013 (`variant`)
-  // dividem as cores; o raio 12 e o "x" cheio são só dos de cargo.
+  // dividem as cores e o "x"; o raio 12 é só dos de cargo.
   const isCargoFrame = appearance === SEARCH_FIELD_APPEARANCES.FRAME;
   const isVariantFrame = variant === "frame";
   const isFrame = isCargoFrame || isVariantFrame;
@@ -98,14 +98,10 @@ export default function SearchField({
           hitSlop={isFrame ? 12 : 8}
           onPress={onClear}
         >
-          {isVariantFrame ? (
+          {isFrame ? (
             <Icon color={colors.palette.grey[400]} name="x-circle" size={20} />
           ) : (
-            <Icon
-              color={isFrame ? colors.palette.grey[400] : colors.icon.subtle}
-              name="close-circle-fill"
-              size={isFrame ? 20 : 18}
-            />
+            <Icon color={colors.icon.subtle} name="close-circle-fill" size={18} />
           )}
         </Pressable>
       ) : null}

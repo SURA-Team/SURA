@@ -53,6 +53,7 @@ const {
   setSessionEndedHandler,
 } = require("@/services/http/client");
 const { revokeServerSession } = require("@/services/auth/session-logout");
+const { ApiRequestError } = require("@/services/http/errors");
 const {
   clearSession,
   restoreSession,
@@ -447,13 +448,56 @@ describe("login e home integrada", () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(saveSession).not.toHaveBeenCalled();
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AppModal").props.visible).toBe(true);
-    if (status === 401) {
-      expect(result.fieldErrors).toEqual({
-        email: "Confira seu e-mail.",
-        password: "Confira sua senha.",
-      });
-    }
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      iconName: "error-bold",
+      visible: true,
+    });
+    // 403 é a conta sem acesso: reage como a senha errada, para não se revelar.
+    expect(result.fieldErrors).toEqual(
+      status === 500
+        ? null
+        : { email: "Confira seu e-mail.", password: "Confira sua senha." },
+    );
+  });
+
+  // AJUSTE-012: cada causa tem o seu aviso, e só a falta de resposta fala em conexão.
+  it.each([
+    [
+      "credencial errada",
+      { status: 401, code: "AUTH_LOGIN_FAILED" },
+      "Não foi possível entrar",
+      "Confira seu e-mail e sua senha.",
+    ],
+    [
+      "sem internet",
+      { status: 0, code: "NETWORK_ERROR" },
+      "Não foi possível conectar",
+      "Verifique sua internet e tente novamente.",
+    ],
+    [
+      "servidor fora do ar",
+      { status: 503, code: "SERVICE_UNAVAILABLE" },
+      "Não foi possível entrar agora",
+      "Tente novamente em alguns instantes.",
+    ],
+    [
+      "limite de tentativas",
+      { status: 429, code: "AUTH_RATE_LIMIT_EXCEEDED" },
+      "Muitas tentativas",
+      "Aguarde alguns minutos e tente novamente.",
+    ],
+  ])("mostra no pop-up o aviso de %s", async (_cause, failure, title, description) => {
+    login.mockRejectedValue(new ApiRequestError("Texto do servidor.", failure));
+    await openLogin();
+    await act(async () => {
+      await renderer.root.findByType("AuthFlow").props.onLogin(CREDENTIALS);
+    });
+
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      visible: true,
+      title,
+      description,
+    });
   });
 
   it("não abre a home se a sessão não puder ser salva", async () => {
@@ -465,7 +509,10 @@ describe("login e home integrada", () => {
 
     expect(router.replace).not.toHaveBeenCalled();
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AppModal").props.visible).toBe(true);
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      iconName: "error-bold",
+      visible: true,
+    });
   });
 
   it("entrega o usuário autenticado ao cabeçalho da home e aguarda a limpeza da sessão ao sair", async () => {
