@@ -278,7 +278,7 @@ export default function PropertyManagersSheet({
                 </View>
                 {isCurrent ? null : (
                   <View style={[styles.box, checked && styles.boxChecked]}>
-                    {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+                    {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
                   </View>
                 )}
               </Pressable>

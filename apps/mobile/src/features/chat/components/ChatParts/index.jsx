@@ -74,8 +74,7 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
 /**
  * Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29).
  *
- * @param {string} [icon] `wifi-off` é o ícone branco do TAR 36.09; o padrão, o
- * `offline`, tem cor própria.
+ * @param {string} [icon] o padrão é o de sem conexão, `offline`, em branco.
  * @param {object} [style] opcional: ajuste da faixa, como o recuo 14/12, o espaço
  * de 10 e o ícone no alto das telas de tarefas (TAR 36.09 e 36.16).
  * @param {object} [textStyle] opcional: ajuste do texto, pelo mesmo motivo. Sem
@@ -248,8 +247,13 @@ export function RoleTag({ label, tone }) {
  * Linhas em esqueleto dentro do cartão de uma lista, abaixo das linhas que já
  * chegaram (CHAT 22.02). O texto do carregamento fica em `ListLoadingCaption`,
  * abaixo do cartão.
+ *
+ * @param {number} [avatarSize] tamanho do círculo, o mesmo do avatar das linhas: 48 nas
+ *   conversas e 40 nas mensagens de uma categoria.
  */
-export function SkeletonRows({ count = 3 }) {
+export function SkeletonRows({ count = 3, avatarSize = 48 }) {
+  const avatar = { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 };
+
   return Array.from({ length: count }, (_, index) => (
     <View
       importantForAccessibility="no-hide-descendants"
@@ -257,7 +261,7 @@ export function SkeletonRows({ count = 3 }) {
       style={[styles.skeletonRow, index < count - 1 && rowDivider]}
       testID="skeleton-row"
     >
-      <View style={styles.skeletonAvatar} />
+      <View style={[styles.skeletonAvatar, avatar]} />
       <View style={styles.skeletonTexts}>
         <View style={styles.skeletonLineStrong} />
         <View style={styles.skeletonLineSoft} />
@@ -297,7 +301,7 @@ export function SelectionMark({ checked, single = false, disabled = false }) {
 
   return (
     <View style={[styles.box, checked && styles.boxChecked, disabled && styles.markDisabled]}>
-      {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+      {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
     </View>
   );
 }
@@ -342,7 +346,7 @@ export function OptionRow({ icon, title, description, onPress, danger = false, c
       onPress={onPress}
       style={({ pressed }) => [styles.option, pressed && styles.pressed, disabled && styles.markDisabled]}
     >
-      <Icon color={tint} name={icon} size={22} />
+      <Icon color={tint} name={icon} size={20} />
       <View style={styles.optionTexts}>
         <Text style={[styles.optionTitle, danger && { color: tint }]}>{title}</Text>
         {description ? <Text style={styles.optionDescription}>{description}</Text> : null}
@@ -502,7 +506,7 @@ const styles = StyleSheet.create({
   badgeTextBrand: { color: colors.brand.primary },
   badgeTextNeutral: { color: colors.text.secondary },
   skeletonRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  skeletonAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wireframe.skeletonStrong },
+  skeletonAvatar: { backgroundColor: colors.wireframe.skeletonStrong },
   skeletonTexts: { flex: 1, gap: 8 },
   skeletonLineStrong: {
     width: "60%",

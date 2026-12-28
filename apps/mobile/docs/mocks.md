@@ -63,7 +63,7 @@ com uma das contas acima, feche o app e abra de novo.
 
 Todos os erros são instâncias de `ApiRequestError`, com os mesmos `status` e
 `code` que o cliente HTTP real produziria. O tratamento existente nas telas
-(incluindo `getLoginErrorMessage`) continua valendo sem alteração.
+(incluindo `getLoginErrorFeedback`) continua valendo sem alteração.
 
 ### `login({ email, password })`
 
@@ -297,7 +297,7 @@ teste os tem. Todas têm `users.users.read`; as duas primeiras, também
 `users.users.reactivate`; e só `reativador-completo`, `users.personalData.read`.
 
 Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
-área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
+área". Sem `structures.properties.create`, o botão "Cadastrar propriedade" some
 e a rota `/properties/new` mostra o aviso de ação sem permissão. Sem
 `structures.properties.update`, as ações do detalhe somem, e a
 rota `/properties/[id]/edit` mostra o mesmo aviso. A interface só esconde o que

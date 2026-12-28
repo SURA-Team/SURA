@@ -72,6 +72,7 @@ export default function LoginScreen({
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        large
         eyebrow="Seu espaço na Rede Andrade"
         title="Que bom ter você aqui"
         description="Use seu e-mail e sua senha para continuar."
@@ -84,6 +85,7 @@ export default function LoginScreen({
       ) : null}
       <View style={styles.fieldsSection}>
         <FormField
+          {...LOGIN_FIELD}
           label="E-mail"
           placeholder="Digite seu e-mail"
           value={email}
@@ -94,6 +96,7 @@ export default function LoginScreen({
           autoComplete="email"
         />
         <FormField
+          {...LOGIN_FIELD}
           label="Senha"
           placeholder="Digite sua senha"
           value={password}
@@ -130,14 +133,17 @@ const styles = StyleSheet.create({
   fieldsSection: { marginTop: -20, gap: 20, },
   notice: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     marginTop: -20,
     marginBottom: 20,
     color: colors.brand.primary,
   },
+  fieldLabel: { ...typography.p },
+  fieldInput: { fontSize: 16 },
+  fieldBox: { borderRadius: 14 },
   forgotLink: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     alignSelf: "flex-end",
     color: colors.brand.primary,
     textDecorationLine: "underline",
@@ -151,13 +157,21 @@ const styles = StyleSheet.create({
   },
   helpText: {
     ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     color: colors.text.secondary,
   },
   helpLink: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     color: colors.brand.primary,
     textDecorationLine: "underline",
   },
+});
+
+// Os campos do login têm medidas próprias no frame AUTH 02.
+const LOGIN_FIELD = Object.freeze({
+  inputContainerStyle: styles.fieldBox,
+  inputStyle: styles.fieldInput,
+  labelStyle: styles.fieldLabel,
+  placeholderTextColor: colors.text.secondary,
 });
