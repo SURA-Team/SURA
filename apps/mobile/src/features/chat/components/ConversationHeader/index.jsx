@@ -15,8 +15,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * leitura", "Colaborador inativado" ou o cargo e a propriedade do colega.
  *
  * Com `onOpenDetails`, o nome e o "⋮" abrem o detalhe do grupo ou canal
- * (participantes, dono e ações, CHAT 22.11 a 22.14). A busca na conversa, a
- * lupa dos frames, não é desta spec.
+ * (participantes, dono e ações, CHAT 22.11 a 22.14).
+ *
+ * Com `onSearch`, a lupa ao lado do "⋮" abre a busca nas mensagens da conversa
+ * (AJUSTE-006; CHAT 24.01 e 24.04).
  *
  * `subtitle` troca a linha de baixo, como o "Sem conexão" enquanto o tempo
  * real está fora (SPEC-024, CHAT 24.09).
@@ -34,6 +36,7 @@ export default function ConversationHeader({
   onBack,
   onOpenDetails,
   onOpenMenu,
+  onSearch,
   muted = false,
   subtitle: override,
   presence = null,
@@ -67,6 +70,17 @@ export default function ConversationHeader({
     </>
   );
 
+  const searchButton = onSearch ? (
+    <Pressable
+      accessibilityLabel="Buscar na conversa"
+      accessibilityRole="button"
+      onPress={onSearch}
+      style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
+    >
+      <Icon color={colors.palette.grey[600]} name="search" size={20} />
+    </Pressable>
+  ) : null;
+
   const menuButton = onOpenMenu ? (
     <Pressable
       accessibilityLabel="Mais opções"
@@ -93,6 +107,7 @@ export default function ConversationHeader({
           >
             {identity}
           </Pressable>
+          {searchButton}
           {menuButton ?? (
             <Pressable
               accessibilityLabel="Mais opções"
@@ -108,6 +123,7 @@ export default function ConversationHeader({
       ) : (
         <>
           <View style={styles.identity}>{identity}</View>
+          {searchButton}
           {menuButton}
         </>
       )}
@@ -186,6 +202,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  searchButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.72 },
   identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
