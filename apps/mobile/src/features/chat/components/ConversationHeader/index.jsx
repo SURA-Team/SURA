@@ -9,6 +9,9 @@ import {
 import { describeConversation, headerSubtitleOf } from "@/features/chat/conversation-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
+// O mesmo que o espaço até a lupa, para o toque do "⋮" não passar por cima dela.
+const MENU_HIT_SLOP = 8;
+
 /**
  * `Chat / Cabeçalho da conversa` (CHAT 22.10 e 22.18 a 22.20): voltar, ícone
  * ou avatar, nome e, abaixo, "Grupo · 4 participantes", "Canal · somente
@@ -85,7 +88,7 @@ export default function ConversationHeader({
     <Pressable
       accessibilityLabel="Mais opções"
       accessibilityRole="button"
-      hitSlop={10}
+      hitSlop={MENU_HIT_SLOP}
       onPress={onOpenMenu}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
@@ -112,7 +115,7 @@ export default function ConversationHeader({
             <Pressable
               accessibilityLabel="Mais opções"
               accessibilityRole="button"
-              hitSlop={10}
+              hitSlop={MENU_HIT_SLOP}
               onPress={onOpenDetails}
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >

@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     columnGap: 24,
     rowGap: 12,
-    marginTop: 8,
+    marginTop: 4,
   },
   quickAction: { alignItems: "center", gap: 6 },
   quickIcon: {
@@ -654,7 +654,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: colors.surface.tint,
   },
-  quickLabel: { ...typography.small, ...fontVariants.inter.medium, color: colors.text.secondary },
+  quickLabel: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.medium, color: colors.text.secondary },
   pressed: { opacity: 0.72 },
   addLink: { flexDirection: "row", alignItems: "center", gap: 6 },
   addLinkText: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.brand.primary },

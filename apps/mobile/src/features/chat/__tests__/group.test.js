@@ -33,7 +33,7 @@ jest.mock("@/components/ui/AppModal", () => "AppModal");
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const { ALERT_TONES } = require("@/components/ui/InlineAlert");
@@ -193,6 +193,10 @@ describe("detalhe do grupo", () => {
     await render(ConversationDetailsScreen, ADMIN, IDS.group);
     // O segundo "Adicionar" é o link ao lado de "PARTICIPANTES".
     expect(actions()).toEqual(["Silenciar", "Buscar", "Adicionar", "Adicionar"]);
+    for (const label of ["Silenciar", "Buscar", "Adicionar"]) {
+      const [text] = renderer.root.findAll((node) => node.type === Text && node.props.children === label);
+      expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontSize: 13, lineHeight: 19 });
+    }
 
     act(() => renderer.unmount());
     await render(ConversationDetailsScreen, ADMIN, IDS.otherOwnerGroup);
