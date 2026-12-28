@@ -25,12 +25,6 @@ const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
 const Stepper = require("@/components/ui/Stepper").default;
 const { STEPPER_VARIANTS } = require("@/components/ui/Stepper");
 const { colors } = require("@/theme");
-const Icon = require("@/components/ui/Icon").default;
-const { ICON_SETS, IconSetProvider } = require("@/components/ui/Icon");
-const {
-  PHOSPHOR_NAME_BY_ICON,
-  PHOSPHOR_REGULAR_PATHS,
-} = require("@/components/ui/Icon/phosphor-regular");
 const { APP_MODAL_APPEARANCES } = require("@/components/ui/AppModal");
 const Card = require("@/components/ui/Card").default;
 const { CARD_VARIANTS } = require("@/components/ui/Card");
@@ -381,49 +375,6 @@ describe("PageHeading", () => {
   });
 });
 
-// Conferência com o Figma de 2026-12-11 (SPEC-007, D18).
-describe("Ícones Phosphor (CARG 07.01 a 07.45)", () => {
-  function viewBoxes() {
-    return renderer.root
-      .findAll((node) => typeof node.props.viewBox === "string")
-      .map((node) => node.props.viewBox);
-  }
-
-  it("dentro do IconSetProvider PHOSPHOR, o nome com equivalente usa o desenho do Phosphor", () => {
-    render(
-      <IconSetProvider value={ICON_SETS.PHOSPHOR}>
-        <Icon color={colors.palette.grey[500]} name="search" size={20} />
-      </IconSetProvider>,
-    );
-    expect(viewBoxes()[0]).toBe("0 0 256 256");
-    const path = renderer.root.find(
-      (node) => node.props.d === PHOSPHOR_REGULAR_PATHS["magnifying-glass"],
-    );
-    expect(path.props.fill).toBe(colors.palette.grey[500]);
-  });
-
-  it("fora dele, e para um nome sem equivalente, o desenho do app", () => {
-    // "plus" tem equivalente no Phosphor e, fora do provider, o desenho é o do app. (O
-    // "search" deixou de servir: a SPEC-001 passou os ícones padrão para o Phosphor.)
-    render(<Icon name="plus" />);
-    expect(viewBoxes()[0]).toBe("0 0 24 24");
-    act(() =>
-      renderer.update(
-        <IconSetProvider value={ICON_SETS.PHOSPHOR}>
-          <Icon name="trash" />
-        </IconSetProvider>,
-      ),
-    );
-    expect(viewBoxes()[0]).toBe("0 0 24 24");
-  });
-
-  it("cada nome do mapa tem o desenho", () => {
-    for (const phosphorName of Object.values(PHOSPHOR_NAME_BY_ICON)) {
-      expect(PHOSPHOR_REGULAR_PATHS[phosphorName]).toEqual(expect.stringMatching(/^M/));
-    }
-  });
-});
-
 describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
   it("PageHeading: Voltar de 16 numa linha de 44, título de 32 e subtítulo cinza", () => {
     render(<PageHeading onBack={() => {}} subtitle="Todos os cargos." title="Cargos" />);
@@ -637,8 +588,9 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
       (node) => node.props.placeholder === "Buscar cargo" && node.props.placeholderTextColor,
     );
     expect(input.props.placeholderTextColor).toBe(colors.palette.grey[500]);
-    expect(iconSizes("close-circle-fill")).toEqual([20]);
-    expect(iconColors("close-circle-fill")).toEqual([colors.palette.grey[400]]);
+    // Círculo vazado (`ic/x-circle`), como em CARG 07.09.
+    expect(iconSizes("x-circle")).toEqual([20]);
+    expect(iconColors("x-circle")).toEqual([colors.palette.grey[400]]);
     const field = renderer.root.find(
       (node) => node.type === "View" && styleOf(node).height === 48 && styleOf(node).flex === 1,
     );

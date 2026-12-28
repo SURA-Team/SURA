@@ -14,6 +14,33 @@ describe("formatFileSize", () => {
   });
 });
 
+describe("PhotoField", () => {
+  it("\"Adicionar foto\" segue o botão do frame da revisão (PROP 05.52)", () => {
+    const React = require("react");
+    const { StyleSheet, Text } = require("react-native");
+    const { act, create } = require("react-test-renderer");
+    const { default: PhotoField, PHOTO_FIELD_MODES } = require("../PhotoField");
+    const { fontVariants } = require("@/theme");
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(PhotoField, { mode: PHOTO_FIELD_MODES.CREATE, onPick: () => {} }),
+      );
+    });
+
+    const { style } = renderer.root.find((node) => typeof node.props.style === "function").props;
+    expect(StyleSheet.flatten(style({ pressed: false }))).toMatchObject({
+      borderRadius: 12,
+      borderWidth: 1.5,
+    });
+    expect(StyleSheet.flatten(renderer.root.findByType(Text).props.style)).toMatchObject({
+      ...fontVariants.inter.semiBold,
+      fontSize: 16,
+      lineHeight: 20,
+    });
+  });
+});
+
 describe("getInitials", () => {
   it("usa o primeiro e o último nome", () => {
     expect(getInitials("Julio Souza")).toBe("JS");

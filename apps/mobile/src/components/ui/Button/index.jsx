@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   text: {
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     textAlign: "center",
   },
   giantButton: {
@@ -216,9 +216,10 @@ const styles = StyleSheet.create({
   giantText: {
     ...typography.h6,
   },
+  // Botão de 48 dos frames: raio 12 e texto 16/20 (TAR 36.17 e CHAT 22.17).
   largeButton: {
     height: 48,
-    borderRadius: 14,
+    borderRadius: 12,
     paddingHorizontal: 20,
   },
   largeIconOnly: {
@@ -228,6 +229,7 @@ const styles = StyleSheet.create({
   },
   largeText: {
     ...typography.h6,
+    lineHeight: 20,
   },
   mediumButton: {
     height: 40,
@@ -283,6 +285,7 @@ const styles = StyleSheet.create({
     color: colors.brand.primaryDark,
   },
   outlineButton: {
+    borderWidth: 1.5,
     backgroundColor: "transparent",
     borderColor: colors.brand.primary,
   },
@@ -297,8 +300,8 @@ const styles = StyleSheet.create({
     color: colors.brand.primary,
   },
   dangerButton: {
-    backgroundColor: colors.status.danger,
-    borderColor: colors.status.danger,
+    backgroundColor: colors.palette.red[700],
+    borderColor: colors.palette.red[700],
   },
   dangerText: {
     color: colors.text.onBrand,

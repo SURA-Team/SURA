@@ -792,6 +792,19 @@ describe("edição", () => {
     expect(texts()).not.toContain(CHANGED_MESSAGE);
   });
 
+  it("\"Salvar alterações\" e \"Cancelar\" usam a mesma letra (TAR 36.17)", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+
+    for (const label of ["Salvar alterações", "Cancelar"]) {
+      expect(StyleSheet.flatten(button(label).findByType(Text).props.style)).toMatchObject({
+        ...fontVariants.inter.semiBold,
+        fontSize: 16,
+        lineHeight: 20,
+      });
+    }
+  });
+
   it("envia só o que mudou; sem mudança, volta sem pedido", async () => {
     const task = await createTask({
       title: "Levar berço",

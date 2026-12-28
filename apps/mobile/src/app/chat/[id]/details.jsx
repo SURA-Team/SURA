@@ -556,7 +556,7 @@ export default function ConversationDetailsScreen() {
                     onPress={openAddParticipants}
                     style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
                   >
-                    <Icon color={colors.brand.primary} name="user-plus" size={18} />
+                    <Icon color={colors.brand.primary} name="user-plus" size={16} />
                     <Text style={styles.addLinkText}>Adicionar</Text>
                   </Pressable>
                 ) : null
