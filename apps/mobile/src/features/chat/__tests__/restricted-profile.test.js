@@ -145,8 +145,8 @@ describe("busca de colegas (CHAT 23.14 e 23.15)", () => {
     const profile = { id: CAMILA_RESTRICTED, name: "Camila Barbosa", status: "active", jobTitle: { id: "j", name: "Analista de RH" } };
     await render(RestrictedContactScreen, CARLOS, { profile: JSON.stringify(profile) });
 
-    expect(texts()).toContain("Para falar com a Camila, fale com sua liderança");
-    expect(texts()).toContain("Para assuntos de RH, fale com o seu gerente. Ele leva o assunto até a Camila.");
+    expect(texts()).toContain("Para falar com Camila, fale com sua liderança");
+    expect(texts()).toContain("Sua liderança leva o assunto até Camila.");
     expect(texts()).toContain("Você não pode iniciar conversa com esta pessoa.");
     expect(texts()).toContain("Analista de RH · Recebe mensagens pela liderança");
     expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);

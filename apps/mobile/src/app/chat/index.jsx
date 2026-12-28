@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -28,6 +28,7 @@ import { openingParamsOf } from "@/features/chat/history-presentation";
 import { CHAT_TAB } from "@/features/chat/request-model";
 import useConversationPages from "@/features/chat/useConversationPages";
 import useConversationRequestsSummary from "@/features/chat/useConversationRequestsSummary";
+import usePresence from "@/features/chat/usePresence";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import NotificationsOffNotice from "@/features/notifications/components/NotificationsOffNotice";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -83,6 +84,9 @@ export default function ConversationListScreen() {
   const { isOffline: isRealtimeOffline } = useRealtimeStatus();
   // Solicitações ficam fora desta lista (SPEC-023, CHAT 23.01).
   const requestsSummary = useConversationRequestsSummary(context);
+  // Ponto de online no avatar das conversas 1 pra 1 (CHAT 22.01; SPEC-027).
+  const presenceIds = useMemo(() => items.map((item) => item.counterpart?.id).filter(Boolean), [items]);
+  const presenceOf = usePresence(presenceIds);
 
   useBackTo("/home");
   // Voltar à lista conta como interação para a conexão em tempo real
@@ -162,7 +166,7 @@ export default function ConversationListScreen() {
       <>
         <SectionLabel
           right={<Text style={styles.order}>Mais recentes primeiro</Text>}
-          style={styles.listHeading}
+          labelStyle={styles.total}
         >
           {/* Paginação por cursor: o total só se conhece com a última página. */}
           {hasMore ? "Conversas" : `${formatCount(items.length)} ${items.length === 1 ? "conversa" : "conversas"}`}
@@ -174,6 +178,7 @@ export default function ConversationListScreen() {
               isLast={index === items.length - 1 && !isFetching}
               key={conversation.id}
               onPress={openConversation}
+              presence={presenceOf(conversation.counterpart?.id)}
               viewerId={context.userId}
             />
           ))}
@@ -234,6 +239,7 @@ export default function ConversationListScreen() {
           }
           subtitle="Converse com a equipe da rede."
           title="Chat"
+          variant="frame"
         />
         <PillTabs
           accessibilityLabel="Chat"
@@ -277,11 +283,12 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  listHeading: { marginBottom: -4 },
+  total: { ...typography.p, color: colors.palette.grey[900] },
   order: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[500],
   },
   loadMore: { alignSelf: "center", borderRadius: 10 },
   // Botão de ícone de 44 do CHAT 22.01 (SPEC-034, T053).

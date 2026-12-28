@@ -562,7 +562,6 @@ export default function ConversationDetailsScreen() {
                   <Pressable
                     accessibilityHint={`Busca colegas ativos para adicionar ao ${noun}`}
                     accessibilityRole="button"
-                    hitSlop={8}
                     onPress={openAddParticipants}
                     style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
                   >
@@ -579,16 +578,14 @@ export default function ConversationDetailsScreen() {
         )}
         {actions.canLeave ? (
           <ListCard>
-            <View style={styles.leaveRow}>
-              <OptionRow
-                chevron={false}
-                danger
-                description={mustChooseSuccessor(conversation) ? "Antes de sair, você escolhe o novo dono" : undefined}
-                icon="logout"
-                onPress={requestLeave}
-                title={`Sair do ${noun}`}
-              />
-            </View>
+            <OptionRow
+              chevron={false}
+              danger
+              description={mustChooseSuccessor(conversation) ? "Antes de sair, você escolhe o novo dono" : undefined}
+              icon="logout"
+              onPress={requestLeave}
+              title={`Sair do ${noun}`}
+            />
           </ListCard>
         ) : null}
       </ScrollView>
@@ -625,7 +622,7 @@ const styles = StyleSheet.create({
   },
   summary: {
     alignItems: "center",
-    gap: 8,
+    gap: 12,
     paddingVertical: 24,
     paddingHorizontal: 16,
     borderRadius: 16,
@@ -634,16 +631,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   summaryTitle: {
-    ...typography.h5,
+    fontSize: 20,
+    lineHeight: 29,
     ...fontVariants.inter.bold,
-    marginTop: 8,
-    color: colors.text.heading,
+    color: colors.palette.grey[900],
     textAlign: "center",
   },
   summaryLine: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    color: colors.palette.grey[500],
     textAlign: "center",
   },
   // Quebra a linha com a letra grande do sistema, sem cortar os nomes.
@@ -653,7 +651,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     columnGap: 24,
     rowGap: 12,
-    marginTop: 4,
   },
   quickAction: { alignItems: "center", gap: 6 },
   quickIcon: {
@@ -666,8 +663,7 @@ const styles = StyleSheet.create({
   },
   quickLabel: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.medium, color: colors.text.secondary },
   pressed: { opacity: 0.72 },
-  addLink: { flexDirection: "row", alignItems: "center", gap: 6 },
+  addLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
   addLinkText: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.brand.primary },
-  leaveRow: { marginVertical: -4 },
   inlineButton: { alignSelf: "center", borderRadius: 10 },
 });

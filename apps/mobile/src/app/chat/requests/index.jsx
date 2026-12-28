@@ -5,7 +5,7 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import SearchField from "@/components/ui/SearchField";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { ListCard, OfflineBanner, SkeletonRows } from "@/features/chat/components/ChatParts";
 import {
@@ -34,7 +34,7 @@ import useBackTo from "@/hooks/useBackTo";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { REQUEST_FOLDER } from "@/services/chat/chat-types";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /** Folga acima da busca quando ela sobe para o topo da rolagem. */
 const TOOLS_TOP_MARGIN = 12;
@@ -193,7 +193,7 @@ export default function ConversationRequestsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {showsOffline ? <OfflineBanner message={REQUESTS_OFFLINE_NOTICE} /> : null}
-        <ScreenHeader subtitle="Converse com a equipe da rede." title="Chat" />
+        <ScreenHeader subtitle="Converse com a equipe da rede." title="Chat" variant="frame" />
         <PillTabs
           accessibilityLabel="Chat"
           onChange={(tab) => (tab === CHAT_TAB.CONVERSATIONS ? router.replace("/chat") : undefined)}
@@ -227,6 +227,8 @@ export default function ConversationRequestsScreen() {
           >
             <SearchField
               accessibilityLabel="Buscar solicitação pelo nome"
+              appearance={SEARCH_FIELD_APPEARANCES.FRAME}
+              highlightOnFocus
               maxLength={CHAT_SEARCH_MAX_LENGTH}
               onChangeText={setSearch}
               onClear={() => setSearch("")}
@@ -254,8 +256,8 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  hint: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
-  caption: { ...typography.small, ...fontVariants.inter.medium, color: colors.text.secondary, marginBottom: -4 },
+  hint: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.regular, color: colors.palette.grey[500] },
+  caption: { fontSize: 13, lineHeight: 19, ...fontVariants.inter.medium, color: colors.text.secondary },
   tools: { gap: 16 },
   search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   loadMore: { alignSelf: "center", borderRadius: 10 },
