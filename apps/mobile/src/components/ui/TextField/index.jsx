@@ -122,13 +122,13 @@ export function FieldHint({ hint, tone, appearance = FIELD_APPEARANCES.DEFAULT }
 }
 
 /** Um campo que não tem dica própria, com a dica abaixo dele; sem dica, só o campo. */
-export function HintedField({ hint, hintTone, children }) {
+export function HintedField({ hint, hintTone, appearance, children }) {
   if (!hint) return children;
 
   return (
     <View style={styles.container}>
       {children}
-      <FieldHint hint={hint} tone={hintTone} />
+      <FieldHint appearance={appearance} hint={hint} tone={hintTone} />
     </View>
   );
 }

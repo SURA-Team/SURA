@@ -32,7 +32,6 @@ export default function PropertyContactStep({
   onManagersAvailabilityChange,
   fieldHints,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.FRAME;
   const managers = values.managers ?? [];
   const isInactive = values.status === PROPERTY_STATUS.INACTIVE;
   // Na edição, os candidatos são os desta propriedade; no cadastro, sem
@@ -64,20 +63,17 @@ export default function PropertyContactStep({
 
   return (
     <FormSection
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       // Só o cadastro tem a frase abaixo do título (PROP 13.01 e 13.11).
       description={isEditing ? undefined : "Quem responde pela propriedade e como falar com ela."}
       title="Contato e responsáveis"
     >
       {notice ? (
-        <InlineNotice
-          appearance={isEditing ? NOTICE_APPEARANCES.DEFAULT : NOTICE_APPEARANCES.FRAME}
-          message={notice}
-        />
+        <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} />
       ) : null}
 
       {isInactive ? null : (
-        <HintedField {...fieldHints?.managers}>
+        <HintedField appearance={FIELD_APPEARANCES.FRAME} {...fieldHints?.managers}>
           <PropertyManagersField
             error={errors.managers}
             isEditing={isEditing}
@@ -85,13 +81,13 @@ export default function PropertyContactStep({
             onAvailabilityChange={onManagersAvailabilityChange}
             onChange={handleManagersChange}
             onSearch={searchManagers}
-            variant={isEditing ? "default" : "frame"}
+            variant="frame"
           />
         </HintedField>
       )}
 
       <TextField
-        appearance={appearance}
+        appearance={FIELD_APPEARANCES.FRAME}
         error={errors.phone}
         keyboardType="phone-pad"
         label="Telefone de contato"
@@ -103,7 +99,7 @@ export default function PropertyContactStep({
       />
 
       <TextField
-        appearance={appearance}
+        appearance={FIELD_APPEARANCES.FRAME}
         autoCapitalize="none"
         error={errors.email}
         keyboardType="email-address"
@@ -117,7 +113,7 @@ export default function PropertyContactStep({
 
       {isEditing ? (
         <TextField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.notes}
           label="Observações"
           multiline

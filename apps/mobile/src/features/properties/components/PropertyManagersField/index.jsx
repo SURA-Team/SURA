@@ -58,7 +58,7 @@ export function formatManagersCount(count) {
  * @param {boolean} [isEditing] edição da propriedade ativa: o último
  *   responsável não sai (PROP 13.13, FR-004) e trocar o principal pede
  *   confirmação (PROP 13.14).
- * @param {"default" | "frame"} [variant] `frame` é o campo do cadastro (PROP 13.03) e
+ * @param {"default" | "frame"} [variant] `frame` é o campo do cadastro (PROP 13.03), da edição (PROP 13.11) e
  *   do pop-up de reativação (PROP 13.18 e 13.19): rótulo em 13, sem espaçamento
  *   entre as letras, contagem e orientação em cinza 500 e 8 entre os blocos.
  */

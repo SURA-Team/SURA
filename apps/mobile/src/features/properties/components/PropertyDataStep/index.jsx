@@ -34,10 +34,9 @@ export default function PropertyDataStep({
   fieldHints,
   onFieldBlur,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.FRAME;
   const documentField = (
     <TextField
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       error={errors.document}
       keyboardType="number-pad"
       label="CNPJ"
@@ -51,21 +50,18 @@ export default function PropertyDataStep({
 
   return (
     <FormSection
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       description="Preencha os dados da propriedade."
       title={isEditing ? "Dados gerais" : "Dados básicos"}
     >
       {notice ? (
-        <InlineNotice
-          appearance={isEditing ? NOTICE_APPEARANCES.DEFAULT : NOTICE_APPEARANCES.FRAME}
-          message={notice}
-        />
+        <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} />
       ) : null}
 
       {isEditing ? null : documentField}
 
       <TextField
-        appearance={appearance}
+        appearance={FIELD_APPEARANCES.FRAME}
         autoCapitalize="words"
         error={errors.name}
         label="Nome da propriedade"
@@ -78,6 +74,7 @@ export default function PropertyDataStep({
 
       {isEditing ? (
         <TextField
+          appearance={FIELD_APPEARANCES.FRAME}
           hint="O tipo não pode ser alterado depois do cadastro."
           label="Tipo de propriedade"
           locked
@@ -85,7 +82,7 @@ export default function PropertyDataStep({
         />
       ) : (
         <SelectField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.type}
           label="Tipo de propriedade"
           onChange={(value) => onChange("type", value)}
@@ -99,6 +96,7 @@ export default function PropertyDataStep({
 
       {isEditing ? (
         <TextField
+          appearance={FIELD_APPEARANCES.FRAME}
           hint="Para mudar a situação, use Inativar ou Reativar."
           label="Situação"
           locked

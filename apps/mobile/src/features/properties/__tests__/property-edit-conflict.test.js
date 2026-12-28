@@ -45,7 +45,7 @@ const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const { default: Button, BUTTON_STYLES } = require("@/components/ui/Button");
 const PageHeading = require("@/components/ui/PageHeading").default;
-const SectionSelect = require("@/components/ui/SectionSelect").default;
+const SelectField = require("@/components/ui/SelectField").default;
 const TextField = require("@/components/ui/TextField").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const historyService = require("@/services/history/history-service");
@@ -96,9 +96,16 @@ async function type(label, value) {
   });
 }
 
+/** O campo "O que editar", ausente durante a revisão do conflito. */
+function sectionSelects() {
+  return renderer.root
+    .findAllByType(SelectField)
+    .filter((select) => select.props.label === "O que editar");
+}
+
 async function openSection(key) {
   await act(async () => {
-    renderer.root.findByType(SectionSelect).props.onChange(key);
+    sectionSelects()[0].props.onChange(key);
   });
 }
 
@@ -418,7 +425,7 @@ describe("revisar sobre a versão atual (cenário 4.3; HIST 12.25)", () => {
         "Carregamos a versão mais nova e mantivemos as suas outras mudanças. Revise e salve de novo.",
       ]),
     );
-    expect(renderer.root.findAllByType(SectionSelect)).toHaveLength(0);
+    expect(sectionSelects()).toHaveLength(0);
     expect(texts()).not.toContain("As mudanças ficam no histórico da propriedade.");
     expect(field("Telefone de contato")).toEqual(
       expect.objectContaining({ value: "(41) 3333-0200", hint: CURRENT_HINT }),
@@ -439,7 +446,7 @@ describe("revisar sobre a versão atual (cenário 4.3; HIST 12.25)", () => {
     // Salvo, a edição volta ao normal.
     expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
     expect(texts()).not.toContain("Revise antes de salvar");
-    expect(renderer.root.findAllByType(SectionSelect)).toHaveLength(1);
+    expect(sectionSelects()).toHaveLength(1);
     expect(field("Observações").hint).toBeUndefined();
   });
 
@@ -463,7 +470,7 @@ describe("revisar sobre a versão atual (cenário 4.3; HIST 12.25)", () => {
     await press("Revisar com a versão mais nova");
 
     expect(texts()).not.toContain("Revise antes de salvar");
-    expect(renderer.root.findAllByType(SectionSelect)).toHaveLength(1);
+    expect(sectionSelects()).toHaveLength(1);
     expect(field("Telefone de contato").value).toBe("(41) 3333-0200");
   });
 
