@@ -46,6 +46,7 @@ export default function ContactSupportScreen({ onSubmit }) {
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        support
         eyebrow="Fale com o suporte"
         title="Conte como podemos ajudar"
         description="Conte o que aconteceu e inclua os detalhes que puder para facilitar o atendimento."

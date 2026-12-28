@@ -128,6 +128,16 @@ describe("Montserrat só nos títulos, na linha acima deles e na marca", () => {
     await render(ForgotPasswordScreen);
     expect(styleOf("Redefinir sua senha")).toMatchObject({ fontFamily: "Montserrat_600SemiBold", fontSize: 26 });
   });
+
+  it.each([
+    ["ajuda", HelpScreen, "Central de ajuda", "Como podemos ajudar?"],
+    ["suporte", ContactSupportScreen, "Fale com o suporte", "Conte como podemos ajudar"],
+  ])("%s: 8 acima e abaixo do título (AUTH 04.1 e 04.2)", async (_name, Component, eyebrow, title) => {
+    await render(Component);
+
+    expect(styleOf(eyebrow).marginBottom).toBe(8);
+    expect(styleOf(title)).toMatchObject({ lineHeight: 34, marginBottom: 8 });
+  });
 });
 
 describe("marca, selo e \"Voltar\"", () => {

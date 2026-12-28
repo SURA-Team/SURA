@@ -4,13 +4,14 @@ import { colors, fontVariants, typography } from "@/theme";
 /**
  * Linha de cima, título e texto de apoio das telas de entrada e do primeiro
  * acesso. O título tem 26, como na maioria dos frames; `large` é o de 28 do
- * login (AUTH 02).
+ * login (AUTH 02), e `support` põe 8 acima e abaixo do título, como na ajuda e
+ * no suporte (AUTH 04.1 e 04.2).
  */
-export default function AuthScreenHeader({ eyebrow, title, description, large = false }) {
+export default function AuthScreenHeader({ eyebrow, title, description, large = false, support = false }) {
   return (
     <View style={styles.container}>
-      <Text style={styles.eyebrow}>{eyebrow}</Text>
-      <Text style={[styles.title, large && styles.titleLarge]}>{title}</Text>
+      <Text style={[styles.eyebrow, support && styles.eyebrowSupport]}>{eyebrow}</Text>
+      <Text style={[styles.title, large && styles.titleLarge, support && styles.titleSupport]}>{title}</Text>
       {description ? (
         <Text style={styles.description}>{description}</Text>
       ) : null}
@@ -33,6 +34,8 @@ const styles = StyleSheet.create({
     color: colors.text.input,
     marginBottom: 4,
   },
+  eyebrowSupport: { marginBottom: 8 },
+  titleSupport: { lineHeight: 34, marginBottom: 8 },
   titleLarge: { ...typography.h2, marginBottom: 8 },
   description: {
     ...typography.p,

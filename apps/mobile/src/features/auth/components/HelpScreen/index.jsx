@@ -34,6 +34,7 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        support
         eyebrow="Central de ajuda"
         title="Como podemos ajudar?"
         description="Veja as dúvidas mais comuns ou fale com o suporte se não encontrar o que precisa."
