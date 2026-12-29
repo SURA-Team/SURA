@@ -265,7 +265,7 @@ As mensagens completas e suas regras de uso estão em [Conteúdo e Mensagens —
 
 A solicitação de biometria ou PIN é fornecida pelo sistema operacional e, por isso, não possui frame próprio no arquivo do produto. A retomada bem-sucedida também não possui frame, conforme a decisão de restabelecer o acesso sem tela de confirmação adicional.
 
-O arquivo consultado ainda não contém frames específicos para **Retomando acesso**, **Sem conexão antes da renovação**, **Conexão perdida durante a renovação** nem para a orientação neutra de retorno ao login após falha da retomada.
+O arquivo consultado ainda não contém frames específicos para **Retomando acesso**, **Sem conexão antes da renovação** nem **Conexão perdida durante a renovação**.
 
 ### 8.3 Componentes do Design System
 
@@ -312,4 +312,4 @@ Esses documentos foram aprovados no mesmo lote desta especificação. As decisõ
 
 ## 12. Pendências
 
-> **PENDENTE:** criar ou vincular os frames específicos de **Retomando acesso**, **Sem conexão antes da renovação**, **Conexão perdida durante a renovação** e da orientação neutra de retorno ao login após falha da retomada. Os frames de login e senha e os componentes aplicáveis do Design System já estão registrados na seção 8.
+> **PENDENTE:** criar ou vincular os frames específicos de **Retomando acesso**, **Sem conexão antes da renovação** e **Conexão perdida durante a renovação**. Os frames de login e senha e os componentes aplicáveis do Design System já estão registrados na seção 8.
