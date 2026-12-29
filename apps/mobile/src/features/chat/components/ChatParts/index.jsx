@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 // Peças que se repetem nos frames do Chat (CHAT 22.01 a 22.29): o cartão das
 // listas, o rótulo de seção, a barra fixa no rodapé, a faixa de sem conexão, o
@@ -399,12 +399,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
     backgroundColor: colors.surface.default,
-    // Sombra leve sobre o conteúdo, como nos frames (CHAT 22.01 e TAR 35.01).
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 4,
+    ...shadows.actionBar,
   },
   // Maior que a área do gesto ou dos botões do sistema; o que sobra fica fora da tela.
   // Pelo `bottom`, e não por `top: "100%"`, que o React Native calcula sem o recuo da

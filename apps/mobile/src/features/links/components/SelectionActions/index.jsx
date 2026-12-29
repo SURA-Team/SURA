@@ -4,7 +4,7 @@ import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
 } from "@/components/ui/Button";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 /** "Salvar alterações (2)", ou "Salvar alterações" sem mudanças (FR-003 da SPEC-008). */
 export function saveChangesLabel(changesCount) {
@@ -105,11 +105,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center" },
 });

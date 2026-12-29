@@ -51,6 +51,7 @@ const { listJobTitles } = require("@/services/job-titles/job-titles-service");
 const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
 const AppModal = require("@/components/ui/AppModal").default;
 const JobTitleResultCard = require("@/features/job-titles/components/JobTitleResultCard").default;
+const { shadows } = require("@/theme");
 
 // Resultado do cadastro, num cartão da página (CARG 07.18 e 07.23).
 function resultCard() {
@@ -716,6 +717,7 @@ describe("edição de cargo revisada", () => {
       expect.arrayContaining(["Cancelar", "Salvar alterações"]),
     );
     expect(labels(scroll)).not.toContain("Salvar alterações");
+    expect(StyleSheet.flatten(actionBar.props.style)).toMatchObject(shadows.actionBar);
     expect(texts()).toContain("As alterações serão registradas no histórico do cargo.");
   });
 
