@@ -534,6 +534,22 @@ describe("AppModal com disco (CARG 07.25, 07.36 e 07.41)", () => {
   });
 });
 
+describe("AppModal nas tarefas (TAR 36.25; AJUSTE-033)", () => {
+  it("o texto passa só 1 de cada lado da margem do cartão, para quebrar como no frame", () => {
+    render(
+      <AppModal
+        description="Ele sai das suas tarefas e não volta."
+        primaryAction={{ label: "Sim, excluir" }}
+        title="Excluir este lembrete?"
+        variant="frame"
+        visible
+      />,
+    );
+    expect(textStyle("Ele sai das suas tarefas e não volta.").marginHorizontal).toBe(-1);
+    expect(textStyle("Excluir este lembrete?").marginHorizontal).toBeUndefined();
+  });
+});
+
 describe("StateCard neutro (CARG 07.09 e 07.32)", () => {
   it("disco cinza e ícone cinza 500 nos frames de cargo", () => {
     render(

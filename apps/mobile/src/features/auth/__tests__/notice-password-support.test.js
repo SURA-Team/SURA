@@ -1,5 +1,5 @@
-// Aviso do login, olho da senha, lista de regras e suporte (AJUSTE-013; frames
-// AUTH 02, 03.3, 04.2 e 06.3).
+// Login depois que a sessão termina, olho da senha, lista de regras e suporte
+// (AJUSTE-013 e AJUSTE-032; frames AUTH 02, 03.3, 04.2 e 06.3).
 jest.mock("@/hooks/useKeyboardAwareInput", () => (_ref, onFocus) => onFocus);
 jest.mock("@/components/ui/LoadingOverlay", () => "LoadingOverlay");
 
@@ -10,7 +10,6 @@ const Icon = require("@/components/ui/Icon").default;
 const ContactSupportScreen = require("@/features/auth/components/ContactSupportScreen").default;
 const LoginScreen = require("@/features/auth/components/LoginScreen").default;
 const NewPasswordFields = require("@/features/auth/components/NewPasswordFields").default;
-const { RESUME_MESSAGES } = require("@/services/auth/session-resume");
 
 let renderer;
 
@@ -40,32 +39,15 @@ afterEach(() => {
   act(() => renderer?.unmount());
 });
 
-describe("aviso do login (AUTH 06.3)", () => {
-  it("fica numa caixa azul com ícone, acima do título, e o leitor de tela anuncia", async () => {
-    await render(LoginScreen, { notice: RESUME_MESSAGES.LOGIN_REQUIRED });
-    const notice = text("Entre com seu e-mail e sua senha para continuar.");
-    const order = texts().map(contentOf);
-
-    expect(notice.props.accessibilityRole).toBe("alert");
-    expect(flat(notice)).toMatchObject({ fontFamily: "Inter_600SemiBold", fontSize: 16, color: "#131927" });
-    expect(flat(boxOf(notice))).toMatchObject({
-      flexDirection: "row",
-      backgroundColor: "#E6F4FF",
-      borderColor: "#0095FF",
-      borderRadius: 12,
-    });
-    expect(icons("star")[0].props).toMatchObject({ size: 24, color: "#0095FF" });
-    expect(order.slice(0, 3)).toEqual([
-      "Seu espaço na Rede Andrade",
-      RESUME_MESSAGES.LOGIN_REQUIRED,
-      "Que bom ter você aqui",
-    ]);
-  });
-
-  it("sem aviso, não há caixa", async () => {
+describe("login depois que a sessão termina (AUTH 06.3)", () => {
+  it("é o login de sempre: quem orienta é o texto abaixo do título, sem caixa de aviso", async () => {
     await render(LoginScreen);
 
-    expect(icons("star")).toHaveLength(0);
+    expect(texts().map(contentOf).slice(0, 3)).toEqual([
+      "Seu espaço na Rede Andrade",
+      "Que bom ter você aqui",
+      "Use seu e-mail e sua senha para continuar.",
+    ]);
     expect(texts().some((node) => node.props.accessibilityRole === "alert")).toBe(false);
   });
 });

@@ -100,14 +100,16 @@ export function AttachPermissionModal({ kind, onClose }) {
   );
 }
 
+// Medidas do CHAT 29.01.
 const styles = StyleSheet.create({
-  list: { gap: 4 },
+  list: { gap: 6 },
   option: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 56,
-    paddingVertical: 8,
+    gap: 14,
+    minHeight: 68,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
   },
   pressed: { opacity: 0.72 },
   iconCircle: {
@@ -122,14 +124,14 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: 2 },
   title: {
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 23,
     ...fontVariants.inter.medium,
     color: colors.palette.grey[900],
   },
   titleDisabled: { color: colors.palette.grey[500] },
   description: {
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },

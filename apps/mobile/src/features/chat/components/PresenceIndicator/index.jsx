@@ -41,8 +41,9 @@ export default function PresenceIndicator({ presence }) {
 }
 
 /**
- * Ponto no canto do avatar, no cabeçalho da conversa 1 pra 1 (CHAT 27.01 e 27.02) e na
- * lista de conversas (CHAT 22.01).
+ * Ponto no canto do avatar, no cabeçalho da conversa 1 pra 1 (CHAT 27.01 e 27.02), na
+ * lista de conversas (CHAT 22.01), na busca de colegas (CHAT 27.03) e nos participantes
+ * do grupo (CHAT 27.04).
  */
 export function AvatarPresenceDot({ presence, size }) {
   if (!PRESENCE_LABEL[presence]) return null;

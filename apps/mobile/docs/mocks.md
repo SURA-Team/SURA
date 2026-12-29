@@ -686,6 +686,10 @@ No autocadastro:
 | Foto ainda em verificação | Arquivo cujo nome contém "em-verificacao" | O cadastro é concluído, e o perfil traz `photoStatus: verifying` |
 | Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
 
+O perfil de `admin@sura.test`, `gestor@sura.test` e `rh@sura.test`, que não estão na
+lista de usuários, traz o nome que o Chat simulado usa. O das outras contas de teste vem
+sem nome, e o menu mostra "Usuário".
+
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
 convidado a `registration_pending`, como no ADR-026. Com foto, o perfil traz
 `photoStatus`: `rejected` para as fotos recusadas do mock, `verifying` para as

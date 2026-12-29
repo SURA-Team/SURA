@@ -38,6 +38,9 @@ const DATE_FIELDS = [
   ["createdTo", "Até"],
 ];
 
+// Seta dos campos (USR 15.06), como no convite (USR 15.18).
+const SELECT_ICON_SIZE = 20;
+
 const NO_PREVIEW = Object.freeze({ key: null, total: null });
 
 const isNull = (value) => value === null;
@@ -59,7 +62,7 @@ function DisabledSelect({ label, text }) {
         <Text numberOfLines={1} style={[styles.selectText, styles.dimmedText]}>
           {text}
         </Text>
-        <Icon color={colors.palette.grey[500]} name="chevron-down" size={24} />
+        <Icon color={colors.palette.grey[500]} name="chevron-down" size={SELECT_ICON_SIZE} />
       </View>
     </View>
   );
@@ -207,6 +210,7 @@ export default function UserFilterPanel({
     return SELECT_FIELDS.map(([key, label, allLabel, optionsKey]) => (
       <InlineSelect
         hint={narrowed.hints[optionsKey]}
+        iconSize={SELECT_ICON_SIZE}
         isOpen={openSelect === key}
         key={key}
         label={label}

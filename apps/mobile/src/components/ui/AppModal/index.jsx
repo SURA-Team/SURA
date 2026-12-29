@@ -298,6 +298,10 @@ const variantFrameStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.palette.grey[600],
+    // No app, a letra ocupa um pouco mais que no Figma: sem esta folga, o texto do TAR
+    // 36.25, que lá enche a linha, ganha uma linha a mais. Só 1 de cada lado: com mais,
+    // outros pop-ups quebram a linha fora do lugar do frame, como o USR 15.31.
+    marginHorizontal: -1,
   },
   outlineButton: { borderWidth: 1.5 },
   dangerButton: {

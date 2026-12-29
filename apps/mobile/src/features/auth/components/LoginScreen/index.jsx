@@ -3,13 +3,11 @@ import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from "react-native
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
-import Icon from "@/components/ui/Icon";
 import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import { validateLoginPassword } from "@/features/auth/password-policy";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function LoginScreen({
-  notice,
   onSubmit,
   onForgotPassword,
   onHelp,
@@ -77,17 +75,6 @@ export default function LoginScreen({
         eyebrow="Seu espaço na Rede Andrade"
         title="Que bom ter você aqui"
         description="Use seu e-mail e sua senha para continuar."
-        // Aviso quando a retomada falha, sem motivo técnico (AUTH 06.3).
-        notice={
-          notice ? (
-            <View style={styles.notice}>
-              <Icon name="star" size={24} color={colors.wireframe.loginNoticeBorder} />
-              <Text accessibilityRole="alert" style={styles.noticeText}>
-                {notice}
-              </Text>
-            </View>
-          ) : null
-        }
       />
       <View style={styles.fieldsSection}>
         <FormField
@@ -137,25 +124,6 @@ export default function LoginScreen({
 const styles = StyleSheet.create({
   container: { gap: 20 },
   fieldsSection: { marginTop: -20, gap: 20, },
-  notice: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 16,
-    marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: colors.wireframe.loginNoticeBorder,
-    borderRadius: 12,
-    // Com a borda, dá os 16 do frame.
-    padding: 14.5,
-    backgroundColor: colors.wireframe.loginNoticeSurface,
-  },
-  noticeText: {
-    ...fontVariants.inter.semiBold,
-    flex: 1,
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.text.input,
-  },
   fieldLabel: { ...typography.p },
   fieldInput: { fontSize: 16 },
   fieldBox: { borderRadius: 14 },

@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import useMyName from "@/hooks/useMyName";
 import useUserPermissions from "@/hooks/useUserPermissions";
 import { LINK_MENU_PERMISSIONS } from "@/services/permissions/permissions-service";
 import Icon from "@/components/ui/Icon";
@@ -185,8 +186,7 @@ function RoundButton({ icon, label, onPress, style }) {
   );
 }
 
-function UserCard({ user, onLogoutPress }) {
-  const name = user?.name || user?.fullName || "Usuário";
+function UserCard({ name, user, onLogoutPress }) {
   // `role` não é cargo: designa o papel de autorização (ADR-020).
   const detail = user?.position || user?.email || "Dados não informados";
   const initials =
@@ -283,6 +283,7 @@ function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
  */
 export default function AppHeader({ user, permissions, onLogout, hasShadow = true }) {
   const pathname = usePathname();
+  const name = useMyName() ?? "Usuário";
   const requestedPermissions = useUserPermissions();
   const effectivePermissions = permissions ?? requestedPermissions;
   const { height: screenHeight } = useWindowDimensions();
@@ -577,6 +578,7 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
                 </View>
 
                 <UserCard
+                  name={name}
                   onLogoutPress={() => setIsAccountModalVisible(true)}
                   user={user}
                 />

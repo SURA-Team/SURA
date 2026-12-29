@@ -95,6 +95,8 @@ const { isOnline } = require("@/services/network/network-service");
 const { PERMISSIONS } = require("@/services/permissions/permissions-service");
 const tasksService = require("@/services/tasks/tasks-service");
 const tasksMock = require("@/services/tasks/tasks-service.mock");
+const { forgetMyName } = require("@/services/users/my-name");
+const usersService = require("@/services/users/users-service");
 const { colors, fontVariants } = require("@/theme");
 const TaskDetailScreen = require("../../../app/tasks/[id]/index").default;
 const EditTaskScreen = require("../../../app/tasks/[id]/edit").default;
@@ -259,6 +261,7 @@ async function chooseAssignee(id) {
 
 beforeEach(() => {
   tasksMock.resetTasksMock();
+  forgetMyName();
   sequence = 0;
   updateTask = jest.spyOn(tasksService, "updateTask");
   mockPermissions.granted = [
@@ -907,6 +910,14 @@ describe("edição", () => {
       expect(dueNotices()).toEqual([]);
       expect(texts()).toContain(DUE_HINT);
     });
+  });
+
+  it("no lembrete, o avatar tem as iniciais do perfil de quem entrou (AJUSTE-033)", async () => {
+    const task = await createTask({ title: "Comprar pilhas" });
+    jest.spyOn(usersService, "getMyProfile").mockResolvedValue({ id: ANA.id, name: "Ana Souza" });
+    await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+
+    expect(texts()).toEqual(expect.arrayContaining(["AS", "Eu (lembrete)"]));
   });
 
   it("(cenário 3.5) colega no lembrete avisa e, ao salvar, o item sai de Lembretes", async () => {
