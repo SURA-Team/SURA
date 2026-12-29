@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -20,7 +20,6 @@ import {
   resultRouteOf,
   resultsCountLabelOf,
 } from "@/features/chat/search-model";
-import { clearSearchOrigin } from "@/features/chat/search-origin";
 import useMessageSearch from "@/features/chat/useMessageSearch";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -144,9 +143,6 @@ export default function MessageSearchScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const search = useMessageSearch(context, text, filters, { enabled: !isOffline });
   const filtered = hasActiveFilters(filters);
-
-  // O texto e a conversa que a outra tela guardou em memória somem quando a busca fecha.
-  useEffect(() => clearSearchOrigin, []);
 
   function openResult(item) {
     const route = resultRouteOf(item);

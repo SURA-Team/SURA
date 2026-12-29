@@ -17,6 +17,7 @@ import {
   changePassword as requestPasswordChange,
   login as requestLogin,
 } from "../services/auth/auth-service";
+import { clearSearchOrigin } from "../features/chat/search-origin";
 import { clearRejectedPhotoNotices } from "../features/first-access/rejected-photo-notice";
 import { revokeServerSession } from "../services/auth/session-logout";
 import { clearTaskCache } from "../features/tasks/task-cache";
@@ -96,6 +97,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       resetUploadPolicyCache();
       // Os últimos dados das tarefas também (SPEC-037, TAR 37.06).
       clearTaskCache();
+      // E o que a busca de mensagens guardou, que pode ser o nome de um colega (AJUSTE-038).
+      clearSearchOrigin();
       applySession(null);
       setIsAuthenticated(false);
       applyAccessStage(ACCESS_STAGE.READY);
