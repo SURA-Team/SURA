@@ -271,8 +271,9 @@ campo; a lista que continua com 1 letra; o nome sem diferença de acento, caixa 
 pontuação; a conversa que ainda não tinha sido carregada; os colegas sem os que já
 estão nas conversas; o toque que abre a conversa ou a solicitação, a resposta que chega
 depois de a pessoa sair e a pessoa de perfil restrito; nenhum resultado, com "Limpar
-busca"; as falhas, com "Tentar novamente"; sem conexão, só as conversas já carregadas,
-sem chamar o servidor; e a volta à lista ao apagar o texto.
+busca"; a linha que leva o texto à busca de mensagens, só com conexão; as falhas, com
+"Tentar novamente"; sem conexão, só as conversas já carregadas, sem chamar o servidor; o
+campo que perde o foco na saída; e a volta à lista ao apagar o texto.
 `group.test.js` (T063 e T067) cobre os grupos: sem "Adicionar" e "Remover" para
 quem não é dono, e a recusa do servidor direto na API (cenário 3.4); o dono
 primeiro, com as ações de dono só para ele; a confirmação antes de remover e
@@ -717,6 +718,8 @@ alcançam.
       mantém o campo novo centralizado.
 - [ ] Na lista do Chat, buscar, rolar o resultado, abrir uma conversa, escrever nela
       e voltar: a lista continua no mesmo lugar.
+- [ ] Ainda na busca, com o teclado aberto, tocar em "Buscar … nas mensagens": o teclado
+      fecha. Voltar: o texto e o resultado continuam, sem o teclado.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
       console.
 

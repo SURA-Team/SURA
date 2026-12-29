@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -85,7 +85,8 @@ function hasOnlyAutomaticChannels(items) {
  *
  * Com 2 caracteres ou mais em "Buscar conversa ou colega", o resultado fica no lugar da
  * lista, do cartão de solicitações e do aviso de notificações (AJUSTE-038;
- * `ConversationSearchResults`). Apagar o texto volta à lista.
+ * `ConversationSearchResults`), com a linha que leva o mesmo texto à busca de mensagens.
+ * Apagar o texto volta à lista.
  *
  * À direita do título, o ícone de "Mensagens salvas" abre as favoritas e as
  * categorias da pessoa, na aba Favoritas (SPEC-034, T053; CHAT 22.01, DEC-102
@@ -110,11 +111,15 @@ export default function ConversationListScreen() {
   const presenceOf = usePresence(presenceIds, { enabled: !isSearching });
 
   useBackTo("/home");
+  const searchFieldRef = useRef(null);
   // Voltar à lista conta como interação para a conexão em tempo real
-  // (ADR-043, item 4).
+  // (ADR-043, item 4). Ao sair dela, o campo perde o foco: sem isso, o teclado podia
+  // cobrir a tela que abre ou reaparecer na volta.
   useFocusEffect(
     useCallback(() => {
       markUserInteraction();
+
+      return () => searchFieldRef.current?.blur?.();
     }, []),
   );
 
@@ -286,6 +291,7 @@ export default function ConversationListScreen() {
           accessibilityLabel={SEARCH_LABEL}
           appearance={SEARCH_FIELD_APPEARANCES.FRAME}
           highlightOnFocus
+          inputRef={searchFieldRef}
           maxLength={CHAT_SEARCH_MAX_LENGTH}
           onChangeText={setSearch}
           onClear={() => setSearch("")}

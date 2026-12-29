@@ -13,3 +13,17 @@ export function setSearchOrigin(conversation) {
 export function searchOriginOf(id) {
   return origin?.id === id ? origin : null;
 }
+
+// O texto digitado na lista de conversas (AJUSTE-038). Pode ser o nome de um colega: por
+// isso, também não vai no endereço.
+let typedText = "";
+
+/** Guarda o texto com que a busca vai abrir. */
+export function setSearchText(text) {
+  typedText = text;
+}
+
+/** O texto guardado; vazio depois de recarregar a página. */
+export function searchTextFromList() {
+  return typedText;
+}

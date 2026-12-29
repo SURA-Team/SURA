@@ -3,7 +3,7 @@ import { PERIOD_ORDER_ERROR } from "@/features/history/history-filters";
 import { SEARCH_QUERY_MAX_LENGTH, SEARCH_QUERY_MIN_LENGTH } from "@/services/chat/chat-types";
 import { describeConversation } from "./conversation-presentation";
 import { messageRouteOf } from "./history-presentation";
-import { searchOriginOf, setSearchOrigin } from "./search-origin";
+import { searchOriginOf, searchTextFromList, setSearchOrigin, setSearchText } from "./search-origin";
 
 // Regras puras da busca no histórico (SPEC-033; pesquisa, R10), sem tela. O
 // alcance, a regra do texto e a validação ficam no servidor (constituição,
@@ -49,6 +49,21 @@ export function initialSearchFiltersOf(params) {
 
   const title = searchOriginOf(id)?.title || "Conversa";
   return { ...EMPTY_SEARCH_FILTERS, conversation: { id, title } };
+}
+
+/**
+ * Rota da busca em todas as conversas, com o texto digitado na lista de conversas
+ * (AJUSTE-038). O texto fica guardado, fora do endereço (`search-origin.js`).
+ */
+export function searchRouteWithText(text) {
+  setSearchText(normalizeSearchText(text));
+
+  return { pathname: "/chat/search", params: { fromList: "1" } };
+}
+
+/** O texto com que a busca abre: o da lista (`searchRouteWithText`) ou nenhum. */
+export function initialSearchTextOf(params) {
+  return firstParam(params?.fromList) ? searchTextFromList() : "";
 }
 
 /** Textos dos frames CHAT 33.01 a 33.09. */

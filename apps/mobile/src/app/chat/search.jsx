@@ -15,6 +15,7 @@ import {
   emptyDescriptionOf,
   hasActiveFilters,
   initialSearchFiltersOf,
+  initialSearchTextOf,
   periodLabelOf,
   resultRouteOf,
   resultsCountLabelOf,
@@ -125,8 +126,9 @@ function FilterChip({ icon, label, value, disabled, onOpen, onRemove }) {
  * aceitá-la.
  *
  * A lupa da conversa e o "Buscar" do detalhe abrem esta tela já filtrada pela
- * conversa (`searchRouteOf`, AJUSTE-006); voltar retorna para onde a pessoa
- * estava.
+ * conversa (`searchRouteOf`, AJUSTE-006). A busca da lista de conversas a abre em
+ * todas elas, já com o texto digitado (`searchRouteWithText`, AJUSTE-038). Voltar
+ * retorna para onde a pessoa estava.
  */
 export default function MessageSearchScreen() {
   const context = useServiceContext();
@@ -136,7 +138,7 @@ export default function MessageSearchScreen() {
   // Sem histórico (recarga na web), volta à conversa de onde a busca partiu.
   const leave = useBackTo(origin ? `/chat/${encodeURIComponent(origin.id)}` : "/chat");
   const { isOffline } = useRealtimeStatus();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => initialSearchTextOf(params));
   const [filters, setFilters] = useState(openingFilters);
   const [sheetOpen, setSheetOpen] = useState(false);
   const search = useMessageSearch(context, text, filters, { enabled: !isOffline });

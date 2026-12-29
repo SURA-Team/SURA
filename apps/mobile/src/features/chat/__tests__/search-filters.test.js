@@ -54,8 +54,10 @@ const {
   findSearchPeriodErrors,
   hasActiveFilters,
   initialSearchFiltersOf,
+  initialSearchTextOf,
   periodLabelOf,
   searchRouteOf,
+  searchRouteWithText,
   toSearchParams,
 } = require("@/features/chat/search-model");
 const { pickDate } = require("@/components/ui/test-support/pick-date");
@@ -380,8 +382,8 @@ describe("busca aberta de dentro de uma conversa", () => {
   });
 
   const texts = () => screen.root.findAllByType(Text).map((node) => node.props.children);
-  const byLabel = (label) =>
-    screen.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+  const byLabel = (label, action = "onPress") =>
+    screen.root.find((node) => node.props.accessibilityLabel === label && typeof node.props[action] === "function");
 
   async function open() {
     mockSession.user = ADMIN_USER;
@@ -428,6 +430,23 @@ describe("busca aberta de dentro de uma conversa", () => {
     await act(async () => byLabel("Voltar").props.onPress());
 
     expect(router.replace).toHaveBeenCalledWith(`/chat/${IDS.group}`);
+  });
+
+  it("aberta pela busca da lista, já traz o texto e procura em todas as conversas (AJUSTE-038)", async () => {
+    mockRoute.params = searchRouteWithText("  es ").params;
+    const spy = jest.spyOn(searchService, "searchMessages");
+    await open();
+
+    expect(byLabel("Buscar palavra ou frase", "onChangeText").props.value).toBe("es");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toMatchObject({ q: "es", conversationId: undefined });
+    expect(screen.root.findAllByType(SearchResultRow).length).toBeGreaterThan(0);
+  });
+
+  it("aberta depois pela conversa, não traz o texto que ficou da lista", () => {
+    searchRouteWithText("es");
+
+    expect(initialSearchTextOf(searchRouteOf(GROUP).params)).toBe("");
   });
 
   it("sem conversa na rota, abre sem filtro; sem o título, o filtro continua valendo", () => {

@@ -2,7 +2,8 @@
 // 22.04 e 22.05): o campo entre a frase de apoio e as abas; as conversas com o nome
 // buscado, também as que ainda não tinham sido carregadas; os colegas que não estão nelas,
 // e o toque que abre a conversa ou a solicitação; o aviso de nenhum resultado; as falhas; a
-// busca sem conexão, só no que já foi carregado; e a volta à lista.
+// busca sem conexão, só no que já foi carregado; a linha que leva o texto à busca de
+// mensagens; e a volta à lista.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -50,7 +51,7 @@ jest.mock("@/features/chat/useRealtimeStatus", () => () => ({
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
-const { Text } = require("react-native");
+const { Text, TextInput } = require("react-native");
 const Button = require("@/components/ui/Button").default;
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const ScreenHeader = require("@/components/ui/ScreenHeader").default;
@@ -58,7 +59,7 @@ const SearchField = require("@/components/ui/SearchField").default;
 const { SEARCH_FIELD_APPEARANCES } = require("@/components/ui/SearchField");
 const StateCard = require("@/components/ui/StateCard").default;
 const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
-const { OfflineBanner } = require("@/features/chat/components/ChatParts");
+const { OfflineBanner, OptionRow } = require("@/features/chat/components/ChatParts");
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const ConversationRow = require("@/features/chat/components/ConversationRow").default;
 const { PillTabs, RequestSummaryCard } = require("@/features/chat/components/RequestParts");
@@ -67,6 +68,11 @@ const {
   conversationsNamed,
 } = require("@/features/chat/conversation-search-model");
 const { RESTRICTED_CONTACT_TAG } = require("@/features/chat/request-model");
+const {
+  EMPTY_SEARCH_FILTERS,
+  initialSearchFiltersOf,
+  initialSearchTextOf,
+} = require("@/features/chat/search-model");
 const chatService = require("@/services/chat/chat-service");
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const { realtimeClient } = require("@/services/chat/realtime/realtime-client");
@@ -232,6 +238,23 @@ describe("campo de busca (CHAT 22.01)", () => {
     expect(rowIds()).toEqual(listed);
     expect(directory).not.toHaveBeenCalled();
     expect(list).not.toHaveBeenCalled();
+  });
+});
+
+describe("saída da lista", () => {
+  it("o campo perde o foco, para o teclado não cobrir a outra tela, e guarda o texto", async () => {
+    await render();
+    await type("Turno");
+    const { blur } = renderer.root.findByType(TextInput).instance;
+    blur.mockClear();
+
+    await setFocused(false);
+    expect(blur).toHaveBeenCalledTimes(1);
+
+    await setFocused(true);
+    expect(blur).toHaveBeenCalledTimes(1);
+    expect(field().props.value).toBe("Turno");
+    expect(rowIds()).toEqual([IDS.group]);
   });
 });
 
@@ -575,6 +598,68 @@ describe("sem resultado (CHAT 22.05)", () => {
 
     expect(field().props.value).toBe("");
     expect(rowIds()).toEqual(listed);
+  });
+});
+
+describe("busca nas mensagens (SPEC-033)", () => {
+  const option = () => renderer.root.findAllByType(OptionRow)[0];
+  // O que está na tela, de cima para baixo.
+  const order = (...types) =>
+    renderer.root.findAll((node) => types.includes(node.type)).map((node) => types.indexOf(node.type));
+
+  it("a linha vem depois dos colegas e leva o texto à busca em todas as conversas", async () => {
+    await render();
+    await type("  Mari ");
+
+    expect(option().props.title).toBe("Buscar “Mari” nas mensagens");
+    const shown = order(ConversationRow, ColleagueRow, OptionRow);
+    expect(new Set(shown)).toEqual(new Set([0, 1, 2]));
+    expect(shown).toEqual([...shown].sort());
+
+    await press(option().props.onPress);
+
+    const [[route]] = router.push.mock.calls;
+    expect(route.pathname).toBe("/chat/search");
+    expect(initialSearchTextOf(route.params)).toBe("Mari");
+    expect(initialSearchFiltersOf(route.params)).toBe(EMPTY_SEARCH_FILTERS);
+    // Pode ser o nome de um colega: não vai no endereço.
+    expect(JSON.stringify(route.params)).not.toContain("Mari");
+  });
+
+  it("sem conversa nem colega, vem antes do aviso, para o teclado não a cobrir", async () => {
+    await render();
+    await type("Zzzz inexistente");
+
+    expect(order(OptionRow, StateCard)).toEqual([0, 1]);
+  });
+
+  it("espera o resultado chegar e não aparece sem conexão", async () => {
+    const answer = deferred();
+    jest.spyOn(chatService, "searchChatDirectory").mockReturnValue(answer.promise);
+    await render();
+    await type("Mari");
+    expect(texts()).toContain("Buscando…");
+    expect(option()).toBeUndefined();
+
+    answer.resolve({ items: [], pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 } });
+    await wait();
+    expect(option()).toBeDefined();
+
+    await setOffline(true);
+    expect(option()).toBeUndefined();
+  });
+
+  it("some se a internet cair no meio da busca, e continua se a falha for do servidor", async () => {
+    const directory = jest.spyOn(chatService, "searchChatDirectory").mockRejectedValue(networkError());
+    await render();
+    await type("Mari");
+    expect(alerts()[0].props.title).toBe("Sem conexão");
+    expect(option()).toBeUndefined();
+
+    directory.mockRejectedValue(serverError());
+    await press(alerts()[0].props.action.onPress);
+    expect(alerts()[0].props.title).toBe("Não foi possível completar a busca");
+    expect(option()).toBeDefined();
   });
 });
 

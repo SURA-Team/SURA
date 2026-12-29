@@ -4,12 +4,14 @@ import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import {
   ListCard,
   ListLoadingCaption,
+  OptionRow,
   SectionLabel,
   SkeletonRows,
 } from "@/features/chat/components/ChatParts";
 import ColleagueList, { NoMatchState, OpenFailureNotice } from "@/features/chat/components/ColleagueList";
 import ConversationRow from "@/features/chat/components/ConversationRow";
 import { formatCount, LOAD_FAILURE } from "@/features/chat/conversation-presentation";
+import { searchRouteWithText } from "@/features/chat/search-model";
 import useConversationSearch from "@/features/chat/useConversationSearch";
 import useOpenColleague from "@/features/chat/useOpenColleague";
 import usePresence from "@/features/chat/usePresence";
@@ -24,6 +26,10 @@ function countedLabelOf(label, count, isKnown) {
  * com o nome buscado e, abaixo, os colegas com quem a pessoa ainda não conversou, como no
  * CHAT 22.04. Sem nenhum dos dois, o aviso do CHAT 22.05. Os frames desenham o campo, e
  * não o resultado.
+ *
+ * A linha "Buscar … nas mensagens" leva o texto à busca no histórico (SPEC-033), em todas
+ * as conversas. Vem antes do aviso, para o teclado não a cobrir quando nada é encontrado, e
+ * não aparece sem conexão, porque aquela busca também precisa dela (CHAT 33.09).
  *
  * Existe só durante a busca: ao apagar o texto, a lista volta como estava, e a próxima
  * busca começa do zero.
@@ -62,6 +68,7 @@ export default function ConversationSearchResults({
 
   const showsColleagues = colleagues.length > 0 || search.hasMoreColleagues;
   const isEmpty = !isLoading && !failure && conversations.length === 0 && !showsColleagues;
+  const offersMessages = !isLoading && !isOffline && failure !== LOAD_FAILURE.OFFLINE;
 
   function retryOpening() {
     opening.clearFailure();
@@ -118,6 +125,16 @@ export default function ConversationSearchResults({
           opening={opening}
           presenceOf={presenceOf}
         />
+      ) : null}
+      {offersMessages ? (
+        <ListCard accessibilityLabel="Buscar nas mensagens">
+          <OptionRow
+            description="Em todas as suas conversas"
+            icon="search"
+            onPress={() => router.push(searchRouteWithText(term))}
+            title={`Buscar “${term}” nas mensagens`}
+          />
+        </ListCard>
       ) : null}
       {isEmpty ? (
         // Sem conexão, os colegas não foram buscados.
