@@ -238,6 +238,9 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
     // Nenhuma foto saiu da tela para carregar de novo, nem no fim do envio nem ao salvar.
     expect(mockLoadedImages).toEqual(loaded);
 
+    // Nada ficou por salvar.
+    expect(button("Salvar alterações").disabled).toBe(true);
+
     // A próxima troca parte dela, que volta se o envio falhar.
     await pick("outra");
     await fail(1);
@@ -379,6 +382,24 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
     expect(notices()).toEqual([[undefined, SAVED_MESSAGE]]);
     expect(texts()).toContain("Nenhuma foto adicionada");
   });
+});
+
+it("a foto que estava em verificação aparece quando o endereço dela chega", async () => {
+  const step = (uri) =>
+    React.createElement(PropertyPhotoStep, {
+      errors: {},
+      isEditing: true,
+      onChange: () => {},
+      values: { photo: { fileId: "file-1", uri, isCurrent: true }, photoDescription: "" },
+    });
+  await render(step(null));
+  expect(photoField().photo.source).toBeFalsy();
+
+  await act(async () => {
+    renderer.update(step("https://arquivos.sura.test/1.jpg"));
+  });
+
+  expect(photoField().photo.source).toEqual({ uri: "https://arquivos.sura.test/1.jpg" });
 });
 
 describe("cadastro: vale a última foto enviada com sucesso (PROP 05.52)", () => {
