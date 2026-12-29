@@ -23,6 +23,16 @@ export function isLatestPhotoUpload(uploadId) {
 }
 
 /**
+ * A última foto que já tem `fileId`: a do formulário ou, com um envio em
+ * andamento, a que o rascunho guarda em `previous`. É ela que volta quando o
+ * envio falha. Fica no formulário, e não na etapa de foto, porque a etapa
+ * desmonta e remonta no meio do envio.
+ */
+export function lastUploadedPhoto(photo) {
+  return photo?.fileId ? photo : (photo?.previous ?? null);
+}
+
+/**
  * Pedido de envio da foto escolhida ao Serviço de Arquivos, com a finalidade
  * própria da foto da propriedade (`propertyPhoto`, D1 da SPEC-001): fora da
  * biblioteca, sem nome obrigatório e só com imagem.

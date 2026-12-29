@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import Loading from "@/components/ui/Loading";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -47,7 +48,8 @@ function OutlineAction({ label, onPress, danger }) {
  *   a fonte do `Image` e `cachePolicy`, a do `expo-image`.
  * @param {boolean} [isUploading] a foto escolhida está sendo enviada.
  * @param {{ title: string, message: string }} [error] falha ao escolher ou
- *   enviar (PROP 02.6 · Foto — Erro de envio).
+ *   enviar. Com `photo`, é um aviso acima dela (PROP 05.45); sem, ocupa o lugar
+ *   da foto (PROP 02.6 · Foto — Erro de envio).
  * @param {() => void} onPick abre a escolha da imagem.
  * @param {() => void} [onRemove] retira a foto.
  */
@@ -62,7 +64,7 @@ export default function PhotoField({
 }) {
   const isEdit = mode === PHOTO_FIELD_MODES.EDIT;
 
-  if (error) {
+  if (error && !photo) {
     return (
       <View style={styles.container}>
         <Pressable
@@ -103,6 +105,14 @@ export default function PhotoField({
     );
   }
 
+  const errorNotice = error ? (
+    <InlineNotice
+      appearance={NOTICE_APPEARANCES.FRAME}
+      message={error.message}
+      title={error.title}
+    />
+  ) : null;
+
   const preview = (
     <View style={[styles.preview, isEdit ? styles.previewEdit : styles.previewCreate]}>
       {photo.source ? (
@@ -136,6 +146,7 @@ export default function PhotoField({
   if (isEdit) {
     return (
       <View style={styles.container}>
+        {errorNotice}
         <Text style={styles.photoLabel}>{photo.isCurrent ? "Foto atual" : "Nova foto"}</Text>
         {preview}
         {!photo.isCurrent && fileInfo && !isUploading ? (
@@ -154,6 +165,7 @@ export default function PhotoField({
 
   return (
     <View style={styles.container}>
+      {errorNotice}
       {preview}
       {fileInfo && !isUploading ? (
         <View style={styles.fileRow}>

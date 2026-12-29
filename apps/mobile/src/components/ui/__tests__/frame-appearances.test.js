@@ -29,7 +29,7 @@ const StateCard = require("@/components/ui/StateCard").default;
 const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
 const Stepper = require("@/components/ui/Stepper").default;
 const { STEPPER_VARIANTS } = require("@/components/ui/Stepper");
-const { colors } = require("@/theme");
+const { colors, fontVariants } = require("@/theme");
 const { APP_MODAL_APPEARANCES } = require("@/components/ui/AppModal");
 const Card = require("@/components/ui/Card").default;
 const { CARD_VARIANTS } = require("@/components/ui/Card");
@@ -547,6 +547,32 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     expect(textStyle("Preencha os campos destacados para continuar.").color).toBe(
       colors.frames.error,
     );
+  });
+
+  it("InlineNotice com título: os dois em #B3261E, com as linhas e o espaço do PROP 05.45", () => {
+    render(
+      <InlineNotice
+        appearance={NOTICE_APPEARANCES.FRAME}
+        message="O arquivo tem mais de 10 MB. Escolha outra foto."
+        title="Não foi possível enviar a foto"
+      />,
+    );
+    expect(textStyle("Não foi possível enviar a foto")).toMatchObject({
+      ...fontVariants.inter.semiBold,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.frames.error,
+    });
+    expect(textStyle("O arquivo tem mais de 10 MB. Escolha outra foto.")).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.frames.error,
+    });
+    const [, column] = renderer.root.find(
+      (node) => node.type === "View" && node.props.accessibilityRole === "alert",
+    ).children;
+    expect(styleOf(column)).toMatchObject({ flex: 1, gap: 4 });
   });
 
   it("StateCard: ícone de 32, disco âmbar no aviso e contorno de raio 12 sem fundo", () => {

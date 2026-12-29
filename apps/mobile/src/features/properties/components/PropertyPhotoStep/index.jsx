@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
@@ -11,6 +11,7 @@ import TextField, { FIELD_APPEARANCES, FieldHint } from "@/components/ui/TextFie
 import {
   cancelPhotoUploads,
   isLatestPhotoUpload,
+  lastUploadedPhoto,
   propertyPhotoUploadRequest,
   startPhotoUpload,
 } from "@/features/properties/photo-upload-sequence";
@@ -47,7 +48,8 @@ const PHOTO_GUIDELINES = [
  *
  * A foto é enviada ao Serviço de Arquivos assim que é escolhida (ADR-015): o
  * formulário guarda só o `fileId`, que vai como `photoFileId` ao salvar. Com o
- * envio em andamento ou com falha, a etapa não deixa concluir.
+ * envio em andamento, a etapa não deixa concluir. Se ele falha, volta a última
+ * foto já enviada, com o aviso do erro (PROP 05.45).
  *
  * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
  *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
@@ -74,6 +76,12 @@ export default function PropertyPhotoStep({
   const [removeDialog, setRemoveDialog] = useState(null);
   const photo = values.photo;
   const isUploading = Boolean(photo && !photo.fileId);
+  // A galeria fica aberta por cima da tela, e um envio pode terminar enquanto
+  // isso: `handlePick` precisa da foto de agora, e não da de quando ela abriu.
+  const photoRef = useRef(photo);
+  useEffect(() => {
+    photoRef.current = photo;
+  }, [photo]);
 
   async function handlePick(asset) {
     setUploadError(null);
@@ -90,22 +98,18 @@ export default function PropertyPhotoStep({
 
     // Trocar de foto no meio de um envio descarta o resultado do anterior.
     const uploadId = startPhotoUpload();
-    const draft = {
-      fileId: null,
-      uri: asset.uri,
-      name: asset.fileName,
-      sizeBytes: asset.fileSize,
-    };
-    onChange("photo", draft);
+    const previous = lastUploadedPhoto(photoRef.current);
+    const picked = { uri: asset.uri, name: asset.fileName, sizeBytes: asset.fileSize };
+    onChange("photo", { ...picked, fileId: null, previous });
 
     try {
       const { fileId } = await uploadImage(propertyPhotoUploadRequest(asset));
 
-      if (isLatestPhotoUpload(uploadId)) onChange("photo", { ...draft, fileId });
+      if (isLatestPhotoUpload(uploadId)) onChange("photo", { ...picked, fileId });
     } catch (error) {
       if (!isLatestPhotoUpload(uploadId)) return;
 
-      onChange("photo", null);
+      onChange("photo", previous);
       setUploadError({
         title: UPLOAD_ERROR_TITLE,
         message: UPLOAD_FIELD_MESSAGES[error?.details?.field] ??

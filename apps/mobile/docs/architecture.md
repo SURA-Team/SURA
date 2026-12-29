@@ -719,7 +719,8 @@ ambiente.
 - `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
   client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço
-  de Arquivos assim que é escolhida (ADR-015). O módulo é nativo, então o
+  de Arquivos assim que é escolhida (ADR-015). Se o envio falha, o formulário
+  volta à última foto já enviada (AJUSTE-036). O módulo é nativo, então o
   aplicativo precisa de um novo build do dev client depois desta mudança.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client
