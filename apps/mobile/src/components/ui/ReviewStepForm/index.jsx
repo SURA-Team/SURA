@@ -12,7 +12,7 @@ import LabeledValue from "@/components/ui/LabeledValue";
 import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import Stepper, { STEPPER_VARIANTS } from "@/components/ui/Stepper";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 export const REVIEW_STEP_FORM_APPEARANCES = Object.freeze({
   DEFAULT: "default",
@@ -328,7 +328,7 @@ export default function ReviewStepForm({
       >
         {content}
       </KeyboardAwareScrollView>
-      <View style={[styles.actionBar, isFrame && frameStyles.actionBar]}>
+      <View style={styles.actionBar}>
         <View style={styles.actionBarContent}>{actions}</View>
       </View>
     </View>
@@ -374,11 +374,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center" },
   actions: { flexDirection: "row", gap: 12 },
@@ -394,7 +390,6 @@ const frameStyles = StyleSheet.create({
   scrollContent: { paddingTop: 11 },
   progress: { lineHeight: 18 },
   progressHint: { ...fontVariants.inter.medium, lineHeight: 18 },
-  actionBar: { shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 4 },
   button: { borderRadius: 12 },
   // "Cancelar"/"Voltar" do tamanho do texto: 12 de cada lado.
   secondaryButton: { paddingHorizontal: 12, borderRadius: 12 },

@@ -52,7 +52,7 @@ import {
   getPropertyFormOptions,
   listProperties,
 } from "@/services/properties/properties-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Lista de propriedades (TASK-ORG-012 e TASK-ORG-029; PROP 01 a 01.10).
@@ -535,11 +535,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
