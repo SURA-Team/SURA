@@ -353,13 +353,16 @@ export const frameFieldStyles = StyleSheet.create({
   inputText: { fontSize: 16, color: colors.palette.grey[900] },
   // Cresce até 6 linhas; depois, o texto rola dentro do campo. A tela não acompanha a
   // digitação: sem o limite, as últimas linhas ficariam atrás do teclado.
+  // `height: undefined` não desfaz a altura fixa no navegador; "auto" vale nos dois.
   inputMultiline: {
-    height: undefined,
+    height: "auto",
     minHeight: 74,
     maxHeight: 166,
     paddingTop: 13,
     paddingBottom: 13,
     lineHeight: 23,
+    // No celular, o campo já cresce com o texto; o navegador precisa pedir.
+    ...(Platform.OS === "web" ? { fieldSizing: "content" } : null),
   },
   focusBorder: { borderRadius: 12 },
   // Com erro, a borda passa a 2 e soma 2 à altura (51 → 53), sem mexer no
@@ -426,6 +429,8 @@ const styles = StyleSheet.create({
     ...typography.p,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
+    // O texto que não cabe termina com "…" (TAR 35.01). O celular já faz isso sozinho.
+    ...(Platform.OS === "web" ? { textOverflow: "ellipsis" } : null),
   },
   inputMultiline: {
     height: 96,
