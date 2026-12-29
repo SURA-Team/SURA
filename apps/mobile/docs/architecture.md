@@ -283,11 +283,10 @@ pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 Depois do login há um cabeçalho só (`AppHeader`), e ele não se mexe ao trocar de
 tela: o `AppShell` envolve a pilha da raiz, pela prop `layout`, e o mostra acima dela
 nas rotas de `APP_SCREENS`. A troca de módulo não tem animação, e a de dentro de um
-módulo move só o que está abaixo do cabeçalho. No iPhone, Tarefas e Notificações, que os
-avisos e o sino abrem por cima de outra tela, também deslizam abaixo dele
-(`IOS_SLIDING_SCREENS`): sem a animação do sistema, o gesto de voltar não acompanha o
-dedo. Nenhuma tela nem layout de módulo usa o `AppHeader`, e um módulo novo entra em
-`APP_SCREENS` (`components/layout/__tests__/fixed-header.test.js` confere).
+módulo move só o que está abaixo do cabeçalho. No iPhone, Tarefas e Notificações também
+deslizam abaixo dele (`IOS_SLIDING_SCREENS`): sem a animação do sistema, o gesto de voltar
+não acompanha o dedo. Nenhuma tela nem layout de módulo usa o `AppHeader`, e um módulo
+novo entra em `APP_SCREENS` (`components/layout/__tests__/fixed-header.test.js` confere).
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; o menu abre com
 a seção da rota atual expandida. "Vínculos", "Usuários",
@@ -309,9 +308,9 @@ montado o tempo todo, consulta de novo a cada abertura e, até a resposta, mostr
 última lista. As telas de Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
 `features/links/use-link-permissions.js`).
 
-As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas empilhadas
-sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
-pilha e voltam com `router.back()`.
+A troca de módulo pelo menu usa `replace`. As telas de dentro de um módulo e as que os
+avisos e o sino abrem são empilhadas com `push` e voltam com `router.back()`. Dentro do
+módulo vale a animação padrão da pilha; na raiz, a regra do cabeçalho fixo, acima.
 
 `FileUploadFlow` concentra as três etapas, o envio dos itens um por vez
 (`sendUploadItems`) e o acompanhamento da verificação de cada um

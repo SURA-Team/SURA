@@ -49,8 +49,8 @@ const APP_SCREENS = [
   "notifications",
 ];
 
-// No iPhone, as telas que os avisos e o sino abrem por cima de outra deslizam, abaixo do
-// cabeçalho: sem a animação do sistema, o gesto de voltar fecha a tela assim que começa.
+// No iPhone, Tarefas e Notificações deslizam, abaixo do cabeçalho: sem a animação do
+// sistema, o gesto de voltar fecha a tela assim que começa. As outras trocam sem animação.
 const IOS_SLIDING_SCREENS = ["tasks", "notifications"];
 
 function AppNavigator() {
