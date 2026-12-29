@@ -55,8 +55,10 @@ export default function SortControl({ sort, onChange, dateField = DEFAULT_DATE_F
 const styles = StyleSheet.create({
   // As margens negativas tiram do desenho o respiro que serve só para a área de
   // toque: a linha ocupa os 19 do texto, e a seta encosta na margem da tela.
-  control: { flexDirection: "row", marginVertical: -13, marginRight: -16 },
-  criterion: { marginLeft: -8, paddingLeft: 8, paddingVertical: 13 },
+  // Com a letra grande do sistema, o texto quebra depois de "Ordenar:" e deixa lugar
+  // para o total ao lado.
+  control: { flexDirection: "row", flexShrink: 1, marginVertical: -13, marginRight: -16 },
+  criterion: { flexShrink: 1, marginLeft: -8, paddingLeft: 8, paddingVertical: 13 },
   // 44 de largura: os 16 da margem da tela e 8 sobre o fim do texto, que fica a 4
   // da seta.
   arrow: { justifyContent: "center", marginLeft: -8, paddingLeft: 12, paddingRight: 16 },

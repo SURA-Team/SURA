@@ -552,7 +552,7 @@ edição. Cada recusa (SPEC-016, research D11):
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder })` | `GET /job-titles?page=&pageSize=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
+| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortBy, sortOrder })` | `GET /job-titles?page=&pageSize=&sortBy=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
 | `getJobTitle(id)` | `GET /job-titles/{id}` |
 | `createJobTitle({ name, description? })` | `POST /job-titles` |
 | `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |

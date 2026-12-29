@@ -483,7 +483,7 @@ partida da lista de cargos de cada setor. Os cargos vigentes, com os
 cadastrados e editados na execução, ficam em
 `src/services/mocks/job-titles-store.js`.
 
-`listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder }, { roles })`
+`listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortBy, sortOrder }, { roles })`
 devolve `{ items, pagination }` ordenado por nome. Sem `status`, os inativos
 ficam de fora; `search` procura trecho do nome, ignorando caixa e acento;
 `descendantOf` devolve os cargos inferiores na árvore, e página vazia para cargo
@@ -1214,7 +1214,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `forgotPassword({ email })`
 - `verifyPasswordCode({ email, code })`
 - `resetPassword({ resetToken, newPassword })`
-- `listProperties({ page, pageSize, search, filters, sortOrder })`
+- `listProperties({ page, pageSize, search, filters, sortBy, sortOrder })`
 - `getProperty(id)`
 - `getPropertyFormOptions()`
 - `listPropertyManagers({ query, limit })`
@@ -1224,7 +1224,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `uploadImage({ uri, name, contentType, sizeBytes, purpose })`
 - `getUserPermissions({ roles })`
 - `getUserGrants({ roles })`
-- `listSectors({ page, pageSize, search, filters, sortOrder })`
+- `listSectors({ page, pageSize, search, filters, sortBy, sortOrder })`
 - `getSectorPresenceRanking({ metric, limit })`
 - `exportSectorsReport({ search, filters })`
 - `searchFiles(params, { roles })`
