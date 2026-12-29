@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    height: undefined,
+    height: "auto",
     minHeight: 42,
     paddingVertical: 10,
     borderRadius: 12,

@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
   },
   loadMoreRetry: {
     alignSelf: "flex-start",
-    height: undefined,
+    height: "auto",
     minHeight: 0,
     paddingHorizontal: 0,
     paddingVertical: 0,
