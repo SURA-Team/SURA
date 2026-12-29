@@ -241,6 +241,34 @@ describe("cenário 1: lista de cargos (VINC 08.44)", () => {
     expect(router.push).toHaveBeenCalledWith("/job-titles/new");
   });
 
+  it("\"Ordenar\" inverte e troca para data (AJUSTE-034)", async () => {
+    const listJobTitles = jest.spyOn(jobTitlesService, "listJobTitles");
+    const lastSort = () => {
+      const [{ page, sortBy, sortOrder }] = listJobTitles.mock.calls.at(-1);
+      return { page, sortBy, sortOrder };
+    };
+    const tapSort = async (label) => {
+      const [target] = renderer.root.findAll(
+        (node) =>
+          node.props.accessibilityLabel === label && typeof node.props.onPress === "function",
+      );
+      await act(async () => {
+        target.props.onPress();
+      });
+      await act(async () => {});
+    };
+    await render(JobTitlesScreen);
+    expect(texts()).toContain("Ordenar: Nome");
+    expect(lastSort()).toEqual({ page: 1, sortBy: "name", sortOrder: "asc" });
+
+    await tapSort("Ordem: Nome, de A a Z");
+    expect(lastSort()).toEqual({ page: 1, sortBy: "name", sortOrder: "desc" });
+
+    await tapSort("Ordenar por nome");
+    expect(texts()).toContain("Ordenar: Data");
+    expect(lastSort()).toEqual({ page: 1, sortBy: "createdAt", sortOrder: "desc" });
+  });
+
   it("\"Adicionar cargo\" só com todas as permissões do cadastro de cargo (D13)", async () => {
     // O RH não é admin, mas tem as três permissões do cadastro de cargo.
     await render(JobTitlesScreen, { roles: ["hr"] });

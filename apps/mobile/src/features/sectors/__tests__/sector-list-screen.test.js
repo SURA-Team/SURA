@@ -117,6 +117,20 @@ async function chooseFilter(key, value) {
   await act(async () => {});
 }
 
+/** Toque num botão sem `label`, pelo que o leitor de tela diz. */
+async function tap(accessibilityLabel) {
+  await act(async () => {
+    renderer.root
+      .findAll(
+        (node) =>
+          node.props.accessibilityLabel === accessibilityLabel &&
+          typeof node.props.onPress === "function",
+      )[0]
+      .props.onPress();
+  });
+  await act(async () => {});
+}
+
 function panel() {
   const FilterPanel = require("@/components/ui/FilterPanel").default;
   return renderer.root.findByType(FilterPanel).props;
@@ -137,6 +151,7 @@ describe("lista de setores (SPEC-006, história 1)", () => {
       expect.objectContaining({
         page: 1,
         pageSize: 10,
+        sortBy: "name",
         sortOrder: "asc",
         filters: expect.objectContaining({ status: "all" }),
       }),
@@ -145,7 +160,7 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     expect(hasText("Colaboradores")).toBe(true);
     expect(hasText("Maior presença")).toBe(true);
     expect(texts()).toContain(`${MOCK_SECTORS.length} setores`);
-    expect(texts()).toContain("Ordenar: A–Z");
+    expect(texts()).toContain("Ordenar: Nome");
   });
 
   it("\"Mostrar mais\" acrescenta itens e atualiza \"Mostrando X de Y setores\" (cenário 3)", async () => {
@@ -161,18 +176,19 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     );
   });
 
-  it("\"Ordenar\" alterna para Z–A e recomeça da página 1", async () => {
+  it("\"Ordenar\" inverte e troca para data, recomeçando da página 1 (AJUSTE-034)", async () => {
     await render();
+    await press(`Mostrar mais ${Math.min(10, MOCK_SECTORS.length - 10)}`);
 
-    await act(async () => {
-      renderer.root
-        .find((node) => node.props.accessibilityHint === "Alterna a ordem dos nomes entre A–Z e Z–A")
-        .props.onPress();
-    });
-
-    expect(texts()).toContain("Ordenar: Z–A");
+    await tap("Ordem: Nome, de A a Z");
     expect(sectorsService.listSectors).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 1, sortOrder: "desc" }),
+      expect.objectContaining({ page: 1, sortBy: "name", sortOrder: "desc" }),
+    );
+
+    await tap("Ordenar por nome");
+    expect(texts()).toContain("Ordenar: Data");
+    expect(sectorsService.listSectors).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sortBy: "createdAt", sortOrder: "desc" }),
     );
   });
 
@@ -475,13 +491,7 @@ describe("exportação do relatório de setores (SPEC-006, história 5)", () => 
       panel().onApply();
     });
     await act(async () => {});
-    const sort = renderer.root.find(
-      (node) => node.props.accessibilityHint === "Alterna a ordem dos nomes entre A–Z e Z–A" && node.props.onPress,
-    );
-    await act(async () => {
-      sort.props.onPress();
-    });
-    await act(async () => {});
+    await tap("Ordem: Nome, de A a Z");
     await press("Exportar relatório");
 
     expect(sectorsService.exportSectorsReport).toHaveBeenCalledTimes(1);

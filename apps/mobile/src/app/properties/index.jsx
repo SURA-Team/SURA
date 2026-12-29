@@ -14,6 +14,8 @@ import SearchFilterBar, {
 } from "@/components/ui/SearchFilterBar";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SkeletonList from "@/components/ui/SkeletonList";
+import SortControl from "@/components/ui/SortControl";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyList from "@/features/properties/components/PropertyList";
 import {
@@ -35,14 +37,11 @@ import {
 } from "@/features/properties/property-list-filters";
 import {
   PROPERTY_LIST_PAGE_SIZE,
-  PROPERTY_SORT_ORDERS,
   formatListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  formatSortLabel,
   hasMoreProperties,
   mergePropertyPages,
-  toggleSortOrder,
 } from "@/features/properties/property-list-pages";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -75,7 +74,7 @@ export default function PropertiesScreen() {
   const [statusPillOpen, setStatusPillOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROPERTY_FILTERS);
-  const [sortOrder, setSortOrder] = useState(PROPERTY_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   // Opções do campo Região, vindas do servidor (SPEC-005, D8). A falha deixa só
   // esse campo indisponível; a lista e os outros filtros seguem.
   const [regionOptions, setRegionOptions] = useState({
@@ -131,7 +130,7 @@ export default function PropertiesScreen() {
       let isMounted = true;
       // Invalida qualquer carga em andamento, inclusive a de "Mostrar mais".
       const requestId = ++requestIdRef.current;
-      const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder });
+      const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort });
       if (queryKey !== queryKeyRef.current) {
         queryKeyRef.current = queryKey;
         loadedPagesRef.current = 1;
@@ -148,7 +147,7 @@ export default function PropertiesScreen() {
             pageSize: PROPERTY_LIST_PAGE_SIZE,
             search: debouncedSearch,
             filters: toPropertyListFilters(appliedFilters),
-            sortOrder,
+            ...sort,
           }),
         ),
       )
@@ -171,7 +170,7 @@ export default function PropertiesScreen() {
       return () => {
         isMounted = false;
       };
-  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sortOrder]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sort]);
 
   useFocusEffect(loadList);
 
@@ -190,7 +189,7 @@ export default function PropertiesScreen() {
       pageSize: 1,
       search: debouncedSearch,
       filters: toPropertyListFilters(draftFilters),
-      sortOrder,
+      ...sort,
     })
       .then((response) => {
         if (isCurrent) setPreview({ query, total: response.pagination.totalItems });
@@ -202,7 +201,7 @@ export default function PropertiesScreen() {
     return () => {
       isCurrent = false;
     };
-  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sortOrder]);
+  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sort]);
   const previewTotal = preview.query === previewQuery ? preview.total : null;
 
   // "Mostrar mais": pede a página seguinte e a junta às já carregadas.
@@ -217,7 +216,7 @@ export default function PropertiesScreen() {
       pageSize: PROPERTY_LIST_PAGE_SIZE,
       search: debouncedSearch,
       filters: toPropertyListFilters(appliedFilters),
-      sortOrder,
+      ...sort,
     })
       .then((response) => {
         // Uma busca ou um filtro novo começou enquanto esta carga corria.
@@ -240,10 +239,6 @@ export default function PropertiesScreen() {
   // `loadList`, que roda quando a consulta efetiva muda (depois do debounce).
   function handleSearchChange(value) {
     setSearch(value);
-  }
-
-  function handleSortPress() {
-    setSortOrder(toggleSortOrder);
   }
 
   function applyFilters(nextFilters) {
@@ -478,16 +473,7 @@ export default function PropertiesScreen() {
             {hasList ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
-                <Pressable
-                  accessibilityHint="Alterna a ordem dos nomes entre A–Z e Z–A"
-                  accessibilityRole="button"
-                  hitSlop={4}
-                  onPress={handleSortPress}
-                  style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.sortText}>{formatSortLabel(sortOrder)}</Text>
-                  <Icon color={colors.brand.primary} name="chevron-down" size={16} />
-                </Pressable>
+                <SortControl onChange={setSort} sort={sort} />
               </View>
             ) : null}
             <FilterChips
@@ -543,7 +529,7 @@ const styles = StyleSheet.create({
   },
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  // "70 propriedades" e "Ordenar: A–Z" (PROP 01).
+  // "70 propriedades" e "Ordenar: Nome" (PROP 11.01).
   collaboratorsAlert: { borderWidth: 0, borderRadius: 12 },
   collaboratorsAlertText: {
     ...fontVariants.inter.medium,
@@ -556,20 +542,9 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     flexShrink: 1,
     fontSize: 14,
+    lineHeight: 20,
     color: colors.palette.grey[900],
   },
-  // PROP 11.01: texto na margem direita e a 16 da lista. As margens negativas
-  // tiram do desenho o espaço que serve só para a área de toque.
-  sortButton: {
-    marginVertical: -12,
-    marginRight: -8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 13,
-  },
-  sortText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19, color: colors.brand.primary },
   // "Situação: Todas" (PROP 19.01).
   statusPill: { gap: 8 },
   pill: {
