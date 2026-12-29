@@ -61,6 +61,7 @@ const PhotoField = require("@/components/ui/PhotoField").default;
 const SelectField = require("@/components/ui/SelectField").default;
 const TextField = require("@/components/ui/TextField").default;
 const { uploadImage } = require("@/services/files/files-service");
+const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { updateProperty } = require("@/services/properties/properties-service");
 const EditPropertyScreen = require("../../../app/properties/[id]/edit").default;
@@ -212,11 +213,14 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
     });
   });
 
-  it("a foto enviada não some nem volta à anterior, ao fim do envio e ao salvar", async () => {
+  // A foto gravada volta com uma URL nova a cada leitura, ou sem URL, se o Serviço de
+  // Arquivos ainda está verificando o arquivo.
+  it.each([
+    ["com uma URL nova", "https://arquivos.sura.test/nova.jpg?assinatura=1"],
+    ["sem URL, com o arquivo em verificação", undefined],
+  ])("ao salvar, a foto enviada continua na tela: a resposta vem %s", async (_, photoUrl) => {
     const [saved] = mockLoadedImages;
-    const picked = JSON.stringify({ uri: "file:///nova.jpg" });
-    // A foto gravada volta com a URL do Serviço de Arquivos, que muda a cada leitura.
-    const photoUrl = "https://arquivos.sura.test/nova.jpg?assinatura=1";
+    const loaded = [saved, JSON.stringify({ uri: "file:///nova.jpg" })];
     updateProperty.mockResolvedValueOnce({
       etag: '"2"',
       property: { ...PROPERTY, photoFileId: "file-nova", photoUrl },
@@ -224,22 +228,66 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
 
     await pick("nova");
     await succeed(0, "file-nova");
-    // A peça que fica é a que já tinha carregado a foto nova.
-    expect(mockLoadedImages).toEqual([saved, picked]);
-
     await press("Salvar alterações");
 
-    expect(photoField().photo).toMatchObject({ isCurrent: true, source: { uri: photoUrl } });
-    expect(mockLoadedImages).toEqual([saved, picked, JSON.stringify({ uri: photoUrl })]);
-    // A URL trocou na mesma peça, que mostra a foto enviada até a outra carregar.
-    expect(mockMountedImages).toBe(2);
+    expect(photoField().photo).toMatchObject({
+      isCurrent: true,
+      source: { uri: "file:///nova.jpg" },
+    });
+    expect(texts()).toContain("Foto atual");
+    // Nenhuma foto saiu da tela para carregar de novo, nem no fim do envio nem ao salvar.
+    expect(mockLoadedImages).toEqual(loaded);
 
-    // A próxima troca parte da foto gravada, que continua montada se o envio falhar.
+    // A próxima troca parte dela, que volta se o envio falhar.
     await pick("outra");
     await fail(1);
+    expect(mockLoadedImages).toEqual([...loaded, JSON.stringify({ uri: "file:///outra.jpg" })]);
+    expect(photoField().photo.source).toEqual({ uri: "file:///nova.jpg" });
+  });
+
+  it("salvar só a descrição não carrega a foto de novo, mesmo com a URL nova", async () => {
+    const before = photoField().photo.source;
+    updateProperty.mockResolvedValueOnce({
+      etag: '"2"',
+      property: {
+        ...PROPERTY,
+        photoDescription: "Fachada vista da rua",
+        photoUrl: "https://arquivos.sura.test/atual.jpg?assinatura=2",
+      },
+    });
+
+    await act(async () => {
+      descriptionField().onChangeText("Fachada vista da rua");
+    });
+    await press("Salvar alterações");
+
+    expect(descriptionField().value).toBe("Fachada vista da rua");
+    expect(photoField().photo.source).toEqual(before);
+    expect(mockLoadedImages).toHaveLength(1);
+  });
+
+  it("a foto descartada por um conflito de versão sai da tela na hora", async () => {
+    const [saved] = mockLoadedImages;
+    updateProperty.mockRejectedValueOnce(
+      new ApiRequestError("Conflito", { status: 412, code: "PRECONDITION_FAILED" }),
+    );
+
+    await pick("descartada");
+    await succeed(0, "file-descartada");
+    await press("Salvar alterações");
+    // "Carregar a versão mais nova"
+    await act(async () => {
+      await renderer.root
+        .findAllByType(AppModal)
+        .find((modal) => modal.props.visible)
+        .props.secondaryAction.onPress();
+    });
+
+    expect(texts()).toContain("Foto atual");
+    const images = renderer.root.findByType(PhotoField).findAllByType(Image);
+    expect(images.map(({ props }) => JSON.stringify(props.source))).toEqual([saved]);
+    // Peça nova: na mesma, a descartada ficaria à vista até a gravada carregar.
     expect(mockMountedImages).toBe(3);
-    expect(mockLoadedImages).toHaveLength(4);
-    expect(photoField().photo.source).toEqual({ uri: photoUrl });
   });
 
   it("durante o envio, só a foto nova aparece e é lida", async () => {
