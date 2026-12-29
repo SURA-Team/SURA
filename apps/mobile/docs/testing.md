@@ -438,8 +438,7 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 - [ ] Reabrir o app com sessão salva pede biometria ou PIN depois da animação de
       abertura e, desbloqueado, abre a home sem tela de sucesso.
-- [ ] Cancelar ou recusar o desbloqueio abre o login com “Entre com seu e-mail e
-      sua senha para continuar.”
+- [ ] Cancelar ou recusar o desbloqueio abre o login, sem caixa de aviso.
 - [ ] Aparelho só com PIN aceita o PIN; aparelho sem biometria nem PIN abre o
       login direto.
 - [ ] Em modo avião, depois do desbloqueio aparece “Sem conexão”; **Tentar
