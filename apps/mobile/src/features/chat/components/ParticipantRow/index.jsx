@@ -13,7 +13,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * iniciais coloridas, nome ("Você" para a própria pessoa),
  * cargo e propriedade, e, à direita, a etiqueta "Dono" no grupo e no canal
  * manual (DEC-026 q4), no canal manual "Publica" ou "Só lê", e o "Remover" de
- * quem gerencia. Nunca telefone nem e-mail (DEC-003 q3).
+ * quem gerencia. Com a presença à direita, "Dono" fica na linha do nome (CHAT
+ * 27.04). Nunca telefone nem e-mail (DEC-003 q3).
  *
  * @param {string} [publication] no canal manual, "Publica" ou "Só lê".
  * @param {() => void} [onTogglePublication] liberar ou retirar a publicação,
@@ -43,6 +44,8 @@ export default function ParticipantRow({
     .filter(Boolean)
     .join(", ");
 
+  const ownerTag = isOwner ? <RoleTag label="Dono" tone={ROLE_TAG_TONES.OWNER} /> : null;
+
   const content = (
     <>
       <View>
@@ -50,9 +53,12 @@ export default function ParticipantRow({
         <AvatarPresenceDot presence={presence} size={48} />
       </View>
       <View style={styles.texts}>
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
+        <View style={styles.nameLine}>
+          <Text numberOfLines={1} style={styles.name}>
+            {name}
+          </Text>
+          {presenceLabel ? ownerTag : null}
+        </View>
         {detail ? (
           <Text numberOfLines={1} style={styles.detail}>
             {detail}
@@ -60,8 +66,7 @@ export default function ParticipantRow({
         ) : null}
       </View>
       <View style={styles.tags}>
-        {isOwner ? <RoleTag label="Dono" tone={ROLE_TAG_TONES.OWNER} /> : null}
-        {presenceLabel ? <PresenceIndicator presence={presence} /> : null}
+        {presenceLabel ? <PresenceIndicator presence={presence} /> : ownerTag}
         {publication ? (
           <RoleTag
             label={publication}
@@ -117,7 +122,10 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.72 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   name: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 16,
     lineHeight: 23,
     ...fontVariants.inter.semiBold,
