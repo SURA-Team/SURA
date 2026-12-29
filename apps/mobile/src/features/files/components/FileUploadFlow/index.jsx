@@ -494,7 +494,7 @@ export default function FileUploadFlow({
       {watchers}
       <KeyboardAwareScrollView
         ref={scrollRef}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, styles.stepContent]}
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
@@ -591,6 +591,8 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     gap: 16,
   },
+  // Com o "Voltar", que já tem 13 acima do texto (ARQ 01.01); o resultado fica com 24.
+  stepContent: { paddingTop: 11 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,

@@ -181,7 +181,7 @@ autenticadas.
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listProperties({ page, pageSize, search, filters, sortOrder })` | `GET /properties?page=&pageSize=&sortBy=name&sortOrder=&search=&type=&region=&status=`; `sortBy` só vai com `sortOrder` |
+| `listProperties({ page, pageSize, search, filters, sortBy, sortOrder })` | `GET /properties?page=&pageSize=&sortBy=&sortOrder=&search=&type=&region=&status=`; só com `sortOrder`, vai `sortBy=name` |
 | `getProperty(id)` | `GET /properties/{id}`, devolve `{ property, etag }` |
 | `listPropertyLinkedUsers(id, { page, pageSize, search })` | `GET /properties/{id}/linked-users?page=&pageSize=&search=`, sem `sectorId` (`structures.properties.read` e `users.links.read`); devolve `{ items, pagination, pendingInvitationsCount? }` (SPEC-018) |
 | `getPropertyFormOptions()` | `GET /properties/form-options` |
@@ -307,7 +307,7 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listSectors({ page, pageSize, search, filters, sortOrder })` | `GET /sectors?page=&pageSize=&sortOrder=&status=&search=&presence=&type=` |
+| `listSectors({ page, pageSize, search, filters, sortBy, sortOrder })` | `GET /sectors?page=&pageSize=&sortBy=&sortOrder=&status=&search=&presence=&type=` |
 | `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
 | `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
 | `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, propertiesCount, etag }` (`propertiesCount` só na consulta, e ausente fora do alcance; SPEC-011) |

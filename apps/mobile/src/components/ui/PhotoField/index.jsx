@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import Loading from "@/components/ui/Loading";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -25,6 +26,10 @@ export function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
+function sourceKey(source) {
+  return String(source.uri ?? source);
+}
+
 function OutlineAction({ label, onPress, danger }) {
   return (
     <Button
@@ -42,12 +47,14 @@ function OutlineAction({ label, onPress, danger }) {
  * Foto com os estados dos wireframes de propriedade. Só cuida da aparência:
  * escolher, enviar e remover ficam com quem usa.
  *
- * @param {{ source: object, cachePolicy?: string, name?: string,
- *   sizeBytes?: number, isCurrent?: boolean }} [photo] foto à vista; `source` é
- *   a fonte do `Image` e `cachePolicy`, a do `expo-image`.
+ * @param {{ source: object, previousSource?: object, cachePolicy?: string,
+ *   name?: string, sizeBytes?: number, isCurrent?: boolean }} [photo] foto à
+ *   vista; `source` é a fonte do `Image` e `cachePolicy`, a do `expo-image`.
+ *   `previousSource` é a foto que volta se o envio desta falhar.
  * @param {boolean} [isUploading] a foto escolhida está sendo enviada.
  * @param {{ title: string, message: string }} [error] falha ao escolher ou
- *   enviar (PROP 02.6 · Foto — Erro de envio).
+ *   enviar. Com `photo`, é um aviso acima dela (PROP 05.45); sem, ocupa o lugar
+ *   da foto (PROP 02.6 · Foto — Erro de envio).
  * @param {() => void} onPick abre a escolha da imagem.
  * @param {() => void} [onRemove] retira a foto.
  */
@@ -62,7 +69,7 @@ export default function PhotoField({
 }) {
   const isEdit = mode === PHOTO_FIELD_MODES.EDIT;
 
-  if (error) {
+  if (error && !photo) {
     return (
       <View style={styles.container}>
         <Pressable
@@ -103,17 +110,41 @@ export default function PhotoField({
     );
   }
 
+  const errorNotice = error ? (
+    <InlineNotice
+      appearance={NOTICE_APPEARANCES.FRAME}
+      message={error.message}
+      title={error.title}
+    />
+  ) : null;
+
+  // A foto anterior continua montada, sem aparecer, até o envio da nova acabar:
+  // sem cache, montá-la de novo precisaria de internet, que é o que costuma
+  // faltar quando o envio falha. O `Map` junta as duas quando são a mesma imagem.
+  const sources = new Map(
+    [photo.previousSource, photo.source]
+      .filter(Boolean)
+      .map((source) => [sourceKey(source), source]),
+  );
+
   const preview = (
     <View style={[styles.preview, isEdit ? styles.previewEdit : styles.previewCreate]}>
       {photo.source ? (
-        <Image
-          accessibilityLabel={description || "Foto da propriedade"}
-          accessible
-          cachePolicy={photo.cachePolicy}
-          contentFit="cover"
-          source={photo.source}
-          style={StyleSheet.absoluteFill}
-        />
+        [...sources].map(([key, source]) => {
+          const isShown = source === photo.source;
+
+          return (
+            <Image
+              key={key}
+              accessibilityLabel={isShown ? description || "Foto da propriedade" : undefined}
+              accessible={isShown}
+              cachePolicy={photo.cachePolicy}
+              contentFit="cover"
+              source={source}
+              style={[StyleSheet.absoluteFill, !isShown && styles.hiddenPhoto]}
+            />
+          );
+        })
       ) : (
         <Icon
           color={isEdit ? EDIT_PLACEHOLDER_ICON_COLOR : colors.brand.primary}
@@ -136,6 +167,7 @@ export default function PhotoField({
   if (isEdit) {
     return (
       <View style={styles.container}>
+        {errorNotice}
         <Text style={styles.photoLabel}>{photo.isCurrent ? "Foto atual" : "Nova foto"}</Text>
         {preview}
         {!photo.isCurrent && fileInfo && !isUploading ? (
@@ -154,6 +186,7 @@ export default function PhotoField({
 
   return (
     <View style={styles.container}>
+      {errorNotice}
       {preview}
       {fileInfo && !isUploading ? (
         <View style={styles.fileRow}>
@@ -237,6 +270,7 @@ const styles = StyleSheet.create({
   },
   previewCreate: { height: 180 },
   previewEdit: { height: 160, backgroundColor: colors.palette.primary[50] },
+  hiddenPhoto: { opacity: 0 },
   photoLabel: {
     ...fontVariants.inter.semiBold,
     fontSize: 13,

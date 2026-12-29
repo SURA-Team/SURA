@@ -268,19 +268,21 @@ export default function PropertyDetails({
             <Text accessibilityRole="header" style={styles.groupTitle}>
               {group}
             </Text>
-            {items.map((item) =>
-              item.isManagers ? (
-                <PropertyManagersRow key={item.label} managers={item.managers} />
-              ) : (
-                <DetailRow
-                  accessibilityLabel={item.accessibilityLabel}
-                  key={item.label}
-                  label={item.label}
-                  onPress={item.onPress}
-                  value={item.value}
-                />
-              ),
-            )}
+            <View style={styles.detailRows}>
+              {items.map((item) =>
+                item.isManagers ? (
+                  <PropertyManagersRow key={item.label} managers={item.managers} />
+                ) : (
+                  <DetailRow
+                    accessibilityLabel={item.accessibilityLabel}
+                    key={item.label}
+                    label={item.label}
+                    onPress={item.onPress}
+                    value={item.value}
+                  />
+                ),
+              )}
+            </View>
           </View>
         ))}
       </View>
@@ -350,7 +352,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
-  headerCard: { gap: 0 },
+  // A foto fica a 4 da borda de cima, e o texto, 16 para dentro dela.
+  headerCard: { paddingVertical: 4, gap: 0 },
   cardTitle: {
     ...typography.h6,
     ...fontVariants.inter.bold,
@@ -368,16 +371,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.palette.grey[100],
   },
-  identification: { paddingTop: 16, paddingBottom: 4, gap: 8 },
+  identification: { padding: 16, gap: 8 },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 8,
   },
   name: {
-    ...typography.h4,
     ...fontVariants.inter.bold,
+    fontSize: 20,
+    lineHeight: 29,
     flex: 1,
     color: colors.palette.grey[900],
   },
@@ -386,7 +390,7 @@ const styles = StyleSheet.create({
   meta: {
     ...fontVariants.inter.regular,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     color: colors.palette.grey[500],
   },
   buttonText: { ...typography.h6, ...fontVariants.inter.semiBold },
@@ -421,12 +425,14 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.palette.grey[500],
   },
-  detailGroup: { gap: 8 },
-  divider: { height: 1, marginBottom: 4, backgroundColor: colors.palette.grey[200] },
+  // 12 entre o traço, o título e as linhas; 8 entre uma linha e outra.
+  detailGroup: { gap: 12 },
+  detailRows: { gap: 8 },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   groupTitle: {
     ...fontVariants.inter.semiBold,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     textTransform: "uppercase",
     color: colors.palette.grey[600],
   },
@@ -434,14 +440,14 @@ const styles = StyleSheet.create({
   rowLabel: {
     ...fontVariants.inter.regular,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     color: colors.palette.grey[500],
   },
   rowValueBox: { flex: 1 },
   rowValue: {
     ...fontVariants.inter.semiBold,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     textAlign: "right",
     color: colors.palette.grey[900],
   },

@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, {
   BUTTON_DISABLED_APPEARANCES,
@@ -13,6 +13,8 @@ import Icon from "@/components/ui/Icon";
 import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SearchFilterBar, { SEARCH_FILTER_APPEARANCES } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
+import SortControl from "@/components/ui/SortControl";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
 import JobTitleNumbers from "@/features/job-titles/components/JobTitleNumbers";
@@ -27,17 +29,12 @@ import {
   hasActiveJobTitleListFilters,
 } from "@/features/job-titles/job-title-list-filters";
 import {
-  JOB_TITLE_DEFAULT_SORT,
   JOB_TITLE_LIST_PAGE_SIZE,
-  describeJobTitleSort,
   formatJobTitleTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  getJobTitleSortCriterionLabel,
   hasMoreJobTitles,
   mergeJobTitlePages,
-  toggleJobTitleSortCriterion,
-  toggleJobTitleSortOrder,
 } from "@/features/job-titles/job-title-list-pages";
 import useAuth from "@/hooks/useAuth";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
@@ -55,9 +52,6 @@ const COLLABORATORS_UNAVAILABLE_MESSAGE =
   "O número de colaboradores não está disponível agora. Os outros números estão atualizados.";
 // Aviso da falha de "Mostrar mais" (CARG 07.11; SPEC-007, D5).
 const LOAD_MORE_FAILED_MESSAGE = "Não foi possível carregar mais itens.";
-// "Nome" e a seta do "Ordenar" ficam baixos como no frame (CARG 07.01); a área
-// de toque continua com mais de 44 de altura.
-const SORT_HIT_SLOP = { top: 12, bottom: 12, left: 4, right: 4 };
 // "Tentar novamente" do aviso tem só a linha do texto (CARG 07.11); a área de
 // toque passa de 44.
 const RETRY_HIT_SLOP = { top: 13, bottom: 13, left: 4, right: 4 };
@@ -104,7 +98,7 @@ export default function JobTitlesScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(JOB_TITLE_LIST_DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(JOB_TITLE_LIST_DEFAULT_FILTERS);
-  const [sort, setSort] = useState(JOB_TITLE_DEFAULT_SORT);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   // Total que o painel vai mostrar, para "Ver N cargos", guardado com a
   // consulta que o contou: vale só enquanto ela não muda.
   const [preview, setPreview] = useState({ query: null, total: null });
@@ -507,40 +501,8 @@ export default function JobTitlesScreen() {
             {hasList ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatJobTitleTotal(totalItems)}</Text>
-                <View
-                  accessibilityLabel={describeJobTitleSort(sort)}
-                  style={styles.sortControl}
-                >
-                  <Pressable
-                    accessibilityHint="Alterna a ordem entre nome e data"
-                    accessibilityLabel={`Ordenar por ${getJobTitleSortCriterionLabel(sort)}`}
-                    accessibilityRole="button"
-                    hitSlop={SORT_HIT_SLOP}
-                    onPress={() => setSort(toggleJobTitleSortCriterion)}
-                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                  >
-                    {/* CARG 07.01 e 07.02: "Ordenar: Nome" ou "Ordenar: Data". */}
-                    <Text style={styles.sortText}>
-                      {`Ordenar: ${getJobTitleSortCriterionLabel(sort)}`}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityHint="Inverte a direção da ordem"
-                    accessibilityLabel={
-                      sort.sortOrder === "asc" ? "Ordem crescente" : "Ordem decrescente"
-                    }
-                    accessibilityRole="button"
-                    hitSlop={SORT_HIT_SLOP}
-                    onPress={() => setSort(toggleJobTitleSortOrder)}
-                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                  >
-                    <Icon
-                      color={colors.brand.primary}
-                      name={sort.sortOrder === "asc" ? "arrow-up" : "arrow-down"}
-                      size={16}
-                    />
-                  </Pressable>
-                </View>
+                {/* CARG 07.01 e 07.02 */}
+                <SortControl onChange={setSort} sort={sort} />
               </View>
             ) : null}
             {renderContent()}
@@ -615,24 +577,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    marginBottom: -3,
+    marginTop: 4,
   },
   listTotal: {
     ...fontVariants.inter.semiBold,
     flexShrink: 1,
     fontSize: 14,
+    lineHeight: 20,
     color: colors.palette.grey[900],
   },
-  sortControl: { flexDirection: "row", alignItems: "center" },
-  // Baixo como no frame; o hitSlop completa a área de toque.
-  sortButton: { paddingHorizontal: 4, paddingVertical: 4 },
-  sortText: {
-    ...fontVariants.inter.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.brand.primary,
-  },
-  pressed: { opacity: 0.7 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -677,7 +630,7 @@ const styles = StyleSheet.create({
   },
   loadMoreRetry: {
     alignSelf: "flex-start",
-    height: undefined,
+    height: "auto",
     minHeight: 0,
     paddingHorizontal: 0,
     paddingVertical: 0,

@@ -25,7 +25,7 @@ export default function SectorCreatedCard({
   });
 
   return (
-    <JobTitleResultCard outlineWidth={1.5} result={result}>
+    <JobTitleResultCard result={result}>
       <SectorSummary
         rows={[
           ["Tipo do setor", getSectorTypeLabel(sector.type)],

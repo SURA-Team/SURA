@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import {
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -163,6 +164,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
     height: "100%",
     color: colors.text.input,
+    // O texto que não cabe termina com "…", como no celular.
+    ...(Platform.OS === "web" ? { textOverflow: "ellipsis" } : null),
   },
   iconButton: {
     alignItems: "center",

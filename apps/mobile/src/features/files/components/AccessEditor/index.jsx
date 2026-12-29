@@ -218,6 +218,7 @@ export default function AccessEditor({
           <FolderAccessList
             grants={shown}
             onRemove={editable ? setPendingRemoval : undefined}
+            properties={options?.properties}
             showEmptyUnits={editable}
           />
         ) : (

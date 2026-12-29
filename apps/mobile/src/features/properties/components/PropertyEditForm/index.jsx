@@ -14,6 +14,7 @@ import PropertyContactStep from "@/features/properties/components/PropertyContac
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
 import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
+import { cancelPhotoUploads } from "@/features/properties/photo-upload-sequence";
 import { propertyEditDiscardChangesDialog } from "@/features/properties/property-dialogs";
 import {
   PROPERTY_FIELD_MESSAGES,
@@ -160,6 +161,9 @@ export default function PropertyEditForm({
 
   function openSection(nextSection) {
     Keyboard.dismiss();
+    // O envio da foto em andamento é descartado com o resto da seção: o
+    // resultado dele não pode mudar a foto depois.
+    cancelPhotoUploads();
     setValues(savedValues);
     setErrors({});
     setSubmitError("");
@@ -268,6 +272,7 @@ export default function PropertyEditForm({
           onChange={updateValue}
           options={options}
           propertyId={propertyId}
+          savedValues={savedValues}
           values={values}
         />
 

@@ -167,26 +167,23 @@ describe("listas de Setores e de Cargos", () => {
   });
 
   it.each([
-    ["asc", "chevron-down", "A–Z"],
-    ["desc", "chevron-up", "Z–A"],
-  ])("na ordem %s, a seta de \"Nome\" é %s", (sortOrder, iconName, order) => {
+    [{ sortBy: "name", sortOrder: "asc" }, "Ordenar: Nome", "arrow-up"],
+    [{ sortBy: "createdAt", sortOrder: "desc" }, "Ordenar: Data", "arrow-down"],
+  ])("o topo da lista tem o total e a ordem: %j", (sort, label, iconName) => {
     let renderer;
     act(() => {
       renderer = create(
         React.createElement(LinkListHeader, {
           itemLabels: ["setor", "setores"],
-          onToggleSort: () => {},
-          sortOrder,
+          onSortChange: () => {},
+          sort,
           total: 24,
         }),
       );
     });
 
     expect(renderer.root.findAllByType(Icon).map((icon) => icon.props.name)).toEqual([iconName]);
-    const sort = renderer.root.findByProps({ accessibilityLabel: `Ordenar por nome, ${order}` });
-    const { paddingVertical } = flatStyle(sort);
-    // Texto de 19 mais o respiro: alvo de toque de 44 ou mais.
-    expect(19 + 2 * paddingVertical).toBeGreaterThanOrEqual(44);
+    expect(texts(renderer)).toEqual(["24 setores", label]);
   });
 
   it("\"Mostrar mais\" tem só o contorno roxo", () => {

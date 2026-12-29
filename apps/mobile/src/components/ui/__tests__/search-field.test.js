@@ -6,7 +6,7 @@ jest.mock("react-native-safe-area-context", () => ({
 // O controle usa o Reanimated, que não roda no Jest.
 jest.mock("@/components/ui/SegmentedControl", () => ({
   __esModule: true,
-  ...jest.requireActual("@/components/ui/SegmentedControl/tones"),
+  SEGMENTED_CONTROL_APPEARANCES: { SOFT: "soft" },
   default: () => null,
 }));
 

@@ -208,7 +208,7 @@ As listas de propriedades (`listProperties`), setores (`listSectors`) e cargos (
 
 > **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): todas as listas oferecem o controle "Ordenar", inclusive as de cargos, de usuários e de vínculos, que não o têm nos frames. As opções são as que o contrato aceita em `sortBy` e `sortOrder`. A ordem padrão de propriedades, setores e cargos é de A a Z, e a ordem escolhida não é guardada. Por Eduardo Kipper, na mesma data, os critérios do controle são "Nome" e "Data", e a seta define se a ordem é crescente ou decrescente; as listas internas das telas também devem ter "Ordenar".
 
-> **PENDENTE:** a direção da seta ao trocar de critério, por exemplo de "Nome" para "Data", não está definida (UX).
+> **Decisão:** em 2026-12-29, pela AJUSTE-034: ao trocar de critério, "Nome" começa de A a Z, com a seta para cima, e "Data", dos mais recentes, com a seta para baixo. Todas as listas mostram "Ordenar: Nome" ou "Ordenar: Data" com a seta de haste, como no SET 06.01, também onde o frame mostra só "Nome" ou "Data" ou a seta "⌄".
 
 > **PENDENTE:** as listas internas das telas, como a de propriedades no detalhe do setor (6.3) e a de colaboradores da propriedade (`listPropertyLinkedUsers`), não têm `sortBy` nem `sortOrder` no contrato. A ordenação nelas foi decidida acima, e oferecer "Ordenar" exige mudança no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) (Tech Lead).
 

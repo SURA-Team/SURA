@@ -223,7 +223,7 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     ).toBe(true);
     expect(hasText(`Mostrando 10 de ${RELEASED_TOTAL} arquivos`)).toBe(true);
     expect(button(NEXT_PAGE_LABEL)).toBeDefined();
-    expect(hasText("Data")).toBe(true);
+    expect(hasText("Ordenar: Data")).toBe(true);
     expect(fixedUploadButton()).toBeDefined();
   });
 
@@ -266,14 +266,18 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     await pressByAccessibilityLabel("Ordem:");
     expect(cardNames()[0]).not.toBe(newestFirst[0]);
 
-    await pressByAccessibilityLabel("Ordenar por");
-    expect(hasText("Nome")).toBe(true);
+    await pressByAccessibilityLabel("Ordenar por data");
+    expect(hasText("Ordenar: Nome")).toBe(true);
     const names = cardNames();
     expect(names).toEqual([...names].sort((first, second) => first.localeCompare(second)));
 
     await pressByAccessibilityLabel("Ordem:");
     const reversed = cardNames();
     expect(reversed).toEqual([...reversed].sort((first, second) => second.localeCompare(first)));
+
+    // De volta à data, a do envio e dos mais recentes (AJUSTE-034).
+    await pressByAccessibilityLabel("Ordenar por nome");
+    expect(cardNames()).toEqual(newestFirst);
   });
 
   it("mostra o carregamento enquanto a consulta não responde (ARQ 01.5)", async () => {

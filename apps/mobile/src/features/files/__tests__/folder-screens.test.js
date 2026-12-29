@@ -269,7 +269,7 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
     expect(hasText("2026")).toBe(true);
     expect(hasText("Arquivos · 2")).toBe(true);
     expect(hasText("Contrato Hotel Batel")).toBe(true);
-    expect(texts().some((text) => text.startsWith("Do setor Financeiro · acesso: "))).toBe(true);
+    expect(texts()).toContain("Do setor Financeiro · acesso: Gestor e Hotel Batel");
   });
 
   it("mostra \"Voltar\", o caminho todo cinza e o título do frame (ARQ 02.02 e 02.03)", async () => {
@@ -348,6 +348,22 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
       expect(textStyles(label)[0]).toMatchObject({ ...fontVariants.inter.semiBold, fontSize: 16 });
       expect(flatStyle(pressable(label)).borderRadius).toBe(12);
     }
+  });
+
+  it("a pasta vazia diz \"pasta vazia\" depois do dono, e se tem acesso próprio (ARQ 02.03)", async () => {
+    asFinance();
+    openFolderRoute(IDS.EMPTY, "Pasta vazia");
+    await render(FolderScreen);
+    expect(texts()).toContain("Do setor Financeiro · pasta vazia · acesso: só a unidade dona");
+
+    act(() => renderer.unmount());
+    await foldersMock.createFolderGrant(
+      IDS.EMPTY,
+      { type: "property", propertyId: "property-batel" },
+      { roles: [ROLES.HR], userId: MOCK_FOLDER_USERS.FINANCE_MANAGER },
+    );
+    await render(FolderScreen);
+    expect(texts()).toContain("Do setor Financeiro · pasta vazia · com acesso próprio");
   });
 
   it("mostra a busca sem resultado com \"Limpar busca\" (ARQ 02.05)", async () => {

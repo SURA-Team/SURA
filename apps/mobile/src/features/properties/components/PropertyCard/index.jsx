@@ -14,7 +14,7 @@ import { colors, fontVariants } from "@/theme";
 // Texto do card sem o Serviço de Usuários (PROP 11.03).
 const CARD_UNAVAILABLE_LABEL = "Colaboradores indisponíveis";
 
-// Cores do selo na lista (PROP 11.01 e 19.01), mais claras que as do detalhe.
+// Cores do selo na lista (PROP 11.01 e 19.01): a de "Inativa" é mais clara que a do detalhe.
 const STATUS_BADGE_COLORS = Object.freeze({
   [PROPERTY_STATUS.ACTIVE]: Object.freeze({
     background: colors.wireframe.badgeActiveSurface,

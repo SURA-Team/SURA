@@ -1,16 +1,16 @@
 import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
-import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import SearchFilterBar, {
   SEARCH_FILTER_APPEARANCES,
   SEARCH_FILTER_VARIANTS,
 } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
+import SortControl from "@/components/ui/SortControl";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import AppModal from "@/components/ui/AppModal";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -24,21 +24,17 @@ import useFolderList from "@/features/files/useFolderList";
 import {
   DEFAULT_FILE_SORT,
   EMPTY_FILE_FILTERS,
+  FILE_DATE_FIELD,
   FILE_LIST_PAGE_SIZE,
-  FILE_SORT_ORDERS,
   describeAppliedFilters,
-  describeSort,
   findDateRangeErrors,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  formatSortFieldLabel,
   hasMoreFiles,
   isListNarrowed,
   mergeFilePages,
   removeAppliedFilter,
   toSearchParams,
-  toggleSortField,
-  toggleSortOrder,
 } from "@/features/files/file-list-model";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import useFileUploaderOptions from "@/features/files/useFileUploaderOptions";
@@ -467,32 +463,7 @@ export default function FilesScreen() {
             {hasList ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{`Arquivos fora de pastas · ${totalItems}`}</Text>
-                <View style={styles.sortControl}>
-                  <Pressable
-                    accessibilityHint="Troca o critério entre data e nome"
-                    accessibilityLabel={`Ordenar por ${formatSortFieldLabel(sort).toLowerCase()}`}
-                    accessibilityRole="button"
-                    hitSlop={4}
-                    onPress={() => setSort(toggleSortField)}
-                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.sortText}>{formatSortFieldLabel(sort)}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityHint="Inverte a ordem da lista"
-                    accessibilityLabel={`Ordem: ${describeSort(sort)}`}
-                    accessibilityRole="button"
-                    hitSlop={4}
-                    onPress={() => setSort(toggleSortOrder)}
-                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                  >
-                    <Icon
-                      color={colors.brand.primary}
-                      name={sort.sortOrder === FILE_SORT_ORDERS.DESC ? "chevron-down" : "chevron-up"}
-                      size={16}
-                    />
-                  </Pressable>
-                </View>
+                <SortControl dateField={FILE_DATE_FIELD} onChange={setSort} sort={sort} />
               </View>
             ) : null}
             {/* ARQ 01.3: no estado vazio o botão fica dentro do cartão. */}
@@ -603,9 +574,7 @@ const styles = StyleSheet.create({
   newFolderButton: { flex: 2, paddingHorizontal: 8 },
   uploadButton: { flex: 3, paddingHorizontal: 8 },
   uploadButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  // A margem desconta a área de toque da ordenação: a linha ocupa os 20 do texto (ARQ 02.01).
   listHeader: {
-    marginVertical: -10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -615,13 +584,9 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     flexShrink: 1,
     fontSize: 14,
+    lineHeight: 20,
     color: colors.palette.grey[900],
   },
-  // "Data ↓" do ARQ 01: o critério e a seta são toques separados.
-  sortControl: { flexDirection: "row", alignItems: "center" },
-  sortButton: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingVertical: 12 },
-  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
-  pressed: { opacity: 0.7 },
   // Linhas num cartão só, com divisores (ARQ 01.32).
   list: {
     paddingHorizontal: 16,

@@ -37,15 +37,13 @@ const COLORED_INITIALS_SIZES = { 32: 16, 40: 18, 48: 24 };
  * @param {string} [name] nome da pessoa, para as iniciais.
  * @param {string} [uri] foto.
  * @param {number} [size] diâmetro.
- * @param {number} [borderWidth] anel branco, usado na pilha de avatares.
  * @param {boolean} [colored] iniciais brancas sobre a cor da pessoa.
  */
-export default function Avatar({ name, uri, size = 36, borderWidth = 0, colored = false, style }) {
+export default function Avatar({ name, uri, size = 36, colored = false, style }) {
   const circle = {
     width: size,
     height: size,
     borderRadius: size / 2,
-    borderWidth,
     ...(colored ? { backgroundColor: avatarColor(name) } : null),
   };
   const defaultInitialsSize = size <= 24 ? 10 : 12;
@@ -84,7 +82,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderColor: colors.surface.default,
     backgroundColor: colors.wireframe.avatarInitials,
   },
   initials: { ...fontVariants.inter.semiBold, color: colors.brand.deep },

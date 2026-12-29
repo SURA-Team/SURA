@@ -302,6 +302,31 @@ describe("pasta com o acesso de emergência (ARQ 02.40 e 02.41)", () => {
     expect(icon("clock").props).toMatchObject({ color: "#7A4A00", size: 20 });
   });
 
+  it("os nomes e a linha de apoio da lista têm a letra do frame (ARQ 02.40)", async () => {
+    await foldersMock.openFolderEmergencyAccess(IDS.CONTRACTS, { reason: "Manutenção" }, ADMIN);
+    await render(FolderScreen);
+
+    for (const name of ["2025", "Contrato Hotel Batel"]) {
+      expect(flatStyle(textNode(name))).toMatchObject({
+        ...fontVariants.inter.semiBold,
+        fontSize: 16,
+        lineHeight: 23,
+        color: "#131927",
+      });
+    }
+    expect(flatStyle(textNode("PDF · Enviado em 02/10/2026"))).toMatchObject({
+      ...fontVariants.inter.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: "#6D717F",
+    });
+    // A subpasta, só com o nome, tem a altura da linha do arquivo.
+    const row = renderer.root.findAll(
+      (node) => node.props.accessibilityLabel === "Pasta, 2025" && node.props.style,
+    )[0];
+    expect(flatStyle(row).minHeight).toBe(70);
+  });
+
   it("abre a subpasta sem pedir outro acesso, com o mesmo prazo (ARQ 02.40, US5-c6)", async () => {
     const access = await foldersMock.openFolderEmergencyAccess(IDS.CONTRACTS, { reason: "Manutenção" }, ADMIN);
     await render(FolderScreen);

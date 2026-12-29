@@ -210,6 +210,13 @@ export default function FolderScreen() {
     router.push({ pathname: "/files/folders/[id]/emergency", params: { id: folderId, name: displayName } });
   }
 
+  function describeOwnerAccess() {
+    if (!grants) return null;
+    // ARQ 02.03: a pasta vazia só diz que tem acesso próprio, sem os nomes.
+    if (isEmptyFolder && grants.some((grant) => !grant.expired)) return "com acesso próprio";
+    return `acesso: ${describeAccessSummary(grants)}`;
+  }
+
   function requireOrganize(next) {
     setSheetVisible(false);
     if (canOrganize) next();
@@ -256,7 +263,8 @@ export default function FolderScreen() {
   const ownerLine = folder
     ? [
         capitalize(describeOwnerLong(folder.ownerUnit)),
-        grants ? `acesso: ${describeAccessSummary(grants)}` : null,
+        isEmptyFolder ? "pasta vazia" : null,
+        describeOwnerAccess(),
       ]
         .filter(Boolean)
         .join(" · ")

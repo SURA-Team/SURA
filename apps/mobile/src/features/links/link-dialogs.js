@@ -69,7 +69,11 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
   };
 }
 
-/**
+/** Caixa de efeitos do pop-up; sem linhas, nenhuma: ele não guarda o espaço dela (VINC 11.02). */
+function effectSections(rows) {
+  return rows.length > 0 ? [{ rows }] : undefined;
+}
+
 /**
  * Aviso de alcance ao salvar os setores do tipo: o que sai do tipo e os
  * convites a cancelar, quando houver (VINC 10.01 e 10.02), e a quantidade de
@@ -96,7 +100,7 @@ export function typeSectorsScopeDialog(
     ...IMPACT_ICON_STYLES.WARNING,
     title: "A mudança vale para todas as propriedades deste tipo",
     description: `Os setores marcados passam a valer ${reach} do tipo ${typeLabel}.`,
-    sections: [{ rows: [...leaving, ...invitationsEffectRows(pendingInvitationsCount)] }],
+    sections: effectSections([...leaving, ...invitationsEffectRows(pendingInvitationsCount)]),
     primaryAction: {
       label: "Salvar alterações",
       loadingLabel: "Salvando…",
@@ -151,7 +155,7 @@ export function sectorJobTitlesRemovalDialog(
     description: plural
       ? `${joinNames(removedJobTitleNames)} saem do setor ${sectorName}. Os cargos continuam ativos nos outros setores.`
       : `${removedJobTitleNames[0]} sai do setor ${sectorName}. O cargo continua ativo nos outros setores.`,
-    sections: [{ rows: invitationsEffectRows(pendingInvitationsCount) }],
+    sections: effectSections(invitationsEffectRows(pendingInvitationsCount)),
     primaryAction: destructiveAction("Sim, retirar e salvar", onConfirm, "Salvando…"),
     secondaryAction: { label: "Voltar" },
   };

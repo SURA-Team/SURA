@@ -146,7 +146,7 @@ deriva as permissões do access token.
 
 | Operação | Resultado |
 | --- | --- |
-| `listProperties({ page, pageSize, search, filters, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`). Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
+| `listProperties({ page, pageSize, search, filters, sortBy, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`) ou, com `sortBy: "createdAt"`, pela ordem de cadastro. Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
 | `getProperty(id)` | `{ property, etag }`, com `history`: os 5 itens mais recentes do `history-store`, qualquer que seja o papel. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
 | `listPropertyLinkedUsers(id, { page, pageSize, search }, { roles })` | `{ items, pagination }` com os usuários do mock vinculados à propriedade, sem os convites, por nome e com quem não tem nome por último (SPEC-018). A busca é só no nome. Na primeira página sem busca, traz `pendingInvitationsCount`. Sem `users.links.read`: 403. |
 | `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
@@ -342,8 +342,8 @@ setores operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setor
 administrativos das sedes e poucos nos de apoio (Manutenção, Lavanderia,
 Tecnologia e Operações).
 
-- `listSectors({ page, pageSize, search, filters, sortOrder })`: mesmo formato
-  paginado de `listProperties`, ordenado por nome. Sem `filters.status`, os
+- `listSectors({ page, pageSize, search, filters, sortBy, sortOrder })`: mesmo
+  formato paginado e mesma ordenação de `listProperties`. Sem `filters.status`, os
   inativos ficam de fora (RN-ORG-167); `status: "inactive"` os devolve. A busca
   é pelo nome, ignorando caixa e acento; `presence` seleciona os setores cuja
   lista contém o valor. Página fora do intervalo cai na última.

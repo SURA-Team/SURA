@@ -485,8 +485,9 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Abrir, buscar e filtrar mostram os cartões em esqueleto e "Carregando
       propriedades…" (PROP 01.5).
 - [ ] Acima da lista aparecem o total ("70 propriedades", ou "3 propriedades
-      encontradas" com busca ou filtros) e "Ordenar: A–Z"; tocar nele inverte a
-      ordem dos nomes e mostra "Ordenar: Z–A" (PROP 01 e 01.8, TASK-ORG-029).
+      encontradas" com busca ou filtros) e "Ordenar: Nome" com a seta para cima;
+      tocar no texto troca para "Ordenar: Data", dos mais recentes, e tocar na
+      seta inverte a ordem (PROP 01 e 01.8, TASK-ORG-029 e AJUSTE-034).
 - [ ] "Cadastrar propriedade" fica numa barra fixa no rodapé enquanto a lista
       rola, e não aparece no estado vazio, que traz o botão no cartão
       (PROP 01 e 01.3, TASK-ORG-029).
