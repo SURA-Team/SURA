@@ -30,8 +30,8 @@ import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-st
 import { assignTargetOf } from "@/features/tasks/team/assign-target";
 import useConnection from "@/features/tasks/useConnection";
 import useServiceContext from "@/features/users/useServiceContext";
-import useAuth from "@/hooks/useAuth";
 import useBackTo from "@/hooks/useBackTo";
+import useMyName from "@/hooks/useMyName";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { createTask } from "@/services/tasks/tasks-service";
@@ -116,7 +116,6 @@ const SELF_INITIALS_FALLBACK = "Eu";
  */
 export default function NewTaskScreen() {
   const { can, isLoading, hasError, reload } = usePermissionsState();
-  const { user } = useAuth();
   const context = useServiceContext();
   const leave = useBackTo("/home");
   const connection = useConnection();
@@ -145,9 +144,9 @@ export default function NewTaskScreen() {
   const isOffline = !connection.online;
   // Trocado o responsável, "da sua equipe" pode não valer para o novo.
   const isForTeamMember = isFromTeam && form.assignee?.id === params.assigneeId;
-  // A sessão não traz o nome: sem ele, as iniciais do avatar saem de "Eu", e não do
-  // rótulo "Eu (lembrete)", que daria "E(".
-  const selfName = user?.name || user?.fullName || SELF_INITIALS_FALLBACK;
+  // Sem o nome, as iniciais do avatar saem de "Eu", e não do rótulo "Eu (lembrete)", que
+  // daria "E(".
+  const selfName = useMyName() ?? SELF_INITIALS_FALLBACK;
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));

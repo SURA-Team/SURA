@@ -526,6 +526,10 @@ Divergências conhecidas:
   vem omitido quando o Serviço de Arquivos não responde. O `rejected` abre o
   aviso de foto recusada depois da conclusão, e a foto nova vai por
   `updateMyProfile` com o `photoFileId`.
+- O nome de quem entrou, no menu e em "Eu (lembrete)" (`useMyName`), vem do
+  `getMyProfile` lido na abertura do acesso (`resolveAccessStage`). Fica só na memória,
+  preso ao id da pessoa. Se faltar, o perfil é consultado mais uma vez; sem o nome, as
+  telas usam o texto de reserva.
 
 Na reativação, a chave nasce na confirmação e vale até uma edição: "Tentar
 novamente" repete o mesmo envio. Só `IDEMPOTENCY_KEY_REUSED` gera outra chave sem
