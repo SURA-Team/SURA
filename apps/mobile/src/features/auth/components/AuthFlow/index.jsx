@@ -24,6 +24,7 @@ const EMPTY_RECOVERY = Object.freeze({ email: "", codeSentAt: null, resetToken: 
 export default function AuthFlow({
   visible,
   notice,
+  brandHeight,
   onClose,
   onLogin,
   onContactSubmit,
@@ -220,7 +221,12 @@ export default function AuthFlow({
   });
 
   return (
-    <LoginPanel visible={visible} screenKey={currentScreen} onBack={handleBack}>
+    <LoginPanel
+      visible={visible}
+      screenKey={currentScreen}
+      brandHeight={brandHeight}
+      onBack={handleBack}
+    >
       <View style={styles.transitionViewport}>
         {outgoingScreen ? (
           <Animated.View

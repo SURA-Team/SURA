@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import AuthFlow from "@/features/auth/components/AuthFlow";
 import BrandHeader from "@/features/landing/components/BrandHeader";
 import HeroContent from "@/features/landing/components/HeroContent";
+import { BRAND_HEIGHT, BRAND_SPACE } from "@/features/landing/entry-panel";
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import useAuth from "@/hooks/useAuth";
 import { entryRouteFor } from "@/services/auth/access-stage";
@@ -23,6 +24,14 @@ export default function HomeScreen() {
     setIsLoginVisible(true);
   }
   const [modalConfig, setModalConfig] = useState(null);
+  const [brandHeight, setBrandHeight] = useState(BRAND_HEIGHT);
+  const scrollViewRef = useRef(null);
+
+  // Com a letra grande do sistema, a Entrada rola até o "Continuar". A marca
+  // volta ao topo, porque o painel para logo abaixo dela.
+  useEffect(() => {
+    if (isLoginVisible) scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  }, [isLoginVisible]);
 
   async function handleLogin(credentials) {
     try {
@@ -60,13 +69,18 @@ export default function HomeScreen() {
   }
 
   return (
-    <ScreenBackground>
+    <ScreenBackground hasPanel={isLoginVisible}>
       <ScrollView
+        ref={scrollViewRef}
+        scrollEnabled={!isLoginVisible}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.container}>
-          <BrandHeader showSecureAccess={isLoginVisible} />
+          <BrandHeader
+            showSecureAccess={isLoginVisible}
+            onLayout={(event) => setBrandHeight(event.nativeEvent.layout.height)}
+          />
           <HeroContent onContinue={() => setIsLoginVisible(true)} />
         </View>
       </ScrollView>
@@ -74,6 +88,7 @@ export default function HomeScreen() {
       <AuthFlow
         visible={isLoginVisible}
         notice={loginNotice?.message}
+        brandHeight={brandHeight}
         onClose={() => setIsLoginVisible(false)}
         onLogin={handleLogin}
         onContactSubmit={handleContactSubmit}
@@ -94,7 +109,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingTop: 20,
+    paddingTop: BRAND_SPACE.top,
     paddingHorizontal: 24,
   },
   container: {

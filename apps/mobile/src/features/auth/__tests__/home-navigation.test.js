@@ -33,6 +33,7 @@ jest.mock("@/components/ui/AppModal", () => "AppModal");
 jest.mock("@/components/layout/AppHeader", () => "AppHeader");
 
 const React = require("react");
+const { ScrollView } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const LandingScreen = require("@/app/index").default;
@@ -119,6 +120,37 @@ describe("login e home integrada", () => {
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
     expect(renderer.root.findByType("AuthFlow").props.notice).toBeUndefined();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  // AJUSTE-032: o painel do login para logo abaixo da marca, seja qual for a altura dela.
+  it("troca o fundo com o login e passa ao painel a altura medida da marca", async () => {
+    await render(LandingScreen);
+    expect(renderer.root.findByType("ScreenBackground").props.hasPanel).toBe(false);
+    expect(renderer.root.findByType("AuthFlow").props.brandHeight).toBe(49);
+
+    await act(async () => {
+      renderer.root.findByType("BrandHeader").props.onLayout({ nativeEvent: { layout: { height: 98 } } });
+      renderer.root.findByType("HeroContent").props.onContinue();
+    });
+    expect(renderer.root.findByType("ScreenBackground").props.hasPanel).toBe(true);
+    expect(renderer.root.findByType("AuthFlow").props.brandHeight).toBe(98);
+
+    await act(async () => renderer.root.findByType("AuthFlow").props.onClose());
+    expect(renderer.root.findByType("ScreenBackground").props.hasPanel).toBe(false);
+  });
+
+  it("ao abrir o login, a Entrada volta ao topo e para de rolar", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    await render(LandingScreen);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(renderer.root.findByType(ScrollView).props.scrollEnabled).toBe(true);
+
+    await act(async () => {
+      renderer.root.findByType("HeroContent").props.onContinue();
+    });
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 }));
+    expect(renderer.root.findByType(ScrollView).props.scrollEnabled).toBe(false);
+    scrollTo.mockRestore();
   });
 
   it("mantém a landing durante a retomada e abre o login com a orientação se ela falhar", async () => {
