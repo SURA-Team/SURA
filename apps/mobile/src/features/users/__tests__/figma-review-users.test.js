@@ -341,7 +341,7 @@ describe("Inativar (USR 15.45 e 15.57)", () => {
       fontSize: 16,
       lineHeight: 23,
     });
-    expect(inputStyle("Motivo").height).toBeUndefined();
+    expect(inputStyle("Motivo").height).toBe("auto");
   });
 
   it("o novo principal usa o mesmo cartão e o vermelho do frame", async () => {
