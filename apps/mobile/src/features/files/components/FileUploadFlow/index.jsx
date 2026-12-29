@@ -48,7 +48,7 @@ import {
   readLocalFileSize,
   sendFile,
 } from "@/services/files/files-service";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 // Tempo estimado do envio, no indicador de etapas (ARQ 01.01; FR-001).
 const UPLOAD_ESTIMATE = "cerca de 1 min";
@@ -599,11 +599,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   actions: {
     width: "100%",
