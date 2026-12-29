@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, usePathname } from "expo-router";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Animated,
   Modal,
@@ -133,10 +133,13 @@ function counterAccessibilityLabel(label, count) {
     : `${label}, ${count} tarefas com novidade`;
 }
 
-/** A seção abre expandida quando contém a tela atual. */
-function isInsideSection(screen, pathname) {
-  return Boolean(
-    screen.children?.some((child) => pathname.startsWith(child.path)),
+/** Ao abrir o menu, fica expandida só a seção que contém a tela atual. */
+function expandedSectionsAt(pathname) {
+  return Object.fromEntries(
+    AVAILABLE_SCREENS.filter((screen) => screen.children).map((screen) => [
+      screen.key,
+      screen.children.some((child) => pathname.startsWith(child.path)),
+    ]),
   );
 }
 
@@ -278,13 +281,19 @@ function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
 }
 
 /**
+ * Cabeçalho do app, com o sino e o menu. Existe um só, no `AppShell`, e ele continua o
+ * mesmo quando a tela muda: o que depende da tela ou pode mudar é visto ao abrir o menu.
+ *
  * @param {boolean} [hasShadow] `false` nas telas com uma barra branca logo abaixo, que
  *   no Figma cobre a sombra, como a conversa (CHAT 24.01).
  */
 export default function AppHeader({ user, permissions, onLogout, hasShadow = true }) {
   const pathname = usePathname();
   const name = useMyName() ?? "Usuário";
-  const requestedPermissions = useUserPermissions();
+  // A tela em que o menu foi aberto; `null` com ele fechado.
+  const [menuPathname, setMenuPathname] = useState(null);
+  const isMenuVisible = menuPathname !== null;
+  const requestedPermissions = useUserPermissions({ isVisible: isMenuVisible });
   const effectivePermissions = permissions ?? requestedPermissions;
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -295,7 +304,6 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
     paddingTop: insets.top,
   };
   const [expansion] = useState(() => new Animated.Value(0));
-  const [isMenuVisible, setIsMenuVisible] = useState(false);
   const tasksNewsCount = useTasksNewsCount({ isVisible: isMenuVisible });
   const counters = { tasksNews: tasksNewsCount };
   const { isManager: isTeamManager } = useTeamAccess({
@@ -306,14 +314,7 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
-  const [expandedSections, setExpandedSections] = useState(() =>
-    Object.fromEntries(
-      AVAILABLE_SCREENS.filter((screen) => screen.children).map((screen) => [
-        screen.key,
-        isInsideSection(screen, pathname),
-      ]),
-    ),
-  );
+  const [expandedSections, setExpandedSections] = useState({});
 
   const visibleScreens = useMemo(
     () =>
@@ -340,14 +341,16 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
   }
 
   function navigateTo(path) {
-    closeMenu();
     if (path !== pathname) router.replace(path);
+    closeMenu();
   }
 
   function openMenu() {
     expansion.stopAnimation();
     expansion.setValue(0);
-    setIsMenuVisible(true);
+    setExpandedSections(expandedSectionsAt(pathname));
+    setIsAccountModalVisible(false);
+    setMenuPathname(pathname);
 
     requestAnimationFrame(() => {
       Animated.timing(expansion, {
@@ -358,16 +361,22 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
     });
   }
 
-  function closeMenu() {
+  const closeMenu = useCallback(() => {
     expansion.stopAnimation();
     Animated.timing(expansion, {
       toValue: 0,
       duration: 260,
       useNativeDriver: false,
     }).start(({ finished }) => {
-      if (finished) setIsMenuVisible(false);
+      if (finished) setMenuPathname(null);
     });
-  }
+  }, [expansion]);
+
+  // Montar a tela nova ocupa o aparelho, e o menu sumiria de uma vez. Com ela pronta, o
+  // fechamento recomeça e aparece inteiro. Vale também para um aviso tocado com o menu aberto.
+  useEffect(() => {
+    if (menuPathname !== null && menuPathname !== pathname) closeMenu();
+  }, [closeMenu, menuPathname, pathname]);
 
   const animatedHeight = expansion.interpolate({
     inputRange: [0, 1],
@@ -592,7 +601,8 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
         isLoggingOut={isLoggingOut}
         onClose={() => setIsAccountModalVisible(false)}
         onLogout={handleLogout}
-        visible={isAccountModalVisible}
+        // As opções da conta são do menu: fecham com ele.
+        visible={isMenuVisible && isAccountModalVisible}
       />
     </>
   );

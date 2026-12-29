@@ -25,6 +25,7 @@ const {
   DEFAULT_NOTIFICATIONS_VALUE,
   NotificationsContext,
 } = require("@/providers/notifications-context");
+const permissionsService = require("@/services/permissions/permissions-service");
 const { forgetMyName } = require("@/services/users/my-name");
 const { getMyProfile } = require("@/services/users/users-service");
 
@@ -65,9 +66,19 @@ const textOf = (content) =>
   bar().find((node) => node.type === Text && node.props.children === content);
 const button = (accessibilityLabel) => hostOf({ accessibilityLabel, accessibilityRole: "button" });
 const press = (label) =>
-  act(() => {
+  act(async () => {
     renderer.root
       .find((node) => node.props.label === label && typeof node.props.onPress === "function")
+      .props.onPress();
+  });
+const openAccountOptions = () =>
+  act(() => {
+    renderer.root
+      .findAll(
+        (node) =>
+          node.props.accessibilityLabel === "Sair da conta" &&
+          typeof node.props.onPress === "function",
+      )[0]
       .props.onPress();
   });
 const isMenuOpen = () => renderer.root.findAllByType(Modal)[0].props.visible;
@@ -139,9 +150,9 @@ it("o sino mostra o contador e abre a central", () => {
   expect(router.push).toHaveBeenCalledWith("/notifications");
 });
 
-it("abre e fecha o menu, que parte da cor e dos cantos da barra", () => {
+it("abre e fecha o menu, que parte da cor e dos cantos da barra", async () => {
   expect(isMenuOpen()).toBe(false);
-  press("Abrir menu");
+  await press("Abrir menu");
   expect(isMenuOpen()).toBe(true);
 
   const [menu] = renderer.root.findAll(
@@ -161,9 +172,111 @@ it("abre e fecha o menu, que parte da cor e dos cantos da barra", () => {
   expect(styleOf(layer).opacity).toBe(0);
 
   act(() => jest.advanceTimersByTime(1000));
-  press("Fechar menu");
+  await press("Fechar menu");
   act(() => jest.advanceTimersByTime(1000));
   expect(isMenuOpen()).toBe(false);
+});
+
+// O cabeçalho é um só no app inteiro: ele não é montado de novo quando a tela muda.
+describe("menu e troca de tela (AJUSTE-037)", () => {
+  const permissions = ["structures.sectors.read", "tasks.tasks.read"];
+
+  async function goTo(pathname) {
+    mockPathname = pathname;
+    await act(async () => renderer.update(header({ permissions })));
+  }
+  const wait = (time) => act(() => jest.advanceTimersByTime(time));
+  const pressItem = (label) =>
+    act(() => {
+      let node = renderer.root
+        .findAllByType(Modal)[0]
+        .find((item) => item.type === Text && item.props.children === label);
+      while (typeof node.props.onPress !== "function") node = node.parent;
+      node.props.onPress();
+    });
+  const hasItem = (label) =>
+    renderer.root
+      .findAllByType(Modal)[0]
+      .findAll((node) => node.type === Text && node.props.children === label).length > 0;
+
+  it("abre sempre na seção da tela atual", async () => {
+    await goTo("/sectors");
+    await press("Abrir menu");
+    expect([hasItem("Setores"), hasItem("Minhas tarefas")]).toEqual([true, false]);
+
+    pressItem("Estruturas");
+    expect(hasItem("Setores")).toBe(false);
+    await press("Fechar menu");
+    wait(1000);
+
+    await goTo("/tasks/task-1");
+    await press("Abrir menu");
+    expect([hasItem("Setores"), hasItem("Minhas tarefas")]).toEqual([false, true]);
+  });
+
+  it("ao escolher outra tela, o menu fecha por cima dela, com o movimento inteiro", async () => {
+    await goTo("/tasks");
+    await press("Abrir menu");
+    wait(1000);
+    pressItem("Chat");
+    expect(router.replace).toHaveBeenCalledWith("/chat");
+
+    // A tela nova chega 200 ms depois. O fechamento, de 260 ms, recomeça a partir dela.
+    wait(200);
+    await goTo("/chat");
+    wait(200);
+    expect(isMenuOpen()).toBe(true);
+    wait(200);
+    expect(isMenuOpen()).toBe(false);
+  });
+
+  it("fecha também quando a tela não muda", async () => {
+    await goTo("/tasks");
+    await press("Abrir menu");
+    wait(1000);
+    pressItem("Minhas tarefas");
+    expect(router.replace).not.toHaveBeenCalled();
+    wait(1000);
+    expect(isMenuOpen()).toBe(false);
+
+    // A tela com um envio em andamento segura a saída.
+    await press("Abrir menu");
+    wait(1000);
+    pressItem("Chat");
+    wait(1000);
+    expect(isMenuOpen()).toBe(false);
+  });
+
+  it("se um aviso leva a outra tela, fecham o menu e as opções da conta", async () => {
+    await goTo("/tasks");
+    await press("Abrir menu");
+    wait(1000);
+    openAccountOptions();
+    const isAccountOpen = () => renderer.root.findAllByType(Modal).at(-1).props.visible;
+    expect(isAccountOpen()).toBe(true);
+
+    await goTo("/chat/conversation-1");
+    wait(1000);
+    expect([isMenuOpen(), isAccountOpen()]).toEqual([false, false]);
+  });
+
+  it("vê as permissões de novo a cada abertura, sem esvaziar o menu enquanto isso", async () => {
+    const getUserGrants = jest.spyOn(permissionsService, "getUserGrants");
+    getUserGrants.mockResolvedValue([{ code: "users.users.read" }]);
+    mockSession.user = { id: "user-9" };
+    await act(async () => renderer.update(header({ permissions: undefined })));
+    expect(getUserGrants).toHaveBeenCalledTimes(1);
+
+    let answer;
+    getUserGrants.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await press("Abrir menu");
+    expect(getUserGrants).toHaveBeenCalledTimes(2);
+    expect([hasItem("Usuários"), hasItem("Arquivos")]).toEqual([true, false]);
+
+    await act(async () => answer([{ code: "files.files.read" }]));
+    expect([hasItem("Usuários"), hasItem("Arquivos")]).toEqual([false, true]);
+    getUserGrants.mockRestore();
+  });
 });
 
 describe("menu aberto (TAR 37.07 e 38.07)", () => {
@@ -189,7 +302,7 @@ describe("menu aberto (TAR 37.07 e 38.07)", () => {
     await act(async () => {
       renderer = create(header({ user: PERSON, ...props }));
     });
-    press("Abrir menu");
+    await press("Abrir menu");
     act(() => jest.advanceTimersByTime(1000));
   }
 
@@ -330,15 +443,7 @@ describe("menu aberto (TAR 37.07 e 38.07)", () => {
     expect(styleOf(logout)).toMatchObject({ width: 42, height: 42, borderRadius: 21 });
     expect(iconSizesOf(logout)).toEqual([20]);
 
-    act(() => {
-      renderer.root
-        .findAll(
-          (node) =>
-            node.props.accessibilityLabel === "Sair da conta" &&
-            typeof node.props.onPress === "function",
-        )[0]
-        .props.onPress();
-    });
+    openAccountOptions();
     expect(renderer.root.findAllByType(Modal).at(-1).props.visible).toBe(true);
   });
 });

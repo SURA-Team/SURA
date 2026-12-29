@@ -1,4 +1,7 @@
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  router: { replace: jest.fn() },
+  useSegments: () => ["home"],
+}));
 jest.mock("@/services/auth/auth-service", () => ({ login: jest.fn() }));
 jest.mock("@/services/storage/token-storage", () => ({
   clearSession: jest.fn(),
@@ -36,7 +39,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const LandingScreen = require("@/app/index").default;
-const HomeScreen = require("@/app/home").default;
+const AppShell = require("@/components/layout/AppShell").default;
 const AuthProvider = require("@/providers/AuthProvider").default;
 const { AuthContext } = require("@/providers/AuthProvider");
 const { rememberedTask, rememberTask } = require("@/features/tasks/task-cache");
@@ -515,7 +518,7 @@ describe("login e home integrada", () => {
     });
   });
 
-  it("entrega o usuário autenticado ao cabeçalho da home e aguarda a limpeza da sessão ao sair", async () => {
+  it("entrega o usuário autenticado ao cabeçalho do app e aguarda a limpeza da sessão ao sair", async () => {
     restoreSession.mockResolvedValue(SESSION);
     attemptSessionResume.mockResolvedValue({
       outcome: RESUME_OUTCOMES.RESUMED,
@@ -523,7 +526,7 @@ describe("login e home integrada", () => {
     });
     const clearing = deferred();
     clearSession.mockReturnValue(clearing.promise);
-    await render(HomeScreen);
+    await render(() => React.createElement(AppShell, { screen: "home" }));
     router.replace.mockClear();
     expect(renderer.root.findByType("AppHeader").props.user).toEqual(SESSION.user);
 

@@ -30,11 +30,12 @@ Fachada dos serviços (escolhe a implementação)
 ### Rotas
 
 - `src/app/_layout.jsx`: carrega fontes, controla a splash screen, instala o
-  `AuthProvider` e declara a pilha de navegação.
+  `AuthProvider` e declara a pilha de navegação, dentro do `AppShell`, que tem o
+  cabeçalho do app.
 - `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
   recuperação de senha e suporte.
-- `src/app/home.jsx`: primeira rota autenticada; mostra o `AppHeader` padrão e
-  a mensagem provisória "Tela em desenvolvimento".
+- `src/app/home.jsx`: primeira rota autenticada; mostra a mensagem provisória
+  "Tela em desenvolvimento".
 - `src/app/properties/index.jsx`: listagem de propriedades.
 - `src/app/properties/new.jsx`: cadastro em quatro etapas.
 - `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
@@ -279,8 +280,15 @@ O `AuthProvider` guarda a etapa do acesso (`accessStage`, em
 pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
-Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários",
+Depois do login há um cabeçalho só (`AppHeader`), e ele não se mexe ao trocar de
+tela: o `AppShell` envolve a pilha da raiz, pela prop `layout`, e o mostra acima dela
+nas rotas de `APP_SCREENS`. A troca de módulo não tem animação, e a de dentro de um
+módulo move só o que está abaixo do cabeçalho. Por isso nenhuma tela nem layout de
+módulo usa o `AppHeader`, e um módulo novo entra em `APP_SCREENS`
+(`components/layout/__tests__/fixed-header.test.js` confere).
+
+Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; o menu abre com
+a seção da rota atual expandida. "Vínculos", "Usuários",
 "Arquivos" e "Chat" são itens de primeiro nível ("Chat" sem permissão, porque a
 lista de conversas exige só a autenticação); um item de primeiro nível com
 `permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
@@ -294,8 +302,9 @@ usa; a leitura de perfis fica de fora porque, em Vínculos, os perfis são só d
 As permissões são consultadas pelo conteúdo dos papéis da sessão
 (`rolesKeyOf`, em `hooks/useUserPermissions.js`), e não pela referência do
 `user`: a retomada da sessão traz um `user` novo, lido do armazenamento, e as
-telas não podem recarregar e perder uma edição em andamento. As telas de
-Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
+telas não podem recarregar e perder uma edição em andamento. O menu, que fica
+montado o tempo todo, consulta de novo a cada abertura e, até a resposta, mostra a
+última lista. As telas de Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
 `features/links/use-link-permissions.js`).
 
 As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas empilhadas
@@ -345,7 +354,7 @@ componente (`<Nome>/index.jsx`):
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
   também às telas de setores, cargos e usuários.
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
-  `KeyboardAwareScrollView`, `ScreenBackground`).
+  `AppShell`, `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
   Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
