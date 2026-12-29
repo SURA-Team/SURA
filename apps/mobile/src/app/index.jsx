@@ -115,5 +115,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "space-between",
+    // Com a letra grande, o texto encosta na marca. Este mínimo o deixa todo atrás
+    // do painel do login, sem sobrar uma linha entre os dois.
+    gap: BRAND_SPACE.bottom,
   },
 });

@@ -33,7 +33,7 @@ jest.mock("@/components/ui/AppModal", () => "AppModal");
 jest.mock("@/components/layout/AppHeader", () => "AppHeader");
 
 const React = require("react");
-const { ScrollView } = require("react-native");
+const { ScrollView, StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const LandingScreen = require("@/app/index").default;
@@ -137,6 +137,17 @@ describe("login e home integrada", () => {
 
     await act(async () => renderer.root.findByType("AuthFlow").props.onClose());
     expect(renderer.root.findByType("ScreenBackground").props.hasPanel).toBe(false);
+  });
+
+  it("com a letra grande, o texto da Entrada fica todo atrás do painel, sem sobrar abaixo da marca", async () => {
+    await render(LandingScreen);
+
+    // O painel começa a 36 da marca: o texto nunca pode começar antes disso.
+    const content = renderer.root.findByType("HeroContent").parent;
+    expect(StyleSheet.flatten(content.props.style)).toMatchObject({
+      justifyContent: "space-between",
+      gap: 36,
+    });
   });
 
   it("ao abrir o login, a Entrada volta ao topo e para de rolar", async () => {
