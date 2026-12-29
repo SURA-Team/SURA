@@ -1,6 +1,6 @@
 // A conversa de onde a busca foi aberta (AJUSTE-006). Na conversa 1 pra 1, o título é o
 // nome do colega, e o nome não vai no endereço, como em `assign-target.js`. Ele fica
-// aqui, em memória, até a busca ser aberta de outra conversa.
+// aqui, em memória, até a busca fechar.
 
 let origin = null;
 
@@ -26,4 +26,10 @@ export function setSearchText(text) {
 /** O texto guardado; vazio depois de recarregar a página. */
 export function searchTextFromList() {
   return typedText;
+}
+
+/** Esquece a conversa e o texto. No navegador, outra pessoa pode entrar na mesma aba. */
+export function clearSearchOrigin() {
+  origin = null;
+  typedText = "";
 }

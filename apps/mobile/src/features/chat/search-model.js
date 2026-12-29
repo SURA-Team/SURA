@@ -96,6 +96,11 @@ function lengthOf(text) {
   return Array.from(text).length;
 }
 
+/** Quantas letras e números o texto tem. O servidor não conta os símbolos. */
+function letterCountOf(text) {
+  return (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+}
+
 /** Se há filtro escolhido: pessoa, período, conversa ou categoria. */
 export function hasActiveFilters(filters) {
   return Boolean(
@@ -104,16 +109,17 @@ export function hasActiveFilters(filters) {
 }
 
 /**
- * Se a busca pode ir ao servidor: texto de 2 a 100 caracteres, ou só filtros,
- * sem texto (CHAT 33.01; decisão da PO de 2026-11-26). Uma letra não busca,
- * nem com filtro, porque o servidor a recusa.
+ * Se a busca pode ir ao servidor: texto de até 100 caracteres, com pelo menos 2
+ * letras ou números, ou só filtros, sem texto (CHAT 33.01; decisão da PO de
+ * 2026-11-26). Uma letra só, como em "J.", não busca, nem com filtro, porque o
+ * servidor a recusa.
  */
 export function canSearch(text, filters) {
   const query = normalizeSearchText(text);
   const length = lengthOf(query);
   if (length === 0) return hasActiveFilters(filters);
 
-  return length >= SEARCH_QUERY_MIN_LENGTH && length <= SEARCH_QUERY_MAX_LENGTH;
+  return letterCountOf(query) >= SEARCH_QUERY_MIN_LENGTH && length <= SEARCH_QUERY_MAX_LENGTH;
 }
 
 // Pelo calendário, e não por 24 h fixas, por causa do horário de verão.

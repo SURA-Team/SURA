@@ -193,11 +193,14 @@ describe("mock da busca no formato do contrato (T003)", () => {
     ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR", details: { field: "cursor" } });
   });
 
-  it("recusa uma letra só e a busca sem texto e sem filtro, no campo q", async () => {
-    await expect(searchService.searchMessages({ q: "e" }, ADMIN)).rejects.toMatchObject({
+  it.each(["e", "J.", "!!"])("recusa %j, com menos de 2 letras ou números, no campo q", async (q) => {
+    await expect(searchService.searchMessages({ q }, ADMIN)).rejects.toMatchObject({
       status: 400,
       details: { field: "q" },
     });
+  });
+
+  it("recusa a busca sem texto e sem filtro, no campo q", async () => {
     await expect(searchService.searchMessages({}, ADMIN)).rejects.toMatchObject({ status: 400, details: { field: "q" } });
   });
 
@@ -214,11 +217,14 @@ describe("mock da busca no formato do contrato (T003)", () => {
 });
 
 describe("modelo da busca", () => {
-  it("só busca com 2 caracteres ou mais, ou só com filtro", () => {
+  it("só busca com 2 letras ou números, ou só com filtro", () => {
     expect(canSearch("", EMPTY_SEARCH_FILTERS)).toBe(false);
     expect(canSearch(" e ", EMPTY_SEARCH_FILTERS)).toBe(false);
     expect(canSearch("e", { ...EMPTY_SEARCH_FILTERS, person: { id: "u", name: "Ana" } })).toBe(false);
     expect(canSearch("es", EMPTY_SEARCH_FILTERS)).toBe(true);
+    // O servidor não conta os símbolos.
+    expect(["J.", "R$", "!!", "❤️"].filter((text) => canSearch(text, EMPTY_SEARCH_FILTERS))).toEqual([]);
+    expect(["J. R", "R$ 5", "10", "é ó"].every((text) => canSearch(text, EMPTY_SEARCH_FILTERS))).toBe(true);
     expect(canSearch("", { ...EMPTY_SEARCH_FILTERS, person: { id: "u", name: "Ana" } })).toBe(true);
     expect(canSearch("x".repeat(101), EMPTY_SEARCH_FILTERS)).toBe(false);
   });

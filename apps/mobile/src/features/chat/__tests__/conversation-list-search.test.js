@@ -245,14 +245,15 @@ describe("saída da lista", () => {
   it("o campo perde o foco, para o teclado não cobrir a outra tela, e guarda o texto", async () => {
     await render();
     await type("Turno");
-    const { blur } = renderer.root.findByType(TextInput).instance;
-    blur.mockClear();
+    // No Jest, `blur` é a mesma função em todos os componentes: esta é só a deste campo.
+    const input = renderer.root.findByType(TextInput).instance;
+    input.blur = jest.fn();
 
     await setFocused(false);
-    expect(blur).toHaveBeenCalledTimes(1);
+    expect(input.blur).toHaveBeenCalledTimes(1);
 
     await setFocused(true);
-    expect(blur).toHaveBeenCalledTimes(1);
+    expect(input.blur).toHaveBeenCalledTimes(1);
     expect(field().props.value).toBe("Turno");
     expect(rowIds()).toEqual([IDS.group]);
   });
@@ -659,6 +660,47 @@ describe("busca nas mensagens (SPEC-033)", () => {
     directory.mockRejectedValue(serverError());
     await press(alerts()[0].props.action.onPress);
     expect(alerts()[0].props.title).toBe("Não foi possível completar a busca");
+    expect(option()).toBeDefined();
+  });
+
+  it("some também se a internet cair ao carregar mais colegas", async () => {
+    jest
+      .spyOn(chatService, "searchChatDirectory")
+      .mockResolvedValueOnce({
+        items: [{ id: RAFAEL_ID, name: "Rafael Costa", status: "active" }],
+        pagination: { page: 1, pageSize: 1, totalItems: 2, totalPages: 2 },
+      })
+      .mockRejectedValueOnce(networkError());
+    await render(CARLOS);
+    await type("Rafael");
+    expect(option()).toBeDefined();
+
+    await press(buttonWithLabel("Carregar mais colegas").props.onPress);
+
+    expect(alerts()[0].props.title).toBe("Sem conexão");
+    expect(option()).toBeUndefined();
+  });
+
+  it("some também se a internet cair ao abrir um colega, até \"Tentar novamente\"", async () => {
+    jest.spyOn(chatService, "openDirectConversation").mockRejectedValueOnce(networkError());
+    await render(CARLOS);
+    await type("Rafael");
+    await tapColleague(RAFAEL_ID);
+    expect(alerts()[0].props.title).toBe("Sem conexão");
+    expect(option()).toBeUndefined();
+
+    await press(buttonWithLabel("Tentar novamente").props.onPress);
+
+    expect(option()).toBeDefined();
+  });
+
+  it("não aparece com menos de 2 letras ou números, que o servidor recusa", async () => {
+    await render();
+    await type("J.");
+    expect(texts()).not.toContain("Buscando…");
+    expect(option()).toBeUndefined();
+
+    await type("J. R");
     expect(option()).toBeDefined();
   });
 });

@@ -443,6 +443,18 @@ describe("busca aberta de dentro de uma conversa", () => {
     expect(screen.root.findAllByType(SearchResultRow).length).toBeGreaterThan(0);
   });
 
+  it("ao fechar, esquece o texto e o nome da conversa: outra pessoa pode entrar na mesma aba", async () => {
+    const fromList = searchRouteWithText("es").params;
+    await open();
+    expect(initialSearchFiltersOf(mockRoute.params).conversation.title).toBe("Turno da noite");
+
+    act(() => screen.unmount());
+    screen = null;
+
+    expect(initialSearchTextOf(fromList)).toBe("");
+    expect(initialSearchFiltersOf(mockRoute.params).conversation.title).toBe("Conversa");
+  });
+
   it("aberta depois pela conversa, não traz o texto que ficou da lista", () => {
     searchRouteWithText("es");
 

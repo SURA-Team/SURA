@@ -98,8 +98,8 @@ Fachada dos serviços (escolhe a implementação)
   Sem conexão, a busca olha só as conversas já carregadas. No fim do resultado, a linha
   "Buscar … nas mensagens" abre `/chat/search` (SPEC-033) em todas as conversas, com o
   mesmo texto. Ele pode ser o nome de um colega e, por isso, não vai no endereço: fica em
-  `features/chat/search-origin.js`. Ao sair da lista, o campo perde o foco, e o teclado
-  fecha.
+  `features/chat/search-origin.js` até a busca fechar. Ao sair da lista, o campo perde o
+  foco, e o teclado fecha.
 - `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
   22.04 a 22.06), com as opções "Novo grupo" e, com `chat.channels.create`,
   "Novo canal", que abrem `/chat/create` e `/chat/create?kind=channel`. Antes de

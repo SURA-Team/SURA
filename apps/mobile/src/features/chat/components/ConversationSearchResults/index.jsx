@@ -10,8 +10,8 @@ import {
 } from "@/features/chat/components/ChatParts";
 import ColleagueList, { NoMatchState, OpenFailureNotice } from "@/features/chat/components/ColleagueList";
 import ConversationRow from "@/features/chat/components/ConversationRow";
-import { formatCount, LOAD_FAILURE } from "@/features/chat/conversation-presentation";
-import { searchRouteWithText } from "@/features/chat/search-model";
+import { formatCount, LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
+import { canSearch, searchRouteWithText } from "@/features/chat/search-model";
 import useConversationSearch from "@/features/chat/useConversationSearch";
 import useOpenColleague from "@/features/chat/useOpenColleague";
 import usePresence from "@/features/chat/usePresence";
@@ -28,8 +28,9 @@ function countedLabelOf(label, count, isKnown) {
  * não o resultado.
  *
  * A linha "Buscar … nas mensagens" leva o texto à busca no histórico (SPEC-033), em todas
- * as conversas. Vem antes do aviso, para o teclado não a cobrir quando nada é encontrado, e
- * não aparece sem conexão, porque aquela busca também precisa dela (CHAT 33.09).
+ * as conversas. Vem antes do aviso, para o teclado não a cobrir quando nada é encontrado.
+ * Não aparece sem conexão, porque aquela busca também precisa dela (CHAT 33.09), nem com um
+ * texto que ela não aceita, como "J.".
  *
  * Existe só durante a busca: ao apagar o texto, a lista volta como estava, e a próxima
  * busca começa do zero.
@@ -68,7 +69,11 @@ export default function ConversationSearchResults({
 
   const showsColleagues = colleagues.length > 0 || search.hasMoreColleagues;
   const isEmpty = !isLoading && !failure && conversations.length === 0 && !showsColleagues;
-  const offersMessages = !isLoading && !isOffline && failure !== LOAD_FAILURE.OFFLINE;
+  const isConnectionLost =
+    isOffline ||
+    opening.isOfflineBlocked ||
+    [failure, loadFailureOf(directory.loadMoreError)].includes(LOAD_FAILURE.OFFLINE);
+  const offersMessages = !isLoading && !isConnectionLost && canSearch(term);
 
   function retryOpening() {
     opening.clearFailure();
