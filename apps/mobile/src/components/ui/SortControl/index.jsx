@@ -11,6 +11,30 @@ import {
 } from "./list-sort";
 
 /**
+ * A linha do total e da ordem, igual em todas as listas. O total ocupa o que sobra e, se
+ * precisar, quebra em duas linhas. Com a letra grande do sistema, quando os dois não cabem
+ * lado a lado, a ordem desce inteira para baixo do total.
+ */
+export const sortRowStyles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  total: {
+    ...fontVariants.inter.semiBold,
+    flex: 1,
+    // Cabe "propriedades", a palavra mais comprida, com a letra uma vez e meia maior.
+    minWidth: 140,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[900],
+  },
+});
+
+/**
  * Ordem da lista, ao lado do total (SET 06.01 e CARG 07.02): "Ordenar: Nome" ou
  * "Ordenar: Data" e a seta, para cima na ordem crescente e para baixo na
  * decrescente. Tocar no texto troca o critério; tocar na seta inverte a direção.
@@ -55,8 +79,7 @@ export default function SortControl({ sort, onChange, dateField = DEFAULT_DATE_F
 const styles = StyleSheet.create({
   // As margens negativas tiram do desenho o respiro que serve só para a área de
   // toque: a linha ocupa os 19 do texto, e a seta encosta na margem da tela.
-  // Com a letra grande do sistema, o texto quebra depois de "Ordenar:" e deixa lugar
-  // para o total ao lado.
+  // Só encolhe sozinho na linha, com a letra tão grande que nem assim ele cabe.
   control: { flexDirection: "row", flexShrink: 1, marginVertical: -13, marginRight: -16 },
   criterion: { flexShrink: 1, marginLeft: -8, paddingLeft: 8, paddingVertical: 13 },
   // 44 de largura: os 16 da margem da tela e 8 sobre o fim do texto, que fica a 4

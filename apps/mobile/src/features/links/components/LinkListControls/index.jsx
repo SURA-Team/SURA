@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import SortControl from "@/components/ui/SortControl";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { colors, fontVariants } from "@/theme";
 
@@ -20,8 +20,8 @@ function countText(count, [singular, plural]) {
  */
 export function LinkListHeader({ total, itemLabels, sort, onSortChange }) {
   return (
-    <View style={styles.header}>
-      <Text style={styles.total}>{countText(total, itemLabels)}</Text>
+    <View style={sortRowStyles.row}>
+      <Text style={sortRowStyles.total}>{countText(total, itemLabels)}</Text>
       <SortControl onChange={onSortChange} sort={sort} />
     </View>
   );
@@ -67,14 +67,6 @@ export function LinkLoadMore({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  total: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
-  },
   footer: { gap: 10 },
   summary: {
     ...fontVariants.inter.regular,

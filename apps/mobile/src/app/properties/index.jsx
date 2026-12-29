@@ -14,7 +14,7 @@ import SearchFilterBar, {
 } from "@/components/ui/SearchFilterBar";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SkeletonList from "@/components/ui/SkeletonList";
-import SortControl from "@/components/ui/SortControl";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
 import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyList from "@/features/properties/components/PropertyList";
@@ -471,8 +471,8 @@ export default function PropertiesScreen() {
             ) : null}
             {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros. */}
             {hasList ? (
-              <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
+              <View style={sortRowStyles.row}>
+                <Text style={sortRowStyles.total}>{formatListTotal(totalItems, isFiltering)}</Text>
                 <SortControl onChange={setSort} sort={sort} />
               </View>
             ) : null}
@@ -536,14 +536,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: colors.status.warningText,
-  },
-  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  listTotal: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
   },
   // "Situação: Todas" (PROP 19.01).
   statusPill: { gap: 8 },
