@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import MessageInfo from "@/features/chat/components/MessageInfo";
 import { rememberedMessageOf } from "@/features/chat/message-info-model";
 import useMessageInfo from "@/features/chat/useMessageInfo";
@@ -35,10 +35,10 @@ export default function MessageInfoScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar à conversa"
           onBack={leave}
           title="Informações da mensagem"
-          variant="frame"
         />
         <MessageInfo
           info={info}

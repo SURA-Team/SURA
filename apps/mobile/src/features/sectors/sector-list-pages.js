@@ -4,12 +4,9 @@
 
 export {
   PROPERTY_LIST_PAGE_SIZE as SECTOR_LIST_PAGE_SIZE,
-  PROPERTY_SORT_ORDERS as SECTOR_SORT_ORDERS,
   formatLoadMoreLabel,
-  formatSortLabel,
   hasMoreProperties as hasMoreSectors,
   mergePropertyPages as mergeSectorPages,
-  toggleSortOrder,
 } from "@/features/properties/property-list-pages";
 
 /** "Mostrando X de Y setores", ou "setor" quando o total é 1. */

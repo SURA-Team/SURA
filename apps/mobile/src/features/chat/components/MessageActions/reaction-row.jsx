@@ -3,6 +3,10 @@ import Icon from "@/components/ui/Icon";
 import { QUICK_REACTIONS } from "@/features/chat/reaction-model";
 import { colors } from "@/theme";
 
+// Com o passo de 36 do frame, os emojis se encostam: o toque cresce só para cima e para
+// baixo, até a altura da barra, e nenhum pega o toque do vizinho.
+const OPTION_HIT_SLOP = { top: 6, bottom: 6 };
+
 /**
  * Reações rápidas no topo das ações da mensagem (SPEC-030, T026; CHAT 30.01):
  * os seis emojis do frame e, com `onMore`, o "+" que abre o seletor de emojis
@@ -30,12 +34,14 @@ export default function ReactionRow({ mine, onChoose, onMore, disabled = false }
           accessibilityRole="button"
           accessibilityState={{ disabled, selected: emoji === mine }}
           disabled={disabled}
-          hitSlop={4}
+          hitSlop={OPTION_HIT_SLOP}
           key={emoji}
           onPress={() => onChoose(emoji)}
           style={({ pressed }) => [styles.option, emoji === mine && styles.mine, pressed && styles.pressed]}
         >
-          <Text style={styles.emoji}>{emoji}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.emoji}>
+            {emoji}
+          </Text>
         </Pressable>
       ))}
       {onMore && !disabled ? (
@@ -59,25 +65,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: 999,
     backgroundColor: colors.palette.brown[100],
   },
   option: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
+    borderRadius: 18,
   },
   mine: { backgroundColor: colors.palette.primary[100] },
   emoji: { fontSize: 22, lineHeight: 28 },
   more: {
     width: 28,
     height: 28,
-    marginLeft: 4,
+    // A folga até o último emoji. À direita, a mesma, para o conjunto ficar no centro da
+    // barra: antes do primeiro emoji também sobram 7.
+    marginHorizontal: 7,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,

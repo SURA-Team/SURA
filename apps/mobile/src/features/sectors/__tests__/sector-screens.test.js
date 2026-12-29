@@ -498,6 +498,8 @@ describe("inativação de setor (SPEC-006, história 3)", () => {
       "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.",
     );
     expect(dialogProps().secondaryAction.label).toBe("Fechar");
+    // Sem efeitos nem bloqueio, nada entre o texto e os botões (AJUSTE-034).
+    expect(React.Children.toArray(dialogProps().children)).toHaveLength(0);
     expect(texts()).toContain("Ativo");
     expect((await getSector("sector-qualidade")).sector.status).toBe("active");
 

@@ -1,7 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import { RoleTag, ROLE_TAG_TONES, rowDivider } from "@/features/chat/components/ChatParts";
-import PresenceIndicator, { PRESENCE_LABEL } from "@/features/chat/components/PresenceIndicator";
+import PresenceIndicator, {
+  AvatarPresenceDot,
+  PRESENCE_LABEL,
+} from "@/features/chat/components/PresenceIndicator";
 import { describeParticipant } from "@/features/chat/group-model";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -19,8 +22,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {() => void} [onRemove] presente só quando a pessoa pode ser removida
  *   (`canRemoveParticipant`).
  * @param {boolean} [isLast] tira a divisória da última linha do cartão.
- * @param {"online" | "away" | null} [presence] presença no detalhe do grupo
- *   (SPEC-027, CHAT 27.04); `null` não mostra indicador, como no canal.
+ * @param {"online" | "away" | null} [presence] presença no detalhe do grupo, na
+ *   foto e à direita (SPEC-027, CHAT 27.04); `null` não mostra indicador, como no
+ *   canal.
  */
 export default function ParticipantRow({
   participant,
@@ -41,7 +45,10 @@ export default function ParticipantRow({
 
   const content = (
     <>
-      <Avatar colored name={avatar.name} size={48} uri={avatar.uri} />
+      <View>
+        <Avatar colored name={avatar.name} size={48} uri={avatar.uri} />
+        <AvatarPresenceDot presence={presence} size={48} />
+      </View>
       <View style={styles.texts}>
         <Text numberOfLines={1} style={styles.name}>
           {name}

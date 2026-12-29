@@ -48,6 +48,9 @@ const Composer = require("@/features/chat/components/Composer").default;
 const ConversationHeader = require("@/features/chat/components/ConversationHeader").default;
 const { ThreadHeader } = require("@/features/chat/components/ConversationHeader");
 const ReactionRow = require("@/features/chat/components/MessageActions/reaction-row").default;
+const { attachOptionsOf } = require("@/features/chat/attachment-model");
+const { QUICK_REACTIONS } = require("@/features/chat/reaction-model");
+const { MOCK_UPLOAD_POLICY } = require("@/services/files/files-service.mock");
 const SearchFilterSheet = require("@/features/chat/components/SearchFilterSheet").default;
 const { ATTACH_OFFLINE_NOTICE } = require("@/features/chat/attachment-model");
 const { STICKERS } = require("@/features/chat/sticker-model");
@@ -245,6 +248,41 @@ describe("detalhes de outras telas", () => {
     expect(iconOf(more)).toMatchObject({ name: "plus", size: 20, color: grey[500] });
     expect(flat(more.props.style)).toMatchObject({ width: 28, height: 28 });
     expect(28 + 2 * more.props.hitSlop).toBe(44);
+  });
+
+  it("as reações ficam juntas, no centro da barra de 48, que é toda de toque (CHAT 30.01; AJUSTE-033)", () => {
+    render(React.createElement(ReactionRow, { mine: null, onChoose: jest.fn(), onMore: jest.fn() }));
+
+    const bar = flat(renderer.root.findByProps({ testID: "quick-reactions" }).props.style);
+    expect(bar).toMatchObject({ justifyContent: "center", paddingVertical: 6 });
+    expect(bar.gap).toBeUndefined();
+
+    const options = QUICK_REACTIONS.map((emoji) => button(`Reagir com ${emoji}`));
+    for (const option of options) {
+      expect(flat(option.props.style)).toMatchObject({ width: 36, height: 36 });
+      // Lado a lado, sem folga: para os lados, o toque iria para o emoji vizinho.
+      expect(option.props.hitSlop).toEqual({ top: 6, bottom: 6 });
+    }
+    // Antes do primeiro emoji e depois do "+" sobra o mesmo.
+    expect(flat(button("Mais emojis").props.style).marginHorizontal).toBe((36 - 22) / 2);
+  });
+
+  it("as opções de \"Anexar\" com o espaço e o recuo do frame (CHAT 29.01; AJUSTE-033)", () => {
+    const { options } = attachOptionsOf(MOCK_UPLOAD_POLICY, { platform: "ios" });
+    render(React.createElement(AttachMenu, { visible: true, options, onSelect: jest.fn(), onClose: jest.fn() }));
+
+    const option = renderer.root.findByProps({ testID: "attach-option-camera" });
+    expect(flat(option.props.style)).toMatchObject({
+      gap: 14,
+      minHeight: 68,
+      paddingVertical: 12,
+      paddingHorizontal: 4,
+    });
+    let list = option.parent;
+    while (typeof list.type !== "string") list = list.parent;
+    expect(flat(list.props.style).gap).toBe(6);
+    expect(flat(textNode("Câmera").props.style).lineHeight).toBe(23);
+    expect(flat(textNode("Tirar uma foto agora").props.style).lineHeight).toBe(19);
   });
 
   it("\"Anexar\" e \"Filtros\" começam na mesma coluna do conteúdo (CHAT 29.01 e 33.05)", async () => {

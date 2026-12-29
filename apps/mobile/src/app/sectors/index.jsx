@@ -1,18 +1,19 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel, { FILTER_PANEL_PRESENTATIONS } from "@/components/ui/FilterPanel";
-import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import SearchFilterBar, {
   SEARCH_FILTER_APPEARANCES,
   SEARCH_FILTER_VARIANTS,
 } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
+import SortControl from "@/components/ui/SortControl";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import SectorList from "@/features/sectors/components/SectorList";
 import SectorPresenceCard from "@/features/sectors/components/SectorPresenceCard";
@@ -31,14 +32,11 @@ import {
 } from "@/features/sectors/sector-list-filters";
 import {
   SECTOR_LIST_PAGE_SIZE,
-  SECTOR_SORT_ORDERS,
   formatListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  formatSortLabel,
   hasMoreSectors,
   mergeSectorPages,
-  toggleSortOrder,
 } from "@/features/sectors/sector-list-pages";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -85,7 +83,7 @@ export default function SectorsScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(SECTOR_LIST_DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(SECTOR_LIST_DEFAULT_FILTERS);
-  const [sortOrder, setSortOrder] = useState(SECTOR_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   // Tipos de setor do servidor, para o filtro (D7).
   const [typeOptions, setTypeOptions] = useState([]);
   const filterFields = buildSectorListFilterFields(typeOptions);
@@ -117,7 +115,7 @@ export default function SectorsScreen() {
 
     let isMounted = true;
     const requestId = ++requestIdRef.current;
-    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder });
+    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort });
     if (queryKey !== queryKeyRef.current) {
       queryKeyRef.current = queryKey;
       loadedPagesRef.current = 1;
@@ -134,7 +132,7 @@ export default function SectorsScreen() {
           pageSize: SECTOR_LIST_PAGE_SIZE,
           search: debouncedSearch,
           filters: appliedFilters,
-          sortOrder,
+          ...sort,
         }),
       ),
     )
@@ -157,7 +155,7 @@ export default function SectorsScreen() {
     return () => {
       isMounted = false;
     };
-  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sortOrder]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sort]);
 
   useFocusEffect(loadList);
 
@@ -205,7 +203,7 @@ export default function SectorsScreen() {
     let isCurrent = true;
     const query = previewQuery;
 
-    listSectors({ page: 1, pageSize: 1, search: debouncedSearch, filters: draftFilters, sortOrder })
+    listSectors({ page: 1, pageSize: 1, search: debouncedSearch, filters: draftFilters, ...sort })
       .then((response) => {
         if (isCurrent) setPreview({ query, total: response.pagination.totalItems });
       })
@@ -216,7 +214,7 @@ export default function SectorsScreen() {
     return () => {
       isCurrent = false;
     };
-  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sortOrder]);
+  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sort]);
   const previewTotal = preview.query === previewQuery ? preview.total : null;
 
   // "Mostrar mais": pede a página seguinte e a junta às já carregadas.
@@ -231,7 +229,7 @@ export default function SectorsScreen() {
       pageSize: SECTOR_LIST_PAGE_SIZE,
       search: debouncedSearch,
       filters: appliedFilters,
-      sortOrder,
+      ...sort,
     })
       .then((response) => {
         if (requestId !== requestIdRef.current) return;
@@ -509,16 +507,7 @@ export default function SectorsScreen() {
             {hasList ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
-                <Pressable
-                  accessibilityHint="Alterna a ordem dos nomes entre A–Z e Z–A"
-                  accessibilityRole="button"
-                  hitSlop={4}
-                  onPress={() => setSortOrder(toggleSortOrder)}
-                  style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.sortText}>{formatSortLabel(sortOrder)}</Text>
-                  <Icon color={colors.brand.primary} name="chevron-down" size={16} />
-                </Pressable>
+                <SortControl onChange={setSort} sort={sort} />
               </View>
             ) : null}
             <FilterChips
@@ -585,21 +574,9 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     flexShrink: 1,
     fontSize: 14,
+    lineHeight: 20,
     color: colors.palette.grey[900],
   },
-  // SET 06.01: texto na margem direita e a 16 da lista. As margens negativas
-  // tiram do desenho o espaço que serve só para a área de toque.
-  sortButton: {
-    marginVertical: -12,
-    marginRight: -8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 13,
-  },
-  sortText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19, color: colors.brand.primary },
-  pressed: { opacity: 0.7 },
   loadMore: { gap: 10 },
   loadedSummary: {
     ...fontVariants.inter.regular,

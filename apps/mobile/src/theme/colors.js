@@ -175,9 +175,6 @@ const colors = {
     successBadgeSurface: "#E7F5EC",
     successBadgeText: "#1F6B3D",
     acceptedCheck: "#2E7D4F",
-    // Aviso acima do título do login (AUTH 06.3).
-    loginNoticeSurface: "#E6F4FF",
-    loginNoticeBorder: "#0095FF",
     // Regra da senha já atendida (AUTH 03.3).
     passwordRuleMet: "#20B486",
   },
@@ -226,11 +223,34 @@ const colors = {
       start: { x: 0, y: 0.5 },
       end: { x: 1, y: 0.5 },
     },
+    // Fundo da Entrada (AUTH 01) e, abaixo, o do topo das telas com painel
+    // (AUTH 02). O navegador usa só o ângulo entre `start` e `end` e desenha de
+    // canto a canto: com `start` no canto e `end` no fim dessa linha, o desenho
+    // é o mesmo no celular.
     screen: {
       colors: ["#170c63", "#24138b", "#12084f"],
-      locations: [0, 0.48, 1],
-      start: { x: 1, y: 0.5 },
-      end: { x: 0, y: 0.3 },
+      locations: [0.009, 0.368, 0.756],
+      start: { x: 0, y: 0 },
+      end: { x: 1.678, y: 0.354 },
+    },
+    screenWithPanel: {
+      colors: ["#170c63", "#24138b", "#12084f"],
+      locations: [0.003, 0.129, 0.265],
+      start: { x: 0, y: 0 },
+      end: { x: 1.02, y: 0.996 },
+    },
+    // Linha do topo do painel (AUTH 02), de #4F4AD6 a #45B8FF. A terceira cor é a
+    // metade do caminho: sem ela, o Android e o navegador perdem o azul.
+    panelEdge: {
+      colors: [
+        "rgba(79, 74, 214, 0)",
+        "rgba(79, 74, 214, 0.65)",
+        "rgba(74, 129, 235, 0.325)",
+        "rgba(69, 184, 255, 0)",
+      ],
+      locations: [0, 0.5, 0.75, 1],
+      start: { x: 0, y: 0.5 },
+      end: { x: 1, y: 0.5 },
     },
   },
 };

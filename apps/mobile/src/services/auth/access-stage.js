@@ -1,3 +1,4 @@
+import { forgetMyName, rememberMyName } from "../users/my-name";
 import { getMyProfile } from "../users/users-service";
 import { USER_STATUS } from "../users/user-status";
 
@@ -43,6 +44,7 @@ export function takeOpeningProfile() {
  */
 export async function resolveAccessStage(session) {
   openingProfile = null;
+  forgetMyName();
   if (session?.passwordChangeRequired) return ACCESS_STAGE.PASSWORD_CHANGE;
 
   try {
@@ -51,6 +53,7 @@ export async function resolveAccessStage(session) {
       email: session?.user?.email,
     });
     openingProfile = profile ?? null;
+    rememberMyName(profile);
 
     return profile?.status === USER_STATUS.REGISTRATION_PENDING
       ? ACCESS_STAGE.REGISTRATION

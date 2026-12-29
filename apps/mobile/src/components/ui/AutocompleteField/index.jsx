@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -236,6 +237,8 @@ const styles = StyleSheet.create({
     height: "100%",
     paddingVertical: 0,
     color: colors.palette.grey[800],
+    // O texto que não cabe termina com "…", como no celular.
+    ...(Platform.OS === "web" ? { textOverflow: "ellipsis" } : null),
   },
   suggestions: {
     overflow: "hidden",

@@ -1,15 +1,12 @@
 // Carregamento acumulado da lista de setores (SPEC-006, D6; SET 01): textos de
-// "Mostrar mais", "Mostrando X de Y setores", total e ordenação. Casos da
+// "Mostrar mais", "Mostrando X de Y setores" e total. Casos da
 // seção 1 de specs/006-setores/contracts/regras-do-aplicativo.md.
 const {
   SECTOR_LIST_PAGE_SIZE,
-  SECTOR_SORT_ORDERS,
   formatListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  formatSortLabel,
   hasMoreSectors,
-  toggleSortOrder,
 } = require("../sector-list-pages");
 
 describe("textos da lista de setores (história 1, cenário 3)", () => {
@@ -35,11 +32,5 @@ describe("textos da lista de setores (história 1, cenário 3)", () => {
     expect(formatListTotal(3, true)).toBe("3 setores encontrados");
     expect(formatListTotal(1, false)).toBe("1 setor");
     expect(formatListTotal(1, true)).toBe("1 setor encontrado");
-  });
-
-  it("\"Ordenar: A–Z\" alterna com \"Z–A\"", () => {
-    expect(formatSortLabel(SECTOR_SORT_ORDERS.ASC)).toBe("Ordenar: A–Z");
-    expect(formatSortLabel(SECTOR_SORT_ORDERS.DESC)).toBe("Ordenar: Z–A");
-    expect(toggleSortOrder(SECTOR_SORT_ORDERS.ASC)).toBe(SECTOR_SORT_ORDERS.DESC);
   });
 });
