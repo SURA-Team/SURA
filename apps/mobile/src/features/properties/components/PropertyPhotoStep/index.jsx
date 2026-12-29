@@ -81,6 +81,22 @@ export default function PropertyPhotoStep({
   const photo = values.photo;
   const isUploading = Boolean(photo && !photo.fileId);
 
+  // Enquanto for o mesmo arquivo, a foto fica com o endereço que já carregou. Ao salvar, a
+  // resposta traz uma URL nova, ou nenhuma, se o arquivo ainda está em verificação: sem
+  // cache, trocar de endereço tiraria a foto da tela até a outra carregar.
+  const uploadedPhoto = lastUploadedPhoto(photo);
+  const [shownPhoto, setShownPhoto] = useState(uploadedPhoto);
+  if (
+    uploadedPhoto?.fileId !== shownPhoto?.fileId ||
+    (uploadedPhoto?.uri && !shownPhoto?.uri)
+  ) {
+    setShownPhoto(uploadedPhoto);
+  }
+  const sourceOf = (item) =>
+    getPhotoSource(
+      item?.fileId && item.fileId === shownPhoto?.fileId ? shownPhoto.uri : item?.uri,
+    );
+
   // Depois de salvar, "Alterações salvas" não divide a tela com a falha antiga.
   if (savedValues !== errorSource) {
     setErrorSource(savedValues);
@@ -137,8 +153,8 @@ export default function PropertyPhotoStep({
 
   const fieldPhoto = photo
     ? {
-        source: getPhotoSource(photo.uri),
-        previousSource: getPhotoSource(photo.previous?.uri),
+        source: sourceOf(photo),
+        previousSource: sourceOf(photo.previous),
         cachePolicy: PROPERTY_PHOTO_CACHE_POLICY,
         name: photo.name,
         sizeBytes: photo.sizeBytes,

@@ -484,10 +484,10 @@ cadastrados e editados na execução, ficam em
 `src/services/mocks/job-titles-store.js`.
 
 `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortBy, sortOrder }, { roles })`
-devolve `{ items, pagination }` ordenado por nome. Sem `status`, os inativos
-ficam de fora; `search` procura trecho do nome, ignorando caixa e acento;
-`descendantOf` devolve os cargos inferiores na árvore, e página vazia para cargo
-inexistente.
+devolve `{ items, pagination }` ordenado pelo nome ou, com `sortBy: "createdAt"`,
+pela ordem de cadastro. Sem `status`, os inativos ficam de fora; `search` procura
+trecho do nome, ignorando caixa e acento; `descendantOf` devolve os cargos
+inferiores na árvore, e página vazia para cargo inexistente.
 
 | Situação | Erro |
 | --- | --- |

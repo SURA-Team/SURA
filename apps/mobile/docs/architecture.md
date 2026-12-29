@@ -730,7 +730,8 @@ ambiente.
   client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço
   de Arquivos assim que é escolhida (ADR-015). Se o envio falha, o formulário
-  volta à última foto já enviada (AJUSTE-036). O módulo é nativo, então o
+  volta à última foto já enviada (AJUSTE-036). Enquanto o arquivo for o mesmo, a
+  tela mantém o endereço que já carregou, também ao salvar. O módulo é nativo, então o
   aplicativo precisa de um novo build do dev client depois desta mudança.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client

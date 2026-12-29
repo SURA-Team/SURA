@@ -13,7 +13,7 @@ import Icon from "@/components/ui/Icon";
 import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SearchFilterBar, { SEARCH_FILTER_APPEARANCES } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
-import SortControl from "@/components/ui/SortControl";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
 import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
@@ -318,7 +318,9 @@ export default function JobTitlesScreen() {
       return (
         <>
           {/* CARG 07.09: a contagem continua, com zero (DEC-096 q2). */}
-          <Text style={styles.listTotal}>{formatJobTitleTotal(0)}</Text>
+          <View style={sortRowStyles.row}>
+            <Text style={sortRowStyles.total}>{formatJobTitleTotal(0)}</Text>
+          </View>
           <StateCard
             action={{ label: "Limpar busca", onPress: handleClearSearch }}
             appearance={STATE_CARD_APPEARANCES.FRAME}
@@ -499,8 +501,8 @@ export default function JobTitlesScreen() {
               </Text>
             ) : null}
             {hasList ? (
-              <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{formatJobTitleTotal(totalItems)}</Text>
+              <View style={[sortRowStyles.row, styles.listHeader]}>
+                <Text style={sortRowStyles.total}>{formatJobTitleTotal(totalItems)}</Text>
                 {/* CARG 07.01 e 07.02 */}
                 <SortControl onChange={setSort} sort={sort} />
               </View>
@@ -572,20 +574,7 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   // CARG 07.01: ~37 do título à contagem e ~27 da contagem ao cartão.
-  listHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginTop: 4,
-  },
-  listTotal: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
-  },
+  listHeader: { marginTop: 4 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,

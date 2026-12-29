@@ -3,7 +3,7 @@ const React = require("react");
 const { StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const Icon = require("@/components/ui/Icon").default;
-const SortControl = require("@/components/ui/SortControl").default;
+const { default: SortControl, sortRowStyles } = require("@/components/ui/SortControl");
 const {
   DEFAULT_LIST_SORT,
   describeSort,
@@ -141,11 +141,12 @@ describe("SortControl", () => {
     expect(control.marginRight).toBe(-arrow.paddingRight);
   });
 
-  it("com a letra grande do sistema, o texto encolhe e quebra, e a seta continua inteira", () => {
+  it("com a letra grande do sistema, a ordem desce para baixo do total, com a seta inteira", () => {
     render({ sort: DEFAULT_LIST_SORT });
-    const control = StyleSheet.flatten(renderer.root.findByType(SortControl).children[0].props.style);
 
-    expect(control.flexShrink).toBe(1);
+    // O total cede até caber a maior palavra dele; menos que isso, a linha quebra.
+    expect(StyleSheet.flatten(sortRowStyles.row).flexWrap).toBe("wrap");
+    expect(StyleSheet.flatten(sortRowStyles.total)).toMatchObject({ flex: 1, minWidth: 140 });
     expect(styleOf(pressable("Ordenar por nome")).flexShrink).toBe(1);
     expect(styleOf(pressable("Ordem: Nome, de A a Z")).flexShrink).toBeUndefined();
     expect(renderer.root.findByType(Text).props.numberOfLines).toBeUndefined();
