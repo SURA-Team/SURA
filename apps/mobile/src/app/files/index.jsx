@@ -10,7 +10,7 @@ import SearchFilterBar, {
   SEARCH_FILTER_VARIANTS,
 } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
-import SortControl from "@/components/ui/SortControl";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import AppModal from "@/components/ui/AppModal";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -461,8 +461,8 @@ export default function FilesScreen() {
             {/* "48 arquivos" e "Ordenar" (ARQ 01), também com o painel aberto
                 (ARQ 01.1) e abaixo dos chips dos filtros (ARQ 01.8). */}
             {hasList ? (
-              <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{`Arquivos fora de pastas · ${totalItems}`}</Text>
+              <View style={sortRowStyles.row}>
+                <Text style={sortRowStyles.total}>{`Arquivos fora de pastas · ${totalItems}`}</Text>
                 <SortControl dateField={FILE_DATE_FIELD} onChange={setSort} sort={sort} />
               </View>
             ) : null}
@@ -574,19 +574,6 @@ const styles = StyleSheet.create({
   newFolderButton: { flex: 2, paddingHorizontal: 8 },
   uploadButton: { flex: 3, paddingHorizontal: 8 },
   uploadButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  listHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  listTotal: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
-  },
   // Linhas num cartão só, com divisores (ARQ 01.32).
   list: {
     paddingHorizontal: 16,
