@@ -44,7 +44,7 @@ import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { searchFiles } from "@/services/files/files-service";
 import { createFolder } from "@/services/files/folders-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Lista e busca de arquivos (FEAT-ARQ-007; TASK-ARQ-005 e TASK-ARQ-008; frames
@@ -562,11 +562,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   actionRow: { flexDirection: "row", gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" },
   // Com o recuo de 8, dá as larguras do ARQ 02.01 (143 e 203), e o texto cabe em

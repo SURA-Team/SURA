@@ -48,7 +48,7 @@ const foldersMock = require("@/services/files/folders-service.mock");
 const { resetFoldersMockState } = require("@/services/files/folders-mock-state");
 const { MOCK_FOLDER_IDS, MOCK_FOLDER_USERS } = require("@/services/mocks/fixtures/folders-fixtures");
 const { ROLES } = require("@/services/permissions/roles");
-const { fontVariants } = require("@/theme");
+const { fontVariants, shadows } = require("@/theme");
 
 jest.setTimeout(20000);
 
@@ -424,5 +424,9 @@ describe("aviso aos responsáveis (FR-018; T102)", () => {
         "Ver pasta",
       ]),
     );
+
+    let bar = pressable("Ver pasta");
+    while (!flatStyle(bar).borderTopWidth) bar = bar.parent;
+    expect(flatStyle(bar)).toMatchObject(shadows.actionBar);
   });
 });

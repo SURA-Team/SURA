@@ -59,7 +59,7 @@ const foldersMock = require("@/services/files/folders-service.mock");
 const { resetFoldersMockState } = require("@/services/files/folders-mock-state");
 const { MOCK_FOLDER_IDS, MOCK_FOLDER_USERS } = require("@/services/mocks/fixtures/folders-fixtures");
 const { ROLES } = require("@/services/permissions/roles");
-const { colors, fontVariants } = require("@/theme");
+const { colors, fontVariants, shadows } = require("@/theme");
 
 jest.setTimeout(20000);
 
@@ -159,6 +159,13 @@ function expectUploadWiderThanNewFolder() {
   expect(flatStyle(pressable("Enviar arquivo")).flex).toBeGreaterThan(flatStyle(pressable("Nova pasta")).flex);
 }
 
+/** A barra de baixo tem a sombra leve de todos os frames. */
+function expectActionBarShadow(label) {
+  let bar = pressable(label);
+  while (bar && !flatStyle(bar).borderTopWidth) bar = bar.parent;
+  expect(flatStyle(bar)).toMatchObject(shadows.actionBar);
+}
+
 /** Título do pop-up em Inter 22 (ARQ 02.10, 02.13 e 02.14). */
 function expectFrameModalTitle(title) {
   expect(textStyles(title).pop()).toMatchObject({
@@ -215,6 +222,7 @@ describe("início de Arquivos com pastas (ARQ 02.01, 02.08 e 02.49)", () => {
 
     expectFolderListLikeFrame(IDS.CONTRACTS, "Buscar arquivo ou pasta");
     expectUploadWiderThanNewFolder();
+    expectActionBarShadow("Enviar arquivo");
   });
 
   it("oferece \"Nova pasta\" só quando o servidor diz que a pessoa pode criar (FR-001)", async () => {
@@ -329,6 +337,7 @@ describe("conteúdo da pasta (ARQ 02.02 a 02.07)", () => {
 
     expectFolderListLikeFrame(IDS.CONTRACTS_2025, "Buscar em Contratos");
     expectUploadWiderThanNewFolder();
+    expectActionBarShadow("Enviar arquivo");
   });
 
   it("mostra o vazio da pasta sem conteúdo (ARQ 02.03)", async () => {
