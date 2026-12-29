@@ -9,8 +9,10 @@ import { OPEN_FAILURE, openFailureNoticeOf, openFailureOf } from "./new-conversa
  *
  * `openDirectConversation` devolve a conversa que já existe (200, cenário 1.3) ou a cria
  * (201). Quem pode conversar com quem é decidido pelo Serviço de Chat: a recusa vira aviso
- * (`notice`; cenário 1.4, princípio VIII). Sem conexão, os colegas ficam bloqueados
- * (`isOfflineBlocked`) até `clearFailure`.
+ * (`notice`; cenário 1.4, princípio VIII). A de uma pessoa de perfil restrito leva à
+ * orientação (SPEC-023, cenário 2.1; CHAT 23.15). O pedido é feito também para ela, porque
+ * a conversa que já existe abre, como a solicitação que ela mandou. Sem conexão, os colegas
+ * ficam bloqueados (`isOfflineBlocked`) até `clearFailure`.
  *
  * @param {{ roles?: string[], userId?: string }} context quem abre; só o mock o usa.
  * @param {{ onOpen: (conversation: object) => void, onUnavailable: () => void }} handlers
@@ -40,13 +42,6 @@ export default function useOpenColleague(context, { onOpen, onUnavailable }) {
   async function openWith(profile) {
     if (openingId || isOfflineBlocked) return;
 
-    // Pessoa de perfil restrito, sem a permissão: o aviso, sem criar conversa
-    // (SPEC-023, cenário 2.1; CHAT 23.15). O servidor recusaria com 403.
-    if (profile.contactRestricted) {
-      router.push(`/chat/restricted?profile=${encodeURIComponent(JSON.stringify(profile))}`);
-      return;
-    }
-
     requestRef.current += 1;
     const request = requestRef.current;
     setOpeningId(profile.id);
@@ -59,8 +54,13 @@ export default function useOpenColleague(context, { onOpen, onUnavailable }) {
       if (request !== requestRef.current) return;
 
       const failure = openFailureOf(caught);
-      setFailed({ failure, name: profile.name });
       setOpeningId(null);
+      if (failure === OPEN_FAILURE.RESTRICTED_PROFILE) {
+        router.push(`/chat/restricted?profile=${encodeURIComponent(JSON.stringify(profile))}`);
+        return;
+      }
+
+      setFailed({ failure, name: profile.name });
       if (failure === OPEN_FAILURE.USER_UNAVAILABLE) onUnavailable();
     }
   }

@@ -26,8 +26,8 @@ function profileFrom(raw) {
 
 /**
  * Pessoa de perfil restrito, para quem não tem a permissão de conversar com
- * ela (SPEC-023, cenário 2.1; CHAT 23.15). Aberta pela busca de colegas, sem
- * criar conversa: o Serviço de Chat recusaria (`openDirectConversation`, 403).
+ * ela (SPEC-023, cenário 2.1; CHAT 23.15). Aberta pela busca de colegas quando o
+ * Serviço de Chat recusa a conversa (`openDirectConversation`, 403): nada é criado.
  * Mostra o cartão que orienta a falar com a liderança e, no rodapé, o aviso com
  * o cadeado no lugar do campo de escrever.
  */

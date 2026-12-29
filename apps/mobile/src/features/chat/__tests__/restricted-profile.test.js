@@ -108,6 +108,7 @@ async function oldConversationWithHr() {
 beforeEach(() => {
   resetChatMock();
   router.push.mockClear();
+  router.replace.mockClear();
 });
 
 afterEach(() => {
@@ -129,8 +130,27 @@ describe("busca de colegas (CHAT 23.14 e 23.15)", () => {
       await row.props.onPress(row.props.profile);
     });
 
-    expect(open).not.toHaveBeenCalled();
+    // Quem recusa é o servidor, e nada é criado.
+    await expect(open.mock.results[0].value).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/chat\/restricted\?profile=/));
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("a conversa que já existe com a pessoa restrita abre, sem a orientação (AJUSTE-038)", async () => {
+    const id = await oldConversationWithHr();
+    await render(NewConversationScreen, CARLOS);
+    await typeSearch("Recursos");
+
+    const [row] = renderer.root.findAllByType(ColleagueRow);
+    expect(row.props.profile.id).toBe(HR.id);
+    expect(row.props.tag).toBe("Contato pela liderança");
+
+    await act(async () => {
+      await row.props.onPress(row.props.profile);
+    });
+
+    expect(router.replace.mock.calls).toEqual([[`/chat/${id}`]]);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("com a permissão, a pessoa restrita aparece sem o aviso", async () => {

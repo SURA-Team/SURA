@@ -89,12 +89,13 @@ Fachada dos serviços (escolhe a implementação)
   seleção) ficam em `features/chat/components/ChatParts`.
   "Buscar conversa ou colega" (AJUSTE-038), com 2 caracteres ou mais, troca a lista
   pelo `features/chat/components/ConversationSearchResults`: as conversas com aquele
-  nome e, abaixo, os colegas que não estão nelas. O contrato não busca conversa pelo
-  nome; por isso, `useConversationSearch` pede todas as conversas da pessoa
+  nome e, abaixo, os colegas sem conversa 1 pra 1 na lista. O contrato não busca conversa
+  pelo nome; por isso, `useConversationSearch` pede todas as conversas da pessoa
   (`all-conversations.js`) quando ainda há páginas por carregar e compara os nomes no
   aplicativo, sem acento, caixa nem pontuação (`conversation-search-model.js`). Os
   colegas vêm de `searchChatDirectory` e só aparecem com todas as conversas conhecidas.
-  Quem só mandou uma solicitação está entre os colegas, e o toque abre a solicitação.
+  Quem só mandou uma solicitação está entre os colegas, e o toque abre a solicitação. A de
+  um colega inativo só aparece em Solicitações: `searchChatDirectory` só traz os ativos.
   Sem conexão, a busca olha só as conversas já carregadas. No fim do resultado, a linha
   "Buscar … nas mensagens" abre `/chat/search` (SPEC-033) em todas as conversas, com o
   mesmo texto. Ele pode ser o nome de um colega e, por isso, não vai no endereço: fica em
@@ -107,7 +108,8 @@ Fachada dos serviços (escolhe a implementação)
   caracteres ou mais, busca pelo nome, pelo
   `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
   `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
-  As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
+  As recusas viram aviso pelo `features/chat/new-conversation-model.js`; a de uma
+  pessoa de perfil restrito, ainda sem conversa, leva a `/chat/restricted`; sem
   conexão, os colegas ficam bloqueados até a busca voltar a responder. O toque que
   abre a conversa (`useOpenColleague`) e a lista de colegas
   (`components/ColleagueList`) são os mesmos da busca da lista de conversas.

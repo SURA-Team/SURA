@@ -74,7 +74,7 @@ const {
   initialSearchTextOf,
 } = require("@/features/chat/search-model");
 const chatService = require("@/services/chat/chat-service");
-const { resetChatMock } = require("@/services/chat/chat-service.mock");
+const { resetChatMock, simulateIncomingMessage } = require("@/services/chat/chat-service.mock");
 const { realtimeClient } = require("@/services/chat/realtime/realtime-client");
 const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
 const { markUserInteraction, resetUserActivity } = require("@/services/chat/realtime/user-activity");
@@ -510,8 +510,25 @@ describe("colegas (CHAT 22.04)", () => {
 
     await tapColleague(CAMILA_ID);
 
-    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/chat\/restricted\?profile=/));
-    expect(open).not.toHaveBeenCalled();
+    // Quem recusa é o servidor, e nada é criado.
+    await expect(open.mock.results[0].value).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(router.push.mock.calls).toEqual([[expect.stringMatching(/^\/chat\/restricted\?profile=/)]]);
+    // Só a nota sobre a presença, que não tem título: nenhum aviso de falha.
+    expect(alerts().map((alert) => alert.props.title)).toEqual([undefined]);
+    expect(colleague(CAMILA_ID).props.busy).toBe(false);
+  });
+
+  it("quando a pessoa de perfil restrito mandou uma solicitação, o toque a abre", async () => {
+    const camila = contextOf({ id: CAMILA_ID, roles: [] });
+    const request = await chatService.openDirectConversation({ userId: CARLOS.id }, camila);
+    simulateIncomingMessage(request.id, CAMILA_ID, "Oi, Carlos. Pode me mandar o comprovante?");
+    await render(CARLOS);
+    await type("Camila");
+    expect(colleague(CAMILA_ID).props.tag).toBe(RESTRICTED_CONTACT_TAG);
+
+    await tapColleague(CAMILA_ID);
+
+    expect(router.push.mock.calls).toEqual([[`/chat/${request.id}`]]);
   });
 
   it("o motivo de a conversa não abrir some na próxima busca", async () => {
@@ -604,6 +621,8 @@ describe("sem resultado (CHAT 22.05)", () => {
 
 describe("busca nas mensagens (SPEC-033)", () => {
   const option = () => renderer.root.findAllByType(OptionRow)[0];
+  // Só o título: se o teste falhar com o elemento inteiro, o Jest trava ao imprimi-lo.
+  const title = () => option()?.props.title;
   // O que está na tela, de cima para baixo.
   const order = (...types) =>
     renderer.root.findAll((node) => types.includes(node.type)).map((node) => types.indexOf(node.type));
@@ -612,7 +631,7 @@ describe("busca nas mensagens (SPEC-033)", () => {
     await render();
     await type("  Mari ");
 
-    expect(option().props.title).toBe("Buscar “Mari” nas mensagens");
+    expect(title()).toBe("Buscar “Mari” nas mensagens");
     const shown = order(ConversationRow, ColleagueRow, OptionRow);
     expect(new Set(shown)).toEqual(new Set([0, 1, 2]));
     expect(shown).toEqual([...shown].sort());
@@ -640,14 +659,14 @@ describe("busca nas mensagens (SPEC-033)", () => {
     await render();
     await type("Mari");
     expect(texts()).toContain("Buscando…");
-    expect(option()).toBeUndefined();
+    expect(title()).toBeUndefined();
 
     answer.resolve({ items: [], pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 } });
     await wait();
-    expect(option()).toBeDefined();
+    expect(title()).toBeDefined();
 
     await setOffline(true);
-    expect(option()).toBeUndefined();
+    expect(title()).toBeUndefined();
   });
 
   it("some se a internet cair no meio da busca, e continua se a falha for do servidor", async () => {
@@ -655,12 +674,12 @@ describe("busca nas mensagens (SPEC-033)", () => {
     await render();
     await type("Mari");
     expect(alerts()[0].props.title).toBe("Sem conexão");
-    expect(option()).toBeUndefined();
+    expect(title()).toBeUndefined();
 
     directory.mockRejectedValue(serverError());
     await press(alerts()[0].props.action.onPress);
     expect(alerts()[0].props.title).toBe("Não foi possível completar a busca");
-    expect(option()).toBeDefined();
+    expect(title()).toBeDefined();
   });
 
   it("some também se a internet cair ao carregar mais colegas", async () => {
@@ -673,12 +692,12 @@ describe("busca nas mensagens (SPEC-033)", () => {
       .mockRejectedValueOnce(networkError());
     await render(CARLOS);
     await type("Rafael");
-    expect(option()).toBeDefined();
+    expect(title()).toBeDefined();
 
     await press(buttonWithLabel("Carregar mais colegas").props.onPress);
 
     expect(alerts()[0].props.title).toBe("Sem conexão");
-    expect(option()).toBeUndefined();
+    expect(title()).toBeUndefined();
   });
 
   it("some também se a internet cair ao abrir um colega, até \"Tentar novamente\"", async () => {
@@ -687,21 +706,21 @@ describe("busca nas mensagens (SPEC-033)", () => {
     await type("Rafael");
     await tapColleague(RAFAEL_ID);
     expect(alerts()[0].props.title).toBe("Sem conexão");
-    expect(option()).toBeUndefined();
+    expect(title()).toBeUndefined();
 
     await press(buttonWithLabel("Tentar novamente").props.onPress);
 
-    expect(option()).toBeDefined();
+    expect(title()).toBeDefined();
   });
 
   it("não aparece com menos de 2 letras ou números, que o servidor recusa", async () => {
     await render();
     await type("J.");
     expect(texts()).not.toContain("Buscando…");
-    expect(option()).toBeUndefined();
+    expect(title()).toBeUndefined();
 
     await type("J. R");
-    expect(option()).toBeDefined();
+    expect(title()).toBeDefined();
   });
 });
 

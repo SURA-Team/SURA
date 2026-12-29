@@ -268,9 +268,9 @@ de erro e sem conexão, com a criação bloqueada; o colega inativo com "(inativ
 na lista; e "Nova conversa" na lista, bloqueada sem conexão.
 `conversation-list-search.test.js` (AJUSTE-038) cobre a busca da lista: o lugar do
 campo; a lista que continua com 1 letra; o nome sem diferença de acento, caixa e
-pontuação; a conversa que ainda não tinha sido carregada; os colegas sem os que já
-estão nas conversas; o toque que abre a conversa ou a solicitação, a resposta que chega
-depois de a pessoa sair e a pessoa de perfil restrito; nenhum resultado, com "Limpar
+pontuação; a conversa que ainda não tinha sido carregada; os colegas sem conversa 1 pra 1
+na lista; o toque que abre a conversa ou a solicitação, a resposta que chega depois de a
+pessoa sair e a pessoa de perfil restrito, com e sem solicitação; nenhum resultado, com "Limpar
 busca"; a linha que leva o texto à busca de mensagens, só com conexão e com 2 letras ou
 números; as falhas, com "Tentar novamente"; sem conexão, só as conversas já carregadas,
 sem chamar o servidor; o campo que perde o foco na saída; e a volta à lista ao apagar o
