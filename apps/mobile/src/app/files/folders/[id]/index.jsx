@@ -41,7 +41,7 @@ import {
 } from "@/services/files/folders-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { isAdmin } from "@/services/permissions/roles";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 const FILES_PAGE_SIZE = 20;
 
@@ -745,6 +745,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    ...shadows.actionBar,
   },
   // Com o recuo de 8, dá as larguras do ARQ 02.02 (143 e 203), e o texto cabe em
   // telas estreitas.
