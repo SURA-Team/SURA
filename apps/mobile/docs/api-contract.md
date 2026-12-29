@@ -1192,7 +1192,7 @@ interface já está no login; quem chamou não deve mostrar mensagem própria.
 
 Se a chamada repetida também receber HTTP 401, o cliente não tenta recuperar de
 novo: chama o handler registrado em `setSessionEndedHandler`, que apaga os tokens
-e abre o login com a orientação neutra, e falha com `code: "SESSION_ENDED"`.
+e abre o login, e falha com `code: "SESSION_ENDED"`.
 
 Um logout durante a retomada descarta o resultado dela: o usuário não volta a
 ficar autenticado, e tokens gravados pela renovação depois do logout são
