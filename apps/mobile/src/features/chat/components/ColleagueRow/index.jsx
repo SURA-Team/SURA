@@ -2,7 +2,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { rowDivider, SelectionMark } from "@/features/chat/components/ChatParts";
-import PresenceIndicator, { PRESENCE_LABEL } from "@/features/chat/components/PresenceIndicator";
+import PresenceIndicator, {
+  AvatarPresenceDot,
+  PRESENCE_LABEL,
+} from "@/features/chat/components/PresenceIndicator";
 import {
   colleagueAccessibilityLabel,
   describeColleague,
@@ -33,9 +36,9 @@ export const COLLEAGUE_SELECTION = Object.freeze({
  * "Contato pela liderança" da pessoa de perfil restrito (SPEC-023, CHAT 23.14);
  * o toque continua chamando `onPress`.
  *
- * `presence` (SPEC-027, CHAT 27.03): `"online"` ou `"away"` mostra "Online" ou
- * "Ausente" no lugar da seta, na linha que abre a conversa; `null` mantém a
- * seta, sem indicador.
+ * `presence` (SPEC-027, CHAT 27.03): `"online"` ou `"away"` mostra a bolinha na
+ * foto e "Online" ou "Ausente" no lugar da seta, na linha que abre a conversa;
+ * `null` mantém a seta, sem indicador.
  */
 export default function ColleagueRow({
   profile,
@@ -83,7 +86,10 @@ export default function ColleagueRow({
         ((disabled && !busy) || isLocked) && styles.disabled,
       ]}
     >
-      <Avatar colored name={avatar.name} size={48} uri={avatar.uri} />
+      <View>
+        <Avatar colored name={avatar.name} size={48} uri={avatar.uri} />
+        <AvatarPresenceDot presence={presenceLabel ? presence : null} size={48} />
+      </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
           <Text numberOfLines={1} style={styles.name}>

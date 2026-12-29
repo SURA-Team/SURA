@@ -1,6 +1,7 @@
 // Barra do cabeçalho do app (AJUSTE-003; NOTIF 40.01) e menu aberto (AJUSTE-015; TAR
 // 37.07 e 38.07), com as medidas dos frames.
 let mockPathname = "/home";
+const mockSession = { user: {} };
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
@@ -9,7 +10,8 @@ jest.mock("expo-router", () => ({
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 0, left: 0 }),
 }));
-jest.mock("@/hooks/useAuth", () => () => ({ user: {} }));
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+jest.mock("@/services/users/users-service", () => ({ getMyProfile: jest.fn() }));
 
 const { LinearGradient } = require("expo-linear-gradient");
 const React = require("react");
@@ -23,6 +25,8 @@ const {
   DEFAULT_NOTIFICATIONS_VALUE,
   NotificationsContext,
 } = require("@/providers/notifications-context");
+const { forgetMyName } = require("@/services/users/my-name");
+const { getMyProfile } = require("@/services/users/users-service");
 
 let renderer;
 
@@ -35,6 +39,8 @@ const header = (props) =>
 
 beforeEach(async () => {
   mockPathname = "/home";
+  mockSession.user = {};
+  forgetMyName();
   jest.useFakeTimers();
   jest.clearAllMocks();
   await act(async () => {
@@ -161,11 +167,25 @@ it("abre e fecha o menu, que parte da cor e dos cantos da barra", () => {
 });
 
 describe("menu aberto (TAR 37.07 e 38.07)", () => {
-  const PERSON = { name: "Fernanda Rocha", email: "fernanda@sura.test" };
+  // Como na sessão, que não traz o nome: ele vem do perfil.
+  const PERSON = { id: "user-3", email: "fernanda@sura.test" };
+  const OTHER = { id: "user-4", email: "bruno@sura.test" };
+  const NAMES = { [PERSON.id]: "Fernanda Rocha", [OTHER.id]: "Bruno Lima" };
+
+  beforeEach(() => {
+    getMyProfile.mockImplementation(async ({ userId }) => ({ id: userId, name: NAMES[userId] }));
+  });
+
+  /** Troca a conta do aparelho, ou sai dela (`null`), com o menu na tela. */
+  async function signInAs(user) {
+    mockSession.user = user;
+    await act(async () => renderer.update(header({ user })));
+  }
 
   async function openMenuAt(pathname, props) {
     act(() => renderer.unmount());
     mockPathname = pathname;
+    mockSession.user = PERSON;
     await act(async () => {
       renderer = create(header({ user: PERSON, ...props }));
     });
@@ -269,6 +289,39 @@ describe("menu aberto (TAR 37.07 e 38.07)", () => {
       backgroundColor: "#7866F0",
     });
     expect(styleOf(openedText("FR")).fontSize).toBe(20);
+  });
+
+  it("sem o nome, por falha ou antes do fim do cadastro, fica \"Usuário\"", async () => {
+    getMyProfile.mockRejectedValue(new Error("fora do ar"));
+    await openMenuAt("/home");
+    expect(openedText("Usuário")).toBeTruthy();
+    expect(openedText("U")).toBeTruthy();
+    expect(openedText("fernanda@sura.test")).toBeTruthy();
+
+    forgetMyName();
+    getMyProfile.mockImplementation(async ({ userId }) => ({ id: userId }));
+    await openMenuAt("/home");
+    expect(openedText("Usuário")).toBeTruthy();
+  });
+
+  it("na troca de conta e na saída, o nome anterior não fica no menu", async () => {
+    await openMenuAt("/home");
+    const names = () =>
+      renderer.root
+        .findAll((node) => node.type === Text)
+        .map((node) => node.props.children)
+        .filter((text) => ["Usuário", ...Object.values(NAMES)].includes(text));
+    expect(names()).toEqual(["Fernanda Rocha"]);
+
+    let answer;
+    getMyProfile.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await signInAs(OTHER);
+    expect(names()).toEqual(["Usuário"]);
+    await act(async () => answer({ id: OTHER.id, name: NAMES[OTHER.id] }));
+    expect(names()).toEqual(["Bruno Lima"]);
+
+    await signInAs(null);
+    expect(names()).toEqual(["Usuário"]);
   });
 
   it("o botão de sair é redondo, tem 42 e abre as opções da conta", async () => {

@@ -32,6 +32,8 @@ const { Linking, StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
+const StatusBadge = require("@/components/ui/StatusBadge").default;
+const PropertyDetails = require("../components/PropertyDetails").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const historyService = require("@/services/history/history-service");
 const permissionsService = require("@/services/permissions/permissions-service");
@@ -149,6 +151,53 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     expect(
       renderer.root.findAll((node) => node.props.accessibilityLabel === "Voltar para propriedades"),
     ).not.toHaveLength(0);
+  });
+
+  it("a foto fica a 4 da borda de cima, e o nome, o tipo e o selo, 16 para dentro dela (PROP 05.12; AJUSTE-034)", async () => {
+    withRecord({ photoFileId: undefined, photoUrl: undefined });
+    await render("property-1");
+
+    const details = renderer.root.findByType(PropertyDetails);
+    const [headerCard] = details.findAll(
+      (node) => node.type === "View" && StyleSheet.flatten(node.props.style)?.borderRadius === 16,
+    );
+    const [photo, identification] = headerCard.children.map((node) =>
+      StyleSheet.flatten(node.props.style),
+    );
+
+    expect(StyleSheet.flatten(headerCard.props.style)).toMatchObject({ padding: 16, paddingVertical: 4 });
+    expect(photo.height).toBe(140);
+    expect(identification).toMatchObject({ padding: 16, gap: 8 });
+  });
+
+  it("o verde de \"Ativa\" é o do frame (PROP 05.12; AJUSTE-034)", async () => {
+    withRecord({});
+    await render("property-1");
+
+    expect(renderer.root.findByType(StatusBadge).props).toMatchObject({
+      background: "#E7F5EC",
+      color: "#1F6B3D",
+      label: "Ativa",
+    });
+  });
+
+  it("em \"Dados da propriedade\", 12 entre o título de cada grupo e as linhas (PROP 05.12; AJUSTE-034)", async () => {
+    withRecord({});
+    await render("property-1");
+
+    ["Identificação", "Localização", "Contato"].forEach((title) => {
+      const heading = renderer.root.find(
+        (node) => node.type === "Text" && node.props.children === title,
+      );
+      let group = heading.parent;
+      while (group.type !== "View") group = group.parent;
+
+      expect(StyleSheet.flatten(group.props.style).gap).toBe(12);
+      // As linhas ficam juntas num bloco só, com 8 entre elas.
+      expect(StyleSheet.flatten(group.children.at(-1).props.style).gap).toBe(8);
+      expect(StyleSheet.flatten(heading.props.style).lineHeight).toBe(19);
+    });
+    expect(textStyle("CNPJ").lineHeight).toBe(19);
   });
 
   it("telefone e e-mail abrem a ligação e o e-mail (cenário 2)", async () => {

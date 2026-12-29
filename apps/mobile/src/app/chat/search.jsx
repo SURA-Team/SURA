@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
@@ -283,11 +283,11 @@ export default function MessageSearchScreen() {
       >
         {isOffline ? <OfflineBanner message={SEARCH_TEXTS.offline} /> : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel={origin ? "Voltar" : "Voltar ao Chat"}
           onBack={leave}
           subtitle={SEARCH_TEXTS.subtitle}
           title={SEARCH_TEXTS.title}
-          variant="frame"
         />
         <SearchField
           accessibilityLabel={SEARCH_TEXTS.placeholder}

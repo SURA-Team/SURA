@@ -4,6 +4,8 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import BackButton from "@/components/ui/BackButton";
 import BrandHeader from "@/features/landing/components/BrandHeader";
+import PanelEdge from "@/features/landing/components/PanelEdge";
+import { BRAND_SPACE, entryPanelStyle } from "@/features/landing/entry-panel";
 import { colors } from "@/theme";
 
 /**
@@ -26,12 +28,14 @@ export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, foo
   }, [scrollKey]);
 
   return (
-    <ScreenBackground>
+    <ScreenBackground hasPanel>
       <View style={styles.header}>
         <BrandHeader showSecureAccess />
       </View>
 
       <View style={styles.panel}>
+        <PanelEdge />
+
         {onBack ? (
           <BackButton
             onPress={backDisabled ? undefined : onBack}
@@ -60,14 +64,12 @@ export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, foo
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 20, paddingHorizontal: 24, paddingBottom: 36 },
-  panel: {
-    flex: 1,
-    overflow: "hidden",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: colors.background.default,
+  header: {
+    paddingTop: BRAND_SPACE.top,
+    paddingHorizontal: 24,
+    paddingBottom: BRAND_SPACE.bottom,
   },
+  panel: { ...entryPanelStyle, flex: 1 },
   backButton: { zIndex: 1, minHeight: 66, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 24 },
   dimmed: { opacity: 0.45 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },

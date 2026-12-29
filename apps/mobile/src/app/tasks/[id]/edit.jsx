@@ -31,8 +31,8 @@ import useConnection from "@/features/tasks/useConnection";
 import useLeaveOnce from "@/features/tasks/useLeaveOnce";
 import useTask from "@/features/tasks/useTask";
 import useServiceContext from "@/features/users/useServiceContext";
-import useAuth from "@/hooks/useAuth";
 import { useHardwareBackAction } from "@/hooks/useBackTo";
+import useMyName from "@/hooks/useMyName";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { updateTask } from "@/services/tasks/tasks-service";
@@ -68,7 +68,6 @@ const SELF_INITIALS_FALLBACK = "Eu";
  * enviada saem dela.
  */
 function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }) {
-  const { user } = useAuth();
   const connection = useConnection();
   const [form, setForm] = useState(() => createEditTaskForm(task));
   const [errors, setErrors] = useState({});
@@ -81,8 +80,7 @@ function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }
   const isOffline = !connection.online;
   const newDueNoticeName = newDueNoticeNameOf(task, form);
   // Só quem criou chega aqui.
-  const selfName =
-    user?.name || user?.fullName || task.createdBy?.name || SELF_INITIALS_FALLBACK;
+  const selfName = useMyName() || task.createdBy?.name || SELF_INITIALS_FALLBACK;
 
   const goBack = useCallback(() => {
     if (isPickerOpen) setIsPickerOpen(false);

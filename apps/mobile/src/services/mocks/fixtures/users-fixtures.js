@@ -155,6 +155,14 @@ const INVITERS = Object.freeze({
   hr: Object.freeze({ id: accountIdOf("rh@sura.test"), name: "Recursos Humanos" }),
 });
 
+/**
+ * Nome da conta de teste que não está na lista de usuários, para o perfil próprio
+ * (`getMyProfile`). Sem nome aqui, o perfil dela vem sem `name`.
+ */
+export function mockAccountNameOf(id) {
+  return Object.values(INVITERS).find((account) => account.id === id)?.name;
+}
+
 /** CPF fictício, mas com dígitos verificadores válidos. */
 function buildCpf(seed) {
   const base = String(100000000 + seed * 7919).slice(-9).split("").map(Number);

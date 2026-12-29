@@ -154,8 +154,11 @@ const styles = StyleSheet.create({
   // nas laterais; 43 com a borda cinza e 41 cheia, sem borda (CARG 07.01 e
   // 07.05).
   pillButton: {
+    // Sem o `center`, o `stretch` do `Button` a esticava até os 48 do campo; sem o
+    // "auto", o navegador mantinha os 48 do botão grande.
+    alignSelf: "center",
     width: "auto",
-    height: undefined,
+    height: "auto",
     minHeight: 0,
     flexShrink: 0,
     paddingHorizontal: 12,
@@ -178,6 +181,8 @@ const styles = StyleSheet.create({
   variantPillContainer: { gap: 8 },
   variantPillSearch: { flex: 1, borderRadius: 12 },
   variantPillButton: {
+    // Mais baixo que o campo: sem isto, o `stretch` do `Button` o prende em cima.
+    alignSelf: "center",
     height: 44,
     paddingHorizontal: 12,
     gap: 6,

@@ -94,7 +94,8 @@ const styles = StyleSheet.create({
     color: colors.brand.primary,
   },
   pressed: { opacity: 0.7 },
-  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
+  // CARG 11.03: 12 entre cada pessoa e o traço.
+  divider: { height: 1, marginVertical: 12, backgroundColor: colors.palette.grey[200] },
   // CARG 11.04: sem borda, raio 12 e texto de 13 na cor do aviso.
   alert: { borderWidth: 0, borderRadius: 12 },
   alertText: {
