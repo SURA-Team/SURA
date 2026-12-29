@@ -240,6 +240,75 @@ describe("KeyboardAwareScrollView", () => {
     }
   });
 
+  // A tela de trás continua montada, e o teclado avisa todas: digitar numa conversa rolava
+  // a lista de onde ela foi aberta até o campo de busca (AJUSTE-038).
+  it.each([
+    ["por ele, rola até o campo", true, [[{ y: 364, animated: true }]]],
+    ["por um campo de outra tela, a rolagem não muda", false, []],
+  ])("com um campo já usado, o teclado aberto %s", (_name, isFocused, expectedScrolls) => {
+    const { Keyboard } = require("react-native");
+    const listeners = {};
+    const addListener = jest
+      .spyOn(Keyboard, "addListener")
+      .mockImplementation((name, handler) => {
+        listeners[name] = handler;
+        return { remove: jest.fn() };
+      });
+    const scrollTo = jest.fn();
+    let registerFocus;
+
+    try {
+      const renderer = render(
+        React.createElement(
+          KeyboardAwareScrollView,
+          null,
+          React.createElement(FocusProbe, {
+            onRender: (value) => {
+              registerFocus = value;
+            },
+          }),
+        ),
+      );
+      const scrollView = renderer.root.findByType(ScrollView);
+      scrollView.instance.scrollTo = scrollTo;
+      scrollView.instance.measureInWindow = (callback) =>
+        callback(0, 112, 411, 342);
+
+      act(() => {
+        registerFocus({
+          isFocused: () => isFocused,
+          measureInWindow: (callback) => callback(0, 624, 363, 46),
+        });
+        listeners.keyboardDidShow({
+          endCoordinates: { screenY: 578, height: 312 },
+        });
+        scrollView.props.onContentSizeChange(411, 941);
+      });
+
+      expect(scrollTo.mock.calls).toEqual(expectedScrolls);
+    } finally {
+      addListener.mockRestore();
+    }
+  });
+
+  it("no celular, arrastar fecha o teclado; no navegador, rolar não tira o foco do campo", () => {
+    const { Platform } = require("react-native");
+    const dismissModeOf = (Container, props) =>
+      render(React.createElement(Container, props)).root.findByType(ScrollView).props
+        .keyboardDismissMode;
+    const list = { data: [], renderItem: () => null };
+
+    expect(dismissModeOf(KeyboardAwareScrollView)).toBe("on-drag");
+
+    const platform = jest.replaceProperty(Platform, "OS", "web");
+    try {
+      expect(dismissModeOf(KeyboardAwareScrollView)).toBe("none");
+      expect(dismissModeOf(KeyboardAwareFlatList, list)).toBe("none");
+    } finally {
+      platform.restore();
+    }
+  });
+
   it("entrega o contexto de foco aos campos de dentro", () => {
     let registerFocus;
 
