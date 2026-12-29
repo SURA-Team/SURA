@@ -839,8 +839,8 @@ Quem usa cada operação:
 
 | Tela | Operações |
 | --- | --- |
-| Lista de conversas | `listConversations`; na busca, `listConversations` com `limit` de 100 até a última página, para achar pelo nome também as conversas ainda não carregadas, `searchChatDirectory` e `openDirectConversation` |
-| Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
+| Lista de conversas | `listConversations`; na busca, `listConversations` com `limit` de 100 até a última página, para achar pelo nome também as conversas ainda não carregadas, `searchChatDirectory` e, ao tocar em um colega, as mesmas de "Nova conversa" |
+| Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation`; ao tocar em quem vem com `contactRestricted`, no lugar dela, `listConversations` até a última página e `listConversationRequests` nas duas pastas, com o nome da pessoa em `search` |
 | Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
 | Lista de conversas, pela conexão em tempo real | `getConversation`, para a conversa que recebe mensagem e ainda não está na lista; `listConversations` de novo quando a conexão volta |
 | Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu); `listConversationMessages`, `sendMessage` e `markConversationRead` |

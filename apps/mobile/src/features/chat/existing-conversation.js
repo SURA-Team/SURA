@@ -9,7 +9,8 @@ import { fetchAllConversations } from "./all-conversations";
  * É para a pessoa de perfil restrito (SPEC-023). Sem conversa com ela, o servidor recusaria
  * `openDirectConversation`, e a recusa entra na auditoria como acesso negado (RN-AUTH-28).
  * Tocar num colega não é uma tentativa de acesso; por isso, o aplicativo procura em vez de
- * tentar abrir. A conversa em que ela ainda não escreveu não está em nenhuma das listas.
+ * tentar abrir. Ficam fora das listas, e levam à orientação, a conversa que ela abriu e em
+ * que ninguém escreveu e a solicitação que quem toca excluiu.
  *
  * @param {{ id: string, name: string }} profile
  * @param {{ roles?: string[], userId?: string }} context quem abre; só o mock o usa.
