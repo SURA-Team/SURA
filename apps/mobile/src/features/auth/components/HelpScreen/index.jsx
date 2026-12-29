@@ -82,8 +82,10 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   supportCard: {
     gap: 16,
+    // Com o espaço da tela, fica a 24 da última pergunta (AUTH 04.1).
+    marginTop: 12,
     borderWidth: 1,
-    borderColor: colors.border.lavender,
+    borderColor: colors.border.lavenderStrong,
     borderRadius: 20,
     padding: 20,
     backgroundColor: colors.surface.tintStrong,

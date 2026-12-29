@@ -9,7 +9,6 @@ import { renewSession } from "./session-renewal";
 export const RESUME_MESSAGES = Object.freeze({
   UNLOCK_PROMPT: "Desbloqueie o aparelho para continuar no SURA.",
   RENEWING: "Retomando seu acesso...",
-  LOGIN_REQUIRED: "Entre com seu e-mail e sua senha para continuar.",
   OFFLINE_TITLE: "Sem conexão",
   OFFLINE_MESSAGE: "Conecte-se à internet para continuar.",
   OFFLINE_ACTION: "Tentar novamente",
