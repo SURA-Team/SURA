@@ -292,6 +292,9 @@ const variantFrameStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.palette.grey[600],
+    // No app, a letra ocupa um pouco mais que no Figma: sem esta folga, um texto que lá
+    // enche a linha ganha uma linha a mais aqui (TAR 36.25).
+    marginHorizontal: -4,
   },
   outlineButton: { borderWidth: 1.5 },
   dangerButton: {
