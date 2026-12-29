@@ -15,12 +15,18 @@ jest.mock("expo-router", () => ({
 // Cada imagem que o `expo-image` teria de carregar: sem cache, montar de novo ou
 // trocar a fonte baixa outra vez.
 const mockLoadedImages = [];
+// Cada peça nova na tela: vazia até a foto carregar.
+let mockMountedImages = 0;
 jest.mock("expo-image", () => ({
   Image: function MockImage({ source }) {
+    const { useEffect } = require("react");
     const key = JSON.stringify(source);
-    require("react").useEffect(() => {
+    useEffect(() => {
       mockLoadedImages.push(key);
     }, [key]);
+    useEffect(() => {
+      mockMountedImages += 1;
+    }, []);
     return null;
   },
 }));
@@ -74,6 +80,7 @@ let uploads;
 beforeEach(() => {
   uploads = [];
   mockLoadedImages.length = 0;
+  mockMountedImages = 0;
   uploadImage.mockImplementation(
     () => new Promise((resolve, reject) => uploads.push({ resolve, reject })),
   );
@@ -203,6 +210,36 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
       accessible: true,
       accessibilityLabel: PROPERTY.photoDescription,
     });
+  });
+
+  it("a foto enviada não some nem volta à anterior, ao fim do envio e ao salvar", async () => {
+    const [saved] = mockLoadedImages;
+    const picked = JSON.stringify({ uri: "file:///nova.jpg" });
+    // A foto gravada volta com a URL do Serviço de Arquivos, que muda a cada leitura.
+    const photoUrl = "https://arquivos.sura.test/nova.jpg?assinatura=1";
+    updateProperty.mockResolvedValueOnce({
+      etag: '"2"',
+      property: { ...PROPERTY, photoFileId: "file-nova", photoUrl },
+    });
+
+    await pick("nova");
+    await succeed(0, "file-nova");
+    // A peça que fica é a que já tinha carregado a foto nova.
+    expect(mockLoadedImages).toEqual([saved, picked]);
+
+    await press("Salvar alterações");
+
+    expect(photoField().photo).toMatchObject({ isCurrent: true, source: { uri: photoUrl } });
+    expect(mockLoadedImages).toEqual([saved, picked, JSON.stringify({ uri: photoUrl })]);
+    // A URL trocou na mesma peça, que mostra a foto enviada até a outra carregar.
+    expect(mockMountedImages).toBe(2);
+
+    // A próxima troca parte da foto gravada, que continua montada se o envio falhar.
+    await pick("outra");
+    await fail(1);
+    expect(mockMountedImages).toBe(3);
+    expect(mockLoadedImages).toHaveLength(4);
+    expect(photoField().photo.source).toEqual({ uri: photoUrl });
   });
 
   it("durante o envio, só a foto nova aparece e é lida", async () => {

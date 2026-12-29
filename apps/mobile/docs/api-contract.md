@@ -552,7 +552,7 @@ edição. Cada recusa (SPEC-016, research D11):
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder })` | `GET /job-titles?page=&pageSize=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
+| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortBy, sortOrder })` | `GET /job-titles?page=&pageSize=&sortBy=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
 | `getJobTitle(id)` | `GET /job-titles/{id}` |
 | `createJobTitle({ name, description? })` | `POST /job-titles` |
 | `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
@@ -1196,7 +1196,7 @@ interface já está no login; quem chamou não deve mostrar mensagem própria.
 
 Se a chamada repetida também receber HTTP 401, o cliente não tenta recuperar de
 novo: chama o handler registrado em `setSessionEndedHandler`, que apaga os tokens
-e abre o login com a orientação neutra, e falha com `code: "SESSION_ENDED"`.
+e abre o login, e falha com `code: "SESSION_ENDED"`.
 
 Um logout durante a retomada descarta o resultado dela: o usuário não volta a
 ficar autenticado, e tokens gravados pela renovação depois do logout são

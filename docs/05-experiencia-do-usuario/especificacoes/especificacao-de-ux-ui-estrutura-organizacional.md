@@ -212,8 +212,6 @@ As listas de propriedades (`listProperties`), setores (`listSectors`) e cargos (
 
 > **PENDENTE:** as listas internas das telas, como a de propriedades no detalhe do setor (6.3) e a de colaboradores da propriedade (`listPropertyLinkedUsers`), não têm `sortBy` nem `sortOrder` no contrato. A ordenação nelas foi decidida acima, e oferecer "Ordenar" exige mudança no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) (Tech Lead).
 
-> **PENDENTE:** as listas do menu Vínculos (VINC 04.1, 05.1, 15 e 16) seguem as mesmas decisões, mas a [Especificação de UX/UI — Vínculos](especificacao-de-ux-ui-vinculos.md) ainda não as registra.
-
 ### 4.5 Cadastros em etapas: tempo estimado e rascunho
 
 Valem para os cadastros de propriedade, setor e cargo, e não para as edições. Os mesmos padrões valem para o envio de arquivo e para o convite de colaborador, nas especificações de Arquivos e de Usuários.

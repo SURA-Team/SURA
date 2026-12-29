@@ -140,4 +140,14 @@ describe("SortControl", () => {
     expect(arrow.paddingLeft + arrow.marginLeft).toBe(4);
     expect(control.marginRight).toBe(-arrow.paddingRight);
   });
+
+  it("com a letra grande do sistema, o texto encolhe e quebra, e a seta continua inteira", () => {
+    render({ sort: DEFAULT_LIST_SORT });
+    const control = StyleSheet.flatten(renderer.root.findByType(SortControl).children[0].props.style);
+
+    expect(control.flexShrink).toBe(1);
+    expect(styleOf(pressable("Ordenar por nome")).flexShrink).toBe(1);
+    expect(styleOf(pressable("Ordem: Nome, de A a Z")).flexShrink).toBeUndefined();
+    expect(renderer.root.findByType(Text).props.numberOfLines).toBeUndefined();
+  });
 });

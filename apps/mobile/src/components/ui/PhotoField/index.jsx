@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -28,6 +29,18 @@ export function formatFileSize(bytes) {
 
 function sourceKey(source) {
   return String(source.uri ?? source);
+}
+
+// A peça de cada foto montada. Numa peça nova, a foto some até carregar; na mesma, o
+// `expo-image` mantém a de antes enquanto isso. Por isso a foto sozinha na tela continua na
+// peça dela quando o endereço muda, como ao salvar, e, com duas, cada uma fica na sua.
+function piecesFor(keys, pieces) {
+  if (keys.length === 1 && pieces.length === 1) return [{ ...pieces[0], key: keys[0] }];
+
+  const newId = Math.max(0, ...pieces.map(({ id }) => id)) + 1;
+  return keys.map(
+    (key, index) => pieces.find((piece) => piece.key === key) ?? { id: newId + index, key },
+  );
 }
 
 function OutlineAction({ label, onPress, danger }) {
@@ -68,6 +81,22 @@ export default function PhotoField({
   description,
 }) {
   const isEdit = mode === PHOTO_FIELD_MODES.EDIT;
+
+  // A foto anterior continua montada, sem aparecer, até o envio da nova acabar:
+  // sem cache, montá-la de novo precisaria de internet, que é o que costuma
+  // faltar quando o envio falha. O `Map` junta as duas quando são a mesma imagem.
+  const sources = new Map(
+    [photo?.previousSource, photo?.source]
+      .filter(Boolean)
+      .map((source) => [sourceKey(source), source]),
+  );
+  const keys = [...sources.keys()];
+  const [mountedPieces, setMountedPieces] = useState([]);
+  const hasSamePieces =
+    keys.length === mountedPieces.length &&
+    keys.every((key, index) => key === mountedPieces[index].key);
+  const pieces = hasSamePieces ? mountedPieces : piecesFor(keys, mountedPieces);
+  if (!hasSamePieces) setMountedPieces(pieces);
 
   if (error && !photo) {
     return (
@@ -118,24 +147,16 @@ export default function PhotoField({
     />
   ) : null;
 
-  // A foto anterior continua montada, sem aparecer, até o envio da nova acabar:
-  // sem cache, montá-la de novo precisaria de internet, que é o que costuma
-  // faltar quando o envio falha. O `Map` junta as duas quando são a mesma imagem.
-  const sources = new Map(
-    [photo.previousSource, photo.source]
-      .filter(Boolean)
-      .map((source) => [sourceKey(source), source]),
-  );
-
   const preview = (
     <View style={[styles.preview, isEdit ? styles.previewEdit : styles.previewCreate]}>
       {photo.source ? (
-        [...sources].map(([key, source]) => {
+        pieces.map(({ id, key }) => {
+          const source = sources.get(key);
           const isShown = source === photo.source;
 
           return (
             <Image
-              key={key}
+              key={id}
               accessibilityLabel={isShown ? description || "Foto da propriedade" : undefined}
               accessible={isShown}
               cachePolicy={photo.cachePolicy}
