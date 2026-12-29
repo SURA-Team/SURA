@@ -839,7 +839,7 @@ Quem usa cada operação:
 
 | Tela | Operações |
 | --- | --- |
-| Lista de conversas | `listConversations` |
+| Lista de conversas | `listConversations`; na busca, `listConversations` com `limit` de 100 até a última página, para achar pelo nome também as conversas ainda não carregadas, `searchChatDirectory` e `openDirectConversation` |
 | Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
 | Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
 | Lista de conversas, pela conexão em tempo real | `getConversation`, para a conversa que recebe mensagem e ainda não está na lista; `listConversations` de novo quando a conexão volta |

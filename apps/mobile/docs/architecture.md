@@ -87,6 +87,14 @@ Fachada dos serviços (escolhe a implementação)
   de sem conexão aparece também com a conexão em tempo real fora. As peças que se repetem nos frames (cartão de lista,
   barra fixa, faixa de sem conexão, aviso flutuante, etiquetas e marcas de
   seleção) ficam em `features/chat/components/ChatParts`.
+  "Buscar conversa ou colega" (AJUSTE-038), com 2 caracteres ou mais, troca a lista
+  pelo `features/chat/components/ConversationSearchResults`: as conversas com aquele
+  nome e, abaixo, os colegas com quem a pessoa ainda não tem conversa. O contrato não
+  busca conversa pelo nome; por isso, `useConversationSearch` pede todas as conversas
+  da pessoa (`all-conversations.js`) quando ainda há páginas por carregar e compara os
+  nomes no aplicativo, sem acento, caixa nem pontuação (`conversation-search-model.js`).
+  Os colegas vêm de `searchChatDirectory`. Sem conexão, a busca olha só as conversas já
+  carregadas.
 - `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
   22.04 a 22.06), com as opções "Novo grupo" e, com `chat.channels.create`,
   "Novo canal", que abrem `/chat/create` e `/chat/create?kind=channel`. Antes de
@@ -95,7 +103,9 @@ Fachada dos serviços (escolhe a implementação)
   `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
   `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
   As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
-  conexão, os colegas ficam bloqueados até a busca voltar a responder.
+  conexão, os colegas ficam bloqueados até a busca voltar a responder. O toque que
+  abre a conversa (`useOpenColleague`) e a lista de colegas
+  (`components/ColleagueList`) são os mesmos da busca da lista de conversas.
 - `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens e,
   no rodapé, o campo de escrever, só com `viewer.canPublish` e sem `readOnly`,
   ou, no lugar dele, o aviso com o cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20
