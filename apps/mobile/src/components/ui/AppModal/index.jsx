@@ -266,7 +266,9 @@ export default function AppModal({
       >
         {loadingAction && !loadingAsButton ? (
           <Loading accessibilityLabel="Processando ação" />
-        ) : hasBody ? (
+        ) : children ? (
+          // Quem passa `children` tem a rolagem mesmo sem conteúdo agora: com a
+          // letra do sistema grande, só o texto já pode passar da tela.
           <KeyboardAwareScrollView
             contentContainerStyle={styles.scrollContent}
             style={styles.scroll}

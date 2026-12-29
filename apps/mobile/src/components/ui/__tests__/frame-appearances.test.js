@@ -172,6 +172,11 @@ describe("AppModal, espaço entre o texto e os botões (AJUSTE-034)", () => {
     expect(bottomMargins([null, <Card key="efeitos" />])).toEqual([16, 16, 16, 0]);
   });
 
+  it("quem passa `children` mantém a rolagem mesmo sem conteúdo, e o texto grande não corta os botões", () => {
+    bottomMargins([null, false]);
+    expect(renderer.root.findAllByType(ScrollView)).toHaveLength(1);
+  });
+
   it("fora dos frames, o título continua preto", () => {
     render(<AppModal primaryAction={{ label: "Entendi" }} title="Sessão encerrada" visible />);
     expect(textStyle("Sessão encerrada").color).toBe(colors.text.black);
@@ -204,8 +209,11 @@ describe("SearchFilterBar", () => {
       />,
     );
     expect(styleOf(filterButton()).backgroundColor).toBe(colors.surface.default);
-    // CARG 07.01: pílula de 43 (11 + 19 + 11 + borda), em raio total.
+    // CARG 07.01: pílula de 43 (11 + 19 + 11 + borda), em raio total, no meio do
+    // campo de 48 (AJUSTE-034).
     expect(styleOf(filterButton())).toMatchObject({
+      alignSelf: "center",
+      height: "auto",
       borderRadius: 999,
       borderWidth: 1,
       paddingVertical: 11,
