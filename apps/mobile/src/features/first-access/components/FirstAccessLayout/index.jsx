@@ -6,7 +6,7 @@ import BackButton from "@/components/ui/BackButton";
 import BrandHeader from "@/features/landing/components/BrandHeader";
 import PanelEdge from "@/features/landing/components/PanelEdge";
 import { BRAND_SPACE, entryPanelStyle } from "@/features/landing/entry-panel";
-import { colors } from "@/theme";
+import { colors, shadows } from "@/theme";
 
 /**
  * Moldura das telas de primeiro acesso (AUTH 03.3 e USR 03): a marca com o
@@ -83,11 +83,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   footerContent: {
     width: "100%",
