@@ -16,10 +16,10 @@ export { CHAT_SEARCH_MAX_LENGTH, CHAT_SEARCH_MIN_LENGTH };
 
 /**
  * A busca só vai ao servidor com 2 caracteres ou mais, sem os espaços das
- * pontas, como o parâmetro `search` do contrato exige.
+ * pontas, como o parâmetro `search` do contrato exige. Um emoji conta como 1.
  */
 export function isSearchable(term) {
-  return typeof term === "string" && term.trim().length >= CHAT_SEARCH_MIN_LENGTH;
+  return typeof term === "string" && Array.from(term.trim()).length >= CHAT_SEARCH_MIN_LENGTH;
 }
 
 /** Motivo de a conversa não ter aberto. */

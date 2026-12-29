@@ -6,8 +6,8 @@ import { describeConversation } from "./conversation-presentation";
 // já vê na lista. O colega vem do servidor (`searchChatDirectory`).
 
 /**
- * O nome sem acento e sem caixa, como o servidor compara o dos colegas. Pontuação vira
- * espaço: "recepcao turno" acha "Recepção — Turno da noite".
+ * O nome sem acento e sem caixa, como o servidor compara o dos colegas: lá, "ß" também é
+ * "ss". Pontuação vira espaço: "recepcao turno" acha "Recepção — Turno da noite".
  */
 function foldName(text) {
   return String(text ?? "")
@@ -15,7 +15,8 @@ function foldName(text) {
     .replace(/\p{M}/gu, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/ß/g, "ss");
 }
 
 /** O nome do colega, sem o "(inativo)" que a lista acrescenta, ou o do grupo ou canal. */
@@ -33,7 +34,7 @@ export function conversationsNamed(conversations, term) {
   return conversations.filter((conversation) => foldName(searchNameOf(conversation)).includes(searched));
 }
 
-/** Os colegas com quem a pessoa ainda não tem conversa 1 pra 1. */
+/** Os colegas que não estão em nenhuma conversa 1 pra 1 da lista. */
 export function colleaguesWithoutConversation(colleagues, conversations) {
   const known = new Set(conversations.map((conversation) => conversation.counterpart?.id).filter(Boolean));
 

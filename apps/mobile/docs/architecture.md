@@ -89,12 +89,13 @@ Fachada dos serviços (escolhe a implementação)
   seleção) ficam em `features/chat/components/ChatParts`.
   "Buscar conversa ou colega" (AJUSTE-038), com 2 caracteres ou mais, troca a lista
   pelo `features/chat/components/ConversationSearchResults`: as conversas com aquele
-  nome e, abaixo, os colegas com quem a pessoa ainda não tem conversa. O contrato não
-  busca conversa pelo nome; por isso, `useConversationSearch` pede todas as conversas
-  da pessoa (`all-conversations.js`) quando ainda há páginas por carregar e compara os
-  nomes no aplicativo, sem acento, caixa nem pontuação (`conversation-search-model.js`).
-  Os colegas vêm de `searchChatDirectory`. Sem conexão, a busca olha só as conversas já
-  carregadas.
+  nome e, abaixo, os colegas que não estão nelas. O contrato não busca conversa pelo
+  nome; por isso, `useConversationSearch` pede todas as conversas da pessoa
+  (`all-conversations.js`) quando ainda há páginas por carregar e compara os nomes no
+  aplicativo, sem acento, caixa nem pontuação (`conversation-search-model.js`). Os
+  colegas vêm de `searchChatDirectory` e só aparecem com todas as conversas conhecidas.
+  Quem só mandou uma solicitação está entre os colegas, e o toque abre a solicitação.
+  Sem conexão, a busca olha só as conversas já carregadas.
 - `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
   22.04 a 22.06), com as opções "Novo grupo" e, com `chat.channels.create`,
   "Novo canal", que abrem `/chat/create` e `/chat/create?kind=channel`. Antes de
@@ -504,6 +505,10 @@ desenvolvimento, o primeiro foco de cada campo fora de um container gera um
 O container repassa `onLayout`, `onContentSizeChange` e `onScroll` para quem
 usa, sem abrir mão dos seus — é o que permite a `FlatList`, que sempre manda os
 três, usá-lo como rolagem.
+
+O teclado avisa todas as telas montadas, também a que ficou por baixo. Por isso, o
+container só rola se o campo anotado ainda tem o foco: escrever numa conversa não
+move a lista de onde ela foi aberta. No navegador, rolar não tira o foco do campo.
 
 A conta em si vive em `center-focused-input.js`, separada da renderização: é a
 parte calculável do comportamento, e é onde estão os limites que erram na prática

@@ -14,24 +14,25 @@ import { OPEN_FAILURE, openFailureNoticeOf, openFailureOf } from "./new-conversa
  *
  * @param {{ roles?: string[], userId?: string }} context quem abre; só o mock o usa.
  * @param {{ onOpen: (conversation: object) => void, onUnavailable: () => void }} handlers
- *   `onOpen` leva à conversa, se a pessoa ainda está na tela; `onUnavailable` refaz a busca
- *   quando o colega deixou de estar disponível, e o resultado novo já não o mostra.
+ *   `onOpen` leva à conversa; `onUnavailable` refaz a busca quando o colega deixou de estar
+ *   disponível, e o resultado novo já não o mostra. Quem sai da tela desiste de abrir: nenhum
+ *   dos dois é chamado depois, mesmo que a pessoa já tenha voltado.
  */
 export default function useOpenColleague(context, { onOpen, onUnavailable }) {
   const [openingId, setOpeningId] = useState(null);
   const [failed, setFailed] = useState(null);
-  const isFocusedRef = useRef(false);
+  // O número do último pedido: a resposta de um anterior é ignorada.
+  const requestRef = useRef(0);
 
   // O colega tocado fica marcado até a conversa tomar a tela.
   useFocusEffect(
-    useCallback(() => {
-      isFocusedRef.current = true;
-
-      return () => {
-        isFocusedRef.current = false;
+    useCallback(
+      () => () => {
+        requestRef.current += 1;
         setOpeningId(null);
-      };
-    }, []),
+      },
+      [],
+    ),
   );
 
   const isOfflineBlocked = failed?.failure === OPEN_FAILURE.OFFLINE;
@@ -46,13 +47,17 @@ export default function useOpenColleague(context, { onOpen, onUnavailable }) {
       return;
     }
 
+    requestRef.current += 1;
+    const request = requestRef.current;
     setOpeningId(profile.id);
     setFailed(null);
 
     try {
       const conversation = await openDirectConversation({ userId: profile.id }, context);
-      if (isFocusedRef.current) onOpen(conversation);
+      if (request === requestRef.current) onOpen(conversation);
     } catch (caught) {
+      if (request !== requestRef.current) return;
+
       const failure = openFailureOf(caught);
       setFailed({ failure, name: profile.name });
       setOpeningId(null);

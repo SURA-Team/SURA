@@ -1,8 +1,8 @@
 // Busca na lista de conversas sobre o mock de cliente do Chat (AJUSTE-038; CHAT 22.01,
 // 22.04 e 22.05): o campo entre a frase de apoio e as abas; as conversas com o nome
-// buscado, também as que ainda não tinham sido carregadas; os colegas com quem a pessoa
-// ainda não tem conversa, e o toque que abre a conversa; o aviso de nenhum resultado; as
-// falhas; a busca sem conexão, só no que já foi carregado; e a volta à lista.
+// buscado, também as que ainda não tinham sido carregadas; os colegas que não estão nelas,
+// e o toque que abre a conversa ou a solicitação; o aviso de nenhum resultado; as falhas; a
+// busca sem conexão, só no que já foi carregado; e a volta à lista.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -79,9 +79,12 @@ const ConversationListScreen = require("../../../app/chat/index").default;
 
 const ADMIN_ACCOUNT = MOCK_ACCOUNTS.find((account) => account.email === "admin@sura.test");
 const ADMIN = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
-// Colegas das fixtures de Usuários. O `admin` tem conversa com Carlos; Carlos não tem com
-// Rafael, com João, inativo, nem com Camila, de perfil restrito.
+// Colegas das fixtures de Usuários. O `admin` tem conversa com Carlos e com Mariana, e uma
+// solicitação de Marina; Carlos não tem conversa com Rafael, com João, inativo, nem com
+// Camila, de perfil restrito.
+const MARINA_ID = "user-1";
 const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
+const FERNANDA_ID = "user-3";
 const RAFAEL_ID = "user-6";
 const JOAO_ID = "user-4";
 const CAMILA_ID = "user-11";
@@ -159,13 +162,15 @@ const tapConversation = (id) => {
   return press(() => row.props.onPress(row.props.conversation));
 };
 
-/** Promessa que o teste resolve quando quiser. */
+/** Promessa que o teste resolve ou recusa quando quiser. */
 function deferred() {
   let resolve;
-  const promise = new Promise((done) => {
+  let reject;
+  const promise = new Promise((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, reject, resolve };
 }
 
 /** `firstPage` na lista e o resto só com `limit: 100`, como a busca pede. */
@@ -250,6 +255,7 @@ describe("conversas com o nome buscado", () => {
       { id: "grupo", type: "group", name: "Recepção — Turno da noite" },
       { id: "colega", type: "direct", counterpart: { id: "a", name: "José Álvares", status: "active" } },
       { id: "inativo", type: "direct", counterpart: { id: "b", name: "João Pereira", status: "inactive" } },
+      { id: "eszett", type: "direct", counterpart: { id: "c", name: "Otto Weiß", status: "active" } },
       { id: "sem-nome", type: "direct", counterpart: null },
     ];
     const found = (term) => conversationsNamed(conversations, term).map(({ id }) => id);
@@ -259,6 +265,8 @@ describe("conversas com o nome buscado", () => {
     expect(found("alvares")).toEqual(["colega"]);
     expect(found("Álvares")).toEqual(["colega"]);
     expect(found("Jo")).toEqual(["colega", "inativo"]);
+    expect(found("weiss")).toEqual(["eszett"]);
+    expect(found("WEIß")).toEqual(["eszett"]);
     expect(found("inativo")).toEqual([]);
     expect(found("--")).toEqual([]);
   });
@@ -304,6 +312,42 @@ describe("conversas com o nome buscado", () => {
     expect(colleagues().length).toBeGreaterThan(0);
   });
 
+  it("na volta, o que foi achado continua na tela enquanto a lista recomeça", async () => {
+    const { items } = await chatService.listConversations({ limit: 100 }, contextOf(ADMIN));
+    const again = deferred();
+    // A pessoa já tinha carregado todas as páginas da lista.
+    const list = jest
+      .spyOn(chatService, "listConversations")
+      .mockResolvedValueOnce({ items, nextCursor: null });
+    await render();
+    await type("Ca");
+    const foundColleagues = colleagueIds();
+    expect(rowIds()).toEqual([IDS.direct]);
+    expect(foundColleagues.length).toBeGreaterThan(0);
+
+    // No foco, a lista volta à primeira página, em que a conversa achada não está.
+    list.mockImplementation(async ({ limit }) =>
+      limit
+        ? again.promise
+        : { items: items.filter(({ id }) => id === IDS.general), nextCursor: "pagina-2" },
+    );
+    await setFocused(false);
+    await setFocused(true);
+
+    expect(list.mock.calls.at(-1)[0]).toEqual({ limit: 100 });
+    const expectSameResult = () => {
+      expect(rowIds()).toEqual([IDS.direct]);
+      expect(colleagueIds()).toEqual(foundColleagues);
+      expect(texts()).not.toContain("Buscando…");
+      expect(alerts()).toHaveLength(0);
+    };
+    expectSameResult();
+
+    // Se a nova carga falhar, também.
+    await act(async () => again.reject(serverError()));
+    expectSameResult();
+  });
+
   it("quem está online aparece assim na lista, no resultado e de novo na lista", async () => {
     const presence = () =>
       rows().find((row) => row.props.conversation.id === IDS.direct).props.presence;
@@ -322,25 +366,42 @@ describe("conversas com o nome buscado", () => {
 });
 
 describe("colegas (CHAT 22.04)", () => {
-  it("vêm abaixo das conversas, só com quem ainda não tem conversa com a pessoa", async () => {
-    const { items } = await chatService.searchChatDirectory({ search: "Ma" }, contextOf(ADMIN));
+  it("vêm abaixo das conversas, sem quem já está nelas", async () => {
     await render();
-    const known = rows()
-      .map((row) => row.props.conversation.counterpart?.id)
-      .filter(Boolean);
 
-    await type("Ma");
+    await type("Mari");
 
-    const expected = items.map(({ id }) => id).filter((id) => !known.includes(id));
-    expect(expected.length).toBeLessThan(items.length);
-    expect(colleagueIds()).toEqual(expected);
-    expect(rowIds()).toContain(IDS.directAwaitingAcceptance);
-    expect(texts()).toContain(`COLEGAS · ${expected.length}`);
+    // Mariana Dias está em "Conversas"; Marina Souza, não.
+    expect(rowIds()).toEqual([IDS.directAwaitingAcceptance]);
+    expect(colleagueIds()).toEqual([MARINA_ID]);
+    expect(texts()).toContain("COLEGAS · 1");
 
     const order = renderer.root
       .findAll((node) => [ConversationRow, ColleagueRow].includes(node.type))
       .map((node) => node.type);
     expect(order.lastIndexOf(ConversationRow)).toBeLessThan(order.indexOf(ColleagueRow));
+  });
+
+  it("quem mandou uma solicitação aparece aqui, e o toque abre a solicitação", async () => {
+    await render();
+    await type("Marina");
+    expect(rows()).toHaveLength(0);
+    expect(colleagueIds()).toEqual([MARINA_ID]);
+
+    await tapColleague(MARINA_ID);
+
+    expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.requestHeadquarters}`);
+  });
+
+  it("quem está online aparece assim, mesmo sem estar na lista", async () => {
+    realtimeClient.start(contextOf(ADMIN));
+    await render();
+    act(() => realtimeMock.setMockPresence(MARINA_ID, "online"));
+    await wait();
+
+    await type("Marina");
+
+    expect(colleague(MARINA_ID).props.presence).toBe("online");
   });
 
   it("a conversa de grupo não tira o colega do resultado", () => {
@@ -389,6 +450,32 @@ describe("colegas (CHAT 22.04)", () => {
 
     expect(router.push).not.toHaveBeenCalled();
     expect(colleague(RAFAEL_ID).props).toMatchObject({ busy: false, disabled: false });
+  });
+
+  it.each([
+    ["a conversa não abre", (opening) => opening.resolve({ id: "conversa-antiga" })],
+    ["a recusa não aparece", (opening) => opening.reject(serverError())],
+  ])("quem sai desiste de abrir, mesmo que volte antes da resposta: %s", async (_name, answer) => {
+    const [abandoned, current] = [deferred(), deferred()];
+    jest
+      .spyOn(chatService, "openDirectConversation")
+      .mockReturnValueOnce(abandoned.promise)
+      .mockReturnValueOnce(current.promise);
+    await render(ADMIN);
+    await type("Ma");
+    await tapColleague(MARINA_ID);
+    await setFocused(false);
+    await setFocused(true);
+    await tapColleague(FERNANDA_ID);
+
+    await act(async () => answer(abandoned));
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(alerts()).toHaveLength(0);
+    // O segundo toque continua valendo.
+    expect(colleague(FERNANDA_ID).props.busy).toBe(true);
+    await act(async () => current.resolve({ id: "conversa-nova" }));
+    expect(router.push.mock.calls).toEqual([["/chat/conversa-nova"]]);
   });
 
   it("a pessoa de perfil restrito leva à orientação, sem criar conversa (CHAT 23.15)", async () => {
@@ -511,22 +598,41 @@ describe("falhas", () => {
     expect(list).not.toHaveBeenCalled();
   });
 
-  it("sem todas as conversas, avisa e fica sem o total até \"Tentar novamente\"", async () => {
+  it("sem todas as conversas, avisa e fica sem o total e os colegas até \"Tentar novamente\"", async () => {
     const fetchAll = jest
       .fn((items) => ({ items, nextCursor: null }))
       .mockImplementationOnce(() => Promise.reject(networkError()));
     await withPagesToLoad([IDS.direct], fetchAll);
     await render();
-    await type("Carlos");
+    await type("Ca");
 
     expect(rowIds()).toEqual([IDS.direct]);
     expect(texts()).toContain("CONVERSAS");
     expect(alerts()[0].props.title).toBe("Sem conexão");
+    // Algum deles pode estar numa conversa que não chegou.
+    expect(colleagues()).toHaveLength(0);
 
     await press(alerts()[0].props.action.onPress);
 
     expect(alerts()).toHaveLength(0);
     expect(texts()).toContain("CONVERSAS · 1");
+    expect(colleagues().length).toBeGreaterThan(0);
+  });
+
+  it("a falha que ficou da última carga da lista não impede a busca", async () => {
+    const banners = () => renderer.root.findAllByType(OfflineBanner);
+    await render();
+    jest.spyOn(chatService, "listConversations").mockRejectedValueOnce(networkError());
+    await setFocused(false);
+    await setFocused(true);
+    expect(banners()).toHaveLength(1);
+    expect(buttonWithLabel("Nova conversa").props.disabled).toBe(true);
+
+    await type("Marina");
+
+    expect(colleagueIds()).toEqual([MARINA_ID]);
+    expect(banners()).toHaveLength(0);
+    expect(buttonWithLabel("Nova conversa").props.disabled).toBe(false);
   });
 });
 

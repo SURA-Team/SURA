@@ -142,9 +142,11 @@ export default function ConversationListScreen() {
   const failure = isLoading ? null : loadFailureOf(error);
   // Com a lista já na tela, a falha de uma nova carga não a tira de lá.
   const keepsList = Boolean(error) && items.length > 0;
-  const showsOfflineBanner =
-    (failure === LOAD_FAILURE.OFFLINE && keepsList) || (isRealtimeOffline && items.length > 0);
-  const isOffline = failure === LOAD_FAILURE.OFFLINE || isRealtimeOffline;
+  // Durante a busca, a falha guardada da lista não conta: a internet já pode ter voltado, e
+  // os pedidos da busca mostram a própria falha, com "Tentar novamente".
+  const isOffline =
+    isRealtimeOffline || (failure === LOAD_FAILURE.OFFLINE && !(isSearching && keepsList));
+  const showsOfflineBanner = isOffline && items.length > 0;
   const isFetching = isLoading || isLoadingMore;
 
   function renderContent() {

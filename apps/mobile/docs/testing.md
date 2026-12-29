@@ -269,10 +269,10 @@ na lista; e "Nova conversa" na lista, bloqueada sem conexão.
 `conversation-list-search.test.js` (AJUSTE-038) cobre a busca da lista: o lugar do
 campo; a lista que continua com 1 letra; o nome sem diferença de acento, caixa e
 pontuação; a conversa que ainda não tinha sido carregada; os colegas sem os que já
-têm conversa com a pessoa, o toque que abre a conversa e a pessoa de perfil restrito;
-nenhum resultado, com "Limpar busca"; as falhas, com "Tentar novamente"; sem conexão,
-só as conversas já carregadas, sem chamar o servidor; e a volta à lista ao apagar o
-texto.
+estão nas conversas; o toque que abre a conversa ou a solicitação, a resposta que chega
+depois de a pessoa sair e a pessoa de perfil restrito; nenhum resultado, com "Limpar
+busca"; as falhas, com "Tentar novamente"; sem conexão, só as conversas já carregadas,
+sem chamar o servidor; e a volta à lista ao apagar o texto.
 `group.test.js` (T063 e T067) cobre os grupos: sem "Adicionar" e "Remover" para
 quem não é dono, e a recusa do servidor direto na API (cenário 3.4); o dono
 primeiro, com as ações de dono só para ele; a confirmação antes de remover e
@@ -715,6 +715,8 @@ alcançam.
       propriedades e o responsável no cadastro.
 - [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
       mantém o campo novo centralizado.
+- [ ] Na lista do Chat, buscar, rolar o resultado, abrir uma conversa, escrever nela
+      e voltar: a lista continua no mesmo lugar.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
       console.
 
