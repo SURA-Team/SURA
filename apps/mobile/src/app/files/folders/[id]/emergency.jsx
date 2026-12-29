@@ -9,7 +9,7 @@ import EmergencyAccessForm, { EMERGENCY_REASON_ERROR } from "@/features/files/co
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { openFolderEmergencyAccess } from "@/services/files/folders-service";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 /**
  * Acesso de emergência do `admin` (SPEC-002, US5; ARQ 02.36 a 02.39 e 02.42).
@@ -140,11 +140,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   cancel: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12 },
   cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20, color: colors.brand.primary },
