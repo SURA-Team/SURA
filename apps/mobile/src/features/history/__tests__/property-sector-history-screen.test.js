@@ -26,9 +26,11 @@ jest.mock("@/services/files/deliver-file", () => ({ deliverFile: jest.fn() }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const { StyleSheet, Text } = require("react-native");
 const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
-const { OptionRow } = require("@/features/chat/components/ChatParts");
+const HistoryEventIcon = require("@/features/history/components/HistoryEventIcon").default;
+const HistoryLinkRow = require("@/features/history/components/HistoryLinkRow").default;
 const { deliverFile } = require("@/services/files/deliver-file");
 const { ApiRequestError } = require("@/services/http/errors");
 const historyService = require("@/services/history/history-service");
@@ -380,13 +382,27 @@ describe("acesso no detalhe do setor (HIST 12.26)", () => {
     await render(SectorRoute);
 
     const row = renderer.root.findAll(
-      (node) => node.type === OptionRow && node.props.title === TITLE,
+      (node) => node.type === HistoryLinkRow && node.props.title === TITLE,
     )[0];
     expect(row).toBeTruthy();
     await press(row);
     const route = router.push.mock.calls[0][0];
     expect(route).toMatch(/^\/properties\/property-1\/sectors\/sector-1\/history\?/);
     expect(new URLSearchParams(route.split("?")[1]).get("sectorName")).toBe("Recepção");
+  });
+
+  it("tem o relógio no quadrado e o título forte do frame", async () => {
+    grant({ code: HISTORY_READ, scope: "property" });
+    await render(SectorRoute);
+
+    const row = renderer.root.findByType(HistoryLinkRow);
+    expect(row.findByType(HistoryEventIcon).props.name).toBe("clock");
+    const title = row.findAllByType(Text).find((node) => node.props.children === TITLE);
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({
+      fontFamily: "Inter_600SemiBold",
+      fontSize: 16,
+      lineHeight: 23,
+    });
   });
 
   it.each([
