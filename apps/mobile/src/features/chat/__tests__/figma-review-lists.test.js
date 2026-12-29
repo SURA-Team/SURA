@@ -38,7 +38,7 @@ jest.mock("@/components/ui/AppModal", () => "AppModal");
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { StyleSheet, Text, TextInput, View } = require("react-native");
+const { Dimensions, StyleSheet, Text, TextInput, View } = require("react-native");
 const Icon = require("@/components/ui/Icon").default;
 const ScreenHeader = require("@/components/ui/ScreenHeader").default;
 const StateCard = require("@/components/ui/StateCard").default;
@@ -409,11 +409,35 @@ describe("Detalhes do grupo (CHAT 22.11)", () => {
     expect(textStyle("Online")).toMatchObject({ ...inter.medium, fontSize: 13, lineHeight: 19 });
   });
 
-  it("sem a presença, \"Dono\" fica à direita (CHAT 22.11)", () => {
+  it("sem a presença, \"Dono\" continua na linha do nome, que vai até a borda (CHAT 22.11)", () => {
     renderPiece(React.createElement(ParticipantRow, { participant: OWNER, presence: null, viewerId: "u-1" }));
 
     expect(renderer.root.findAllByType(RoleTag)).toHaveLength(1);
-    expect(nameLine().findAllByType(RoleTag)).toHaveLength(0);
+    expect(nameLine().findAllByType(RoleTag)).toHaveLength(1);
+    // Só a foto e os textos: uma coluna vazia à direita afastaria "Dono" da borda.
+    expect(renderer.toJSON().children).toHaveLength(2);
+  });
+
+  it("no canal manual, \"Dono\" fica na linha do nome, e \"Publica\", sozinho à direita (CHAT 22.13)", () => {
+    const participant = { ...OWNER, canPublish: true };
+    renderPiece(React.createElement(ParticipantRow, { participant, publication: "Publica", viewerId: "u-1" }));
+
+    const labels = (node) => node.findAllByType(RoleTag).map((tag) => tag.props.label);
+    expect(labels(renderer.root)).toEqual(["Dono", "Publica"]);
+    expect(labels(nameLine())).toEqual(["Dono"]);
+  });
+
+  it("com a letra grande do sistema, \"Dono\" desce inteiro, sem espremer o nome", () => {
+    const window = Dimensions.get("window");
+    try {
+      Dimensions.set({ window: { ...window, width: 360, fontScale: 1.3 } });
+      renderPiece(React.createElement(ParticipantRow, { participant: OWNER, presence: "online", viewerId: "u-1" }));
+
+      expect(flat(nameLine().props.style)).toMatchObject({ flexDirection: "row", flexWrap: "wrap" });
+      expect(textStyle("Carlos Menezes")).toMatchObject({ flexBasis: 130, flexGrow: 1, flexShrink: 1 });
+    } finally {
+      Dimensions.set({ window });
+    }
   });
 });
 
