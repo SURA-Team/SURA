@@ -29,7 +29,7 @@ import {
   saveAccessDraft,
 } from "@/features/files/folder-access-model";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 /**
  * Tela "Quem pode acessar", comum à pasta (ARQ 02.17 a 02.26 e 02.29 a 02.34) e
@@ -413,6 +413,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    ...shadows.actionBar,
   },
   cancel: { paddingHorizontal: 12, paddingVertical: 12 },
   cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },

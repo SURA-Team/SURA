@@ -55,6 +55,7 @@ const foldersMock = require("@/services/files/folders-service.mock");
 const { resetFoldersMockState } = require("@/services/files/folders-mock-state");
 const { MOCK_FOLDER_IDS, MOCK_FOLDER_USERS } = require("@/services/mocks/fixtures/folders-fixtures");
 const { ROLES } = require("@/services/permissions/roles");
+const { shadows } = require("@/theme");
 
 jest.setTimeout(20000);
 
@@ -193,6 +194,7 @@ describe("acesso da pasta (ARQ 02.17 a 02.26)", () => {
     expect(textStyle("Pasta do setor Financeiro (Sede Curitiba)").color).toBe("#1A1265");
     const owner = texts().find((text) => text.startsWith("Os responsáveis do Financeiro"));
     expect(textStyle(owner)).toMatchObject({ fontSize: 13, color: "#4D5461" });
+    expect(surroundingStyle("Cancelar", "borderTopWidth")).toMatchObject(shadows.actionBar);
   });
 
   it("a lista de quem acessa tem o X, os títulos e as linhas do Figma (ARQ 02.17)", async () => {
