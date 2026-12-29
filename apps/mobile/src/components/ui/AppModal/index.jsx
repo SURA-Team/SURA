@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Children, useEffect, useRef, useState } from "react";
 import { Keyboard, Modal, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, {
@@ -13,8 +13,9 @@ import { colors, fontVariants, typography } from "@/theme";
 export const APP_MODAL_APPEARANCES = Object.freeze({
   DEFAULT: "default",
   // Pop-ups dos frames de cargo (CARG 07.25 e 07.35 a 07.41; SPEC-007, D18):
-  // 16 entre todos os itens, texto em #4D5461, contorno de 2, vermelho
-  // #A9302D na ação destrutiva e, durante a ação, os botões em cinza.
+  // 16 entre todos os itens, título em #131927, texto em #4D5461, contorno de
+  // 1,5, vermelho #A9302D na ação destrutiva e, durante a ação, os botões em
+  // cinza.
   FRAME: "frame",
 });
 
@@ -81,6 +82,9 @@ export default function AppModal({
   // Os frames de cargo usam `appearance`; os das SPEC 009 e 013, `variant`.
   const isFrame = appearance === APP_MODAL_APPEARANCES.FRAME;
   const isVariantFrame = variant === "frame";
+  // `null`, `false` e listas só com eles não contam: sem conteúdo, o bloco e a
+  // margem dele não aparecem (VINC 11.02).
+  const hasBody = Children.toArray(children).length > 0;
   const [loadingAction, setLoadingAction] = useState(null);
   // Uma ação por vez. O loading só aparece na próxima renderização, e o cartão
   // continua tocável durante a animação de saída: sem a trava, um toque duplo
@@ -183,7 +187,7 @@ export default function AppModal({
         </Text>
       ) : null}
 
-      {children ? <View style={styles.body}>{children}</View> : null}
+      {hasBody ? <View style={styles.body}>{children}</View> : null}
 
       <View style={styles.actions}>
         {[
@@ -262,7 +266,7 @@ export default function AppModal({
       >
         {loadingAction && !loadingAsButton ? (
           <Loading accessibilityLabel="Processando ação" />
-        ) : children ? (
+        ) : hasBody ? (
           <KeyboardAwareScrollView
             contentContainerStyle={styles.scrollContent}
             style={styles.scroll}
@@ -369,9 +373,9 @@ const styles = StyleSheet.create({
 // `APP_MODAL_APPEARANCES.FRAME` (CARG 07.25 e 07.35 a 07.41).
 const frameStyles = StyleSheet.create({
   overlay: { backgroundColor: colors.frames.scrim },
-  title: { marginBottom: 16 },
+  title: { color: colors.palette.grey[900], marginBottom: 16 },
   description: { color: colors.palette.grey[600] },
-  outlineButton: { borderWidth: 2 },
+  outlineButton: { borderWidth: 1.5 },
   dangerButton: {
     backgroundColor: colors.palette.red[700],
     borderColor: colors.palette.red[700],

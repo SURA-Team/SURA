@@ -162,6 +162,20 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
+  it("com a cidade, a descrição e o cartão mostram \"Hotel Batel — Curitiba\" (PROP 09.03; AJUSTE-034)", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ);
+    serve();
+
+    await render({ ...PARAMS, propertyName: "Hotel Batel", propertyCity: "Curitiba" });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Veja equipe, cargos e responsáveis do setor Financeiro na propriedade Hotel Batel — Curitiba.",
+        "Hotel Batel — Curitiba",
+      ]),
+    );
+  });
+
   it("o selo tem o tamanho e a cor do PROP 09.03 (AJUSTE-024)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ);
     serve();

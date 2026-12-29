@@ -178,6 +178,8 @@ const styles = StyleSheet.create({
   variantPillContainer: { gap: 8 },
   variantPillSearch: { flex: 1, borderRadius: 12 },
   variantPillButton: {
+    // Mais baixo que o campo: sem isto, o `stretch` do `Button` o prende em cima.
+    alignSelf: "center",
     height: 44,
     paddingHorizontal: 12,
     gap: 6,

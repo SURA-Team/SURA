@@ -548,7 +548,9 @@ export default function SectorDetailsScreen() {
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
       >
-        <SectorInactivationContent blockingTypes={blockingTypes} sections={sections} />
+        {sections?.length || blockingTypes?.length ? (
+          <SectorInactivationContent blockingTypes={blockingTypes} sections={sections} />
+        ) : null}
       </AppModal>
       <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
       {/* SET 06.48: o aviso fica acima da barra de ação fixa. */}

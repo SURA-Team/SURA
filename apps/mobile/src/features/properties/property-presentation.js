@@ -9,11 +9,12 @@ import {
 } from "@/services/properties/properties-service";
 import { colors } from "@/theme";
 
-// Ativa e Inativa, as únicas situações da propriedade, como no PROP 01 (ADR-037).
+// Ativa e Inativa, as únicas situações da propriedade (ADR-037); a cor de "Ativa" é
+// a do PROP 05.12.
 const STATUS_COLORS = Object.freeze({
   [PROPERTY_STATUS.ACTIVE]: Object.freeze({
-    background: colors.palette.green[50],
-    color: colors.palette.green[900],
+    background: colors.wireframe.badgeActiveSurface,
+    color: colors.wireframe.badgeActiveText,
   }),
   [PROPERTY_STATUS.INACTIVE]: Object.freeze({
     background: colors.palette.grey[200],
