@@ -331,6 +331,19 @@ describe("UserFilterPanel", () => {
     expect(texts()).not.toContain("Ver 122 usuários");
   });
 
+  it("as setas de Propriedade, Setor e Cargo têm 20, também indisponíveis (AJUSTE-033)", async () => {
+    const arrows = () =>
+      renderer.root
+        .findAllByType(Icon)
+        .filter((node) => node.props.name === "chevron-down")
+        .map((node) => node.props.size);
+    await render();
+    expect(arrows()).toEqual([20, 20, 20]);
+
+    await render({ options: undefined, optionsState: OPTIONS_STATE.UNAVAILABLE });
+    expect(arrows()).toEqual([20, 20, 20]);
+  });
+
   it("fechada, não consulta", async () => {
     await render({ visible: false });
     await pause();
