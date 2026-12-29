@@ -127,6 +127,7 @@ export default function PropertyPhotoStep({
   const fieldPhoto = photo
     ? {
         source: getPhotoSource(photo.uri),
+        previousSource: getPhotoSource(photo.previous?.uri),
         cachePolicy: PROPERTY_PHOTO_CACHE_POLICY,
         name: photo.name,
         sizeBytes: photo.sizeBytes,

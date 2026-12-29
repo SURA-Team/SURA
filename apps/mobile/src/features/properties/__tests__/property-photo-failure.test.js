@@ -12,7 +12,18 @@ jest.mock("expo-router", () => ({
   useFocusEffect: () => {},
   useLocalSearchParams: () => mockSession.params,
 }));
-jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
+// Cada imagem que o `expo-image` teria de carregar: sem cache, montar de novo ou
+// trocar a fonte baixa outra vez.
+const mockLoadedImages = [];
+jest.mock("expo-image", () => ({
+  Image: function MockImage({ source }) {
+    const key = JSON.stringify(source);
+    require("react").useEffect(() => {
+      mockLoadedImages.push(key);
+    }, [key]);
+    return null;
+  },
+}));
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -32,7 +43,9 @@ jest.mock("@/services/properties/properties-service", () => {
   return { ...actual, updateProperty: jest.fn(actual.updateProperty) };
 });
 
+const { Image } = require("expo-image");
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const AppModal = require("@/components/ui/AppModal").default;
 const Button = require("@/components/ui/Button").default;
@@ -59,6 +72,7 @@ let uploads;
 
 beforeEach(() => {
   uploads = [];
+  mockLoadedImages.length = 0;
   uploadImage.mockImplementation(
     () => new Promise((resolve, reject) => uploads.push({ resolve, reject })),
   );
@@ -173,6 +187,35 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
     expect(shown).not.toContain("Escolher outra foto");
     // Nada mudou: não há o que salvar.
     expect(button("Salvar alterações").disabled).toBe(true);
+  });
+
+  it("sem internet, a foto atual volta sem ser baixada de novo", async () => {
+    const [saved] = mockLoadedImages;
+
+    await pick("nova");
+    await fail(0);
+
+    expect(mockLoadedImages).toEqual([saved, JSON.stringify({ uri: "file:///nova.jpg" })]);
+    const images = renderer.root.findByType(PhotoField).findAllByType(Image);
+    expect(images.map(({ props }) => JSON.stringify(props.source))).toEqual([saved]);
+    expect(images[0].props).toMatchObject({
+      accessible: true,
+      accessibilityLabel: PROPERTY.photoDescription,
+    });
+  });
+
+  it("durante o envio, só a foto nova aparece e é lida", async () => {
+    await pick("nova");
+
+    const [previous, current] = renderer.root
+      .findByType(PhotoField)
+      .findAllByType(Image)
+      .map(({ props }) => props);
+    expect(StyleSheet.flatten(previous.style).opacity).toBe(0);
+    expect(previous.accessible).toBe(false);
+    expect(previous.accessibilityLabel).toBeUndefined();
+    expect(StyleSheet.flatten(current.style).opacity).toBeUndefined();
+    expect(current).toMatchObject({ accessible: true, source: { uri: "file:///nova.jpg" } });
   });
 
   it("a foto recusada antes do envio, por tamanho, também não tira a atual da tela", async () => {
@@ -380,6 +423,15 @@ describe("a foto que fica depois da falha", () => {
     await fail(2);
 
     expect(form.values.photo).toMatchObject({ fileId: "file-a", name: "a.jpg" });
+  });
+
+  it("escolher de novo a mesma imagem mostra uma só", async () => {
+    await pick("a");
+    await succeed(0, "file-a");
+    await pick("a");
+
+    expect(photoField().isUploading).toBe(true);
+    expect(renderer.root.findAllByType(Image).map(({ props }) => props.accessible)).toEqual([true]);
   });
 
   it("a foto enviada não carrega a anterior junto", async () => {
