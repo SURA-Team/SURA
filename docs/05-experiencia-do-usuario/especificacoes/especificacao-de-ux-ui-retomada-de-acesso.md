@@ -260,12 +260,13 @@ As mensagens completas e suas regras de uso estão em [Conteúdo e Mensagens —
 | Estado ou contexto | Referência no Figma |
 | --- | --- |
 | Login necessário — mobile | [AUTH 02 · Login](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1760) |
+| Retomando acesso — mobile | [AUTH 06 · Retomada — Retomando acesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2448-9045) |
+| Sem conexão antes da renovação — mobile | [AUTH 06.1 · Retomada — Sem conexão antes da renovação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2448-9092) |
+| Conexão perdida durante a renovação — mobile | [AUTH 06.2 · Retomada — Conexão perdida durante a renovação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2448-9136) |
 | Nova senha e requisitos — mobile | [AUTH 03.3 · Recuperar senha — Criar nova senha](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1847) |
 | Validação visual da senha — mobile | [Validação visual da senha](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1873) |
 
 A solicitação de biometria ou PIN é fornecida pelo sistema operacional e, por isso, não possui frame próprio no arquivo do produto. A retomada bem-sucedida também não possui frame, conforme a decisão de restabelecer o acesso sem tela de confirmação adicional.
-
-O arquivo consultado ainda não contém frames específicos para **Retomando acesso**, **Sem conexão antes da renovação** nem **Conexão perdida durante a renovação**.
 
 ### 8.3 Componentes do Design System
 
@@ -312,4 +313,4 @@ Esses documentos foram aprovados no mesmo lote desta especificação. As decisõ
 
 ## 12. Pendências
 
-> **PENDENTE:** criar ou vincular os frames específicos de **Retomando acesso**, **Sem conexão antes da renovação** e **Conexão perdida durante a renovação**. Os frames de login e senha e os componentes aplicáveis do Design System já estão registrados na seção 8.
+Nenhuma.
