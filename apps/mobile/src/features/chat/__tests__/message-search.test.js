@@ -368,6 +368,13 @@ describe("tela Buscar mensagens (T022)", () => {
     await flush();
   }
 
+  it("a seta do Voltar é roxa, como nas outras telas do Chat (AJUSTE-033)", async () => {
+    await renderScreen();
+    const arrow = screen.root.findAllByType(Icon).find((node) => node.props.name === "arrow-left");
+
+    expect(arrow.props.color).toBe("#4A45C0");
+  });
+
   it("começa com a dica de 2 letras e continua nela com uma letra (CHAT 33.01)", async () => {
     const spy = jest.spyOn(searchService, "searchMessages");
     await renderScreen();
