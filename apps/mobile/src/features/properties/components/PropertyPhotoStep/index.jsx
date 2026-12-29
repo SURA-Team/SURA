@@ -51,6 +51,8 @@ const PHOTO_GUIDELINES = [
  * envio em andamento, a etapa não deixa concluir. Se ele falha, volta a última
  * foto já enviada, com o aviso do erro (PROP 05.45).
  *
+ * @param {object} [savedValues] o que está gravado, na edição. Quando muda, o
+ *   formulário recomeça, e o aviso da falha sai.
  * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
  *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
  * @param {object} [style] estilo do cartão (`FormSection`), como `titleStyle` e
@@ -60,6 +62,7 @@ export default function PropertyPhotoStep({
   values,
   errors,
   onChange,
+  savedValues,
   isEditing,
   notice,
   title = "Foto da propriedade",
@@ -73,9 +76,17 @@ export default function PropertyPhotoStep({
 }) {
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const [uploadError, setUploadError] = useState(null);
+  const [errorSource, setErrorSource] = useState(savedValues);
   const [removeDialog, setRemoveDialog] = useState(null);
   const photo = values.photo;
   const isUploading = Boolean(photo && !photo.fileId);
+
+  // Depois de salvar, "Alterações salvas" não divide a tela com a falha antiga.
+  if (savedValues !== errorSource) {
+    setErrorSource(savedValues);
+    setUploadError(null);
+  }
+
   // A galeria fica aberta por cima da tela, e um envio pode terminar enquanto
   // isso: `handlePick` precisa da foto de agora, e não da de quando ela abriu.
   const photoRef = useRef(photo);

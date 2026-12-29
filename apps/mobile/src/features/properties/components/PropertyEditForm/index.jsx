@@ -272,6 +272,7 @@ export default function PropertyEditForm({
           onChange={updateValue}
           options={options}
           propertyId={propertyId}
+          savedValues={savedValues}
           values={values}
         />
 

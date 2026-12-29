@@ -65,6 +65,7 @@ const { INITIAL_PROPERTY_FORM_VALUES } = require("../property-form-model");
 const PROPERTY = MOCK_PROPERTIES.find((item) => item.status === "active" && item.photoFileId);
 const ERROR_TITLE = "Não foi possível enviar a foto";
 const ERROR_MESSAGE = "Não foi possível enviar a foto. Tente novamente.";
+const SAVED_MESSAGE = "Alterações salvas. O histórico da propriedade foi atualizado.";
 
 let renderer;
 // Cada envio fica parado até o teste dizer se ele deu certo ou falhou.
@@ -263,8 +264,8 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
     expect(photoField()).toMatchObject({ photo: saved, isUploading: false });
   });
 
-  // Por último: grava no mock, que não é reiniciado entre os testes.
-  it("salvar depois da falha mantém a foto que a propriedade já tinha", async () => {
+  // Os dois últimos gravam no mock, que não é reiniciado entre os testes.
+  it("salvar depois da falha mantém a foto que a propriedade já tinha, e o aviso da falha sai", async () => {
     await pick("nova");
     await fail(0);
     await act(async () => {
@@ -277,6 +278,21 @@ describe("edição: a foto nova não foi enviada (PROP 05.45)", () => {
       photoFileId: PROPERTY.photoFileId,
       photoDescription: "Fachada vista da rua",
     });
+    expect(notices()).toEqual([[undefined, SAVED_MESSAGE]]);
+    expect(texts()).toContain("Foto atual");
+  });
+
+  it("remover a foto, falhar com outra e salvar tira a foto da propriedade", async () => {
+    await press("Remover foto");
+    await confirmModal();
+    await pick("outra");
+    await fail(0);
+    await press("Salvar alterações");
+
+    expect(updateProperty).toHaveBeenCalledTimes(1);
+    expect(updateProperty.mock.calls[0][1]).not.toHaveProperty("photoFileId");
+    expect(notices()).toEqual([[undefined, SAVED_MESSAGE]]);
+    expect(texts()).toContain("Nenhuma foto adicionada");
   });
 });
 
