@@ -477,7 +477,7 @@ describe("AppModal com disco (CARG 07.25, 07.36 e 07.41)", () => {
 });
 
 describe("AppModal nas tarefas (TAR 36.25; AJUSTE-033)", () => {
-  it("o texto passa 4 de cada lado da margem do cartão, para quebrar como no frame", () => {
+  it("o texto passa só 1 de cada lado da margem do cartão, para quebrar como no frame", () => {
     render(
       <AppModal
         description="Ele sai das suas tarefas e não volta."
@@ -487,7 +487,7 @@ describe("AppModal nas tarefas (TAR 36.25; AJUSTE-033)", () => {
         visible
       />,
     );
-    expect(textStyle("Ele sai das suas tarefas e não volta.").marginHorizontal).toBe(-4);
+    expect(textStyle("Ele sai das suas tarefas e não volta.").marginHorizontal).toBe(-1);
     expect(textStyle("Excluir este lembrete?").marginHorizontal).toBeUndefined();
   });
 });
