@@ -6,7 +6,8 @@ import Card from "@/components/ui/Card";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { OfflineBanner, OptionRow } from "@/features/chat/components/ChatParts";
+import { OfflineBanner } from "@/features/chat/components/ChatParts";
+import HistoryLinkRow from "@/features/history/components/HistoryLinkRow";
 import { PrimaryManagerBadge } from "@/features/properties/components/PropertyManagersList";
 import { SectorInfoNote, SectorSavedNotice } from "@/features/properties/components/PropertySectorParts";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
@@ -341,9 +342,8 @@ export default function PropertySectorScreen() {
 
             {canReadHistory ? (
               <Card>
-                <OptionRow
+                <HistoryLinkRow
                   description="Alterações e trocas de responsáveis"
-                  icon="clock"
                   onPress={() =>
                     router.push(
                       propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "history", sectorName),
