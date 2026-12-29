@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
-import SortControl from "@/components/ui/SortControl";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
 import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import {
   UserListEmptyState,
@@ -185,8 +185,8 @@ export default function UsersScreen() {
 
     return (
       <>
-        <View style={styles.listHeader}>
-          <Text style={styles.total}>{formatUserTotal(list.totalItems)}</Text>
+        <View style={sortRowStyles.row}>
+          <Text style={sortRowStyles.total}>{formatUserTotal(list.totalItems)}</Text>
           <SortControl onChange={setSort} sort={sort} />
         </View>
         <UserListCard>
@@ -276,19 +276,6 @@ export default function UsersScreen() {
 }
 
 const styles = StyleSheet.create({
-  listHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  total: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
-  },
   more: { gap: 10 },
   loadedSummary: {
     ...fontVariants.inter.regular,

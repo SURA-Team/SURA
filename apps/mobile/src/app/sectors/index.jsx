@@ -12,7 +12,7 @@ import SearchFilterBar, {
   SEARCH_FILTER_VARIANTS,
 } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
-import SortControl from "@/components/ui/SortControl";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
 import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import SectorList from "@/features/sectors/components/SectorList";
@@ -505,8 +505,8 @@ export default function SectorsScreen() {
             {/* O total e a ordem ficam acima dos chips, como na lista de
                 propriedades (seção 4.4). */}
             {hasList ? (
-              <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
+              <View style={sortRowStyles.row}>
+                <Text style={sortRowStyles.total}>{formatListTotal(totalItems, isFiltering)}</Text>
                 <SortControl onChange={setSort} sort={sort} />
               </View>
             ) : null}
@@ -569,14 +569,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center" },
-  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  listTotal: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
-  },
   loadMore: { gap: 10 },
   loadedSummary: {
     ...fontVariants.inter.regular,
