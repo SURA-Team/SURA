@@ -136,8 +136,9 @@ const styles = StyleSheet.create({
     height: "100%",
     paddingVertical: 0,
     color: colors.palette.grey[800],
-    // No navegador, o contorno de foco preto aparecia por dentro da moldura.
-    ...(Platform.OS === "web" ? { outlineStyle: "none" } : null),
+    // No navegador, o contorno de foco preto aparecia por dentro da moldura, e o texto
+    // que não cabe só termina com "…", como no celular, se o campo pedir.
+    ...(Platform.OS === "web" ? { outlineStyle: "none", textOverflow: "ellipsis" } : null),
   },
   inputFrame: { color: colors.palette.grey[900] },
 });

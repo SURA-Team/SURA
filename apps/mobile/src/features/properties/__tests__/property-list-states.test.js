@@ -360,7 +360,7 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     expect(hasText("Mostrando 1 de 1 propriedade")).toBe(true);
   });
 
-  it("mostra o total e alterna a ordem dos nomes, voltando à primeira carga", async () => {
+  it("mostra o total e ordena por nome e por data, voltando à primeira carga (AJUSTE-034)", async () => {
     useUserPermissionsState.mockReturnValue(permissionsState(READER));
     listProperties
       .mockResolvedValueOnce(page(properties(1, 10), 70))
@@ -370,23 +370,35 @@ describe("\"Mostrar mais\" na lista de propriedades (TASK-ORG-029)", () => {
     await render();
 
     expect(hasText("70 propriedades")).toBe(true);
-    expect(listProperties).toHaveBeenLastCalledWith(expect.objectContaining({ sortOrder: "asc" }));
+    expect(hasText("Ordenar: Nome")).toBe(true);
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: "name", sortOrder: "asc" }),
+    );
 
     await act(async () => {
       findLoadMore().props.onPress();
     });
-    const sort = renderer.root.find(
-      (node) => node.props.accessibilityRole === "button" && node.props.accessibilityHint?.startsWith("Alterna a ordem"),
-    );
-    await act(async () => {
-      sort.props.onPress();
-    });
+    const tap = async (label) => {
+      const [target] = renderer.root.findAll(
+        (node) =>
+          node.props.accessibilityLabel === label && typeof node.props.onPress === "function",
+      );
+      await act(async () => {
+        target.props.onPress();
+      });
+    };
 
+    await tap("Ordem: Nome, de A a Z");
     expect(listProperties).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 1, sortOrder: "desc" }),
+      expect.objectContaining({ page: 1, sortBy: "name", sortOrder: "desc" }),
     );
-    expect(hasText("Ordenar: Z–A")).toBe(true);
     expect(hasText("Mostrando 10 de 70 propriedades")).toBe(true);
+
+    await tap("Ordenar por nome");
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sortBy: "createdAt", sortOrder: "desc" }),
+    );
+    expect(hasText("Ordenar: Data")).toBe(true);
   });
 });
 

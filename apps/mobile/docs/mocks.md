@@ -146,7 +146,7 @@ deriva as permissões do access token.
 
 | Operação | Resultado |
 | --- | --- |
-| `listProperties({ page, pageSize, search, filters, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`). Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
+| `listProperties({ page, pageSize, search, filters, sortBy, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`) ou, com `sortBy: "createdAt"`, pela ordem de cadastro. Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
 | `getProperty(id)` | `{ property, etag }`, com `history`: os 5 itens mais recentes do `history-store`, qualquer que seja o papel. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
 | `listPropertyLinkedUsers(id, { page, pageSize, search }, { roles })` | `{ items, pagination }` com os usuários do mock vinculados à propriedade, sem os convites, por nome e com quem não tem nome por último (SPEC-018). A busca é só no nome. Na primeira página sem busca, traz `pendingInvitationsCount`. Sem `users.links.read`: 403. |
 | `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
@@ -342,8 +342,8 @@ setores operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setor
 administrativos das sedes e poucos nos de apoio (Manutenção, Lavanderia,
 Tecnologia e Operações).
 
-- `listSectors({ page, pageSize, search, filters, sortOrder })`: mesmo formato
-  paginado de `listProperties`, ordenado por nome. Sem `filters.status`, os
+- `listSectors({ page, pageSize, search, filters, sortBy, sortOrder })`: mesmo
+  formato paginado e mesma ordenação de `listProperties`. Sem `filters.status`, os
   inativos ficam de fora (RN-ORG-167); `status: "inactive"` os devolve. A busca
   é pelo nome, ignorando caixa e acento; `presence` seleciona os setores cuja
   lista contém o valor. Página fora do intervalo cai na última.
@@ -685,6 +685,10 @@ No autocadastro:
 | Tipo de foto não aceito | Imagem que não seja JPEG, PNG, WebP ou HEIC | O app recusa na escolha, no estado do USR 17.14; o envio também responde 400 em `contentType`, como a API |
 | Foto ainda em verificação | Arquivo cujo nome contém "em-verificacao" | O cadastro é concluído, e o perfil traz `photoStatus: verifying` |
 | Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
+
+O perfil de `admin@sura.test`, `gestor@sura.test` e `rh@sura.test`, que não estão na
+lista de usuários, traz o nome que o Chat simulado usa. O das outras contas de teste vem
+sem nome, e o menu mostra "Usuário".
 
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
 convidado a `registration_pending`, como no ADR-026. Com foto, o perfil traz

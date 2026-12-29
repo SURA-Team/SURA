@@ -10,14 +10,11 @@ import SearchFilterBar, {
   SEARCH_FILTER_APPEARANCES,
   SEARCH_FILTER_VARIANTS,
 } from "@/components/ui/SearchFilterBar";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard from "@/components/ui/StateCard";
 import LinkCard, { LINK_CARD_VARIANTS } from "@/features/links/components/LinkCard";
 import LinkList from "@/features/links/components/LinkList";
-import {
-  LIST_SORT_ORDERS,
-  LinkListHeader,
-  LinkLoadMore,
-} from "@/features/links/components/LinkListControls";
+import { LinkListHeader, LinkLoadMore } from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, describeSectorTypes } from "@/features/links/link-messages";
 import { listStatusBadge } from "@/features/links/link-presentation";
@@ -92,7 +89,7 @@ export default function LinkSectorsScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_SECTOR_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_SECTOR_FILTERS);
-  const [sortOrder, setSortOrder] = useState(LIST_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   // Tipos de setor do servidor, para o filtro (SPEC-006, D7); sem eles, o
   // filtro de tipo fica só com "Todos os tipos".
   const [typeOptions, setTypeOptions] = useState([]);
@@ -121,16 +118,16 @@ export default function LinkSectorsScreen() {
         pageSize: PAGE_SIZE,
         search: debouncedSearch,
         filters: appliedFilters,
-        sortOrder,
+        ...sort,
       });
       return { ...response, details: await countJobTitles(response.items) };
     },
-    [appliedFilters, debouncedSearch, sortOrder],
+    [appliedFilters, debouncedSearch, sort],
   );
   const list = useLoadMoreList({
     enabled: permissionsLoaded && canRead,
     pageSize: PAGE_SIZE,
-    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder }),
+    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort }),
     fetchPage,
   });
   const { loadState } = list;
@@ -152,12 +149,6 @@ export default function LinkSectorsScreen() {
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-  }
-
-  function toggleSort() {
-    setSortOrder((current) =>
-      current === LIST_SORT_ORDERS.DESC ? LIST_SORT_ORDERS.ASC : LIST_SORT_ORDERS.DESC,
-    );
   }
 
   // "Limpar busca" limpa a busca e os filtros (seção 5.1 da especificação).
@@ -297,8 +288,8 @@ export default function LinkSectorsScreen() {
             {hasList && !filtersVisible ? (
               <LinkListHeader
                 itemLabels={SECTOR_LABELS}
-                onToggleSort={toggleSort}
-                sortOrder={sortOrder}
+                onSortChange={setSort}
+                sort={sort}
                 total={list.totalItems}
               />
             ) : null}

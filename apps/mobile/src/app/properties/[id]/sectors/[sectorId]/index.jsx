@@ -150,6 +150,7 @@ export default function PropertySectorScreen() {
   );
 
   const sectorName = data?.sector.name;
+  const propertyLabel = [propertyName, propertyCity].filter(Boolean).join(" — ");
   const managers = sortManagersForDisplay(data?.managers);
   const referenceName = data?.reference?.manager?.name;
   const isPropertyInactive = Boolean(data) && managers.length === 0 && !data.reference?.manager;
@@ -207,7 +208,7 @@ export default function PropertySectorScreen() {
           subtitle={
             sectorName
               ? `Veja equipe, cargos e responsáveis do setor ${sectorName}${
-                  propertyName ? ` na propriedade ${propertyName}` : ""
+                  propertyLabel ? ` na propriedade ${propertyLabel}` : ""
                 }.`
               : undefined
           }
@@ -249,9 +250,7 @@ export default function PropertySectorScreen() {
                 ) : null}
               </View>
               {propertyName ? (
-                <Text style={styles.caption}>
-                  {[propertyName, propertyCity].filter(Boolean).join(" — ")}
-                </Text>
+                <Text style={styles.caption}>{propertyLabel}</Text>
               ) : null}
             </Card>
 
@@ -307,7 +306,7 @@ export default function PropertySectorScreen() {
                       name={referenceName}
                       subtitle={
                         propertyName
-                          ? `Responsável pela propriedade ${[propertyName, propertyCity].filter(Boolean).join(" — ")}`
+                          ? `Responsável pela propriedade ${propertyLabel}`
                           : "Responsável pela propriedade"
                       }
                     />

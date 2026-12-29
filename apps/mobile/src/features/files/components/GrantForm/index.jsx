@@ -5,9 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
-import SearchField from "@/components/ui/SearchField";
-import SegmentedControl from "@/components/ui/SegmentedControl";
-import { SEGMENTED_CONTROL_TONES } from "@/components/ui/SegmentedControl/tones";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
+import SegmentedControl, { SEGMENTED_CONTROL_APPEARANCES } from "@/components/ui/SegmentedControl";
 import {
   GRANT_KINDS,
   describeGrantButton,
@@ -15,7 +14,7 @@ import {
   roleChoices,
   unitChoices,
 } from "@/features/files/folder-access-model";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const TABS = [
   { value: GRANT_KINDS.ROLE, label: "Perfil" },
@@ -90,16 +89,16 @@ export default function GrantForm({
           toque nas abas (SegmentedControl, gesto do gesture-handler) não chega. */}
       <GestureHandlerRootView style={styles.overlay}>
         <Pressable accessibilityLabel="Fechar" onPress={onClose} style={styles.backdrop} />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}>
           <View style={styles.handle} />
           <Text accessibilityRole="header" style={styles.title}>
             Dar acesso
           </Text>
           <SegmentedControl
             accessibilityLabel="Dar acesso por"
+            appearance={SEGMENTED_CONTROL_APPEARANCES.SOFT}
             onChange={changeKind}
             options={TABS}
-            tone={SEGMENTED_CONTROL_TONES.LIGHT}
             value={kind}
           />
           <Text style={styles.hint}>{describeGrantTab(kind, targetName)}</Text>
@@ -119,6 +118,7 @@ export default function GrantForm({
             <>
               <SearchField
                 accessibilityLabel={kind === GRANT_KINDS.ROLE ? "Buscar perfil" : "Buscar setor ou propriedade"}
+                appearance={SEARCH_FIELD_APPEARANCES.FRAME}
                 onChangeText={setSearch}
                 onClear={() => setSearch("")}
                 placeholder={kind === GRANT_KINDS.ROLE ? "Buscar perfil" : "Buscar setor ou propriedade"}
@@ -193,11 +193,11 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   sheet: {
     maxHeight: "88%",
-    gap: 14,
+    gap: 12,
     paddingHorizontal: 16,
     paddingTop: 10,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     backgroundColor: colors.surface.default,
   },
   handle: {
@@ -205,36 +205,57 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     alignSelf: "center",
-    backgroundColor: colors.border.default,
+    backgroundColor: colors.palette.grey[300],
   },
-  title: { ...typography.h6, ...fontVariants.inter.bold, color: colors.text.primary },
-  hint: { ...fontVariants.inter.regular, fontSize: 14, color: colors.text.subtle },
+  title: {
+    ...fontVariants.inter.bold,
+    fontSize: 18,
+    lineHeight: 26,
+    color: colors.palette.grey[900],
+  },
+  hint: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
   listScroll: { flexGrow: 0, flexShrink: 1 },
   card: {
-    paddingHorizontal: 14,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
   },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   pressed: { opacity: 0.7 },
   iconBox: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.palette.primary[50],
   },
-  texts: { flex: 1, gap: 2 },
-  choiceTitle: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.text.primary },
-  choiceSubtitle: { ...fontVariants.inter.regular, fontSize: 13, color: colors.text.subtle },
+  texts: { flex: 1, gap: 4 },
+  choiceTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  choiceSubtitle: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
   checkbox: {
     width: 22,
     height: 22,
     borderRadius: 6,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.palette.grey[400],
     alignItems: "center",
     justifyContent: "center",
@@ -243,6 +264,11 @@ const styles = StyleSheet.create({
   loading: { alignItems: "center", gap: 12, paddingVertical: 24 },
   empty: { ...fontVariants.inter.regular, fontSize: 14, color: colors.text.subtle, paddingVertical: 12 },
   confirm: { borderRadius: 12 },
-  cancel: { alignItems: "center", paddingVertical: 12 },
-  cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },
+  cancel: { alignItems: "center", paddingVertical: 14 },
+  cancelText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 20,
+    color: colors.brand.primary,
+  },
 });

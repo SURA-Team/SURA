@@ -10,15 +10,12 @@ import SearchFilterBar, {
   SEARCH_FILTER_APPEARANCES,
   SEARCH_FILTER_VARIANTS,
 } from "@/components/ui/SearchFilterBar";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard from "@/components/ui/StateCard";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
 import LinkCard, { LINK_CARD_VARIANTS } from "@/features/links/components/LinkCard";
 import LinkList from "@/features/links/components/LinkList";
-import {
-  LIST_SORT_ORDERS,
-  LinkListHeader,
-  LinkLoadMore,
-} from "@/features/links/components/LinkListControls";
+import { LinkListHeader, LinkLoadMore } from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, describeParent } from "@/features/links/link-messages";
 import { canCreateJobTitle } from "@/features/links/link-permissions";
@@ -130,7 +127,7 @@ export default function LinkJobTitlesScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
-  const [sortOrder, setSortOrder] = useState(LIST_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
 
   // Cada página traz junto, por cargo, o nome do cargo superior e a
   // quantidade de perfis.
@@ -143,7 +140,7 @@ export default function LinkJobTitlesScreen() {
           pageSize: PAGE_SIZE,
           search: debouncedSearch,
           status: appliedFilters.status || undefined,
-          sortOrder,
+          ...sort,
         },
         context,
       );
@@ -162,12 +159,12 @@ export default function LinkJobTitlesScreen() {
       );
       return { ...response, details };
     },
-    [appliedFilters, canReadRoles, debouncedSearch, roles, sortOrder],
+    [appliedFilters, canReadRoles, debouncedSearch, roles, sort],
   );
   const list = useLoadMoreList({
     enabled: permissionsLoaded && canRead,
     pageSize: PAGE_SIZE,
-    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder }),
+    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort }),
     fetchPage,
   });
   const { loadState } = list;
@@ -189,12 +186,6 @@ export default function LinkJobTitlesScreen() {
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-  }
-
-  function toggleSort() {
-    setSortOrder((current) =>
-      current === LIST_SORT_ORDERS.DESC ? LIST_SORT_ORDERS.ASC : LIST_SORT_ORDERS.DESC,
-    );
   }
 
   // "Limpar busca" limpa a busca e os filtros (seção 5.1 da especificação).
@@ -334,8 +325,8 @@ export default function LinkJobTitlesScreen() {
             {hasList && !filtersVisible ? (
               <LinkListHeader
                 itemLabels={JOB_TITLE_LABELS}
-                onToggleSort={toggleSort}
-                sortOrder={sortOrder}
+                onSortChange={setSort}
+                sort={sort}
                 total={list.totalItems}
               />
             ) : null}

@@ -19,9 +19,11 @@ import { NOTIFICATION_MODULES } from "@/services/notifications/notification-type
 import { colors, fontVariants } from "@/theme";
 
 const TONES = Object.freeze({
+  // ARQ 01.19: o relógio é laranja, e o texto da situação continua marrom.
   warning: {
     background: colors.wireframe.warningNoticeSurface,
     color: colors.wireframe.warningNoticeText,
+    iconColor: colors.wireframe.stateWarningIcon,
   },
   success: {
     background: colors.wireframe.successBadgeSurface,
@@ -108,7 +110,7 @@ function SingleResult({ item, verification, onSendAnother, onViewFiles, onViewFi
   return (
     <View accessibilityLiveRegion="polite" style={styles.card}>
       <View style={[styles.iconCircle, { backgroundColor: tone.background }]}>
-        <Icon color={tone.color} name={text.icon} size={32} />
+        <Icon color={tone.iconColor ?? tone.color} name={text.icon} size={32} />
       </View>
       <Text accessibilityRole="header" style={styles.title}>
         {text.title}

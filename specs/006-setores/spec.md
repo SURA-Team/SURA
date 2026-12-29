@@ -57,7 +57,7 @@ Componentes do Design System, citados pelo nome (seção 10 da Especificação d
 
 > **Divergência resolvida:** o frame SET 06.25 traz **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor**, e a seção 6.2 da Especificação de UX/UI traz **Ver setor** e **Voltar à lista**. Vale o frame (FR-006); o ajuste da seção 6.2 é da UX/UI.
 
-> **Frame sem requisito:** a ordenação dos SET 06.01 e 06.16 ("Ordenar: Nome", com Nome ou Data de cadastro e Crescente ou Decrescente) vai além do "Ordenar: A–Z" da FR-002, embora o contrato já aceite `sortBy` (`name` ou `createdAt`) e `sortOrder`. A PO decide se entra. A paginação de "Presente em" no detalhe (SET 06.32) entrou nesta spec (FR-021, DEC-063 q1).
+> **Ordenação dos SET 06.01 e 06.16:** por nome ou data de cadastro, crescente ou decrescente, entrou na FR-002 pela AJUSTE-034, sem a folha do SET 06.16: o toque no texto troca o critério, e o toque na seta, a direção. A paginação de "Presente em" no detalhe (SET 06.32) entrou nesta spec (FR-021, DEC-063 q1).
 
 ## Clarificações
 
@@ -204,7 +204,7 @@ O colaborador com permissão de leitura aplica busca e filtros na lista e export
 Lista
 
 - **FR-001**: O aplicativo DEVE mostrar na lista o painel "Presença nos hotéis e sedes" (Propriedades ou Colaboradores), com o setor de maior alcance destacado e uma barra por setor, nos estados em que a lista tem resultados (SET 06.01 a 06.06) e DEVE ocultá-lo nos estados vazio, sem resultados e erro.
-- **FR-002**: O aplicativo DEVE oferecer busca de setor, painel de filtros ("Tipo de propriedade", "Tipo de setor" e "Situação", com "Limpar" e "Ver <N> setores"), ordenação ("Ordenar: A–Z") e o total de setores (SET 06.13 a 06.16).
+- **FR-002**: O aplicativo DEVE oferecer busca de setor, painel de filtros ("Tipo de propriedade", "Tipo de setor" e "Situação", com "Limpar" e "Ver <N> setores"), ordenação ("Ordenar: Nome" ou "Ordenar: Data", com a seta da direção) e o total de setores (SET 06.13 a 06.16).
 - **FR-003**: O aplicativo DEVE mostrar cada setor num card com nome, situação, "Presente em" (hotéis, sedes ou os dois), quantidade de hotéis/sedes e de colaboradores, e DEVE paginar com "Mostrando X de Y setores" e "Mostrar mais".
 - **FR-004**: O filtro "Tipo de propriedade" (Hotel ou Sede) DEVE usar `presence`, e a lista NÃO DEVE ter filtro por propriedade (decisão DOC-067 de 2026-11-09). O `org-api` DEVE devolver em `listSectors` só os setores cuja presença contém o valor e `totalItems` do resultado filtrado.
 - **FR-005**: A lista DEVE ter os estados carregando, vazio, sem resultados, erro de carregamento e sem permissão, e o botão fixo **Cadastrar setor** só para quem tem `structures.sectors.create` (SET 06.07 a 06.11 e 06.06).

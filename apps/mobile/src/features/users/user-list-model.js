@@ -1,4 +1,4 @@
-// Busca, filtros e ordem da lista de usuários (SPEC-015, história 1; USR 15.01
+// Busca e filtros da lista de usuários (SPEC-015, história 1; USR 15.01
 // a 15.09).
 
 import { parseDisplayDate } from "@/features/users/invitation-form-model";
@@ -151,63 +151,4 @@ export function formatPreviewLabel(totalItems) {
 /** Se a lista está restrita por busca ou por algum filtro aplicado. */
 export function isListNarrowed(search, appliedFilters) {
   return Boolean(String(search ?? "").trim()) || Object.keys(appliedFilters ?? {}).length > 0;
-}
-
-// "Ordenar" (DOC-056; research D8): o critério, "Nome" ou "Data", e a seta da
-// direção, como na lista de arquivos. A lista abre de A a Z.
-export const USER_SORT_FIELDS = Object.freeze({ NAME: "name", DATE: "createdAt" });
-export const USER_SORT_ORDERS = Object.freeze({ ASC: "asc", DESC: "desc" });
-
-export const DEFAULT_USER_SORT = Object.freeze({
-  sortBy: USER_SORT_FIELDS.NAME,
-  sortOrder: USER_SORT_ORDERS.ASC,
-});
-
-const SORT_FIELD_LABELS = Object.freeze({
-  [USER_SORT_FIELDS.NAME]: "Nome",
-  [USER_SORT_FIELDS.DATE]: "Data",
-});
-
-const SORT_DESCRIPTIONS = Object.freeze({
-  [`${USER_SORT_FIELDS.NAME}:${USER_SORT_ORDERS.ASC}`]: "de A a Z",
-  [`${USER_SORT_FIELDS.NAME}:${USER_SORT_ORDERS.DESC}`]: "de Z a A",
-  [`${USER_SORT_FIELDS.DATE}:${USER_SORT_ORDERS.DESC}`]: "mais recentes primeiro",
-  [`${USER_SORT_FIELDS.DATE}:${USER_SORT_ORDERS.ASC}`]: "mais antigos primeiro",
-});
-
-/** Rótulo do critério, "Nome" ou "Data". */
-export function formatSortFieldLabel(sort) {
-  return SORT_FIELD_LABELS[sort.sortBy];
-}
-
-/** Ordem por extenso para leitores de tela, como "Nome, de A a Z". */
-export function describeSort(sort) {
-  return `${formatSortFieldLabel(sort)}, ${SORT_DESCRIPTIONS[`${sort.sortBy}:${sort.sortOrder}`]}`;
-}
-
-/**
- * Se a lista está na ordem inversa da inicial do critério, que é de A a Z em
- * "Nome" e a dos mais recentes em "Data". Decide a ponta da seta (AJUSTE-016).
- */
-export function isSortReversed(sort) {
-  return (
-    sort.sortOrder !==
-    (sort.sortBy === USER_SORT_FIELDS.NAME ? USER_SORT_ORDERS.ASC : USER_SORT_ORDERS.DESC)
-  );
-}
-
-/** Troca o critério: "Nome" começa de A a Z e "Data", dos mais recentes. */
-export function toggleSortField(sort) {
-  return sort.sortBy === USER_SORT_FIELDS.NAME
-    ? { sortBy: USER_SORT_FIELDS.DATE, sortOrder: USER_SORT_ORDERS.DESC }
-    : DEFAULT_USER_SORT;
-}
-
-/** Inverte a seta, mantendo o critério. */
-export function toggleSortOrder(sort) {
-  return {
-    ...sort,
-    sortOrder:
-      sort.sortOrder === USER_SORT_ORDERS.DESC ? USER_SORT_ORDERS.ASC : USER_SORT_ORDERS.DESC,
-  };
 }

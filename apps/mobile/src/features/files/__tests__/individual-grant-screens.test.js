@@ -28,7 +28,7 @@ jest.mock("@/components/ui/SegmentedControl", () => {
   const { View } = require("react-native");
   return {
     __esModule: true,
-    ...jest.requireActual("@/components/ui/SegmentedControl/tones"),
+    SEGMENTED_CONTROL_APPEARANCES: { SOFT: "soft" },
     default: function MockSegmentedControl(props) {
       return require("react").createElement(View, props);
     },
@@ -293,6 +293,8 @@ describe("acesso por pessoa (ARQ 02.29 a 02.34)", () => {
     expect(hasText("Fernanda Rocha")).toBe(true);
     expect(hasText("Venceu em 30/11/2026")).toBe(true);
     expect(hasText("Vencido")).toBe(true);
+    // O círculo é o da pessoa, com as iniciais brancas, apagado junto com a linha.
+    expect(textStyle("FR")).toMatchObject({ fontSize: 18, color: "#FFFFFF" });
     expect(hasText("Quando o acesso vence, a pasta some para a pessoa automaticamente.")).toBe(true);
     // A vencida não tem o "x": ela já não vale.
     expect(pressable("Retirar o acesso de Fernanda Rocha")).toBeUndefined();

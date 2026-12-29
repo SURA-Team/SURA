@@ -350,7 +350,7 @@ componente (`<Nome>/index.jsx`):
   Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
-  `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
+  `PanelEdge`, `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
   `PropertyList`, `PropertySectorStates`, mais os componentes do formulário:
   `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,

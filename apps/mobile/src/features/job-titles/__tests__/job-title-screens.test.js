@@ -34,6 +34,7 @@ jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const {
   HANDOFF_KINDS,
@@ -427,6 +428,8 @@ describe("cadastro de cargo", () => {
         result.secondaryAction.label,
         result.tertiaryAction.label,
       ]).toEqual(["Ver cargo", "Voltar à lista", "Cadastrar outro cargo"]);
+      // A borda do CARG 07.18 (AJUSTE-034).
+      expect(StyleSheet.flatten(actionButton("Voltar à lista").props.style).borderWidth).toBe(1.5);
       expect(texts().some((text) => /setor|CAR-\d{4}/i.test(text))).toBe(false);
 
       await act(async () => result.tertiaryAction.onPress());

@@ -23,7 +23,10 @@ const OptionSheet = require("@/components/ui/OptionSheet").default;
 const { OPTION_SHEET_APPEARANCES } = require("@/components/ui/OptionSheet");
 const PageHeading = require("@/components/ui/PageHeading").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
-const { SEARCH_FILTER_APPEARANCES } = require("@/components/ui/SearchFilterBar");
+const {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} = require("@/components/ui/SearchFilterBar");
 const SelectField = require("@/components/ui/SelectField").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
@@ -134,10 +137,62 @@ describe("Button desabilitado", () => {
   });
 });
 
+describe("AppModal, espaço entre o texto e os botões (AJUSTE-034)", () => {
+  /** Blocos do cartão, de cima para baixo, com a margem de baixo de cada um. */
+  function bottomMargins(children) {
+    render(
+      <AppModal
+        description="Os setores marcados passam a valer nas 8 propriedades."
+        primaryAction={{ label: "Salvar alterações" }}
+        title="A mudança vale para todas"
+        variant="frame"
+        visible
+      >
+        {children}
+      </AppModal>,
+    );
+    const card = renderer.root.find(
+      (node) => node.type === "View" && node.props.accessibilityRole === "alert",
+    );
+    return card.children.map((node) => styleOf(node).marginBottom ?? 0);
+  }
+
+  it.each([
+    ["sem conteúdo", undefined],
+    ["com `null`", null],
+    ["com `false`", false],
+    ["com uma lista vazia", []],
+    ["com `null` e `false` juntos", [null, false]],
+  ])("%s, só os 16 do texto (VINC 11.02)", (_name, children) => {
+    // Título, texto e botões: nenhum bloco no meio.
+    expect(bottomMargins(children)).toEqual([16, 16, 0]);
+  });
+
+  it("com a lista de efeitos, 16 também abaixo dela", () => {
+    expect(bottomMargins([null, <Card key="efeitos" />])).toEqual([16, 16, 16, 0]);
+  });
+
+  it("quem passa `children` mantém a rolagem mesmo sem conteúdo, e o texto grande não corta os botões", () => {
+    bottomMargins([null, false]);
+    expect(renderer.root.findAllByType(ScrollView)).toHaveLength(1);
+  });
+
+  it("fora dos frames, o título continua preto", () => {
+    render(<AppModal primaryAction={{ label: "Entendi" }} title="Sessão encerrada" visible />);
+    expect(textStyle("Sessão encerrada").color).toBe(colors.text.black);
+  });
+});
+
 describe("SearchFilterBar", () => {
   function filterButton() {
     return pressable("Exibir filtros");
   }
+
+  it("a pílula das propriedades fica no meio da altura do campo (PROP 11.01; AJUSTE-034)", () => {
+    render(<SearchFilterBar onFilterPress={() => {}} variant={SEARCH_FILTER_VARIANTS.PILL} />);
+    // O campo tem 48, e a pílula, 44: sem o `center`, ela ficava presa em cima.
+    expect(styleOf(filterButton())).toMatchObject({ alignSelf: "center", height: 44 });
+  });
 
   it("por padrão, o botão fica preenchido com o painel aberto", () => {
     render(<SearchFilterBar filtersVisible onFilterPress={() => {}} />);
@@ -154,8 +209,11 @@ describe("SearchFilterBar", () => {
       />,
     );
     expect(styleOf(filterButton()).backgroundColor).toBe(colors.surface.default);
-    // CARG 07.01: pílula de 43 (11 + 19 + 11 + borda), em raio total.
+    // CARG 07.01: pílula de 43 (11 + 19 + 11 + borda), em raio total, no meio do
+    // campo de 48 (AJUSTE-034).
     expect(styleOf(filterButton())).toMatchObject({
+      alignSelf: "center",
+      height: "auto",
       borderRadius: 999,
       borderWidth: 1,
       paddingVertical: 11,
@@ -473,6 +531,22 @@ describe("AppModal com disco (CARG 07.25, 07.36 e 07.41)", () => {
         StyleSheet.flatten(node.props.style)?.backgroundColor === colors.palette.grey[100],
     );
     expect(StyleSheet.flatten(disc.props.style)).toMatchObject({ width: 64, height: 64 });
+  });
+});
+
+describe("AppModal nas tarefas (TAR 36.25; AJUSTE-033)", () => {
+  it("o texto passa só 1 de cada lado da margem do cartão, para quebrar como no frame", () => {
+    render(
+      <AppModal
+        description="Ele sai das suas tarefas e não volta."
+        primaryAction={{ label: "Sim, excluir" }}
+        title="Excluir este lembrete?"
+        variant="frame"
+        visible
+      />,
+    );
+    expect(textStyle("Ele sai das suas tarefas e não volta.").marginHorizontal).toBe(-1);
+    expect(textStyle("Excluir este lembrete?").marginHorizontal).toBeUndefined();
   });
 });
 
@@ -809,7 +883,7 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     expect(iconSizes("x")).toEqual([20]);
   });
 
-  it("AppModal: texto em #4D5461, contorno de 2, destrutivo em #A9302D e, durante a ação, o ícone de carregando", async () => {
+  it("AppModal: título em #131927, texto em #4D5461, contorno de 1,5, destrutivo em #A9302D e, durante a ação, o ícone de carregando (AJUSTE-034)", async () => {
     const dialog = {
       appearance: APP_MODAL_APPEARANCES.FRAME,
       description: "Este cargo sai das listas.",
@@ -833,8 +907,9 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
       visible: true,
     };
     render(<AppModal {...dialog} />);
+    expect(textStyle("Inativar cargo?").color).toBe(colors.palette.grey[900]);
     expect(textStyle("Este cargo sai das listas.").color).toBe(colors.palette.grey[600]);
-    expect(styleOf(pressable("Manter ativo")).borderWidth).toBe(2);
+    expect(styleOf(pressable("Manter ativo")).borderWidth).toBe(1.5);
     expect(styleOf(pressable("Sim, inativar")).backgroundColor).toBe(colors.palette.red[700]);
 
     await act(async () => {

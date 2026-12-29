@@ -16,6 +16,7 @@ const {
   USER_STATUS,
 } = require("../users/users-service");
 const { resetUsersMock } = require("../users/users-service.mock");
+const { myNameOf, requestMyName } = require("../users/my-name");
 const { ApiRequestError, getLoginErrorFeedback } = require("../http/errors");
 const { MOCK_PASSWORD, MOCK_TEMPORARY_PASSWORD } = require("../mocks/fixtures/auth-fixtures");
 
@@ -288,6 +289,24 @@ describe("autocadastro (FEAT-USER-013)", () => {
     await completeMyRegistration({ ...REGISTRATION, photoFileId: photo.fileId }, contextOf(session));
 
     await expect(getMyProfile(contextOf(session))).resolves.toMatchObject({ photoStatus });
+  });
+
+  // AJUSTE-033: o menu e "Eu (lembrete)" mostram o nome de quem entrou.
+  it("o nome de quem entrou só aparece depois de concluir, sem entrar de novo", async () => {
+    const session = await signInAndChangePassword();
+    await expect(resolveAccessStage(session)).resolves.toBe(ACCESS_STAGE.REGISTRATION);
+    expect(myNameOf(session.user.id)).toBeNull();
+
+    await completeMyRegistration(REGISTRATION, contextOf(session));
+    await requestMyName(contextOf(session));
+    expect(myNameOf(session.user.id)).toBe("Marina Teste");
+  });
+
+  it("a conta de administração da simulação tem o nome que o Chat já mostra", async () => {
+    const session = await login({ email: "admin@sura.test", password: MOCK_PASSWORD });
+    await resolveAccessStage(session);
+
+    expect(myNameOf(session.user.id)).toBe("Administrador SURA");
   });
 
   it("sem foto, o perfil não traz `photoStatus`", async () => {
