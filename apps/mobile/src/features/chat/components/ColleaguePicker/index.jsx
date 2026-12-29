@@ -4,9 +4,9 @@ import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
-import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { Caption, ListCard, SelectedChip } from "@/features/chat/components/ChatParts";
+import { NoMatchState } from "@/features/chat/components/ColleagueList";
 import ColleagueRow from "@/features/chat/components/ColleagueRow";
 import {
   counterpartNameOf,
@@ -78,14 +78,7 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
     }
 
     if (results.items.length === 0) {
-      return (
-        <StateCard
-          action={results.isSuggestion ? undefined : { label: "Limpar busca", onPress: () => picker.setSearch("") }}
-          description="Confira o nome digitado ou busque por parte dele."
-          icon="search"
-          title="Nenhum colega encontrado"
-        />
-      );
+      return <NoMatchState onClear={results.isSuggestion ? undefined : () => picker.setSearch("")} />;
     }
 
     const loadMoreFailure = loadFailureOf(results.loadMoreError);

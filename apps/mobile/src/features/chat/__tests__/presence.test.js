@@ -68,7 +68,7 @@ const ConversationScreen = require("../../../app/chat/[id]/index").default;
 const DetailsScreen = require("../../../app/chat/[id]/details").default;
 const { CHANNEL_PRESENCE_CAPTION } = require("../../../app/chat/[id]/details");
 const NewConversationScreen = require("../../../app/chat/new").default;
-const { RESTRICTED_PRESENCE_NOTICE } = require("../../../app/chat/new");
+const { RESTRICTED_PRESENCE_NOTICE } = require("@/features/chat/components/ColleagueList");
 
 const ADMIN_ACCOUNT = MOCK_ACCOUNTS.find((account) => account.email === "admin@sura.test");
 const ADMIN = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
