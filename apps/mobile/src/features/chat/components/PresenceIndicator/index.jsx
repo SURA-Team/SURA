@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { PRESENCE_STATUS } from "@/services/chat/chat-types";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // Presença do colega (SPEC-027; CHAT 27.01 a 27.04): "Online" ou "Ausente".
 // Sem estado (`null`), não há indicador: perfil restrito, inativado, colega
@@ -71,10 +71,8 @@ export function AvatarPresenceDot({ presence, size }) {
 const styles = StyleSheet.create({
   row: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  label: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-  },
+  // 13 por 19 nos frames (CHAT 27.03 e 27.04); não está nas escalas do tema.
+  label: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19 },
   avatarDot: {
     position: "absolute",
     right: 0,

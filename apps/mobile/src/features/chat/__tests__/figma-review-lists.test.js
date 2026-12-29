@@ -42,9 +42,11 @@ const { StyleSheet, Text, TextInput, View } = require("react-native");
 const Icon = require("@/components/ui/Icon").default;
 const ScreenHeader = require("@/components/ui/ScreenHeader").default;
 const StateCard = require("@/components/ui/StateCard").default;
-const { SelectedChip, SelectionMark, TypeBadge } = require("@/features/chat/components/ChatParts");
+const { ActionBar, RoleTag, SelectedChip, SelectionMark, TypeBadge } = require("@/features/chat/components/ChatParts");
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const ConversationRow = require("@/features/chat/components/ConversationRow").default;
+const ParticipantRow = require("@/features/chat/components/ParticipantRow").default;
+const PresenceIndicator = require("@/features/chat/components/PresenceIndicator").default;
 const { AvatarPresenceDot } = require("@/features/chat/components/PresenceIndicator");
 const { PillTabs, RequestRow, RequestSummaryCard } = require("@/features/chat/components/RequestParts");
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
@@ -389,6 +391,42 @@ describe("Detalhes do grupo (CHAT 22.11)", () => {
     });
     expect(textStyle("Sair do grupo")).toMatchObject({ ...inter.medium, fontSize: 16, lineHeight: 23 });
     expect(textStyle("Antes de sair, você escolhe o novo dono")).toMatchObject(DETAIL);
+  });
+
+  const OWNER = {
+    role: "owner",
+    profile: { id: CARLOS_ID, name: "Carlos Menezes", jobTitleName: "Recepcionista" },
+  };
+  /** O nome e o que divide a linha com ele. */
+  const nameLine = () => textNode("Carlos Menezes").parent.parent;
+
+  it("com a presença, \"Dono\" fica na linha do nome, e \"Online\" sozinho à direita (CHAT 27.04)", () => {
+    renderPiece(React.createElement(ParticipantRow, { participant: OWNER, presence: "online", viewerId: "u-1" }));
+
+    expect(renderer.root.findAllByType(RoleTag)).toHaveLength(1);
+    expect(nameLine().findAllByType(RoleTag)).toHaveLength(1);
+    expect(nameLine().findAllByType(PresenceIndicator)).toHaveLength(0);
+    expect(textStyle("Online")).toMatchObject({ ...inter.medium, fontSize: 13, lineHeight: 19 });
+  });
+
+  it("sem a presença, \"Dono\" fica à direita (CHAT 22.11)", () => {
+    renderPiece(React.createElement(ParticipantRow, { participant: OWNER, presence: null, viewerId: "u-1" }));
+
+    expect(renderer.root.findAllByType(RoleTag)).toHaveLength(1);
+    expect(nameLine().findAllByType(RoleTag)).toHaveLength(0);
+  });
+});
+
+describe("barra de baixo do Chat e de Tarefas (CHAT 22.01 e TAR 35.01)", () => {
+  it("tem a sombra leve do frame", () => {
+    renderPiece(React.createElement(ActionBar, { action: { label: "Nova conversa", onPress: () => {} } }));
+
+    expect(flat(renderer.root.findAllByType(View)[0].props.style)).toMatchObject({
+      shadowColor: "#121A26",
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+    });
   });
 });
 
