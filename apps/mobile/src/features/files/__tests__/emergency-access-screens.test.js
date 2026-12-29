@@ -197,7 +197,7 @@ describe("formulário do acesso de emergência (ARQ 02.36 a 02.39 e 02.42)", () 
     // Mínimo, e não altura fixa: o campo cresce com o texto.
     const input = flatStyle(reasonInput());
     expect(input).toMatchObject({ fontSize: 16, borderRadius: 12, minHeight: 97 });
-    expect(input.height).toBeUndefined();
+    expect(input.height).toBe("auto");
   });
 
   it("\"Cancelar\" tem a área de toque do frame e volta sem abrir (ARQ 02.36)", async () => {
