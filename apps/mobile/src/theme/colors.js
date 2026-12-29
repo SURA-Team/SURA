@@ -175,9 +175,6 @@ const colors = {
     successBadgeSurface: "#E7F5EC",
     successBadgeText: "#1F6B3D",
     acceptedCheck: "#2E7D4F",
-    // Aviso acima do título do login (AUTH 06.3).
-    loginNoticeSurface: "#E6F4FF",
-    loginNoticeBorder: "#0095FF",
     // Regra da senha já atendida (AUTH 03.3).
     passwordRuleMet: "#20B486",
   },

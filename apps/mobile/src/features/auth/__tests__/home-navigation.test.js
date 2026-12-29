@@ -44,7 +44,6 @@ const { rememberedTask, rememberTask } = require("@/features/tasks/task-cache");
 const { login } = require("@/services/auth/auth-service");
 const {
   attemptSessionResume,
-  RESUME_MESSAGES,
   RESUME_OUTCOMES,
 } = require("@/services/auth/session-resume");
 const { ACCESS_STAGE, resolveAccessStage } = require("@/services/auth/access-stage");
@@ -118,7 +117,6 @@ describe("login e home integrada", () => {
       renderer.root.findByType("HeroContent").props.onContinue();
     });
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AuthFlow").props.notice).toBeUndefined();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -164,7 +162,7 @@ describe("login e home integrada", () => {
     scrollTo.mockRestore();
   });
 
-  it("mantém a landing durante a retomada e abre o login com a orientação se ela falhar", async () => {
+  it("mantém a landing durante a retomada e abre o login, sem aviso, se ela falhar", async () => {
     restoreSession.mockResolvedValue(SESSION);
     const resume = deferred();
     attemptSessionResume.mockReturnValue(resume.promise);
@@ -176,7 +174,7 @@ describe("login e home integrada", () => {
     });
     const authFlow = renderer.root.findByType("AuthFlow");
     expect(authFlow.props.visible).toBe(true);
-    expect(authFlow.props.notice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(authFlow.props).not.toHaveProperty("notice");
   });
 
   it("sem sessão salva, não tenta retomar o acesso", async () => {
@@ -295,14 +293,14 @@ describe("login e home integrada", () => {
     expect(attemptSessionResume).toHaveBeenCalledTimes(1);
   });
 
-  it("retomada que não pode ser concluída abre o login com a orientação neutra", async () => {
+  it("retomada que não pode ser concluída abre o login", async () => {
     restoreSession.mockResolvedValue(SESSION);
     await render(SessionState);
 
     const state = renderer.root.findByType("SessionState").props;
     expect(state.isAuthenticated).toBe(false);
     expect(state.resumeStatus).toBeNull();
-    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice).toEqual({ id: 1 });
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -337,7 +335,7 @@ describe("login e home integrada", () => {
     const state = renderer.root.findByType("SessionState").props;
     expect(attemptSessionResume).toHaveBeenCalledTimes(1);
     expect(state.resumeStatus).toBeNull();
-    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice).toEqual({ id: 1 });
   });
 
   it("bloqueia tentativas inválidas e entra depois de autenticar", async () => {
@@ -435,7 +433,7 @@ describe("login e home integrada", () => {
     expect(clearSession.mock.calls.length).toBe(clearsAfterSignOut + 1);
   });
 
-  it("401 na chamada repetida encerra a sessão e abre o login com a orientação neutra", async () => {
+  it("401 na chamada repetida encerra a sessão e abre o login", async () => {
     await render(SessionState);
     await act(async () => {
       await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
@@ -449,7 +447,7 @@ describe("login e home integrada", () => {
     const state = renderer.root.findByType("SessionState").props;
     expect(clearSession).toHaveBeenCalled();
     expect(state.isAuthenticated).toBe(false);
-    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice).toEqual({ id: 1 });
   });
 
   it("abre a home somente depois de autenticar e persistir a sessão", async () => {

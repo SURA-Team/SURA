@@ -13,7 +13,8 @@ import { getLoginErrorFeedback } from "@/services/http/errors";
 
 export default function HomeScreen() {
   const { loginNotice, signIn } = useAuth();
-  // O login começa fechado e só abre sozinho quando a retomada falha.
+  // O login começa fechado e só abre sozinho quando a retomada falha ou a
+  // sessão termina, sem aviso: a própria tela já diz o que fazer (AUTH 06.3).
   const [isLoginVisible, setIsLoginVisible] = useState(Boolean(loginNotice));
   const [handledNoticeId, setHandledNoticeId] = useState(
     loginNotice?.id ?? null,
@@ -87,7 +88,6 @@ export default function HomeScreen() {
 
       <AuthFlow
         visible={isLoginVisible}
-        notice={loginNotice?.message}
         brandHeight={brandHeight}
         onClose={() => setIsLoginVisible(false)}
         onLogin={handleLogin}

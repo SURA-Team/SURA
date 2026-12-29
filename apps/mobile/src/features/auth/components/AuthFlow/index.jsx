@@ -23,7 +23,6 @@ const EMPTY_RECOVERY = Object.freeze({ email: "", codeSentAt: null, resetToken: 
 
 export default function AuthFlow({
   visible,
-  notice,
   brandHeight,
   onClose,
   onLogin,
@@ -200,7 +199,6 @@ export default function AuthFlow({
       default:
         return (
           <LoginScreen
-            notice={notice}
             onSubmit={onLogin}
             onForgotPassword={() => navigateTo(SCREENS.FORGOT_PASSWORD)}
             onHelp={() => navigateTo(SCREENS.HELP)}
