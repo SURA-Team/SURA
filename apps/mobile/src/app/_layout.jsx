@@ -17,7 +17,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import AppShell from "@/components/layout/AppShell";
 import AppOpening from "@/components/ui/AppOpening";
@@ -48,6 +48,10 @@ const APP_SCREENS = [
   "tasks",
   "notifications",
 ];
+
+// No iPhone, as telas que os avisos e o sino abrem por cima de outra deslizam, abaixo do
+// cabeçalho: sem a animação do sistema, o gesto de voltar fecha a tela assim que começa.
+const IOS_SLIDING_SCREENS = ["tasks", "notifications"];
 
 function AppNavigator() {
   const {
@@ -103,7 +107,11 @@ function AppStack({ isAuthenticated, hasPendingFirstAccess }) {
           <AppShell screen={APP_SCREENS.includes(screen) ? screen : null}>{children}</AppShell>
         );
       }}
-      screenOptions={{ animation: "none", headerShown: false }}
+      screenOptions={({ route }) => ({
+        animation:
+          Platform.OS === "ios" && IOS_SLIDING_SCREENS.includes(route.name) ? "default" : "none",
+        headerShown: false,
+      })}
     >
       <Stack.Protected guard={!isAuthenticated}>
         <Stack.Screen name="index" />

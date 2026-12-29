@@ -283,9 +283,11 @@ pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 Depois do login há um cabeçalho só (`AppHeader`), e ele não se mexe ao trocar de
 tela: o `AppShell` envolve a pilha da raiz, pela prop `layout`, e o mostra acima dela
 nas rotas de `APP_SCREENS`. A troca de módulo não tem animação, e a de dentro de um
-módulo move só o que está abaixo do cabeçalho. Por isso nenhuma tela nem layout de
-módulo usa o `AppHeader`, e um módulo novo entra em `APP_SCREENS`
-(`components/layout/__tests__/fixed-header.test.js` confere).
+módulo move só o que está abaixo do cabeçalho. No iPhone, Tarefas e Notificações, que os
+avisos e o sino abrem por cima de outra tela, também deslizam abaixo dele
+(`IOS_SLIDING_SCREENS`): sem a animação do sistema, o gesto de voltar não acompanha o
+dedo. Nenhuma tela nem layout de módulo usa o `AppHeader`, e um módulo novo entra em
+`APP_SCREENS` (`components/layout/__tests__/fixed-header.test.js` confere).
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; o menu abre com
 a seção da rota atual expandida. "Vínculos", "Usuários",

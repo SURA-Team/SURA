@@ -45,6 +45,7 @@ jest.mock("@/components/layout/AppHeader", () => function AppHeader() {
 const fs = require("fs");
 const path = require("path");
 const React = require("react");
+const { Platform } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const { ExpoRoot } = require("expo-router/build/ExpoRoot");
@@ -55,7 +56,8 @@ const { navigationRef } = require("expo-router/build/global-state/navigationRef"
 const { inMemoryContext } = require("expo-router/build/testing-library/context-stubs");
 const { ACCESS_STAGE } = require("@/services/auth/access-stage");
 
-const APP_FOLDER = path.resolve(__dirname, "../../../app");
+const SOURCE_FOLDER = path.resolve(__dirname, "../../..");
+const APP_FOLDER = path.join(SOURCE_FOLDER, "app");
 const EMPTY_SCREEN = () => null;
 
 function routesIn(folder, prefix = "") {
@@ -81,6 +83,7 @@ const SIGNED_IN = {
 const FIRST_ACCESS = { ...SIGNED_IN, accessStage: ACCESS_STAGE.PASSWORD_CHANGE };
 
 let renderer;
+let platform;
 
 /** O número de cada cabeçalho na tela. */
 const headers = () => renderer.root.findAllByType("AppHeader").map((node) => node.props.number);
@@ -112,7 +115,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => renderer.unmount());
+  act(() => renderer?.unmount());
+  renderer = null;
+  platform?.restore();
 });
 
 it("é o mesmo cabeçalho em todos os módulos, abertos pelo menu", async () => {
@@ -143,7 +148,25 @@ it("continua o mesmo ao abrir uma tela por cima de outro módulo e ao voltar", a
   expect(headers()).toEqual([1]);
 });
 
-it("fica fora das telas, e nenhum módulo entra deslizando", async () => {
+it("só a moldura (`AppShell`) monta o cabeçalho", () => {
+  // Nos outros testes, as telas ficam vazias: um cabeçalho dentro delas só aparece no arquivo.
+  const users = fs
+    .readdirSync(SOURCE_FOLDER, { recursive: true })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /\.jsx?$/.test(file) && !file.includes("__tests__"))
+    .filter((file) =>
+      /["'][^"'\n]*\/AppHeader["']/.test(fs.readFileSync(path.join(SOURCE_FOLDER, file), "utf8")),
+    );
+
+  expect(users).toEqual(["components/layout/AppShell/index.jsx"]);
+});
+
+// No iPhone, o gesto de voltar precisa da animação do sistema nas telas abertas por cima.
+it.each([
+  ["android", []],
+  ["ios", ["notifications", "tasks"]],
+])("no %s, fica fora das telas, e só deslizam: %j", async (os, slidingScreens) => {
+  platform = jest.replaceProperty(Platform, "OS", os);
   await openApp(SIGNED_IN);
   for (const name of MODULES) await act(async () => router.push(`/${name}`));
 
@@ -161,7 +184,11 @@ it("fica fora das telas, e nenhum módulo entra deslizando", async () => {
   };
   const rootScreens = renderer.root.findAll((node) => isScreen(node) && !insideScreen(node));
   expect(rootScreens.length).toBeGreaterThanOrEqual(MODULES.length);
-  for (const screen of rootScreens) expect(screen.props.stackAnimation).toBe("none");
+  // A chave da rota começa pelo nome dela: "notifications:0-7".
+  const sliding = rootScreens
+    .filter((screen) => screen.props.stackAnimation !== "none")
+    .map((screen) => screen.props.screenId.split(":")[0]);
+  expect(sliding.sort()).toEqual(slidingScreens);
 });
 
 it("aparece com o login e some ao sair; a entrada e o primeiro acesso não o têm", async () => {
