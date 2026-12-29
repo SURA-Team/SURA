@@ -37,7 +37,7 @@ jest.mock("expo-image-picker", () => ({
 }));
 
 const React = require("react");
-const { Text } = require("react-native");
+const { ScrollView, StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const DocumentPicker = require("expo-document-picker");
 const { router } = require("expo-router");
@@ -169,6 +169,19 @@ describe("resultado do envio (SPEC-001, Histórias 1 e 2)", () => {
     expect(texts().some((value) => /baixar/i.test(value))).toBe(false);
     // A promessa do aviso voltou com as notificações (SPEC-040, FR-016; DEC-065 q1).
     expect(texts()).toContain("Você será avisado nas notificações quando o arquivo for liberado.");
+  });
+
+  it("o relógio do enviado é laranja, e a situação continua marrom (ARQ 01.19)", async () => {
+    await render();
+    await sendFiles(pdf("relatorio-mensal.pdf"));
+
+    const clock = renderer.root.findAll((node) => node.props.name === "clock" && node.props.size === 32)[0];
+    expect(clock.props.color).toBe("#B26A00");
+    const status = renderer.root.findAllByType(Text).find((node) => node.props.children === "Em verificação");
+    expect(StyleSheet.flatten(status.props.style).color).toBe("#7A4A00");
+    // Sem o "Voltar", o cartão do resultado mantém o espaço de cima do frame.
+    const { contentContainerStyle } = renderer.root.findByType(ScrollView).props;
+    expect(StyleSheet.flatten(contentContainerStyle).paddingTop).toBe(24);
   });
 
   it('mostra o liberado com "Ver arquivo" (US2-c2, ARQ 01.20)', async () => {
