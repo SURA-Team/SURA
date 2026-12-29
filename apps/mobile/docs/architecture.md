@@ -108,11 +108,14 @@ Fachada dos serviços (escolhe a implementação)
   caracteres ou mais, busca pelo nome, pelo
   `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
   `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
-  As recusas viram aviso pelo `features/chat/new-conversation-model.js`; a de uma
-  pessoa de perfil restrito, ainda sem conversa, leva a `/chat/restricted`; sem
+  As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
   conexão, os colegas ficam bloqueados até a busca voltar a responder. O toque que
   abre a conversa (`useOpenColleague`) e a lista de colegas
-  (`components/ColleagueList`) são os mesmos da busca da lista de conversas.
+  (`components/ColleagueList`) são os mesmos da busca da lista de conversas. Com
+  quem tem perfil restrito, o aplicativo procura a conversa que já existe, na lista
+  e em Solicitações (`existing-conversation.js`), e, sem ela, abre
+  `/chat/restricted`. Ele não chama `openDirectConversation`: a recusa do servidor
+  entra na auditoria como acesso negado (RN-AUTH-28).
 - `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens e,
   no rodapé, o campo de escrever, só com `viewer.canPublish` e sem `readOnly`,
   ou, no lugar dele, o aviso com o cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20

@@ -309,9 +309,6 @@ describe("abrir a conversa", () => {
     expect(openFailureOf({ status: 409, code: CHAT_ERROR_CODES.CONVERSATION_ACTION_NOT_ALLOWED })).toBe(
       OPEN_FAILURE.NOT_ALLOWED,
     );
-    const forbidden = (requiredPermission) => ({ status: 403, code: "FORBIDDEN", details: { requiredPermission } });
-    expect(openFailureOf(forbidden("chat.restrictedProfiles.contact"))).toBe(OPEN_FAILURE.RESTRICTED_PROFILE);
-    expect(openFailureOf(forbidden("chat.channels.create"))).toBe(OPEN_FAILURE.ERROR);
     expect(openFailureOf({ status: 400, code: "VALIDATION_ERROR" })).toBe(OPEN_FAILURE.ERROR);
   });
 });

@@ -130,8 +130,8 @@ describe("busca de colegas (CHAT 23.14 e 23.15)", () => {
       await row.props.onPress(row.props.profile);
     });
 
-    // Quem recusa é o servidor, e nada é criado.
-    await expect(open.mock.results[0].value).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // O servidor recusaria e registraria um acesso negado (RN-AUTH-28).
+    expect(open).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/chat\/restricted\?profile=/));
     expect(router.replace).not.toHaveBeenCalled();
   });

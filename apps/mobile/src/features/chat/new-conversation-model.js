@@ -1,6 +1,5 @@
 import {
   CHAT_ERROR_CODES,
-  CHAT_RESTRICTED_PERMISSIONS,
   CHAT_SEARCH_MAX_LENGTH,
   CHAT_SEARCH_MIN_LENGTH,
 } from "@/services/chat/chat-types";
@@ -27,7 +26,6 @@ export function isSearchable(term) {
 export const OPEN_FAILURE = Object.freeze({
   OFFLINE: "offline",
   USER_UNAVAILABLE: "user-unavailable",
-  RESTRICTED_PROFILE: "restricted-profile",
   NOT_ALLOWED: "not-allowed",
   ERROR: "error",
 });
@@ -35,22 +33,15 @@ export const OPEN_FAILURE = Object.freeze({
 /**
  * Motivo da recusa de `openDirectConversation`: sem conexão quando o pedido
  * não chegou ao servidor; colega inativo, inexistente ou ainda não ativo pelo
- * `CONVERSATION_USER_UNAVAILABLE` (DEC-007 q2, cenário 1.4); pessoa de perfil
- * restrito, ainda sem conversa com ela, pelo 403 da permissão de contato
- * (SPEC-023, cenário 2.1); colaborador autenticado que não está ativo pelo
- * `CONVERSATION_ACTION_NOT_ALLOWED`; os demais, erro.
+ * `CONVERSATION_USER_UNAVAILABLE` (DEC-007 q2, cenário 1.4); colaborador
+ * autenticado que não está ativo pelo `CONVERSATION_ACTION_NOT_ALLOWED`; os
+ * demais, erro.
  */
 export function openFailureOf(error) {
   if (!error) return null;
   if (loadFailureOf(error) === LOAD_FAILURE.OFFLINE) return OPEN_FAILURE.OFFLINE;
   if (error.code === CHAT_ERROR_CODES.CONVERSATION_USER_UNAVAILABLE) {
     return OPEN_FAILURE.USER_UNAVAILABLE;
-  }
-  if (
-    error.code === "FORBIDDEN" &&
-    error.details?.requiredPermission === CHAT_RESTRICTED_PERMISSIONS.CONTACT
-  ) {
-    return OPEN_FAILURE.RESTRICTED_PROFILE;
   }
   if (error.code === CHAT_ERROR_CODES.CONVERSATION_ACTION_NOT_ALLOWED) {
     return OPEN_FAILURE.NOT_ALLOWED;
@@ -59,10 +50,7 @@ export function openFailureOf(error) {
   return OPEN_FAILURE.ERROR;
 }
 
-/**
- * Título e frase do aviso para cada motivo. `name` é o nome do colega tocado. O perfil
- * restrito não tem aviso: leva à tela que orienta a falar com a liderança (CHAT 23.15).
- */
+/** Título e frase do aviso para cada motivo. `name` é o nome do colega tocado. */
 export function openFailureNoticeOf(failure, name) {
   switch (failure) {
     case OPEN_FAILURE.OFFLINE:

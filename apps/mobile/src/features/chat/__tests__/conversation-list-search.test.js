@@ -510,25 +510,57 @@ describe("colegas (CHAT 22.04)", () => {
 
     await tapColleague(CAMILA_ID);
 
-    // Quem recusa é o servidor, e nada é criado.
-    await expect(open.mock.results[0].value).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // O servidor recusaria e registraria um acesso negado (RN-AUTH-28).
+    expect(open).not.toHaveBeenCalled();
     expect(router.push.mock.calls).toEqual([[expect.stringMatching(/^\/chat\/restricted\?profile=/)]]);
     // Só a nota sobre a presença, que não tem título: nenhum aviso de falha.
     expect(alerts().map((alert) => alert.props.title)).toEqual([undefined]);
     expect(colleague(CAMILA_ID).props.busy).toBe(false);
   });
 
-  it("quando a pessoa de perfil restrito mandou uma solicitação, o toque a abre", async () => {
+  /** Camila, de perfil restrito, abre a conversa com Carlos; `text`, se já escreveu. */
+  async function openedByCamila(text) {
     const camila = contextOf({ id: CAMILA_ID, roles: [] });
-    const request = await chatService.openDirectConversation({ userId: CARLOS.id }, camila);
-    simulateIncomingMessage(request.id, CAMILA_ID, "Oi, Carlos. Pode me mandar o comprovante?");
+    const { id } = await chatService.openDirectConversation({ userId: CARLOS.id }, camila);
+    if (text) simulateIncomingMessage(id, CAMILA_ID, text);
+    return id;
+  }
+
+  it.each([
+    ["nova", async () => {}],
+    ["arquivada", (id) => chatService.archiveConversationRequest(id, contextOf(CARLOS))],
+  ])("a solicitação %s de quem tem perfil restrito abre", async (_name, prepare) => {
+    const id = await openedByCamila("Oi, Carlos. Pode me mandar o comprovante?");
+    await prepare(id);
     await render(CARLOS);
     await type("Camila");
     expect(colleague(CAMILA_ID).props.tag).toBe(RESTRICTED_CONTACT_TAG);
 
     await tapColleague(CAMILA_ID);
 
-    expect(router.push.mock.calls).toEqual([[`/chat/${request.id}`]]);
+    expect(router.push.mock.calls).toEqual([[`/chat/${id}`]]);
+  });
+
+  it("se quem tem perfil restrito abriu a conversa e não escreveu, o toque leva à orientação", async () => {
+    await openedByCamila();
+    await render(CARLOS);
+    await type("Camila");
+
+    await tapColleague(CAMILA_ID);
+
+    expect(router.push.mock.calls).toEqual([[expect.stringMatching(/^\/chat\/restricted\?profile=/)]]);
+  });
+
+  it("a falha ao procurar a conversa com quem tem perfil restrito vira aviso, sem a orientação", async () => {
+    jest.spyOn(chatService, "listConversationRequests").mockRejectedValue(serverError());
+    await render(CARLOS);
+    await type("Camila");
+
+    await tapColleague(CAMILA_ID);
+
+    expect(alerts().map((alert) => alert.props.title)).toContain("Não foi possível abrir a conversa");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(colleague(CAMILA_ID).props).toMatchObject({ busy: false, disabled: false });
   });
 
   it("o motivo de a conversa não abrir some na próxima busca", async () => {
