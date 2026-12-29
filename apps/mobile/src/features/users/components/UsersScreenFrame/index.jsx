@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import PageHeading from "@/components/ui/PageHeading";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import { colors } from "@/theme";
+import { colors, shadows } from "@/theme";
 
 /**
  * Estrutura comum das telas de Usuários: rolagem, "Voltar" opcional, título e
@@ -96,10 +96,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
 });
