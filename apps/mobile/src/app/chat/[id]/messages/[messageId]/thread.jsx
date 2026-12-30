@@ -7,7 +7,6 @@ import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
 import { ThreadHeader } from "@/features/chat/components/ConversationHeader";
-import { STICK_TO_END_DISTANCE } from "@/features/chat/components/MessageArea";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import {
   replyCountTextOf,
@@ -24,6 +23,7 @@ import {
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
 import { isFormerParticipant } from "@/features/chat/history-access";
+import { showListEnd, STICK_TO_END_DISTANCE } from "@/features/chat/list-end";
 import { rememberedMessageOf } from "@/features/chat/message-info-model";
 import { replyCountOf } from "@/features/chat/thread-model";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
@@ -91,15 +91,18 @@ export default function ThreadScreen() {
     sendAttachments: thread.sendAttachments,
   });
 
+  const showsComposer = canWrite && thread.status === "ready";
   const rows = rowsOf(thread, root);
   const listRef = useRef(null);
   const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
 
+  // O campo entra junto com as respostas e também encurta a lista: ali o tópico fica no começo, e a
+  // altura só passa a valer com o campo já na tela.
   function handleLayout({ nativeEvent }) {
     const { offset, contentHeight, viewportHeight } = metricsRef.current;
-    metricsRef.current.viewportHeight = nativeEvent.layout.height;
+    metricsRef.current.viewportHeight = showsComposer ? nativeEvent.layout.height : 0;
     if (viewportHeight > 0 && contentHeight - (offset + viewportHeight) < STICK_TO_END_DISTANCE) {
-      listRef.current?.scrollToEnd({ animated: false });
+      showListEnd(listRef);
     }
   }
 
@@ -160,7 +163,7 @@ export default function ThreadScreen() {
         scrollEventThrottle={16}
         style={styles.list}
       />
-      {canWrite && thread.status === "ready" ? (
+      {showsComposer ? (
         <Composer
           attachments={attach.composer}
           context={context}

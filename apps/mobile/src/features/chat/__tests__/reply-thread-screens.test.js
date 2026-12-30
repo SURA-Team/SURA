@@ -77,6 +77,18 @@ const texts = () =>
     .findAllByType(Text)
     .flatMap((node) => [].concat(node.props.children))
     .filter((item) => typeof item === "string");
+/** Os pedidos de ida ao fim que chegam ao `ScrollView` do tópico. */
+function spyOnListEnd() {
+  const scrollToEnd = jest.fn();
+  jest.spyOn(FlatList.prototype, "getScrollResponder").mockReturnValue({ scrollToEnd });
+  jest.spyOn(global, "requestAnimationFrame").mockImplementation(() => 0);
+
+  return scrollToEnd;
+}
+const threadList = () => renderer.root.findByType(FlatList).props;
+const listSized = (height) =>
+  act(async () => threadList().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }));
+const contentSized = (height) => act(async () => threadList().onContentSizeChange(390, height));
 const byLabel = (label) =>
   renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
 const send = (body, extra = {}) =>
@@ -89,6 +101,7 @@ const send = (body, extra = {}) =>
 beforeEach(() => chat.resetChatMock());
 
 afterEach(() => {
+  jest.restoreAllMocks();
   act(() => renderer?.unmount());
   renderer = null;
 });
@@ -237,28 +250,53 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
   });
 
   it("quando o teclado encurta a lista, quem via o fim continua vendo; quem lia o começo, não sai dele (AJUSTE-039)", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
     const root = await send("Quem abre a recepção amanhã?");
     await renderThread(root.id);
-    const list = () => renderer.root.findByType(FlatList).props;
-    const listSized = (height) =>
-      act(async () => list().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }));
 
     // Respostas que cabem na tela, até o teclado abrir.
     await listSized(600);
-    await act(async () => list().onContentSizeChange(390, 400));
+    await contentSized(400);
     expect(scrollToEnd).not.toHaveBeenCalled();
     await listSized(300);
     expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }]]);
 
     // Um tópico longo, no começo dele.
     scrollToEnd.mockClear();
-    await act(async () => list().onContentSizeChange(390, 2000));
-    await act(async () => list().onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } }));
+    await contentSized(2000);
+    await act(async () => threadList().onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } }));
     await listSized(600);
     await listSized(300);
     expect(scrollToEnd).not.toHaveBeenCalled();
-    scrollToEnd.mockRestore();
+  });
+
+  it("abre na mensagem de origem, mesmo com o campo encurtando a lista ao entrar com as respostas (AJUSTE-039)", async () => {
+    const scrollToEnd = spyOnListEnd();
+    const root = await send("Quem cobre o turno da noite?");
+    const { listThreadMessages } = chat;
+    let answer;
+    jest.spyOn(chat, "listThreadMessages").mockImplementationOnce(
+      (...params) =>
+        new Promise((resolve) => {
+          answer = () => resolve(listThreadMessages(...params));
+        }),
+    );
+    await renderThread(root.id);
+    expect(texts()).toContain(THREAD_LOADING_DIVIDER);
+    expect(renderer.root.findAllByType(Composer)).toHaveLength(0);
+    await listSized(640);
+    await contentSized(330);
+
+    // O celular avisa a altura da lista antes da altura do conteúdo novo.
+    await act(async () => answer());
+    expect(renderer.root.findAllByType(Composer)).toHaveLength(1);
+    await listSized(580);
+    await contentSized(620);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+
+    // Com o campo na tela, o teclado leva junto quem via o fim.
+    await listSized(290);
+    expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }]]);
   });
 });
 

@@ -123,6 +123,33 @@ async function listSized(height) {
   });
 }
 
+/** Os pedidos de ida ao fim que chegam ao `ScrollView`, quem conhece a altura real do conteúdo. */
+function spyOnListEnd() {
+  const scrollToEnd = jest.fn();
+  jest.spyOn(FlatList.prototype, "getScrollResponder").mockReturnValue({ scrollToEnd });
+  // A repetição do quadro seguinte tem teste próprio.
+  jest.spyOn(global, "requestAnimationFrame").mockImplementation(() => 0);
+
+  return scrollToEnd;
+}
+
+/**
+ * As medidas como o celular avisa: a da lista antes da do conteúdo, e nenhuma
+ * que não tenha mudado na mesma lista. O conteúdo ocupa ao menos a altura dela.
+ */
+function createMeasurer() {
+  const seen = new WeakMap();
+
+  return async (viewportHeight, naturalHeight) => {
+    const { instance } = list();
+    const last = seen.get(instance) ?? {};
+    const contentHeight = Math.max(viewportHeight, naturalHeight);
+    seen.set(instance, { viewportHeight, contentHeight });
+    if (last.viewportHeight !== viewportHeight) await listSized(viewportHeight);
+    if (last.contentHeight !== contentHeight) await contentSized(contentHeight);
+  };
+}
+
 afterEach(() => {
   jest.restoreAllMocks();
   act(() => renderer?.unmount());
@@ -265,17 +292,32 @@ describe("área das mensagens em FlatList (T029)", () => {
   });
 
   it("sem não lidas, abre no fim (cenário 1.1)", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
+    const estimated = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
     const scrollToIndex = jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
     await renderArea({ messages });
     await contentSized();
 
-    expect(scrollToEnd).toHaveBeenCalled();
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
+    // Sem linhas medidas, o fim que a `FlatList` calcula é o começo da lista.
+    expect(estimated).not.toHaveBeenCalled();
     expect(scrollToIndex).not.toHaveBeenCalled();
   });
 
+  it("a ida ao fim se repete no quadro seguinte, com a tela nova já montada (AJUSTE-039)", async () => {
+    const scrollToEnd = spyOnListEnd();
+    const frames = [];
+    requestAnimationFrame.mockImplementation((callback) => frames.push(callback));
+    await renderArea({ messages });
+    await contentSized();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+
+    frames.forEach((callback) => callback());
+    expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }], [{ animated: false }]]);
+  });
+
   it("com não lidas, mostra a divisão antes da primeira não lida e abre nela (cenário 1.2, CHAT 26.01)", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
     const scrollToIndex = jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
     await renderArea({ messages, unreadDivider: { seq: 4, count: 2 } });
 
@@ -292,7 +334,7 @@ describe("área das mensagens em FlatList (T029)", () => {
   });
 
   it("depois de uma nova carga (ida ao fim), abre no fim, mesmo com a divisão", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
     const scrollToIndex = jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
     const props = { messages, unreadDivider: { seq: 4, count: 2 } };
     await renderArea(props);
@@ -306,7 +348,6 @@ describe("área das mensagens em FlatList (T029)", () => {
   });
 
   it("perto do topo, com mais antes, pede o trecho anterior; carregando, o aviso do CHAT 26.03 (cenário 1.3)", async () => {
-    jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
     const onLoadOlder = jest.fn();
     const props = { messages, hasMoreBefore: true, olderStatus: "idle", onLoadOlder };
     await renderArea(props);
@@ -332,7 +373,6 @@ describe("área das mensagens em FlatList (T029)", () => {
   });
 
   it("na falha do trecho anterior, o aviso do CHAT 26.13 com 'Tentar novamente', sem repetir sozinho", async () => {
-    jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
     const onLoadOlder = jest.fn();
     const onRetryOlder = jest.fn();
     await renderArea({ messages, hasMoreBefore: true, olderStatus: "error", onLoadOlder, onRetryOlder });
@@ -374,6 +414,37 @@ describe("área das mensagens em FlatList (T029)", () => {
     expect(onLoadNewer).toHaveBeenCalledTimes(1);
   });
 
+  it("o último trecho que chega não leva ao fim quem lia as não lidas (FR-007)", async () => {
+    jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
+    const props = { messages, unreadDivider: { seq: 4, count: 2 } };
+    await renderArea({ ...props, hasMoreAfter: true });
+    await contentSized();
+    // O fim do que já chegou.
+    await scrollTo(1500);
+
+    await updateArea({ ...props, hasMoreAfter: false });
+    await contentSized(4000);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+
+    await scrollTo(3500, { contentHeight: 4000 });
+    await contentSized(4060);
+    expect(scrollToEnd).toHaveBeenCalled();
+  });
+
+  it("o trecho que cabe na tela, com mais mensagens por vir, não conta como o fim (FR-007)", async () => {
+    jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
+    const props = { messages, unreadDivider: { seq: 4, count: 2 } };
+    const measure = createMeasurer();
+    await renderArea({ ...props, hasMoreAfter: true });
+    await measure(500, 400);
+
+    await updateArea({ ...props, hasMoreAfter: false });
+    await measure(500, 1400);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+  });
+
   it("informa se a pessoa está vendo o fim e mostra 'N mensagens novas' com a ida ao fim (cenário 1.5, CHAT 26.05)", async () => {
     const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
     const onFollowingChange = jest.fn();
@@ -399,7 +470,7 @@ describe("área das mensagens em FlatList (T029)", () => {
   });
 
   it("quando o teclado encurta a lista, quem via o fim continua vendo (AJUSTE-039)", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
     await renderArea({ messages });
     await listSized(500);
     expect(scrollToEnd).not.toHaveBeenCalled();
@@ -412,8 +483,42 @@ describe("área das mensagens em FlatList (T029)", () => {
     }
   });
 
+  it.each([
+    ["depois das mensagens", { isLoading: false }],
+    ["antes das mensagens", { isLoading: true }],
+  ])(
+    "com não lidas que cabem na tela, o teclado também não esconde o fim (conversa que chega %s; AJUSTE-039)",
+    async (_order, { isLoading }) => {
+      const scrollToEnd = spyOnListEnd();
+      const scrollToIndex = jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+      const onFollowingChange = jest.fn();
+      const props = { messages, onFollowingChange, unreadDivider: { seq: 2, count: 4 } };
+      const measure = createMeasurer();
+      if (isLoading) {
+        await renderArea({ ...props, isLoading });
+        await measure(500, 330);
+        await updateArea({ ...props, isLoading: false });
+      } else {
+        await renderArea(props);
+      }
+      await measure(500, 400);
+      // Tudo à vista: a rolagem até a divisão não sai do lugar, e o Android não avisa nada.
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+
+      await measure(250, 400);
+      expect(scrollToEnd).toHaveBeenCalled();
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+
+      // A resposta enviada também aparece.
+      scrollToEnd.mockClear();
+      await measure(250, 460);
+      expect(scrollToEnd).toHaveBeenCalled();
+      expect(onFollowingChange).not.toHaveBeenCalledWith(false);
+    },
+  );
+
   it("quando o teclado encurta a lista, quem lia mensagens antigas não sai do lugar (AJUSTE-039)", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
     await renderArea({ messages });
     await contentSized();
     await scrollTo(600);

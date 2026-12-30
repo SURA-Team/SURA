@@ -699,7 +699,9 @@ alcançam.
       da legenda ficam acima do teclado, nos mesmos aparelhos.
 - [ ] A conversa abre no fim, e a mensagem nova rola a área quando o
       colaborador está perto do fim, mas não quando ele está lendo mensagens
-      antigas.
+      antigas. Repetir numa conversa 1 pra 1 com mais de uma tela de mensagens
+      e com uma foto recebida, que aparece inteira. O tópico com muitas
+      respostas abre na mensagem de origem.
 - [ ] Em dois aparelhos, sem mocks, com o `chat-api` no Compose, a mensagem
       enviada num aparece no outro sem recarregar a conversa, e a lista do
       outro leva a conversa ao topo com o ponto de não lida.

@@ -3,15 +3,13 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import { newMessagesLabelOf, unreadLabelOf } from "@/features/chat/history-presentation";
+import { showListEnd, STICK_TO_END_DISTANCE } from "@/features/chat/list-end";
 import { buildTimeline, withUnreadDivider } from "@/features/chat/message-model";
 import { colors, fontVariants, typography } from "@/theme";
 
 // Esqueleto dos balões enquanto as mensagens carregam (CHAT 24.02): larguras
 // do frame, alternando os lados.
 const SKELETON_WIDTHS = Object.freeze([220, 180, 250, 140, 200]);
-
-// Distância do fim da rolagem em que a área ainda acompanha a mensagem nova.
-export const STICK_TO_END_DISTANCE = 80;
 
 // Distância do topo (e do fim) em que o próximo trecho já é pedido (SPEC-026).
 const EDGE_DISTANCE = 200;
@@ -195,7 +193,11 @@ export default function MessageArea({
       contentHeight: contentSize.height,
       viewportHeight: layoutMeasurement.height,
     };
-    setNearEnd(contentSize.height - (contentOffset.y + layoutMeasurement.height) < STICK_TO_END_DISTANCE);
+    // No fim do que já chegou ainda faltam mensagens: a pessoa não está vendo o fim (FR-007).
+    setNearEnd(
+      !hasMoreAfter &&
+        contentSize.height - (contentOffset.y + layoutMeasurement.height) < STICK_TO_END_DISTANCE,
+    );
     loadEdges();
   }
 
@@ -208,11 +210,14 @@ export default function MessageArea({
     positionedRef.current = true;
     openedRef.current = true;
 
+    // A conversa que cabe na tela mostra o fim mesmo aberta na primeira não lida. Quem decide é a
+    // medida: o Android só avisa a rolagem que sai do lugar.
+    const { contentHeight, viewportHeight } = metricsRef.current ?? {};
+    setNearEnd(!hasMoreAfter && (dividerIndex < 0 || contentHeight - viewportHeight < STICK_TO_END_DISTANCE));
     if (dividerIndex >= 0) {
-      setNearEnd(false);
       listRef.current?.scrollToIndex?.({ index: dividerIndex, viewPosition: 0, animated: false });
     } else {
-      listRef.current?.scrollToEnd?.({ animated: false });
+      showListEnd(listRef);
     }
   }
 
@@ -225,7 +230,7 @@ export default function MessageArea({
       return;
     }
     // Com a janela no fim e a pessoa vendo o fim, acompanha a mensagem nova.
-    if (nearEndRef.current && !hasMoreAfter) listRef.current?.scrollToEnd?.({ animated: false });
+    if (nearEndRef.current && !hasMoreAfter) showListEnd(listRef);
     // A janela não enche a tela: o trecho seguinte não esperaria uma rolagem.
     loadEdges();
   }
@@ -234,9 +239,7 @@ export default function MessageArea({
     const viewportHeight = nativeEvent?.layout?.height ?? 0;
     metricsRef.current = { offset: 0, contentHeight: 0, ...metricsRef.current, viewportHeight };
     // O teclado e o campo que cresce encurtam a lista por baixo: quem via o fim continua vendo.
-    if (positionedRef.current && nearEndRef.current && !hasMoreAfter) {
-      listRef.current?.scrollToEnd?.({ animated: false });
-    }
+    if (positionedRef.current && nearEndRef.current && !hasMoreAfter) showListEnd(listRef);
   }
 
   // A primeira não lida ainda não foi desenhada: chega perto pela altura média
@@ -325,6 +328,9 @@ export default function MessageArea({
   return (
     <View style={styles.area}>
       <FlatList
+        // Cada carga abre uma lista nova, que avisa o tamanho do conteúdo. Na mesma lista, a conversa
+        // que cabe na tela ocupa o mesmo que o "Carregando", e a abertura não seria posicionada.
+        key={isLoading ? "loading" : "messages"}
         ListFooterComponent={
           hasContent && endNotice ? (
             <View style={styles.endNotice}>

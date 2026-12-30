@@ -549,7 +549,9 @@ tela subiria duas vezes. Ele vale para quem lê a margem por `useSafeAreaInsets`
 contexto; o `SafeAreaView` a lê direto do sistema.
 
 A lista encurta por baixo quando o campo sobe. Na conversa e no tópico, quem via o fim
-continua vendo; quem lia mensagens antigas não sai do lugar.
+continua vendo; quem lia mensagens antigas não sai do lugar. Para ir ao fim, use o
+`showListEnd` (`src/features/chat/list-end.js`), e não o `scrollToEnd` da `FlatList`: ela
+calcula o fim pela média das linhas e, antes de medi-las, para no lugar errado.
 
 ### Design tokens (`src/theme`)
 
