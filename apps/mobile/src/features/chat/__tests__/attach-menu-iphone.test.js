@@ -176,7 +176,10 @@ describe("a volta do seletor", () => {
     await choose("ios", "gallery", PHOTO);
     await wait(700);
 
-    await act(async () => preview().onAddMore());
+    // Sem esperar a resposta: com uma espera a mais, o caso falha na conferência, e não por tempo.
+    await act(async () => {
+      preview().onAddMore();
+    });
 
     expect(preview().images).toHaveLength(2);
   });
