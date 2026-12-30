@@ -12,7 +12,7 @@ export const NOTICE_TEXTS = Object.freeze({
 
 const NOTICE_ICONS = Object.freeze({
   [MESSAGE_NOTICE.DELETED_BY_AUTHOR]: "trash",
-  [MESSAGE_NOTICE.REMOVED_BY_MODERATION]: "shield-check",
+  [MESSAGE_NOTICE.REMOVED_BY_MODERATION]: "shield",
   // CHAT 31.16 (Suricato 65f14020, 031-10).
   [MESSAGE_NOTICE.UNSUPPORTED]: "info",
 });

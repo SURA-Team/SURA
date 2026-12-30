@@ -30,11 +30,12 @@ Fachada dos serviços (escolhe a implementação)
 ### Rotas
 
 - `src/app/_layout.jsx`: carrega fontes, controla a splash screen, instala o
-  `AuthProvider` e declara a pilha de navegação.
+  `AuthProvider` e declara a pilha de navegação, dentro do `AppShell`, que tem o
+  cabeçalho do app.
 - `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
   recuperação de senha e suporte.
-- `src/app/home.jsx`: primeira rota autenticada; mostra o `AppHeader` padrão e
-  a mensagem provisória "Tela em desenvolvimento".
+- `src/app/home.jsx`: primeira rota autenticada; mostra a mensagem provisória
+  "Tela em desenvolvimento".
 - `src/app/properties/index.jsx`: listagem de propriedades.
 - `src/app/properties/new.jsx`: cadastro em quatro etapas.
 - `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
@@ -86,6 +87,20 @@ Fachada dos serviços (escolhe a implementação)
   de sem conexão aparece também com a conexão em tempo real fora. As peças que se repetem nos frames (cartão de lista,
   barra fixa, faixa de sem conexão, aviso flutuante, etiquetas e marcas de
   seleção) ficam em `features/chat/components/ChatParts`.
+  "Buscar conversa ou colega" (AJUSTE-038), com 2 caracteres ou mais, troca a lista
+  pelo `features/chat/components/ConversationSearchResults`: as conversas com aquele
+  nome e, abaixo, os colegas sem conversa 1 pra 1 na lista. O contrato não busca conversa
+  pelo nome; por isso, `useConversationSearch` pede todas as conversas da pessoa
+  (`all-conversations.js`) quando ainda há páginas por carregar e compara os nomes no
+  aplicativo, sem acento, caixa nem pontuação (`conversation-search-model.js`). Os
+  colegas vêm de `searchChatDirectory` e só aparecem com todas as conversas conhecidas.
+  Quem só mandou uma solicitação está entre os colegas, e o toque abre a solicitação. A de
+  um colega inativo só aparece em Solicitações: `searchChatDirectory` só traz os ativos.
+  Sem conexão, a busca olha só as conversas já carregadas. No fim do resultado, a linha
+  "Buscar … nas mensagens" abre `/chat/search` (SPEC-033) em todas as conversas, com o
+  mesmo texto. Ele pode ser o nome de um colega e, por isso, não vai no endereço: fica em
+  `features/chat/search-origin.js`, só em memória, e some no fim da sessão. Ao sair da
+  lista, o campo perde o foco, e o teclado fecha.
 - `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
   22.04 a 22.06), com as opções "Novo grupo" e, com `chat.channels.create`,
   "Novo canal", que abrem `/chat/create` e `/chat/create?kind=channel`. Antes de
@@ -94,7 +109,14 @@ Fachada dos serviços (escolhe a implementação)
   `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
   `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
   As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
-  conexão, os colegas ficam bloqueados até a busca voltar a responder.
+  conexão, os colegas ficam bloqueados até a busca voltar a responder. O toque que
+  abre a conversa (`useOpenColleague`) e a lista de colegas
+  (`components/ColleagueList`) são os mesmos da busca da lista de conversas. Quando
+  o colega tem perfil restrito e quem toca não tem a permissão (`contactRestricted`),
+  o aplicativo procura a conversa que já existe, na lista e em Solicitações
+  (`existing-conversation.js`), e, sem ela, abre `/chat/restricted`. Nesse caso, ele
+  não chama `openDirectConversation`: a recusa do servidor entra na auditoria como
+  acesso negado (RN-AUTH-28).
 - `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens e,
   no rodapé, o campo de escrever, só com `viewer.canPublish` e sem `readOnly`,
   ou, no lugar dele, o aviso com o cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20
@@ -108,7 +130,7 @@ Fachada dos serviços (escolhe a implementação)
   confirmadas ficam só na memória. A ordem, os grupos por dia e as recusas do
   envio ficam em `features/chat/message-model.js`; o balão, em
   `components/MessageBubble`, e o campo de escrever, em `components/Composer`,
-  que acompanha o teclado por conta própria (exceção da regra de `TextInput`
+  fixo logo acima do teclado (`KeyboardSpacer`; exceção da regra de `TextInput`
   do `eslint.config.js`). A recusa 404 troca o campo pelo aviso de que a pessoa
   não participa mais; a 403 ou 409, pelo aviso de que não pode escrever, e a
   conversa é buscada de novo. Sem conexão em tempo real, a faixa de aviso e o
@@ -279,8 +301,16 @@ O `AuthProvider` guarda a etapa do acesso (`accessStage`, em
 pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
-Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários",
+Depois do login há um cabeçalho só (`AppHeader`), e ele não se mexe ao trocar de
+tela: o `AppShell` envolve a pilha da raiz, pela prop `layout`, e o mostra acima dela
+nas rotas de `APP_SCREENS`. A troca de módulo não tem animação, e a de dentro de um
+módulo move só o que está abaixo do cabeçalho. No iPhone, Tarefas e Notificações também
+deslizam abaixo dele (`IOS_SLIDING_SCREENS`): sem a animação do sistema, o gesto de voltar
+não acompanha o dedo. Nenhuma tela nem layout de módulo usa o `AppHeader`, e um módulo
+novo entra em `APP_SCREENS` (`components/layout/__tests__/fixed-header.test.js` confere).
+
+Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; o menu abre com
+a seção da rota atual expandida. "Vínculos", "Usuários",
 "Arquivos" e "Chat" são itens de primeiro nível ("Chat" sem permissão, porque a
 lista de conversas exige só a autenticação); um item de primeiro nível com
 `permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
@@ -294,13 +324,14 @@ usa; a leitura de perfis fica de fora porque, em Vínculos, os perfis são só d
 As permissões são consultadas pelo conteúdo dos papéis da sessão
 (`rolesKeyOf`, em `hooks/useUserPermissions.js`), e não pela referência do
 `user`: a retomada da sessão traz um `user` novo, lido do armazenamento, e as
-telas não podem recarregar e perder uma edição em andamento. As telas de
-Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
+telas não podem recarregar e perder uma edição em andamento. O menu, que fica
+montado o tempo todo, consulta de novo a cada abertura e, até a resposta, mostra a
+última lista. As telas de Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
 `features/links/use-link-permissions.js`).
 
-As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas empilhadas
-sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
-pilha e voltam com `router.back()`.
+A troca de módulo pelo menu usa `replace`. As telas de dentro de um módulo e as que os
+avisos e o sino abrem são empilhadas com `push` e voltam com `router.back()`. Dentro do
+módulo vale a animação padrão da pilha; na raiz, a regra do cabeçalho fixo, acima.
 
 `FileUploadFlow` concentra as três etapas, o envio dos itens um por vez
 (`sendUploadItems`) e o acompanhamento da verificação de cada um
@@ -340,17 +371,17 @@ componente (`<Nome>/index.jsx`):
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
   `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
-  `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
+  `StatusBadge`, `Stepper`, `SummaryCard`, `TextField`, `ToggleSwitch`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
   também às telas de setores, cargos e usuários.
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
-  `KeyboardAwareScrollView`, `ScreenBackground`).
+  `AppShell`, `KeyboardAwareScrollView`, `KeyboardSpacer`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
   Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
-  `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
+  `PanelEdge`, `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
   `PropertyList`, `PropertySectorStates`, mais os componentes do formulário:
   `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
@@ -412,7 +443,7 @@ O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
 
 A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
-independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
+independentes, escolhidas no `SelectField` "O que editar" e salvas uma de cada vez. Só a seção
 aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
 o "Descartar alterações?" (PROP 04.8). Ao salvar, o que vai para
 `updateProperty` é a propriedade gravada com os campos da seção por cima
@@ -471,8 +502,9 @@ está no checklist manual de [testing.md](testing.md).
      perder a virtualização;
    - **modais**: o modal é outra camada, e a rolagem da tela de trás não o
      alcança. O conteúdo do modal precisa do próprio `KeyboardAwareScrollView`.
-     Não use `KeyboardAvoidingView` — no Android ele não faz nada com
-     `behavior` indefinido, e os dois disputariam a posição.
+     Não use `KeyboardAvoidingView` junto: os dois disputariam a posição. Numa
+     folha curta, sem rolagem, como a do nome da categoria do Chat, ele serve, com
+     `behavior="padding"` nos dois sistemas; indefinido, não faz nada no Android.
 3. **Espaço de baixo por `extraBottomInset`**, nunca por `paddingBottom` no
    `contentContainerStyle`: o container soma o teclado a esse valor e substitui o
    padding.
@@ -485,10 +517,46 @@ O container repassa `onLayout`, `onContentSizeChange` e `onScroll` para quem
 usa, sem abrir mão dos seus — é o que permite a `FlatList`, que sempre manda os
 três, usá-lo como rolagem.
 
+O teclado avisa todas as telas montadas, também a que ficou por baixo. Por isso, o
+container só rola se o campo anotado ainda tem o foco: escrever numa conversa não
+move a lista de onde ela foi aberta. No navegador, rolar não tira o foco do campo.
+
 A conta em si vive em `center-focused-input.js`, separada da renderização: é a
 parte calculável do comportamento, e é onde estão os limites que erram na prática
 — deslocamento negativo, fim da rolagem, campo que já está no lugar, teclado
 cobrindo tudo. Por isso ela é a parte coberta por testes.
+
+#### O que fica fixo na base da tela
+
+O campo de escrever do Chat não rola: ele fica preso à base e sobe com o teclado. Quem
+abre o espaço é o `KeyboardSpacer` (`src/components/layout/KeyboardSpacer`, AJUSTE-039). Ele
+é o último da coluna da tela, com algo `flex: 1` acima, que encolhe para dar lugar.
+
+Cada celular reage de um jeito quando o teclado abre. Um Huawei com Android 12 encolheu o
+app inteiro: a tela já termina onde o teclado começa, e o espaço é zero. Um Samsung com
+Android 17 não encolheu nada: o espaço é o pedaço que o teclado cobre. No iPhone, a altura
+do teclado inclui a área segura de baixo, que a tela já reserva.
+
+Por isso, o `KeyboardSpacer` não soma alturas nem pergunta a versão do sistema. Ele mede
+onde a tela termina e onde o teclado começa, ocupa só o que falta e mede de novo quando
+muda de lugar. As medidas de cada tipo de aparelho estão em `keyboard-spacer.test.js`: quem
+mexer na conta acrescenta ali o aparelho em que ela falhou.
+
+Nas telas do Chat, a área segura de baixo nunca inclui o teclado. O `SystemInsetsProvider`,
+em `src/app/chat/_layout.jsx`, garante isso, porque a versão 5.11 da
+`react-native-safe-area-context`, que já vem no Expo Go, soma um ao outro no Android, e a
+tela subiria duas vezes. Ele vale para quem lê a margem por `useSafeAreaInsets` ou pelo
+contexto; o `SafeAreaView` a lê direto do sistema.
+
+A lista encurta por baixo quando o campo sobe. Na conversa e no tópico, quem via o fim
+continua vendo, e quem lia mensagens antigas não sai do lugar. A mensagem que a própria
+pessoa envia aparece sempre (`useSentMessage`). Para ir ao fim, use o `showListEnd`
+(`src/features/chat/list-end.js`), e não o `scrollToEnd` da `FlatList`: ela calcula o fim
+pela média das linhas e, antes de medi-las, para no lugar errado.
+
+O Android e o iPhone cumprem o pedido de rolagem em momentos diferentes, e contar os pedidos
+não mostra onde a lista parou. Os testes das duas telas usam um celular de mentira
+(`src/features/chat/test-support/phone-list.js`), que faz essa conta para cada sistema.
 
 ### Design tokens (`src/theme`)
 
@@ -719,11 +787,19 @@ ambiente.
 - `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
   client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço
-  de Arquivos assim que é escolhida (ADR-015). O módulo é nativo, então o
+  de Arquivos assim que é escolhida (ADR-015). Se o envio falha, o formulário
+  volta à última foto já enviada (AJUSTE-036). Enquanto o arquivo for o mesmo, a
+  tela mantém o endereço que já carregou, também ao salvar. O módulo é nativo, então o
   aplicativo precisa de um novo build do dev client depois desta mudança.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client
   precisa de um build novo.
+- `expo-clipboard` (AJUSTE-007), de "Copiar texto" no menu da mensagem, é módulo
+  nativo: depois desta mudança o dev client precisa de um build novo.
+- `@react-native-community/datetimepicker` (AJUSTE-031), do calendário dos campos
+  de data (`components/ui/DateField`), é módulo nativo: depois desta mudança o dev
+  client precisa de um build novo. O Expo Go já o traz. Na web, o ícone é só
+  enfeite, e a data é digitada.
 - `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
   client precisa de um build novo. O push só chega com as contas do FCM e do
   APNs, ainda `PENDENTE`. O `google-services.json` fica fora do repositório, e o

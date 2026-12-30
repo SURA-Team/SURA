@@ -17,8 +17,9 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import AppShell from "@/components/layout/AppShell";
 import AppOpening from "@/components/ui/AppOpening";
 import Loading from "@/components/ui/Loading";
 import SessionResumeOverlay from "@/features/auth/components/SessionResumeOverlay";
@@ -34,6 +35,23 @@ import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
 
+// Telas de depois do login, todas abaixo do mesmo cabeçalho (`AppShell`).
+const APP_SCREENS = [
+  "home",
+  "properties",
+  "sectors",
+  "job-titles",
+  "links",
+  "users",
+  "files",
+  "chat",
+  "tasks",
+  "notifications",
+];
+
+// No iPhone, Tarefas e Notificações deslizam, abaixo do cabeçalho: sem a animação do
+// sistema, o gesto de voltar fecha a tela assim que começa. As outras trocam sem animação.
+const IOS_SLIDING_SCREENS = ["tasks", "notifications"];
 
 function AppNavigator() {
   const {
@@ -80,57 +98,31 @@ function AppNavigator() {
 // disponível: o restante do app é bloqueado (FEAT-AUTH-009 e FEAT-USER-013).
 function AppStack({ isAuthenticated, hasPendingFirstAccess }) {
   return (
-    <Stack>
+    <Stack
+      // A moldura muda no mesmo instante que a tela: por fora do navegador, o cabeçalho
+      // chegaria um passo depois, e a tela nova daria um pulo para baixo.
+      layout={({ children, state }) => {
+        const screen = state.routes[state.index]?.name;
+        return (
+          <AppShell screen={APP_SCREENS.includes(screen) ? screen : null}>{children}</AppShell>
+        );
+      }}
+      screenOptions={({ route }) => ({
+        animation:
+          Platform.OS === "ios" && IOS_SLIDING_SCREENS.includes(route.name) ? "default" : "none",
+        headerShown: false,
+      })}
+    >
       <Stack.Protected guard={!isAuthenticated}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="index" />
       </Stack.Protected>
       <Stack.Protected guard={isAuthenticated && hasPendingFirstAccess}>
-        <Stack.Screen
-          name="first-access"
-          options={{ animation: "none", headerShown: false }}
-        />
+        <Stack.Screen name="first-access" />
       </Stack.Protected>
       <Stack.Protected guard={isAuthenticated && !hasPendingFirstAccess}>
-        <Stack.Screen
-          name="home"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="properties"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="sectors"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="job-titles"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="links"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="users"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="files"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="chat"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
-          name="tasks"
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="notifications"
-          options={{ headerShown: false }}
-        />
+        {APP_SCREENS.map((name) => (
+          <Stack.Screen key={name} name={name} />
+        ))}
       </Stack.Protected>
     </Stack>
   );

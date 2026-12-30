@@ -26,12 +26,16 @@ jest.mock("expo-network", () => ({
 }));
 
 const React = require("react");
+const { StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const NotificationCenterScreen = require("@/app/notifications/index").default;
 const UnavailableItemScreen = require("@/app/notifications/unavailable").default;
 const useNotifications = require("@/features/notifications/useNotifications").default;
+const BackButton = require("@/components/ui/BackButton").default;
+const Icon = require("@/components/ui/Icon").default;
 const NotificationsProvider = require("@/providers/NotificationsProvider").default;
+const { fontVariants } = require("@/theme");
 const notificationsMock = require("@/services/notifications/notifications-service.mock");
 const { MOCK_FILE_IDS } = require("@/services/mocks/fixtures/files-fixtures");
 const {
@@ -167,6 +171,24 @@ it("o item que não existe mais abre o 40.10, e o aviso continua na central", as
   expect(router.push).toHaveBeenCalledWith({ pathname: "/notifications/unavailable" });
   const page = await notificationsMock.listNotifications({}, { userId: "user-ana" });
   expect(page.items.some((item) => item.itemId === MOCK_GONE_FILE_ID)).toBe(true);
+});
+
+// AJUSTE-015.
+it("o 40.10 tem o \"Voltar\" roxo, e o título e o botão com a letra do frame", async () => {
+  await mount(UnavailableItemScreen);
+  const back = renderer.root.findByType(BackButton);
+  expect(back.findByType(Icon).props.color).toBe("#4A45BF");
+  const letterOf = (content) =>
+    StyleSheet.flatten(
+      renderer.root.find((node) => node.type === Text && node.props.children === content).props
+        .style,
+    );
+  expect(letterOf("Voltar").color).toBe("#4A45BF");
+  expect(letterOf("Este item não está mais disponível")).toMatchObject({
+    ...fontVariants.inter.semiBold,
+    fontSize: 18,
+  });
+  expect(letterOf("Voltar para as notificações").fontSize).toBe(15);
 });
 
 it("o 40.10 volta à central", async () => {

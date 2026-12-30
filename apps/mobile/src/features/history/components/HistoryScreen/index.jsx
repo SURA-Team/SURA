@@ -12,7 +12,7 @@ import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { deliverFile } from "@/services/files/deliver-file";
 import { HISTORY_EXPORT_LIMIT_REASON } from "@/services/history/history-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 import {
   EMPTY_HISTORY_FILTERS,
   getDefaultHistoryFilters,
@@ -112,7 +112,7 @@ function HistoryState({ loadState, texts, onRetry, onHome, onNotFound }) {
             ? "O sistema não respondeu. Tente novamente em alguns instantes."
             : "Confira sua internet e tente novamente."
       }
-      icon="alert"
+      icon="alert-triangle"
       title={
         isOffline
           ? "Sem conexão"
@@ -300,7 +300,7 @@ export default function HistoryScreen({
       return (
         <StateCard
           description={texts.empty}
-          icon="clock-outline"
+          icon="clock"
           title={texts.emptyTitle}
           tone={STATE_CARD_TONES.NEUTRAL}
           variant="frame"
@@ -451,6 +451,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    ...shadows.actionBar,
   },
   exportButton: { width: "100%", maxWidth: 688, alignSelf: "center" },
   // Acima da barra de exportação (PROP 09.34).

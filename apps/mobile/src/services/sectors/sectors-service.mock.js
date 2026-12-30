@@ -114,12 +114,17 @@ function compareByName(a, b) {
  * Busca, filtros e ordenação de `listSectors` e de `exportSectorsReport`. Sem
  * `status`, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168); `all` traz
  * ativos e inativos (DEC-012; SPEC-006, D1); `presence`
- * seleciona os setores cuja lista contém o valor. Ordem padrão: nome, `asc`.
+ * seleciona os setores cuja lista contém o valor. Ordem padrão: nome, `asc`. O
+ * setor do mock não guarda a data de cadastro (`sortBy=createdAt`): a posição
+ * invertida conta como a ordem de cadastro, porque os cadastrados na execução vêm
+ * primeiro, do mais novo ao mais antigo.
  */
-function filterSectors({ search = "", filters = {}, sortOrder = "asc" } = {}) {
+function filterSectors({ search = "", filters = {}, sortBy = "name", sortOrder = "asc" } = {}) {
   const normalizedSearch = normalizeSearchValue(search);
+  const sectors = allSectors();
+  const createdRank = new Map(sectors.map((sector, index) => [sector.id, sectors.length - index]));
 
-  return allSectors()
+  return sectors
     .filter((sector) => {
       const matchesSearch =
         !normalizedSearch ||
@@ -133,7 +138,13 @@ function filterSectors({ search = "", filters = {}, sortOrder = "asc" } = {}) {
 
       return matchesSearch && matchesPresence && matchesType && matchesStatus;
     })
-    .sort((a, b) => (sortOrder === "desc" ? compareByName(b, a) : compareByName(a, b)));
+    .sort((a, b) => {
+      const order =
+        sortBy === "createdAt"
+          ? createdRank.get(a.id) - createdRank.get(b.id)
+          : compareByName(a, b);
+      return sortOrder === "desc" ? -order : order;
+    });
 }
 
 /** `listSectors`: mesmo formato paginado de `listProperties`. */
@@ -142,11 +153,12 @@ export async function listSectors({
   pageSize = SECTORS_PAGE_SIZE,
   search = "",
   filters = {},
+  sortBy,
   sortOrder,
 } = {}) {
   await mockLatency();
 
-  const filteredSectors = filterSectors({ search, filters, sortOrder });
+  const filteredSectors = filterSectors({ search, filters, sortBy, sortOrder });
   const totalItems = filteredSectors.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(Math.max(page, 1), totalPages);

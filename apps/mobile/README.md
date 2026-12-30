@@ -142,7 +142,7 @@ src/
   app/          Rotas e composição das telas
   components/   Componentes compartilhados entre features
     ui/         Primitivas de interface (Button, Icon, Loading, ...)
-    layout/     Estruturas de tela compartilhadas (AppHeader, ScreenBackground)
+    layout/     Estruturas de tela compartilhadas (AppShell, AppHeader, ScreenBackground)
   features/     Componentes por domínio
     auth/       Fluxo de login, ajuda, recuperação de senha e suporte
     landing/    Conteúdo da tela inicial pública

@@ -37,8 +37,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const NewPropertyScreen = require("../../../app/properties/new").default;
 const PropertyForm = require("@/features/properties/components/PropertyForm").default;
-const InlineAlert = require("@/components/ui/InlineAlert").default;
-const { ALERT_TONES } = require("@/components/ui/InlineAlert");
+const { SectorInfoNote } = require("@/features/properties/components/PropertySectorParts");
 const { INITIAL_PROPERTY_FORM_VALUES: EMPTY_VALUES } = require("@/features/properties/property-form-model");
 
 let renderer;
@@ -87,12 +86,12 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     expect(texts().join(" ")).not.toContain("Em implantação");
   });
 
-  it("o aviso de que entra como Ativa é a caixa de informação do PROP 05.01", async () => {
+  it("o aviso de que entra como Ativa é a caixa de informação do PROP 05.02", async () => {
     await render();
-    const alert = renderer.root.findByType(InlineAlert).props;
 
-    expect(alert.tone).toBe(ALERT_TONES.INFO);
-    expect(alert.title).toBe("A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar.");
+    expect(renderer.root.findByType(SectorInfoNote).props.message).toBe(
+      "A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar.",
+    );
   });
 
   it("o contato marca \"Opcional\" ao lado do rótulo e não tem Observações (PROP 13.01; FR-026)", async () => {
@@ -133,7 +132,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     expect(buttons.map((props) => props.label)).toEqual(
       expect.arrayContaining(["Cancelar", "Continuar: Endereço"]),
     );
-    expect(buttons.find((props) => props.label === "Continuar: Endereço").iconRight).toBe("arrow-right");
+    expect(buttons.find((props) => props.label === "Continuar: Endereço").iconRight).toBeUndefined();
     expect(buttons.find((props) => props.label === "Continuar: Endereço").loadingLabel).toBe("Cadastrando…");
     expect(scroll.findAll((node) => node.type === Button && node.props.label === "Continuar: Endereço"))
       .toHaveLength(0);

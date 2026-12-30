@@ -44,6 +44,7 @@ const { AuthContext } = require("@/providers/AuthProvider");
 const { login } = require("@/services/auth/auth-service");
 const { restoreSession } = require("@/services/storage/token-storage");
 const { attemptSessionResume, RESUME_OUTCOMES } = require("@/services/auth/session-resume");
+const searchOrigin = require("@/features/chat/search-origin");
 const { setSessionEndedHandler } = require("@/services/http/client");
 
 const FORM_TYPES = ["property", "sector", "jobTitle", "fileUpload", "invitation"];
@@ -163,6 +164,23 @@ describe("fim da sessão apaga os rascunhos", () => {
     mountedRenderer = (await mountProvider()).renderer;
 
     expect(draftsOf("u-1")).toEqual([]);
+  });
+});
+
+describe("fim da sessão esquece a busca de mensagens (AJUSTE-038)", () => {
+  // No navegador, outra pessoa pode entrar na mesma aba e voltar até a busca.
+  it.each([
+    ["signOut", ({ context }) => context.current.signOut()],
+    ["HTTP 401 depois da renovação", () => setSessionEndedHandler.mock.calls.at(-1)[0]()],
+  ])("%s: some o texto e o nome da conversa", async (_, end) => {
+    const mounted = await signedIn("u-1");
+    searchOrigin.setSearchText("Marina");
+    searchOrigin.setSearchOrigin({ id: "c-1", title: "Marina Souza" });
+
+    await act(async () => end(mounted));
+
+    expect(searchOrigin.searchTextFromList()).toBe("");
+    expect(searchOrigin.searchOriginOf("c-1")).toBeNull();
   });
 });
 

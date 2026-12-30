@@ -7,6 +7,7 @@ process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 const {
   SECTOR_PRESENCE,
   SECTOR_PRESENCE_METRICS,
+  createSector,
   exportSectorsReport,
   getPropertyTypeSectors,
   getSectorPresenceRanking,
@@ -73,6 +74,18 @@ describe("listSectors", () => {
     expect(names).toEqual(
       [...names].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" })),
     );
+  });
+
+  it("ordena pela data de cadastro com `sortBy: createdAt` (AJUSTE-034)", async () => {
+    const created = await createSector({ name: "Spa", type: "operational" }, HR);
+    const idsIn = async (sortOrder) =>
+      (await listSectors({ pageSize: 100, sortBy: "createdAt", sortOrder })).items.map(
+        (item) => item.id,
+      );
+    const newestFirst = await idsIn("desc");
+
+    expect(newestFirst[0]).toBe(created.id);
+    expect(await idsIn("asc")).toEqual([...newestFirst].reverse());
   });
 
   it("só devolve os inativos com `status: inactive` (RN-ORG-167)", async () => {

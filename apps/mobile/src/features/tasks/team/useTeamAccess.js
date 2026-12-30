@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getTeamAccess } from "@/services/tasks/tasks-service";
 
-// A última resposta de cada pessoa, só em memória: o menu é montado de novo em cada
-// módulo, e a entrada não some enquanto a resposta nova não chega.
+// A última resposta de cada pessoa, só em memória: a busca começa com a do menu, e a
+// entrada não some enquanto a resposta nova não chega.
 const lastAnswers = new Map();
 
 /** Esquece as respostas guardadas; só para os testes. */

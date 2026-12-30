@@ -21,7 +21,7 @@ const READ_ONLY_BADGE = Object.freeze({
 // fundo de "Só consulta" (#F1F2F4) não tem token; o grey 100 é o mais próximo.
 const TYPE_EDITABLE_BADGE = Object.freeze({
   ...EDITABLE_BADGE,
-  icon: "edit",
+  icon: "pencil",
   background: colors.palette.green[50],
   color: colors.palette.green[800],
 });
@@ -38,13 +38,36 @@ export function typeEditabilityBadge(canEdit) {
   return canEdit ? TYPE_EDITABLE_BADGE : TYPE_READ_ONLY_BADGE;
 }
 
+// Verde dos selos nas listas de Vínculos (VINC 08.23, 08.44 e 11.01).
+const LIST_SUCCESS_COLORS = Object.freeze({
+  background: colors.wireframe.badgeActiveSurface,
+  color: colors.wireframe.badgeActiveText,
+});
+
+const PROPERTY_TYPE_EDITABLE_BADGE = Object.freeze({
+  ...TYPE_EDITABLE_BADGE,
+  ...LIST_SUCCESS_COLORS,
+});
+
 // "Só ver" no cartão do tipo de propriedade (VINC 08.02). O menu de Vínculos
 // continua com "Só consulta" (D16 da pesquisa da SPEC-008).
 const PROPERTY_TYPE_VIEW_ONLY_BADGE = Object.freeze({ ...TYPE_READ_ONLY_BADGE, label: "Só ver" });
 
 /** "Pode editar" ou "Só ver" no cartão do tipo de propriedade (VINC 08.01 e 08.02). */
 export function propertyTypeEditabilityBadge(canEdit) {
-  return canEdit ? TYPE_EDITABLE_BADGE : PROPERTY_TYPE_VIEW_ONLY_BADGE;
+  return canEdit ? PROPERTY_TYPE_EDITABLE_BADGE : PROPERTY_TYPE_VIEW_ONLY_BADGE;
+}
+
+/**
+ * Selo da situação nas listas de Setores e de Cargos (VINC 08.23 e 08.44). Só o
+ * ativo muda de cor: os frames não desenham o inativo.
+ */
+export function listStatusBadge(presentation, isActive) {
+  return {
+    ...presentation,
+    ...(isActive ? LIST_SUCCESS_COLORS : null),
+    accessibilityLabel: `Situação: ${presentation.label}`,
+  };
 }
 
 /** Selo do cargo sem perfil na lista de Cargos (seção 6.1 das Mensagens). */

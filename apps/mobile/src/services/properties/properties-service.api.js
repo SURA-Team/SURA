@@ -10,22 +10,23 @@ import { toQueryString } from "../http/query-string";
 // `managers`, com `managerId` e `managerName` como fallback (SPEC-013).
 
 /**
- * `listProperties`: sem `status`, o servidor não devolve as inativas. Com
- * `sortOrder`, ordena pelo nome (`sortBy=name`); sem ele, vale o padrão do
- * contrato, que também é o nome em ordem crescente.
+ * `listProperties`: sem `status`, o servidor não devolve as inativas. `sortBy`
+ * é `name` ou `createdAt`; só com `sortOrder`, ordena pelo nome. Sem os dois,
+ * vale o padrão do contrato, que também é o nome em ordem crescente.
  */
 export async function listProperties({
   page = 1,
   pageSize,
   search = "",
   filters = {},
+  sortBy,
   sortOrder,
 } = {}) {
   return apiRequest(
     `/properties${toQueryString({
       page,
       pageSize,
-      sortBy: sortOrder ? "name" : undefined,
+      sortBy: sortBy ?? (sortOrder ? "name" : undefined),
       sortOrder,
       search: search.trim(),
       type: filters.type,

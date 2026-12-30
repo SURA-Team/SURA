@@ -1,5 +1,6 @@
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
+import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { colors, fontVariants } from "@/theme";
 
 /**
@@ -10,19 +11,17 @@ import { colors, fontVariants } from "@/theme";
 export default function FileAccessToggle({ folderName, followsFolder, disabled = false, onChange }) {
   return (
     <View style={styles.card}>
-      <Icon color={colors.palette.yellow[700]} name="archive" size={20} />
+      <Icon color={colors.wireframe.stateWarningIcon} name="archive" size={20} />
       <View style={styles.texts}>
         <Text style={styles.title}>{`Usar o mesmo acesso da pasta ${folderName}`}</Text>
         <Text style={styles.subtitle}>
           {followsFolder ? "Quem acessa a pasta acessa este arquivo." : "Este arquivo tem acesso próprio."}
         </Text>
       </View>
-      <Switch
+      <ToggleSwitch
         accessibilityLabel={`Usar o mesmo acesso da pasta ${folderName}`}
         disabled={disabled}
-        onValueChange={onChange}
-        thumbColor={colors.surface.default}
-        trackColor={{ false: colors.palette.grey[300], true: colors.brand.primary }}
+        onChange={onChange}
         value={followsFolder}
       />
     </View>
@@ -35,12 +34,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
   texts: { flex: 1, gap: 2 },
-  title: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.text.primary },
-  subtitle: { ...fontVariants.inter.regular, fontSize: 13, color: colors.text.subtle },
+  title: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 23, color: colors.palette.grey[900] },
+  subtitle: { ...fontVariants.inter.regular, fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
 });

@@ -1,13 +1,16 @@
 import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
-import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import AppModal from "@/components/ui/AppModal";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -21,21 +24,17 @@ import useFolderList from "@/features/files/useFolderList";
 import {
   DEFAULT_FILE_SORT,
   EMPTY_FILE_FILTERS,
+  FILE_DATE_FIELD,
   FILE_LIST_PAGE_SIZE,
-  FILE_SORT_ORDERS,
   describeAppliedFilters,
-  describeSort,
   findDateRangeErrors,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  formatSortFieldLabel,
   hasMoreFiles,
   isListNarrowed,
   mergeFilePages,
   removeAppliedFilter,
   toSearchParams,
-  toggleSortField,
-  toggleSortOrder,
 } from "@/features/files/file-list-model";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import useFileUploaderOptions from "@/features/files/useFileUploaderOptions";
@@ -45,7 +44,7 @@ import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { searchFiles } from "@/services/files/files-service";
 import { createFolder } from "@/services/files/folders-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Lista e busca de arquivos (FEAT-ARQ-007; TASK-ARQ-005 e TASK-ARQ-008; frames
@@ -345,7 +344,7 @@ export default function FilesScreen() {
               ? `Não encontramos arquivos para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos arquivos com os filtros aplicados. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum arquivo encontrado"
         />
       );
@@ -417,12 +416,13 @@ export default function FilesScreen() {
           <StateCard
             action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
             description="Fale com um administrador para liberar a consulta de arquivos da rede."
-            icon="lock-key"
+            icon="lock"
             title="Você não tem acesso a esta área"
           />
         ) : (
           <>
             <SearchFilterBar
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
               filtersVisible={filtersVisible}
               variant={SEARCH_FILTER_VARIANTS.PILL}
               onChangeText={setSearch}
@@ -461,34 +461,9 @@ export default function FilesScreen() {
             {/* "48 arquivos" e "Ordenar" (ARQ 01), também com o painel aberto
                 (ARQ 01.1) e abaixo dos chips dos filtros (ARQ 01.8). */}
             {hasList ? (
-              <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{`Arquivos fora de pastas · ${totalItems}`}</Text>
-                <View style={styles.sortControl}>
-                  <Pressable
-                    accessibilityHint="Troca o critério entre data e nome"
-                    accessibilityLabel={`Ordenar por ${formatSortFieldLabel(sort).toLowerCase()}`}
-                    accessibilityRole="button"
-                    hitSlop={4}
-                    onPress={() => setSort(toggleSortField)}
-                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.sortText}>{formatSortFieldLabel(sort)}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityHint="Inverte a ordem da lista"
-                    accessibilityLabel={`Ordem: ${describeSort(sort)}`}
-                    accessibilityRole="button"
-                    hitSlop={4}
-                    onPress={() => setSort(toggleSortOrder)}
-                    style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                  >
-                    <Icon
-                      color={colors.brand.primary}
-                      name={sort.sortOrder === FILE_SORT_ORDERS.DESC ? "chevron-down" : "chevron-up"}
-                      size={16}
-                    />
-                  </Pressable>
-                </View>
+              <View style={sortRowStyles.row}>
+                <Text style={sortRowStyles.total}>{`Arquivos fora de pastas · ${totalItems}`}</Text>
+                <SortControl dateField={FILE_DATE_FIELD} onChange={setSort} sort={sort} />
               </View>
             ) : null}
             {/* ARQ 01.3: no estado vazio o botão fica dentro do cartão. */}
@@ -513,8 +488,9 @@ export default function FilesScreen() {
                 buttonStyle={BUTTON_STYLES.OUTLINE}
                 label="Nova pasta"
                 onPress={() => setFolderForm(true)}
+                shrinkLabel
                 size={BUTTON_SIZES.LARGE}
-                style={styles.actionButton}
+                style={styles.newFolderButton}
                 textStyle={styles.uploadButtonText}
               />
             ) : null}
@@ -525,8 +501,9 @@ export default function FilesScreen() {
                 label="Enviar arquivo"
                 testID="enviar-arquivo-fixo"
                 onPress={openUpload}
+                shrinkLabel
                 size={BUTTON_SIZES.LARGE}
-                style={styles.actionButton}
+                style={styles.uploadButton}
                 textStyle={styles.uploadButtonText}
               />
             ) : null}
@@ -562,6 +539,7 @@ export default function FilesScreen() {
         onRequestClose={() => setFolderFailure(null)}
         primaryAction={{ label: "Entendi", onPress: () => setFolderFailure(null) }}
         title="Não foi possível criar a pasta"
+        variant="frame"
         visible={Boolean(folderFailure)}
       />
     </View>
@@ -584,27 +562,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   actionRow: { flexDirection: "row", gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" },
-  actionButton: { flex: 1, borderRadius: 12 },
+  // Com o recuo de 8, dá as larguras do ARQ 02.01 (143 e 203), e o texto cabe em
+  // telas estreitas.
+  newFolderButton: { flex: 2, paddingHorizontal: 8 },
+  uploadButton: { flex: 3, paddingHorizontal: 8 },
   uploadButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  listTotal: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    color: colors.palette.grey[900],
-  },
-  // "Data ↓" do ARQ 01: o critério e a seta são toques separados.
-  sortControl: { flexDirection: "row", alignItems: "center" },
-  sortButton: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingVertical: 12 },
-  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
-  pressed: { opacity: 0.7 },
   // Linhas num cartão só, com divisores (ARQ 01.32).
   list: {
     paddingHorizontal: 16,

@@ -579,7 +579,15 @@ describe("categorias sobre o mock de cliente", () => {
 
 // --- Telas (T063 e T064) ---------------------------------------------------------
 
-const { Text, TextInput } = require("react-native");
+const {
+  DeviceEventEmitter,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} = require("react-native");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const CategorizeSheet = require("@/features/chat/components/CategorizeSheet").default;
@@ -773,6 +781,29 @@ describe("telas das categorias", () => {
       expect(createSpy).toHaveBeenLastCalledWith({ name: "Escalas" }, expect.objectContaining({ userId: ADMIN.userId }));
       expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(false);
       expect(texts()).toEqual(expect.arrayContaining(["2 de 20 categorias", "Contatos úteis", "Escalas"]));
+    });
+
+    it("no Android, a folha fica acima do teclado, encolha ou não a janela com ele (AJUSTE-039)", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      await openCategoriesTab();
+      await press("Nova categoria");
+      const frame = () => screen.root.findByType(KeyboardAvoidingView).findAllByType(View)[0].props;
+      const spaceBelow = () => StyleSheet.flatten(frame().style).paddingBottom;
+      const windowSized = (height) =>
+        act(async () =>
+          frame().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } }, persist: () => {} }),
+        );
+
+      await windowSized(800);
+      expect(spaceBelow()).toBe(0);
+      await act(async () =>
+        DeviceEventEmitter.emit("keyboardDidShow", { endCoordinates: { screenY: 500, height: 252 } }),
+      );
+      expect(spaceBelow()).toBe(300);
+
+      await windowSized(500);
+      expect(spaceBelow()).toBe(0);
+      await act(async () => DeviceEventEmitter.emit("keyboardDidHide", { endCoordinates: { height: 0 } }));
     });
 
     it("com 20 categorias, criar fica indisponível com o aviso do limite (CHAT 34.20, cenário 3.6, T066)", async () => {

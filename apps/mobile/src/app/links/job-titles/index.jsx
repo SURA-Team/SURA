@@ -6,27 +6,32 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard from "@/components/ui/StateCard";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
-import LinkCard from "@/features/links/components/LinkCard";
-import {
-  LIST_SORT_ORDERS,
-  LinkListHeader,
-  LinkLoadMore,
-} from "@/features/links/components/LinkListControls";
+import LinkCard, { LINK_CARD_VARIANTS } from "@/features/links/components/LinkCard";
+import LinkList from "@/features/links/components/LinkList";
+import { LinkListHeader, LinkLoadMore } from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, describeParent } from "@/features/links/link-messages";
 import { canCreateJobTitle } from "@/features/links/link-permissions";
-import { WITHOUT_ROLES_BADGE } from "@/features/links/link-presentation";
+import { WITHOUT_ROLES_BADGE, listStatusBadge } from "@/features/links/link-presentation";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import useLoadMoreList from "@/features/links/use-load-more-list";
 import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
-import { getJobTitle, listJobTitles } from "@/services/job-titles/job-titles-service";
+import {
+  JOB_TITLE_STATUS,
+  getJobTitle,
+  listJobTitles,
+} from "@/services/job-titles/job-titles-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 // Dez por vez, como o "Mostrar mais 10" do VINC 08.44 (D16 da SPEC-008).
 const PAGE_SIZE = 10;
@@ -122,7 +127,7 @@ export default function LinkJobTitlesScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
-  const [sortOrder, setSortOrder] = useState(LIST_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
 
   // Cada página traz junto, por cargo, o nome do cargo superior e a
   // quantidade de perfis.
@@ -135,7 +140,7 @@ export default function LinkJobTitlesScreen() {
           pageSize: PAGE_SIZE,
           search: debouncedSearch,
           status: appliedFilters.status || undefined,
-          sortOrder,
+          ...sort,
         },
         context,
       );
@@ -154,12 +159,12 @@ export default function LinkJobTitlesScreen() {
       );
       return { ...response, details };
     },
-    [appliedFilters, canReadRoles, debouncedSearch, roles, sortOrder],
+    [appliedFilters, canReadRoles, debouncedSearch, roles, sort],
   );
   const list = useLoadMoreList({
     enabled: permissionsLoaded && canRead,
     pageSize: PAGE_SIZE,
-    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder }),
+    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort }),
     fetchPage,
   });
   const { loadState } = list;
@@ -183,12 +188,6 @@ export default function LinkJobTitlesScreen() {
     setAppliedFilters(nextFilters);
   }
 
-  function toggleSort() {
-    setSortOrder((current) =>
-      current === LIST_SORT_ORDERS.DESC ? LIST_SORT_ORDERS.ASC : LIST_SORT_ORDERS.DESC,
-    );
-  }
-
   // "Limpar busca" limpa a busca e os filtros (seção 5.1 da especificação).
   function handleClearSearch() {
     setSearch("");
@@ -205,15 +204,15 @@ export default function LinkJobTitlesScreen() {
   function cardOf(jobTitle) {
     const status = getJobTitleStatusPresentation(jobTitle.status);
     const { rolesCount, parentName = null } = list.details[jobTitle.id] ?? {};
-    const badges = [{ ...status, accessibilityLabel: `Situação: ${status.label}` }];
+    const badges = [listStatusBadge(status, jobTitle.status === JOB_TITLE_STATUS.ACTIVE)];
     if (rolesCount === 0) badges.push(WITHOUT_ROLES_BADGE);
 
     return (
-      // VINC 08.44: ícone de maleta, cargo superior sob o nome, "N perfis" no
-      // rodapé e os selos à direita.
+      // VINC 08.44: cargo superior sob o nome, "N perfis" embaixo e a situação ao
+      // lado do nome. "Sem perfil" fica no lugar da quantidade.
       <LinkCard
         badges={badges}
-        icon="briefcase"
+        icon="user"
         key={jobTitle.id}
         lines={[
           // Cargo superior que não foi possível ler: a linha fica de fora.
@@ -222,6 +221,7 @@ export default function LinkJobTitlesScreen() {
         meta={rolesCount > 0 ? countLabel(rolesCount, "perfil", "perfis") : undefined}
         onPress={() => router.push(`/links/job-titles/${jobTitle.id}`)}
         title={jobTitle.name}
+        variant={LINK_CARD_VARIANTS.ROW}
       />
     );
   }
@@ -239,7 +239,7 @@ export default function LinkJobTitlesScreen() {
       return (
         <StateCard
           description="Cadastre um cargo para definir a árvore de cargos."
-          icon="briefcase"
+          icon="user"
           title="Nenhum cargo cadastrado ainda"
         />
       );
@@ -254,7 +254,7 @@ export default function LinkJobTitlesScreen() {
               ? `Não encontramos cargos com “${debouncedSearch}”.`
               : "Não encontramos cargos com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum cargo encontrado"
         />
       );
@@ -262,7 +262,7 @@ export default function LinkJobTitlesScreen() {
 
     return (
       <>
-        <View style={styles.list}>{list.items.map(cardOf)}</View>
+        <LinkList>{list.items.map(cardOf)}</LinkList>
         <LinkLoadMore
           entity="os cargos"
           failed={list.loadMoreFailed}
@@ -290,6 +290,7 @@ export default function LinkJobTitlesScreen() {
           onBack={leave}
           subtitle="Escolha um cargo para definir o cargo superior."
           title="Cargos"
+          variant="frame"
         />
 
         {isForbidden ? (
@@ -297,11 +298,13 @@ export default function LinkJobTitlesScreen() {
         ) : (
           <>
             <SearchFilterBar
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
               filtersVisible={filtersVisible}
               onChangeText={handleSearchChange}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar cargo"
               value={search}
+              variant={SEARCH_FILTER_VARIANTS.PILL}
             />
             {filtersVisible ? (
               <FilterPanel
@@ -322,8 +325,8 @@ export default function LinkJobTitlesScreen() {
             {hasList && !filtersVisible ? (
               <LinkListHeader
                 itemLabels={JOB_TITLE_LABELS}
-                onToggleSort={toggleSort}
-                sortOrder={sortOrder}
+                onSortChange={setSort}
+                sort={sort}
                 total={list.totalItems}
               />
             ) : null}
@@ -345,8 +348,6 @@ export default function LinkJobTitlesScreen() {
       {canCreate && !isForbidden ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="plus"
-            iconSize={20}
             label="Adicionar cargo"
             onPress={() => router.push("/job-titles/new")}
             size={BUTTON_SIZES.LARGE}
@@ -366,21 +367,17 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 08.44: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
   },
-  list: { gap: 16 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },

@@ -104,7 +104,7 @@ function RecordedBar({ recording, limitReached, onDiscard, onSend }) {
           style={({ pressed }) => [styles.round, styles.discard, pressed && styles.pressed]}
           testID="voice-recorder-discard"
         >
-          <Icon color={colors.palette.red[500]} name="trash-phosphor" size={20} />
+          <Icon color={colors.palette.red[500]} name="trash" size={20} />
         </Pressable>
         <View style={styles.pill}>
           <Pressable
