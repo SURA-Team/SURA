@@ -9,7 +9,7 @@ import EmergencyAccessForm, { EMERGENCY_REASON_ERROR } from "@/features/files/co
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { openFolderEmergencyAccess } from "@/services/files/folders-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 /**
  * Acesso de emergência do `admin` (SPEC-002, US5; ARQ 02.36 a 02.39 e 02.42).
@@ -64,8 +64,8 @@ export default function FolderEmergencyScreen() {
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView contentContainerStyle={styles.content} extraBottomInset={24}>
-        <BackButton onPress={goBack} />
         <View style={styles.heading}>
+          <BackButton onPress={goBack} style={styles.back} variant="frame" />
           <Text accessibilityRole="header" style={styles.title}>
             Acesso de emergência
           </Text>
@@ -123,12 +123,14 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   heading: { gap: 4 },
-  title: { ...typography.h4, ...fontVariants.inter.bold, color: colors.text.primary },
-  lead: { ...fontVariants.inter.regular, fontSize: 14, color: colors.text.subtle },
+  // "Voltar" do ARQ 02.36: linha de 44, com 13 acima e 8 abaixo do texto.
+  back: { minHeight: 44, paddingTop: 13, paddingBottom: 8, gap: 6 },
+  title: { ...fontVariants.inter.bold, fontSize: 22, lineHeight: 32, color: colors.palette.grey[900] },
+  lead: { ...fontVariants.inter.regular, fontSize: 14, lineHeight: 20, color: colors.palette.grey[500] },
   footer: {
     flexDirection: "row",
     alignItems: "center",
@@ -138,9 +140,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    ...shadows.actionBar,
   },
-  cancel: { paddingHorizontal: 12, paddingVertical: 12 },
-  cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },
+  cancel: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12 },
+  cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20, color: colors.brand.primary },
   disabledText: { opacity: 0.5 },
   submit: { flex: 1, borderRadius: 12 },
 });

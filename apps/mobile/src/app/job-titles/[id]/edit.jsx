@@ -31,7 +31,7 @@ import {
   PERMISSIONS,
   getUserPermissions,
 } from "@/services/permissions/permissions-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Edição de cargo (TASK-ORG-013 e TASK-ORG-044; CARG 04, 04.1, 04.3 e 07.2). Sem
@@ -355,6 +355,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border.subtle,
     paddingHorizontal: 16,
     paddingVertical: 12,
+    ...shadows.actionBar,
   },
   actions: {
     width: "100%",

@@ -1,3 +1,4 @@
+import { SORT_ORDERS } from "@/components/ui/SortControl/list-sort";
 import { ACCEPTED_CONTENT_TYPES } from "@/services/files/files-service";
 import { getContentTypeLabel } from "./file-presentation";
 
@@ -40,63 +41,13 @@ export const INVALID_DATE_ERROR = "Informe a data no formato dd/mm/aaaa.";
 // numerada (especificação de UX/UI de Arquivos, seção 4.4; TASK-DOC-056).
 export const FILE_LIST_PAGE_SIZE = 10;
 
-// "Ordenar" (seção 4.4): critério "Data" (`uploadedAt`) ou "Nome" (`name`) e a
-// seta da direção. A lista abre em "Data" com a seta para baixo, dos mais
-// recentes para os mais antigos, como o ARQ 01 e o padrão do contrato.
-export const FILE_SORT_FIELDS = Object.freeze({ DATE: "uploadedAt", NAME: "name" });
-export const FILE_SORT_ORDERS = Object.freeze({ ASC: "asc", DESC: "desc" });
-
+// "Ordenar" (seção 4.4): aqui a data é a do envio. A lista abre dos mais recentes
+// para os mais antigos, como o ARQ 01 e o padrão do contrato.
+export const FILE_DATE_FIELD = "uploadedAt";
 export const DEFAULT_FILE_SORT = Object.freeze({
-  sortBy: FILE_SORT_FIELDS.DATE,
-  sortOrder: FILE_SORT_ORDERS.DESC,
+  sortBy: FILE_DATE_FIELD,
+  sortOrder: SORT_ORDERS.DESC,
 });
-
-const SORT_FIELD_LABELS = Object.freeze({
-  [FILE_SORT_FIELDS.DATE]: "Data",
-  [FILE_SORT_FIELDS.NAME]: "Nome",
-});
-
-// Direção com que cada critério começa ao ser escolhido: "Data" dos mais
-// recentes para os mais antigos e "Nome" de A a Z. A direção ao trocar de
-// critério está pendente de UX na seção 4.4 da especificação de Estrutura
-// Organizacional; esta é a proposta registrada no pull request da TASK-ARQ-008.
-const SORT_FIELD_DEFAULT_ORDER = Object.freeze({
-  [FILE_SORT_FIELDS.DATE]: FILE_SORT_ORDERS.DESC,
-  [FILE_SORT_FIELDS.NAME]: FILE_SORT_ORDERS.ASC,
-});
-
-const SORT_DESCRIPTIONS = Object.freeze({
-  [`${FILE_SORT_FIELDS.DATE}:${FILE_SORT_ORDERS.DESC}`]: "mais recentes primeiro",
-  [`${FILE_SORT_FIELDS.DATE}:${FILE_SORT_ORDERS.ASC}`]: "mais antigos primeiro",
-  [`${FILE_SORT_FIELDS.NAME}:${FILE_SORT_ORDERS.ASC}`]: "de A a Z",
-  [`${FILE_SORT_FIELDS.NAME}:${FILE_SORT_ORDERS.DESC}`]: "de Z a A",
-});
-
-/** Rótulo do critério, "Data" ou "Nome". */
-export function formatSortFieldLabel(sort) {
-  return SORT_FIELD_LABELS[sort.sortBy];
-}
-
-/** Ordem por extenso para leitores de tela, como "Data, mais recentes primeiro". */
-export function describeSort(sort) {
-  return `${formatSortFieldLabel(sort)}, ${SORT_DESCRIPTIONS[`${sort.sortBy}:${sort.sortOrder}`]}`;
-}
-
-/** Troca o critério entre "Data" e "Nome", com a direção inicial dele. */
-export function toggleSortField(sort) {
-  const sortBy =
-    sort.sortBy === FILE_SORT_FIELDS.DATE ? FILE_SORT_FIELDS.NAME : FILE_SORT_FIELDS.DATE;
-  return { sortBy, sortOrder: SORT_FIELD_DEFAULT_ORDER[sortBy] };
-}
-
-/** Inverte a seta, mantendo o critério. */
-export function toggleSortOrder(sort) {
-  return {
-    ...sort,
-    sortOrder:
-      sort.sortOrder === FILE_SORT_ORDERS.DESC ? FILE_SORT_ORDERS.ASC : FILE_SORT_ORDERS.DESC,
-  };
-}
 
 function pluralizeFiles(count) {
   return count === 1 ? "arquivo" : "arquivos";

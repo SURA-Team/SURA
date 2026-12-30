@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import DateField from "@/components/ui/DateField";
 import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
 import SelectField from "@/components/ui/SelectField";
-import TextField from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import JobTitleSheet from "@/features/users/components/JobTitleSheet";
 import LockedField from "@/features/users/components/LockedField";
 import OptionsLoadingField from "@/features/users/components/OptionsLoadingField";
 import {
   INVITATION_FIELDS,
   describeLockedFields,
+  getAdmissionDateLimits,
   getInvitationChoices,
   getLockedFields,
 } from "@/features/users/invitation-form-model";
@@ -140,6 +142,7 @@ export default function InvitationForm({
 
     return (
       <SelectField
+        appearance={FIELD_APPEARANCES.FRAME}
         error={errors[field]?.message}
         label={label}
         onChange={(value) => onChange(field, value)}
@@ -154,7 +157,11 @@ export default function InvitationForm({
     <View style={styles.container}>
       <SingleStep />
 
-      <FormSection description="Informe onde o colaborador vai trabalhar." title="Dados do convite">
+      <FormSection
+        appearance={FIELD_APPEARANCES.FRAME}
+        description="Informe onde o colaborador vai trabalhar."
+        title="Dados do convite"
+      >
         {/* O USR 15.23 traz o aviso com mais de um campo em erro; os de um só
             campo (USR 15.24 a 15.30) não o mostram. */}
         {Object.keys(errors).length > 1 ? <CorrectionNotice /> : null}
@@ -168,6 +175,7 @@ export default function InvitationForm({
         <View pointerEvents={disabled ? "none" : "auto"} style={styles.fields}>
           <View style={styles.fieldGroup}>
             <TextField
+              appearance={FIELD_APPEARANCES.FRAME}
               autoCapitalize="none"
               autoComplete="email"
               autoCorrect={false}
@@ -223,6 +231,7 @@ export default function InvitationForm({
           ) : (
             <View style={styles.fieldGroup}>
               <SelectField
+                appearance={FIELD_APPEARANCES.FRAME}
                 error={jobTitleError?.message}
                 expanded={isJobTitleOpen}
                 label="Cargo"
@@ -237,14 +246,13 @@ export default function InvitationForm({
             </View>
           )}
 
-          <TextField
+          <DateField
             editable={!disabled}
             error={errors[INVITATION_FIELDS.ADMISSION_DATE]?.message}
-            keyboardType="number-pad"
+            fullWidth
+            getLimits={getAdmissionDateLimits}
             label="Data de admissão"
-            maxLength={10}
             onChangeText={(text) => onChange(INVITATION_FIELDS.ADMISSION_DATE, text)}
-            placeholder="dd/mm/aaaa"
             value={values.admissionDate}
           />
         </View>

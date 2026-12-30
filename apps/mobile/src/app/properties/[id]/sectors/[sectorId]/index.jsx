@@ -6,7 +6,8 @@ import Card from "@/components/ui/Card";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { OfflineBanner, OptionRow } from "@/features/chat/components/ChatParts";
+import { OfflineBanner } from "@/features/chat/components/ChatParts";
+import HistoryLinkRow from "@/features/history/components/HistoryLinkRow";
 import { PrimaryManagerBadge } from "@/features/properties/components/PropertyManagersList";
 import { SectorInfoNote, SectorSavedNotice } from "@/features/properties/components/PropertySectorParts";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
@@ -33,6 +34,11 @@ function Tile({ value, label }) {
       <Text style={styles.tileLabel}>{label}</Text>
     </View>
   );
+}
+
+/** Selo da situação no cartão do setor (PROP 09.03). */
+function SectorBadge(props) {
+  return <StatusBadge {...props} style={styles.badge} textStyle={styles.badgeText} />;
 }
 
 /**
@@ -145,6 +151,7 @@ export default function PropertySectorScreen() {
   );
 
   const sectorName = data?.sector.name;
+  const propertyLabel = [propertyName, propertyCity].filter(Boolean).join(" — ");
   const managers = sortManagersForDisplay(data?.managers);
   const referenceName = data?.reference?.manager?.name;
   const isPropertyInactive = Boolean(data) && managers.length === 0 && !data.reference?.manager;
@@ -202,7 +209,7 @@ export default function PropertySectorScreen() {
           subtitle={
             sectorName
               ? `Veja equipe, cargos e responsáveis do setor ${sectorName}${
-                  propertyName ? ` na propriedade ${propertyName}` : ""
+                  propertyLabel ? ` na propriedade ${propertyLabel}` : ""
                 }.`
               : undefined
           }
@@ -231,22 +238,20 @@ export default function PropertySectorScreen() {
                 <Text style={styles.sectorName}>{sectorName}</Text>
                 {/* Sem a situação (Usuários fora do ar), o selo não aparece. Na
                     propriedade inativa, o selo é o dela (PROP 09.49). */}
-                {isPropertyInactive ? <StatusBadge label="Propriedade inativa" /> : null}
+                {isPropertyInactive ? <SectorBadge label="Propriedade inativa" /> : null}
                 {!isPropertyInactive && data.link?.status === "withCollaborators" ? (
-                  <StatusBadge
-                    background={colors.palette.green[50]}
-                    color={colors.palette.green[900]}
+                  <SectorBadge
+                    background={colors.wireframe.badgeActiveSurface}
+                    color={colors.wireframe.badgeActiveText}
                     label="Com colaboradores"
                   />
                 ) : null}
                 {!isPropertyInactive && data.link?.status === "withoutCollaborators" ? (
-                  <StatusBadge label="Sem colaboradores" />
+                  <SectorBadge label="Sem colaboradores" />
                 ) : null}
               </View>
               {propertyName ? (
-                <Text style={styles.caption}>
-                  {[propertyName, propertyCity].filter(Boolean).join(" — ")}
-                </Text>
+                <Text style={styles.caption}>{propertyLabel}</Text>
               ) : null}
             </Card>
 
@@ -273,6 +278,7 @@ export default function PropertySectorScreen() {
                       router.push(propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "edit"))
                     }
                     size={BUTTON_SIZES.SMALL}
+                    style={styles.headerLink}
                     textStyle={styles.linkText}
                   />
                 ) : null
@@ -301,7 +307,7 @@ export default function PropertySectorScreen() {
                       name={referenceName}
                       subtitle={
                         propertyName
-                          ? `Responsável pela propriedade ${[propertyName, propertyCity].filter(Boolean).join(" — ")}`
+                          ? `Responsável pela propriedade ${propertyLabel}`
                           : "Responsável pela propriedade"
                       }
                     />
@@ -322,6 +328,7 @@ export default function PropertySectorScreen() {
                       )
                     }
                     size={BUTTON_SIZES.SMALL}
+                    style={styles.headerLink}
                     textStyle={styles.linkText}
                   />
                 ) : null
@@ -335,9 +342,8 @@ export default function PropertySectorScreen() {
 
             {canReadHistory ? (
               <Card>
-                <OptionRow
+                <HistoryLinkRow
                   description="Alterações e trocas de responsáveis"
-                  icon="clock"
                   onPress={() =>
                     router.push(
                       propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "history", sectorName),
@@ -370,12 +376,13 @@ const styles = StyleSheet.create({
   gap8: { gap: 8 },
   gap12: { gap: 12 },
   nameRow: {
-    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    gap: 8,
   },
+  badge: { minHeight: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  badgeText: { fontSize: 11, lineHeight: 16 },
   // Valores do PROP 09.03: cartões brancos com borda cinza 200 e raio 16;
   // títulos em 16, links em 14 e os números em 22 sobre o lilás.
   sectorName: {
@@ -429,6 +436,16 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
+  // Encostado à direita e da altura do título: as margens descontam o respiro dos 44 de
+  // toque, que no navegador não podem vir do `hitSlop`.
+  headerLink: {
+    height: "auto",
+    minHeight: 44,
+    marginVertical: -10.5,
+    paddingHorizontal: 12,
+    marginHorizontal: -12,
+    borderWidth: 0,
+  },
   linkText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   historyButton: { borderRadius: 8 },
 });

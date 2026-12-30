@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     gap: 16,
   },
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
+  search: { borderRadius: 12 },
   card: {
     paddingHorizontal: 16,
     paddingVertical: 4,

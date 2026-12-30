@@ -50,8 +50,11 @@ const {
   LinkListHeader,
   LinkLoadMore,
 } = require("@/features/links/components/LinkListControls");
+const PageHeading = require("@/components/ui/PageHeading").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+const StateCard = require("@/components/ui/StateCard").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const LinkList = require("@/features/links/components/LinkList").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const permissionsService = require("@/services/permissions/permissions-service");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
@@ -100,6 +103,18 @@ async function pressButton(label) {
   await act(async () => {
     await target.props.onPress();
   });
+}
+
+async function tapSort(accessibilityLabel) {
+  const [target] = renderer.root.findAll(
+    (node) =>
+      node.props.accessibilityLabel === accessibilityLabel &&
+      typeof node.props.onPress === "function",
+  );
+  await act(async () => {
+    target.props.onPress();
+  });
+  await act(async () => {});
 }
 
 function checkbox(name) {
@@ -176,24 +191,39 @@ describe("cenário 1: lista de setores (VINC 08.23)", () => {
     expect(renderer.root.findAllByType(LinkListHeader)).toHaveLength(1);
     expect(renderer.root.findAllByType(LinkLoadMore)).toHaveLength(1);
     expect(cards.length).toBeGreaterThan(0);
-    // Cada card: ícone, nome, tipos de propriedade, quantidade de cargos no
-    // rodapé e situação.
+    // Cada linha: ícone, nome, situação, tipos de propriedade e quantidade de
+    // cargos.
     cards.forEach((card) => {
-      expect(card.props.icon).toBe("grid");
+      expect(card.props.icon).toBe("list");
+      expect(card.props.variant).toBe("row");
       expect(card.props.title).toEqual(expect.any(String));
       expect(card.props.lines[0]).toMatch(/^Setor do tipo |^Sem tipo/);
       expect(card.props.meta).toMatch(/^\d+ cargos?$/);
       expect(["Ativo", "Inativo"]).toContain(card.props.badges[0].label);
     });
-    // Barra fixa: fora da área de rolagem.
+    // AJUSTE-025: um cartão só, com o topo e a busca do frame.
+    expect(renderer.root.findAllByType(LinkList)).toHaveLength(1);
+    expect(renderer.root.findByType(LinkList).findAllByType(LinkCard)).toHaveLength(cards.length);
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
+    expect(renderer.root.findByType(SearchFilterBar).props).toMatchObject({
+      appearance: "pill",
+      variant: "pill",
+    });
+    // Selo no verde do frame.
+    expect(cards.find((card) => card.props.badges[0].label === "Ativo").props.badges[0]).toMatchObject({
+      background: "#E7F5EC",
+      color: "#1F6B3D",
+    });
+    // Barra fixa: fora da área de rolagem, com o botão sem o "+".
     expect(hasButton("Adicionar setor")).toBe(true);
+    expect(button("Adicionar setor").props.iconLeft).toBeUndefined();
     expect(insideScrollArea("Adicionar setor")).toBe(false);
 
     await pressButton("Adicionar setor");
     expect(router.push).toHaveBeenCalledWith("/sectors/new");
   });
 
-  it("\"Mostrar mais\" acrescenta os dez seguintes e \"Nome\" inverte a ordem", async () => {
+  it("\"Mostrar mais\" acrescenta os dez seguintes, e \"Ordenar\" inverte e troca para data (AJUSTE-034)", async () => {
     await render(SectorsScreen);
     const firstNames = renderer.root.findAllByType(LinkCard).map((card) => card.props.title);
 
@@ -205,17 +235,18 @@ describe("cenário 1: lista de setores (VINC 08.23)", () => {
     expect(names).toHaveLength(20);
     expect(names.slice(0, 10)).toEqual(firstNames);
 
-    const sort = renderer.root.find(
-      (node) => node.props.accessibilityLabel === "Ordenar por nome, A–Z" && typeof node.props.onPress === "function",
-    );
-    await act(async () => {
-      sort.props.onPress();
-    });
-    await act(async () => {});
+    await tapSort("Ordem: Nome, de A a Z");
     const reversed = renderer.root.findAllByType(LinkCard).map((card) => card.props.title);
     // Ordem nova volta à primeira página, de Z a A.
     expect(reversed).toHaveLength(10);
     expect(reversed[0].localeCompare(reversed[9], "pt-BR")).toBeGreaterThan(0);
+
+    const listSectors = jest.spyOn(sectorsService, "listSectors");
+    await tapSort("Ordenar por nome");
+    expect(texts()).toContain("Ordenar: Data");
+    expect(listSectors).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sortBy: "createdAt", sortOrder: "desc" }),
+    );
   });
 
   it("não mostra \"Adicionar setor\" a quem não pode cadastrar nem sem permissão de leitura", async () => {
@@ -245,6 +276,7 @@ describe("cenário 1: lista de setores (VINC 08.23)", () => {
       renderer.root.findAllByType(Button).filter((node) => node.props.label === "Adicionar setor"),
     ).toHaveLength(1);
     expect(insideScrollArea("Adicionar setor")).toBe(false);
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("list");
   });
 });
 
@@ -258,6 +290,7 @@ describe("cenário 2: sem resultados (VINC 08.26)", () => {
     expect(texts()).toEqual(
       expect.arrayContaining(["Nenhum setor encontrado", "Nenhum setor corresponde a “zzz”."]),
     );
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("search");
     expect(hasButton("Adicionar setor")).toBe(true);
 
     await pressButton("Limpar busca");
@@ -272,6 +305,7 @@ describe("cenário 3: seleção \"Cargos do setor\" (VINC 08.29 a 08.32 e 08.39)
   it("conta as mudanças, salva com \"Alterações salvas.\" e volta a desabilitar", async () => {
     await render(SectorJobTitlesScreen, reception);
 
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
     expect(texts().some((text) => /^\d+ de \d+ selecionados?$/.test(text))).toBe(true);
     expect(button("Salvar alterações").props.disabled).toBe(true);
 

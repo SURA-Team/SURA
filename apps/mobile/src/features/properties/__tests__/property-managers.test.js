@@ -342,6 +342,32 @@ describe("folha \"Adicionar responsáveis\"", () => {
     return renderer.root.find((node) => node.type === Button);
   }
 
+  it("o título fica a 12 do puxador e da busca, e o \"x\" mantém os 44 de toque (PROP 13.02; AJUSTE-034)", async () => {
+    await renderSheet();
+
+    const title = renderer.root.find(
+      (node) => node.type === "Text" && node.props.children === "Adicionar responsáveis",
+    );
+    const close = renderer.root.find(
+      (node) =>
+        node.type === "View" &&
+        node.props.accessibilityLabel === "Fechar" &&
+        node.props.accessibilityRole === "button",
+    );
+    let sheetView = title.parent;
+    while (sheetView.type !== "View") sheetView = sheetView.parent;
+
+    // Na coluna da folha, com 12 entre os blocos, o título ocupa só a linha dele.
+    expect(StyleSheet.flatten(sheetView.props.style)).toMatchObject({ gap: 12, paddingTop: 10 });
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ lineHeight: 26, marginRight: 32 });
+    expect(StyleSheet.flatten(title.props.style).minHeight).toBeUndefined();
+    expect(StyleSheet.flatten(close.props.style)).toMatchObject({
+      position: "absolute",
+      width: 44,
+      height: 44,
+    });
+  });
+
   it("marca várias pessoas e confirma na ordem da marcação, com \"Adicionar (N)\"", async () => {
     const onConfirm = await renderSheet();
 

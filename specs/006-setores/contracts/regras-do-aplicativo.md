@@ -17,7 +17,7 @@ Regras de apresentação e de montagem de requisições das telas de setor, com 
 | "Mostrar mais N": N = mínimo entre 10 e o que falta; some na última página | Total 23: "Mostrar mais 10", depois "Mostrar mais 3", depois some |
 | "Mostrando X de Y setores" acumula; "setor" no singular com total 1 | Total 1 e total 23 |
 | Total acima da lista: "N setores"; com busca ou filtro, "N setores encontrados" | Com e sem filtro |
-| "Ordenar: A–Z" alterna com "Z–A" e recomeça a carga da página 1 | Alternar e conferir `sortOrder` e `page` |
+| "Ordenar: Nome" troca com "Ordenar: Data", a seta inverte a direção, e os dois recomeçam a carga da página 1 | Trocar, inverter e conferir `sortBy`, `sortOrder` e `page` |
 | Vínculos → Setores não oferece "Todas" e continua sem `status` por padrão | Teste da tela de Vínculos sem mudança de requisição |
 
 ## 2. Painel de presença e cards (D8)

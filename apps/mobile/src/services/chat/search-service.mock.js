@@ -120,7 +120,9 @@ function readQuery(q) {
 
   const value = collapseSpaces(String(q)).trim();
   const length = Array.from(value).length;
-  if (length > 0 && (length < SEARCH_QUERY_MIN_LENGTH || length > SEARCH_QUERY_MAX_LENGTH)) {
+  // Como no servidor, os símbolos não contam para o mínimo: "J." e "!!" são recusados.
+  const letters = value.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+  if (length > 0 && (letters < SEARCH_QUERY_MIN_LENGTH || length > SEARCH_QUERY_MAX_LENGTH)) {
     throw validationError("q");
   }
 

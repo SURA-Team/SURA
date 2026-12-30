@@ -1,10 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ScreenHeader from "@/components/ui/ScreenHeader";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import {
@@ -16,6 +18,7 @@ import {
   SkeletonRows,
 } from "@/features/chat/components/ChatParts";
 import ConversationRow from "@/features/chat/components/ConversationRow";
+import ConversationSearchResults from "@/features/chat/components/ConversationSearchResults";
 import { PillTabs, RequestSummaryCard } from "@/features/chat/components/RequestParts";
 import {
   CONVERSATION_KIND,
@@ -25,15 +28,23 @@ import {
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
 import { openingParamsOf } from "@/features/chat/history-presentation";
+import { CHAT_SEARCH_MAX_LENGTH, isSearchable } from "@/features/chat/new-conversation-model";
 import { CHAT_TAB } from "@/features/chat/request-model";
+import { normalizeSearchText } from "@/features/chat/search-model";
 import useConversationPages from "@/features/chat/useConversationPages";
 import useConversationRequestsSummary from "@/features/chat/useConversationRequestsSummary";
+import usePresence from "@/features/chat/usePresence";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import NotificationsOffNotice from "@/features/notifications/components/NotificationsOffNotice";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants, typography } from "@/theme";
+
+const SEARCH_LABEL = "Buscar conversa ou colega";
+const OFFLINE_NOTICE = "Sem internet. Os números mostram o último valor carregado.";
+const OFFLINE_SEARCH_NOTICE = "Sem internet. A busca mostra só as conversas já carregadas.";
 
 const AUTOMATIC_KINDS = new Set([CONVERSATION_KIND.GENERAL_CHANNEL, CONVERSATION_KIND.PROPERTY_CHANNEL]);
 
@@ -72,6 +83,11 @@ function hasOnlyAutomaticChannels(items) {
  * total sem as silenciadas e sem Solicitações. Sem conexão, os números ficam no
  * último valor carregado, e a faixa diz isso.
  *
+ * Com 2 caracteres ou mais em "Buscar conversa ou colega", o resultado fica no lugar da
+ * lista, do cartão de solicitações e do aviso de notificações (AJUSTE-038;
+ * `ConversationSearchResults`), com a linha que leva o mesmo texto à busca de mensagens.
+ * Apagar o texto volta à lista.
+ *
  * À direita do título, o ícone de "Mensagens salvas" abre as favoritas e as
  * categorias da pessoa, na aba Favoritas (SPEC-034, T053; CHAT 22.01, DEC-102
  * q1).
@@ -83,13 +99,27 @@ export default function ConversationListScreen() {
   const { isOffline: isRealtimeOffline } = useRealtimeStatus();
   // Solicitações ficam fora desta lista (SPEC-023, CHAT 23.01).
   const requestsSummary = useConversationRequestsSummary(context);
+  // Ponto de online no avatar das conversas 1 pra 1 (CHAT 22.01; SPEC-027).
+  const presenceIds = useMemo(() => items.map((item) => item.counterpart?.id).filter(Boolean), [items]);
+  const [search, setSearch] = useState("");
+  // O texto curto vale na hora: apagar a busca volta à lista sem esperar.
+  const term = useDebouncedValue(normalizeSearchText(search), 300, {
+    isImmediate: (value) => !isSearchable(value),
+  });
+  const isSearching = isSearchable(term);
+  // Durante a busca, a presença é a de quem está no resultado.
+  const presenceOf = usePresence(presenceIds, { enabled: !isSearching });
 
   useBackTo("/home");
+  const searchFieldRef = useRef(null);
   // Voltar à lista conta como interação para a conexão em tempo real
-  // (ADR-043, item 4).
+  // (ADR-043, item 4). Ao sair dela, o campo perde o foco: sem isso, o teclado podia
+  // cobrir a tela que abre ou reaparecer na volta.
   useFocusEffect(
     useCallback(() => {
       markUserInteraction();
+
+      return () => searchFieldRef.current?.blur?.();
     }, []),
   );
 
@@ -117,9 +147,11 @@ export default function ConversationListScreen() {
   const failure = isLoading ? null : loadFailureOf(error);
   // Com a lista já na tela, a falha de uma nova carga não a tira de lá.
   const keepsList = Boolean(error) && items.length > 0;
-  const showsOfflineBanner =
-    (failure === LOAD_FAILURE.OFFLINE && keepsList) || (isRealtimeOffline && items.length > 0);
-  const isOffline = failure === LOAD_FAILURE.OFFLINE || isRealtimeOffline;
+  // Durante a busca, a falha guardada da lista não conta: a internet já pode ter voltado, e
+  // os pedidos da busca mostram a própria falha, com "Tentar novamente".
+  const isOffline =
+    isRealtimeOffline || (failure === LOAD_FAILURE.OFFLINE && !(isSearching && keepsList));
+  const showsOfflineBanner = isOffline && items.length > 0;
   const isFetching = isLoading || isLoadingMore;
 
   function renderContent() {
@@ -144,13 +176,27 @@ export default function ConversationListScreen() {
       );
     }
 
+    if (isSearching) {
+      return (
+        <ConversationSearchResults
+          context={context}
+          hasMore={hasMore}
+          isOffline={isOffline}
+          items={items}
+          onClear={() => setSearch("")}
+          onOpenConversation={openConversation}
+          term={term}
+        />
+      );
+    }
+
     // Só quem ainda não está ativo recebe a lista vazia (contrato,
     // `listConversations`).
     if (items.length === 0) {
       return (
         <StateCard
           description="Assim que o seu acesso estiver ativo, o canal geral e o canal da sua propriedade aparecem aqui."
-          icon="chat"
+          icon="thread"
           title="Nenhuma conversa ainda"
         />
       );
@@ -162,7 +208,7 @@ export default function ConversationListScreen() {
       <>
         <SectionLabel
           right={<Text style={styles.order}>Mais recentes primeiro</Text>}
-          style={styles.listHeading}
+          labelStyle={styles.total}
         >
           {/* Paginação por cursor: o total só se conhece com a última página. */}
           {hasMore ? "Conversas" : `${formatCount(items.length)} ${items.length === 1 ? "conversa" : "conversas"}`}
@@ -174,6 +220,7 @@ export default function ConversationListScreen() {
               isLast={index === items.length - 1 && !isFetching}
               key={conversation.id}
               onPress={openConversation}
+              presence={presenceOf(conversation.counterpart?.id)}
               viewerId={context.userId}
             />
           ))}
@@ -183,7 +230,7 @@ export default function ConversationListScreen() {
         {hasOnlyAutomaticChannels(items) && !hasMore && !isFetching ? (
           <StateCard
             description="Você já participa do canal geral e do canal da sua propriedade. Procure um colega pelo nome para conversar."
-            icon="edit"
+            icon="message-plus"
             title="Comece uma conversa"
           />
         ) : null}
@@ -217,9 +264,13 @@ export default function ConversationListScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        extraBottomInset={24}
+        showsVerticalScrollIndicator={false}
+      >
         {showsOfflineBanner ? (
-          <OfflineBanner icon="wifi-off" message="Sem internet. Os números mostram o último valor carregado." />
+          <OfflineBanner icon="wifi-off" message={isSearching ? OFFLINE_SEARCH_NOTICE : OFFLINE_NOTICE} />
         ) : null}
         <ScreenHeader
           action={
@@ -234,6 +285,18 @@ export default function ConversationListScreen() {
           }
           subtitle="Converse com a equipe da rede."
           title="Chat"
+          variant="frame"
+        />
+        <SearchField
+          accessibilityLabel={SEARCH_LABEL}
+          appearance={SEARCH_FIELD_APPEARANCES.FRAME}
+          highlightOnFocus
+          inputRef={searchFieldRef}
+          maxLength={CHAT_SEARCH_MAX_LENGTH}
+          onChangeText={setSearch}
+          onClear={() => setSearch("")}
+          placeholder={SEARCH_LABEL}
+          value={search}
         />
         <PillTabs
           accessibilityLabel="Chat"
@@ -244,15 +307,19 @@ export default function ConversationListScreen() {
           ]}
           value={CHAT_TAB.CONVERSATIONS}
         />
-        {/* Notificações desligadas no celular, entre as abas e a lista (NOTIF 40.11). */}
-        <NotificationsOffNotice />
-        <RequestSummaryCard
-          count={requestsSummary.pendingCount}
-          onPress={openRequests}
-          preview={requestsSummary.preview}
-        />
+        {isSearching ? null : (
+          <>
+            {/* Notificações desligadas no celular, entre as abas e a lista (NOTIF 40.11). */}
+            <NotificationsOffNotice />
+            <RequestSummaryCard
+              count={requestsSummary.pendingCount}
+              onPress={openRequests}
+              preview={requestsSummary.preview}
+            />
+          </>
+        )}
         {renderContent()}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <ActionBar
         action={{
           accessibilityHint: "Busca um colega para conversar ou cria um grupo",
@@ -269,7 +336,6 @@ export default function ConversationListScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
-    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
@@ -277,11 +343,12 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  listHeading: { marginBottom: -4 },
+  total: { ...typography.p, color: colors.palette.grey[900] },
   order: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[500],
   },
   loadMore: { alignSelf: "center", borderRadius: 10 },
   // Botão de ícone de 44 do CHAT 22.01 (SPEC-034, T053).

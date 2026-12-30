@@ -19,7 +19,7 @@ import { joinNames } from "@/features/links/link-blocked-removal";
  */
 export function savedDialog(description = "As alterações foram salvas e registradas.") {
   return {
-    iconName: "confirmed",
+    iconName: "check-circle",
     title: "Alterações salvas",
     description,
     primaryAction: { label: "Fechar" },
@@ -29,7 +29,7 @@ export function savedDialog(description = "As alterações foram salvas e regist
 /** Descartar alterações (VINC 08.18 e 08.39), com "Sim, descartar". */
 export function discardChangesDialog(onDiscard) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Descartar alterações?",
     description: "Você tem alterações não salvas. Se sair agora, elas serão perdidas.",
     primaryAction: {
@@ -47,7 +47,7 @@ export function discardChangesDialog(onDiscard) {
  */
 export function forbiddenDialog(subject) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Sem permissão para esta ação",
     description: `Seu perfil não permite alterar ${subject}. Fale com o administrador do SURA.`,
     primaryAction: { label: "Entendi" },
@@ -61,7 +61,7 @@ export function forbiddenDialog(subject) {
  */
 export function replaceMultipleRolesDialog(count, onConfirm) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Trocar os perfis do cargo?",
     description: `O cargo tem ${count} perfis. Ao salvar, os demais deixam de valer para os próximos convites e transferências, e ele fica só com o perfil escolhido.`,
     primaryAction: { label: "Trocar perfis", onPress: onConfirm, closeOnPress: false },
@@ -69,7 +69,11 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
   };
 }
 
-/**
+/** Caixa de efeitos do pop-up; sem linhas, nenhuma: ele não guarda o espaço dela (VINC 11.02). */
+function effectSections(rows) {
+  return rows.length > 0 ? [{ rows }] : undefined;
+}
+
 /**
  * Aviso de alcance ao salvar os setores do tipo: o que sai do tipo e os
  * convites a cancelar, quando houver (VINC 10.01 e 10.02), e a quantidade de
@@ -96,7 +100,7 @@ export function typeSectorsScopeDialog(
     ...IMPACT_ICON_STYLES.WARNING,
     title: "A mudança vale para todas as propriedades deste tipo",
     description: `Os setores marcados passam a valer ${reach} do tipo ${typeLabel}.`,
-    sections: [{ rows: [...leaving, ...invitationsEffectRows(pendingInvitationsCount)] }],
+    sections: effectSections([...leaving, ...invitationsEffectRows(pendingInvitationsCount)]),
     primaryAction: {
       label: "Salvar alterações",
       loadingLabel: "Salvando…",
@@ -114,7 +118,7 @@ export function typeSectorsScopeDialog(
  */
 export function emptySectorJobTitlesDialog(onSave) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "O setor vai ficar sem cargos",
     description: "Tudo bem, isso é permitido.",
     primaryAction: { label: "Salvar mesmo assim", onPress: onSave, closeOnPress: false },
@@ -125,7 +129,7 @@ export function emptySectorJobTitlesDialog(onSave) {
 /** `SECTOR_ALREADY_INACTIVE` na gravação dos cargos do setor (VINC 08.42). */
 export function inactiveSectorDialog() {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Este setor está inativo",
     description:
       "Não é possível mudar os cargos de um setor inativo. Reative o setor para editar. Nada foi alterado.",
@@ -151,7 +155,7 @@ export function sectorJobTitlesRemovalDialog(
     description: plural
       ? `${joinNames(removedJobTitleNames)} saem do setor ${sectorName}. Os cargos continuam ativos nos outros setores.`
       : `${removedJobTitleNames[0]} sai do setor ${sectorName}. O cargo continua ativo nos outros setores.`,
-    sections: [{ rows: invitationsEffectRows(pendingInvitationsCount) }],
+    sections: effectSections(invitationsEffectRows(pendingInvitationsCount)),
     primaryAction: destructiveAction("Sim, retirar e salvar", onConfirm, "Salvando…"),
     secondaryAction: { label: "Voltar" },
   };
@@ -162,7 +166,7 @@ export function sectorJobTitlesRemovalDialog(
  * do 08.41): o texto e as linhas de `link-blocked-removal.js` e só "Entendi"
  * (DEC-033 q5). Os convites não são citados: não impedem (SPEC-010, FR-020).
  *
- * @param {"buildings-phosphor" | "user-phosphor"} icon das linhas: propriedade ou cargo.
+ * @param {"building" | "user"} icon das linhas: propriedade ou cargo.
  */
 export function blockedRemovalDialog({ title, description, items, more }, icon) {
   return {

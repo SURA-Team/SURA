@@ -12,7 +12,7 @@ import {
 // paginada por cursor, da mensagem mais recente para a mais antiga.
 //
 // - O texto espera 400 ms sem digitar antes de chamar (plano, N9); a troca de
-//   filtro chama na hora. Com menos de 2 caracteres, ou sem texto e sem
+//   filtro chama na hora. Com menos de 2 letras ou números, ou sem texto e sem
 //   filtro, nada é chamado e a tela fica no estado inicial (CHAT 33.01).
 // - Cada busca nova invalida a anterior: a resposta de um texto que já mudou é
 //   descartada, também a de "carregar mais".

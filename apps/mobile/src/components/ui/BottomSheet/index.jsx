@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { createContext, useContext } from "react";
+import { Keyboard, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import * as SafeArea from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Icon from "@/components/ui/Icon";
+import useSheetKeyboard from "@/hooks/useSheetKeyboard";
 import { colors, fontVariants } from "@/theme";
 
 // As margens da área segura, quando há provedor; sem ele, a margem é a mínima.
@@ -11,45 +12,19 @@ const InsetsContext = SafeArea.SafeAreaInsetsContext ?? createContext(null);
 /** Folga entre o topo da tela (abaixo da área segura) e a folha erguida pelo teclado. */
 const KEYBOARD_TOP_GAP = 8;
 
-// No iOS, o aviso chega antes de o teclado se mover; no Android, só o de depois existe.
-const KEYBOARD_SHOW_EVENT = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-const KEYBOARD_HIDE_EVENT = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-
 /**
  * O conteúdo fica num componente próprio para ser desmontado com a folha: cada
  * abertura começa sem a posição de um teclado anterior.
  */
-function SheetContent({ title, onClose, children, footer }) {
+function SheetContent({ title, titleInset, onClose, children, footer }) {
   const insets = useContext(InsetsContext);
-  const [overlayLayout, setOverlayLayout] = useState(null);
-  const [keyboardTop, setKeyboardTop] = useState(null);
-
-  // O teclado não empurra o conteúdo de um `Modal`: a folha sobe sozinha, para
-  // o campo em foco e o rodapé continuarem visíveis.
-  useEffect(() => {
-    const show = Keyboard.addListener(KEYBOARD_SHOW_EVENT, (event) => {
-      setKeyboardTop(event.endCoordinates.screenY);
-    });
-    const hide = Keyboard.addListener(KEYBOARD_HIDE_EVENT, () => setKeyboardTop(null));
-
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-
-  // Se a janela já encolheu com o teclado, a camada termina acima dele e nada
-  // precisa subir.
-  const keyboardLift =
-    overlayLayout && keyboardTop !== null
-      ? Math.max(0, overlayLayout.y + overlayLayout.height - keyboardTop)
-      : 0;
+  const { lift: keyboardLift, overlayHeight, onOverlayLayout } = useSheetKeyboard();
   const sheetSize =
     keyboardLift > 0
       ? {
           maxHeight: Math.max(
             0,
-            overlayLayout.height - keyboardLift - (insets?.top ?? 0) - KEYBOARD_TOP_GAP,
+            overlayHeight - keyboardLift - (insets?.top ?? 0) - KEYBOARD_TOP_GAP,
           ),
           paddingBottom: 16,
         }
@@ -57,7 +32,7 @@ function SheetContent({ title, onClose, children, footer }) {
 
   return (
     <View
-      onLayout={(event) => setOverlayLayout(event.nativeEvent.layout)}
+      onLayout={onOverlayLayout}
       style={[styles.overlay, keyboardLift > 0 && { paddingBottom: keyboardLift }]}
       testID="bottom-sheet-overlay"
     >
@@ -77,7 +52,7 @@ function SheetContent({ title, onClose, children, footer }) {
         testID="bottom-sheet"
       >
         <View style={styles.handle} />
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={[styles.title, titleInset && styles.titleInset]}>
           {title}
         </Text>
 
@@ -115,19 +90,23 @@ function SheetContent({ title, onClose, children, footer }) {
  * `onClose`. Aplicar ou descartar o que foi escolhido é de quem usa. Para uma
  * lista que escolhe no primeiro toque, use o `OptionSheet`.
  *
+ * @param {() => void} [onDismiss] a folha saiu da tela; o Android não avisa.
  * @param {React.ReactNode} [footer] ações, uma abaixo da outra.
+ * @param {boolean} [titleInset] título recuado, como nos filtros de Usuários
+ *   (USR 15.06); com `false`, ele se alinha ao conteúdo (CHAT 29.01 e 33.05).
  */
-export default function BottomSheet({ visible, title, onClose, children, footer }) {
+export default function BottomSheet({ visible, title, titleInset = true, onClose, onDismiss, children, footer }) {
   return (
     <Modal
       animationType="fade"
+      onDismiss={onDismiss}
       onRequestClose={onClose}
       onShow={() => Keyboard.dismiss()}
       statusBarTranslucent
       transparent
       visible={visible}
     >
-      <SheetContent footer={footer} onClose={onClose} title={title}>
+      <SheetContent footer={footer} onClose={onClose} title={title} titleInset={titleInset}>
         {children}
       </SheetContent>
     </Modal>
@@ -140,7 +119,11 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     backgroundColor: colors.overlay.modal,
   },
+  // No computador, a folha para na largura do conteúdo das telas.
   sheet: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
     maxHeight: "90%",
     paddingHorizontal: 16,
     paddingTop: 10,
@@ -156,15 +139,15 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     backgroundColor: colors.palette.grey[300],
   },
-  // As margens laterais livram o "x", que fica por cima, à direita.
+  // A margem da direita livra o "x", que fica por cima.
   title: {
-    marginLeft: 20,
     marginRight: 32,
     fontSize: 18,
     lineHeight: 26,
     ...fontVariants.inter.bold,
     color: colors.palette.grey[900],
   },
+  titleInset: { marginLeft: 20 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { gap: 12 },
   footer: { gap: 12 },

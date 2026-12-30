@@ -146,10 +146,10 @@ it("no lugar do avatar, o ícone do tipo da conversa (UX/UI, 2026-12-19)", async
 
 it("o ícone segue o tipo do push; a solicitação, sem tipo, usa o da conversa 1 pra 1", () => {
   const data = (params) => ({ params: JSON.stringify(params) });
-  expect(inAppNoticeIconOf(data({ conversationType: "direct" }))).toBe("chat");
+  expect(inAppNoticeIconOf(data({ conversationType: "direct" }))).toBe("thread");
   expect(inAppNoticeIconOf(data({ conversationType: "group" }))).toBe("users");
   expect(inAppNoticeIconOf(data({ conversationType: "channel" }))).toBe("hash");
-  expect(inAppNoticeIconOf(data({}))).toBe("chat");
+  expect(inAppNoticeIconOf(data({}))).toBe("thread");
   expect(inAppNoticeIconOf({ conversationType: "group" })).toBe("users");
 });
 

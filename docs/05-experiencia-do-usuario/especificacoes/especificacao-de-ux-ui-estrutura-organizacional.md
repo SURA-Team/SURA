@@ -61,7 +61,7 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 
 1. **Listas mostram todas as situações por padrão.** O filtro de situação começa em "Todas", que inclui os inativos, e restringe a lista a uma situação quando o colaborador escolhe outra opção (4.1, `RN-ORG-167` a `RN-ORG-170`).
 2. **Cadastros longos são divididos em etapas com revisão.** Propriedade em quatro etapas (Dados, Endereço, Contato, Foto); setor em duas (Dados, Revisão), sem a etapa Cargos dos frames; cargo em duas (Dados, Revisão).
-3. **A edição é feita por seção.** As telas de edição têm o seletor "Seção da edição" e salvam a seção aberta. Todas mostram a nota "As alterações serão registradas no histórico".
+3. **A edição é feita por seção.** As telas de edição têm o seletor "Seção da edição" e salvam a seção aberta. Todas mostram a nota do histórico: "As mudanças ficam no histórico da propriedade." ou "do setor." e, no cargo, "As alterações serão registradas no histórico do cargo.".
 4. **Os setores de uma propriedade são somente leitura.** Eles vêm do tipo de propriedade e são alterados em uma operação própria, que atinge todas as propriedades do tipo (ADR-017).
 5. **Edição sobre versão desatualizada nunca sobrescreve.** Ao receber HTTP 412, o aplicativo recarrega o registro e mostra o que mudou antes de nova tentativa (ADR-017 e [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md)).
 6. **Ações sensíveis pedem confirmação.** Inativar e alterar setores do tipo exigem confirmação explícita ([Matriz de permissões](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) e seção 16 do Mapa do Módulo).
@@ -208,11 +208,9 @@ As listas de propriedades (`listProperties`), setores (`listSectors`) e cargos (
 
 > **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): todas as listas oferecem o controle "Ordenar", inclusive as de cargos, de usuários e de vínculos, que não o têm nos frames. As opções são as que o contrato aceita em `sortBy` e `sortOrder`. A ordem padrão de propriedades, setores e cargos é de A a Z, e a ordem escolhida não é guardada. Por Eduardo Kipper, na mesma data, os critérios do controle são "Nome" e "Data", e a seta define se a ordem é crescente ou decrescente; as listas internas das telas também devem ter "Ordenar".
 
-> **PENDENTE:** a direção da seta ao trocar de critério, por exemplo de "Nome" para "Data", não está definida (UX).
+> **Decisão:** em 2026-12-29, pela AJUSTE-034: ao trocar de critério, "Nome" começa de A a Z, com a seta para cima, e "Data", dos mais recentes, com a seta para baixo. Todas as listas mostram "Ordenar: Nome" ou "Ordenar: Data" com a seta de haste, como no SET 06.01, também onde o frame mostra só "Nome" ou "Data" ou a seta "⌄".
 
 > **PENDENTE:** as listas internas das telas, como a de propriedades no detalhe do setor (6.3) e a de colaboradores da propriedade (`listPropertyLinkedUsers`), não têm `sortBy` nem `sortOrder` no contrato. A ordenação nelas foi decidida acima, e oferecer "Ordenar" exige mudança no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) (Tech Lead).
-
-> **PENDENTE:** as listas do menu Vínculos (VINC 04.1, 05.1, 15 e 16) seguem as mesmas decisões, mas a [Especificação de UX/UI — Vínculos](especificacao-de-ux-ui-vinculos.md) ainda não as registra.
 
 ### 4.5 Cadastros em etapas: tempo estimado e rascunho
 
@@ -223,10 +221,10 @@ Valem para os cadastros de propriedade, setor e cargo, e não para as edições.
 | Cadastro | Texto |
 | --- | --- |
 | Propriedade | "Etapa <X> de 4 · cerca de 2 min" |
-| Setor | "Etapa <X> de 2 · cerca de 2 min" |
+| Setor | "Etapa <X> de 2 · cerca de 1 min" |
 | Cargo | "Etapa <X> de 2 · cerca de 1 min" |
 
-O tempo de cada cadastro é o da primeira etapa nos frames da REVIEW TELAS ([PROP 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [SET 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-11476) e [CARG 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13826)). Os textos "cerca de 1 min" e "menos de 1 min" das demais etapas do SET 02 deixam de ser usados.
+O tempo de cada cadastro é o da primeira etapa nos frames: [PROP 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-7689), [SET 06.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3121-5688) e [CARG 02.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-13826). No setor, o SET 06.22 trocou os 2 min do SET 02.1 por 1 min.
 
 > **Decisão:** por Eduardo Kipper e Bianca Volpato em 2026-10-29, pela [TASK-DOC-056](../../09-tasks/documentacao/task-doc-056-padroes-transversais-das-telas-revisadas.md): a estimativa de tempo fica, é fixa e não é calculada. Ela se refere ao preenchimento do formulário inteiro, e não à etapa, e o número não muda entre as etapas. Por Eduardo Kipper, na mesma data, os tempos de cada cadastro são os da tabela acima.
 
@@ -276,11 +274,11 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 **Fluxo:**
 
 1. O colaborador abre "Propriedades" ("Gerencie todas as propriedades cadastradas.").
-2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
+2. A lista é um cartão só, com uma linha por propriedade ([PROP 11.01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4724)): nome, CNPJ, situação e quantidade de colaboradores, em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
 3. O colaborador busca em "Buscar propriedade" por nome ou CNPJ, sem diferenciar maiúsculas, acentos e máscara do CNPJ.
-4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4).
+4. Em "Filtros", o painel "Filtrar propriedades" sobe do rodapé ([PROP 05.50 · Filtros](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3118-7412)) e oferece "Tipo de propriedade" ("Todos os tipos") e "Região" ("Todas as regiões"), com "Limpar" e o botão "Ver <N> propriedades", que aplica os filtros (4.4). "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1) fica na própria lista, e não no painel (`DEC-114`; [PROP 19.01 · Situação na lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3146-4593)).
 5. O colaborador abre o detalhe da propriedade ou, com permissão de edição, a edição pelo ícone de lápis.
-6. "Adicionar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
+6. "Cadastrar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
 
 **Conteúdo do card:**
 
@@ -291,7 +289,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Situação | `status` | Texto e indicação visual que não dependem só de cor (4.1) |
 | Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
-**Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Adicionar propriedade".
+**Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Cadastrar propriedade".
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, em todas as listas de propriedades, setores e cargos, tocar no card abre o detalhe. Na propriedade, o ícone de lápis continua como ação de edição.
 
@@ -306,7 +304,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Etapa | Campos (rótulo no frame) | Validações e regras |
 | --- | --- | --- |
 | 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. O CNPJ sugere o nome, conforme 5.2.2. A propriedade entra como Ativa, sem campo de situação (`RN-ORG-199`) |
-| 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
+| 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`), mostrado na tela só pelo nome (PROP 05.07); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
 | 3. Contato e observações | Responsáveis; Telefone de contato; E-mail; Observações | Responsáveis obrigatórios desde o cadastro, de 1 a 5, com um principal (`RN-ORG-31` a `RN-ORG-35` e `RN-ORG-198`), conforme 5.2.3; telefone, e-mail e observações opcionais. E-mail em formato válido |
 | 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
 
@@ -602,10 +600,10 @@ Os frames do histórico do setor na propriedade são o [HIST 12.26](https://www.
 
 1. O colaborador abre "Setores" ("Veja em quantos hotéis ou sedes cada setor está presente.").
 2. O gráfico "Presença nos hotéis e sedes" compara os setores por "Propriedades" ou "Colaboradores" (`getSectorPresenceRanking`, métricas `properties` e `collaborators`).
-3. Em "Todos os setores", cada card mostra nome, situação, "Presente em", "Hotéis/sedes", "Colaboradores" e "Ver detalhes", em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
-4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Tipo de propriedade" (Hotel ou Sede, pelo filtro `presence`), "Tipo de setor" ("Todos os tipos") e "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), com "Limpar" e o botão "Ver <N> setores", que aplica os filtros (4.4).
+3. Abaixo do gráfico ([SET 06.01 · Lista](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3120-4593)), cada card mostra nome, situação, "Presente em", "Hotéis/sedes" e "Colaboradores", e abre o detalhe ao toque. A lista vem em ordem alfabética ("Nome" com a seta para cima), que o colaborador pode trocar em "Ordenar" (4.4).
+4. "Buscar setor" e "Filtros", no topo da tela, refinam a lista. O painel "Filtrar setores" sobe do rodapé ([SET 06.13 · Filtros](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3120-6556)) e oferece "Situação" ("Todas", o padrão, "Ativas" e "Inativas", conforme 4.1), "Tipo de propriedade" (botões Hotel e Sede, pelo filtro `presence`) e "Tipo de setor" ("Todos os tipos"), com "Limpar" e o botão "Ver <N> setores", que aplica os filtros (4.4).
 5. "Exportar relatório" gera o CSV com os mesmos filtros, sem paginação (6.6).
-6. "Adicionar setor" abre o cadastro (`structures.sectors.create`).
+6. "Cadastrar setor" abre o cadastro (`structures.sectors.create`).
 
 **Presença:** é uma lista derivada dos tipos de propriedade aos quais o setor está vinculado e pode estar vazia (ADR-017). "Presente em" mostra "Hotéis", "Sedes" ou "Hotéis e sedes"; um setor sem vínculo mostra presença vazia, com o texto da seção 5.1 das Mensagens.
 
@@ -622,7 +620,7 @@ Os frames do histórico do setor na propriedade são o [HIST 12.26](https://www.
 | Etapa | Conteúdo | Validações e regras |
 | --- | --- | --- |
 | 1. Dados | Nome do setor ("Ex.: Financeiro"); Tipo do setor ("Selecione o tipo") | Nome e tipo obrigatórios (`RN-ORG-200`). Nome único, sem diferenciar maiúsculas e acentos (`RN-ORG-67`). Tipo: operacional, administrativo ou apoio, conforme o contrato |
-| 2. Revisão | Nome e tipo; "Voltar" e "Cadastrar setor" | — |
+| 2. Revisão ([SET 06.24](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3121-5872)) | Nome, tipo e situação; aviso de que o setor começa sem cargos e sem propriedades; "Editar dados", "Voltar" e "Cadastrar setor" | — |
 
 O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no `createSector`: o setor nasce sem cargos, e eles são escolhidos em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)). O frame [SET 02.2 · Cadastrar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18827) deixa de ser usado, e o SET 02.3 deixa de mostrar os cargos selecionados; os ajustes de frame estão na [TASK-UX-015](../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
 
@@ -630,7 +628,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 | Resultado | Comportamento |
 | --- | --- |
-| Sucesso | O setor é criado ativo, com presença vazia e contagens em zero (FEAT-ORG-003). O pop-up "Setor cadastrado" / "<nome> foi criado e já aparece na lista de setores." oferece "Ver setor" e "Voltar à lista"; texto na seção 3.3 das Mensagens |
+| Sucesso | O setor é criado ativo, com presença vazia e contagens em zero (FEAT-ORG-003). A conclusão ocupa a página ([SET 06.25](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3121-5966)), com o tipo e a situação, e oferece "Vincular a propriedades", "Ver setor" e "Cadastrar outro setor"; texto na seção 3.3 das Mensagens |
 | Nome já usado | `SECTOR_ALREADY_EXISTS`; volta à etapa Dados, com o campo Nome em destaque e a mensagem "Já existe um setor com este nome." |
 | Nome ou tipo inválidos | `VALIDATION_ERROR`; mensagem no campo; texto na seção 3.4 das Mensagens |
 
@@ -654,7 +652,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Frames:** [SET 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18413) e [SET 04 · Editar — Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149). Os estados estão em [SET 04.5 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [SET 04.6 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) e [SET 04.7 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402).
 
-**Dados gerais:** nome e tipo do setor. A troca de nome é permitida e fica no histórico com o nome anterior e o novo (`RN-ORG-68` e `RN-ORG-69`); o nome continua único.
+**Dados gerais** ([SET 06.49](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3123-6606)): nome e tipo do setor. A situação aparece travada, porque só muda em Inativar ou Reativar. A troca de nome é permitida e fica no histórico com o nome anterior e o novo (`RN-ORG-68` e `RN-ORG-69`); o nome continua único.
 
 **Cargos:** a edição do setor não altera os cargos do setor. A lista de cargos do setor é mantida em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), especificada na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). O frame [SET 04.4 · Editar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18483) deixa de ser usado nesta tela, e o seletor "Seção da edição" do setor deixa de oferecer a seção Cargos. Confirmado por Eduardo Kipper em 2026-11-09, na TASK-DOC-067.
 

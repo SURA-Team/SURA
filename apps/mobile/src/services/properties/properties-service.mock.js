@@ -212,13 +212,17 @@ const LIST_STATUS_VALUES = ["all", PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.INACT
 /**
  * `listProperties`. Sem `status`, só as ativas (RN-ORG-167 a RN-ORG-169); `all`,
  * `active` e `inactive` escolhem a situação, e outro valor é 400 (SPEC-019). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
- * nome, em ordem crescente por padrão, como o contrato.
+ * nome, em ordem crescente por padrão, como o contrato, ou pela data de cadastro
+ * (`sortBy=createdAt`). A propriedade do mock não guarda essa data: a posição
+ * invertida conta como a ordem de cadastro, porque as cadastradas na execução vêm
+ * primeiro, da mais nova à mais antiga.
  */
 export async function listProperties({
   page = 1,
   pageSize = PROPERTIES_PAGE_SIZE,
   search = "",
   filters = {},
+  sortBy = "name",
   sortOrder = "asc",
 } = {}) {
   await mockLatency();
@@ -228,7 +232,11 @@ export async function listProperties({
 
   const normalizedSearch = normalizeSearchValue(search);
   const searchDigits = digitsOf(search);
-  const filtered = allProperties().filter((property) => {
+  const properties = allProperties();
+  const createdRank = new Map(
+    properties.map((property, index) => [property.id, properties.length - index]),
+  );
+  const filtered = properties.filter((property) => {
     const matchesSearch =
       !normalizedSearch ||
       normalizeSearchValue(property.name).includes(normalizedSearch) ||
@@ -243,8 +251,11 @@ export async function listProperties({
 
     return matchesSearch && matchesType && matchesRegion && matchesStatus;
   }).sort((a, b) => {
-    const byName = a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
-    return sortOrder === "desc" ? -byName : byName;
+    const order =
+      sortBy === "createdAt"
+        ? createdRank.get(a.id) - createdRank.get(b.id)
+        : a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
+    return sortOrder === "desc" ? -order : order;
   });
   const totalItems = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));

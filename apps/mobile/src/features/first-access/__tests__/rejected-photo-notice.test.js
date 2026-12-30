@@ -58,7 +58,7 @@ jest.mock("@/hooks/useAuth", () => () => mockAuth);
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { AppState, Modal } = require("react-native");
+const { AppState, Modal, StyleSheet } = require("react-native");
 const ImagePicker = require("expo-image-picker");
 const fileSystem = require("expo-file-system");
 const usersService = require("@/services/users/users-service");
@@ -157,6 +157,23 @@ describe("US6 — aviso de foto recusada depois da conclusão", () => {
 
     await press("Agora não");
     expect(isVisible()).toBe(false);
+  });
+
+  it("o ícone é laranja, de 32, num círculo amarelo (USR 17.21; AJUSTE-014)", async () => {
+    usersService.getMyProfile.mockResolvedValue(REJECTED);
+    await render();
+
+    const [circle] = renderer.root.findAll(
+      (node) => node.props.testID === "app-modal-icon-circle" && typeof node.type === "string",
+    );
+    expect(StyleSheet.flatten(circle.props.style)).toMatchObject({
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: "#FFF3D6",
+    });
+    const [icon] = circle.findAll((node) => node.props.name === "image");
+    expect(icon.props).toMatchObject({ size: 32, color: "#B26A00" });
   });
 
   it("cenário 2: ao voltar ao primeiro plano, aparece uma vez por foto e não volta depois de \"Agora não\" (T064)", async () => {

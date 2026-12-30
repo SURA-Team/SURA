@@ -3,12 +3,10 @@ import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from "react-native
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import { validateLoginPassword } from "@/features/auth/password-policy";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function LoginScreen({
-  notice,
   onSubmit,
   onForgotPassword,
   onHelp,
@@ -72,18 +70,14 @@ export default function LoginScreen({
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        large
         eyebrow="Seu espaço na Rede Andrade"
         title="Que bom ter você aqui"
         description="Use seu e-mail e sua senha para continuar."
       />
-      {/* Aviso quando a retomada falha, sem motivo técnico. */}
-      {notice ? (
-        <Text accessibilityRole="alert" style={styles.notice}>
-          {notice}
-        </Text>
-      ) : null}
       <View style={styles.fieldsSection}>
         <FormField
+          {...LOGIN_FIELD}
           label="E-mail"
           placeholder="Digite seu e-mail"
           value={email}
@@ -94,6 +88,7 @@ export default function LoginScreen({
           autoComplete="email"
         />
         <FormField
+          {...LOGIN_FIELD}
           label="Senha"
           placeholder="Digite sua senha"
           value={password}
@@ -119,8 +114,6 @@ export default function LoginScreen({
           <Text style={styles.helpLink}>Fale com o suporte</Text>
         </TouchableOpacity>
       </View>
-
-      <LoadingOverlay accessibilityLabel="Entrando" visible={isSubmitting} />
     </View>
   );
 }
@@ -128,16 +121,12 @@ export default function LoginScreen({
 const styles = StyleSheet.create({
   container: { gap: 20 },
   fieldsSection: { marginTop: -20, gap: 20, },
-  notice: {
-    ...typography.p,
-    ...fontVariants.montserrat.medium,
-    marginTop: -20,
-    marginBottom: 20,
-    color: colors.brand.primary,
-  },
+  fieldLabel: { ...typography.p },
+  fieldInput: { fontSize: 16 },
+  fieldBox: { borderRadius: 14 },
   forgotLink: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     alignSelf: "flex-end",
     color: colors.brand.primary,
     textDecorationLine: "underline",
@@ -151,13 +140,23 @@ const styles = StyleSheet.create({
   },
   helpText: {
     ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     color: colors.text.secondary,
   },
   helpLink: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     color: colors.brand.primary,
     textDecorationLine: "underline",
   },
+});
+
+// Os campos do login têm medidas próprias no frame AUTH 02.
+const LOGIN_FIELD = Object.freeze({
+  inputContainerStyle: styles.fieldBox,
+  inputStyle: styles.fieldInput,
+  labelStyle: styles.fieldLabel,
+  placeholderTextColor: colors.text.secondary,
+  eyeSize: 26,
+  eyeColor: colors.icon.subtle,
 });

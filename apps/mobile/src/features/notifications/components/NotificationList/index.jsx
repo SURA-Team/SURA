@@ -1,11 +1,11 @@
 import { Fragment, useMemo } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { OfflineBanner } from "@/features/chat/components/ChatParts";
+import NotificationBackButton from "@/features/notifications/components/NotificationBackButton";
 import {
   groupNotificationsForCenter,
   notificationAccessibilityLabel,
@@ -121,7 +121,7 @@ export default function NotificationList({
   function renderHeader() {
     return (
       <View style={styles.header}>
-        <BackButton onPress={onBack} variant="frame" />
+        <NotificationBackButton onPress={onBack} />
         <View style={styles.titleRow}>
           <Text accessibilityRole="header" style={styles.title}>
             {NOTIFICATION_CENTER_TEXTS.title}

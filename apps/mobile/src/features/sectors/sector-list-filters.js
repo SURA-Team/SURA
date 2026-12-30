@@ -1,4 +1,4 @@
-// Filtros da lista de setores (SET 01.1, 01.7, 01.8 e 01.9) e de Vínculos →
+// Filtros da lista de setores (SET 06.13) e de Vínculos →
 // Setores (SPEC-006, D7).
 //
 // Lista de setores: "Tipo de propriedade" envia `presence` (`hotels` ou
@@ -9,6 +9,7 @@
 // Vínculos → Setores (SPEC-008) continua só com os setores ativos por padrão,
 // sem "Todas", porque um setor inativo não recebe cargos.
 
+import { FILTER_FIELD_DISPLAYS } from "@/components/ui/FilterPanel";
 import { SECTOR_PRESENCE_OPTIONS } from "@/services/sectors/sectors-service";
 
 const ALL_TYPES_OPTION = Object.freeze({ label: "Todos os tipos", value: "" });
@@ -30,33 +31,46 @@ export const SECTOR_LIST_DEFAULT_FILTERS = Object.freeze({
   status: "all",
 });
 
-/** Campos do painel da lista de setores, com os tipos recebidos do servidor. */
+/**
+ * Campos do painel da lista de setores, na ordem do SET 06.13, com os tipos
+ * recebidos do servidor.
+ */
 export function buildSectorListFilterFields(typeOptions = []) {
   return [
-    {
-      key: "presence",
-      label: "Tipo de propriedade",
-      chipLabel: "Tipo de propriedade",
-      placeholder: "Todos os tipos",
-      options: [
-        ALL_TYPES_OPTION,
-        { label: "Hotel", value: "hotels" },
-        { label: "Sede", value: "headquarters" },
-      ],
-    },
-    sectorTypeField(typeOptions),
     {
       key: "status",
       label: "Situação",
       chipLabel: "Situação",
       placeholder: "Todas",
+      display: FILTER_FIELD_DISPLAYS.CHIPS,
       options: [
         { label: "Todas", value: "all" },
         { label: "Ativas", value: "active" },
         { label: "Inativas", value: "inactive" },
       ],
     },
+    {
+      key: "presence",
+      label: "Tipo de propriedade",
+      chipLabel: "Tipo de propriedade",
+      display: FILTER_FIELD_DISPLAYS.CHIPS,
+      options: [
+        { label: "Hotel", value: "hotels" },
+        { label: "Sede", value: "headquarters" },
+      ],
+    },
+    { ...sectorTypeField(typeOptions), display: FILTER_FIELD_DISPLAYS.SELECT },
   ];
+}
+
+/**
+ * Rascunho do painel depois de um toque. "Tipo de propriedade" não tem um botão
+ * para "todos": tocar de novo no escolhido desmarca.
+ */
+export function changeSectorListFilter(filters, key, value) {
+  const isUnselecting = key === "presence" && filters.presence === value;
+
+  return { ...filters, [key]: isUnselecting ? "" : value };
 }
 
 /** Se algum filtro da lista de setores difere do padrão. */

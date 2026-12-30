@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import NewPasswordFields from "@/features/auth/components/NewPasswordFields";
 import { validateNewPasswordForm } from "@/features/auth/new-password-form";
@@ -45,7 +44,7 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
       setNewPassword("");
       setConfirmation("");
       setDialog({
-        iconName: "confirmed",
+        iconName: "confirmed-bold",
         title: PASSWORD_RESET_DONE.title,
         description: PASSWORD_RESET_DONE.description,
         primaryAction: { label: PASSWORD_RESET_DONE.actionLabel },
@@ -59,7 +58,7 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
       } else {
         const restarts = feedback.type === PASSWORD_RESET_FEEDBACK.RESTART;
         setDialog({
-          iconName: "error",
+          iconName: "error-bold",
           title: feedback.title,
           description: feedback.description,
           primaryAction: { label: feedback.actionLabel },
@@ -112,8 +111,8 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
         style={styles.submit}
       />
 
-      <LoadingOverlay accessibilityLabel="Criando nova senha" visible={isSubmitting && !dialog} />
       <AppModal
+        busyLabel={isSubmitting ? "Criando nova senha" : null}
         visible={Boolean(dialog)}
         iconName={dialog?.iconName}
         title={dialog?.title}
@@ -127,5 +126,5 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  submit: { marginTop: 8, borderRadius: 14 },
+  submit: { marginTop: 8 },
 });

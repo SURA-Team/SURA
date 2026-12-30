@@ -191,6 +191,11 @@ describe("busca de colegas", () => {
 
     expect(isSearchable("a")).toBe(false);
     expect(isSearchable("  ab  ")).toBe(true);
+    // O contrato conta caracteres: um emoji é 1, e sozinho teria o 400.
+    expect(isSearchable("🙂")).toBe(false);
+    await expect(
+      chatService.searchChatDirectory({ search: "🙂" }, contextOf(CARLOS)),
+    ).rejects.toMatchObject({ status: 400, details: { field: "search" } });
   });
 
   it("carrega a página seguinte e junta os colegas", async () => {

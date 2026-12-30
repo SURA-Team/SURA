@@ -3,6 +3,7 @@ import { PERIOD_ORDER_ERROR } from "@/features/history/history-filters";
 import { SEARCH_QUERY_MAX_LENGTH, SEARCH_QUERY_MIN_LENGTH } from "@/services/chat/chat-types";
 import { describeConversation } from "./conversation-presentation";
 import { messageRouteOf } from "./history-presentation";
+import { searchOriginOf, searchTextFromList, setSearchOrigin, setSearchText } from "./search-origin";
 
 // Regras puras da busca no histórico (SPEC-033; pesquisa, R10), sem tela. O
 // alcance, a regra do texto e a validação ficam no servidor (constituição,
@@ -25,6 +26,45 @@ export const EMPTY_SEARCH_FILTERS = Object.freeze({
   conversation: null,
   category: null,
 });
+
+/**
+ * Rota da busca já filtrada pela conversa (AJUSTE-006). Leva só o id; o título
+ * fica guardado, para o filtro mostrar o nome na hora, sem buscar a conversa de
+ * novo (`search-origin.js`).
+ */
+export function searchRouteOf(conversation) {
+  setSearchOrigin({ id: conversation.id, title: describeConversation(conversation).title });
+
+  return { pathname: "/chat/search", params: { conversationId: conversation.id } };
+}
+
+function firstParam(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** Filtros com que a busca abre: a conversa da rota (`searchRouteOf`) ou nenhum. */
+export function initialSearchFiltersOf(params) {
+  const id = firstParam(params?.conversationId);
+  if (!id) return EMPTY_SEARCH_FILTERS;
+
+  const title = searchOriginOf(id)?.title || "Conversa";
+  return { ...EMPTY_SEARCH_FILTERS, conversation: { id, title } };
+}
+
+/**
+ * Rota da busca em todas as conversas, com o texto digitado na lista de conversas
+ * (AJUSTE-038). O texto fica guardado, fora do endereço (`search-origin.js`).
+ */
+export function searchRouteWithText(text) {
+  setSearchText(normalizeSearchText(text));
+
+  return { pathname: "/chat/search", params: { fromList: "1" } };
+}
+
+/** O texto com que a busca abre: o da lista (`searchRouteWithText`) ou nenhum. */
+export function initialSearchTextOf(params) {
+  return firstParam(params?.fromList) ? searchTextFromList() : "";
+}
 
 /** Textos dos frames CHAT 33.01 a 33.09. */
 export const SEARCH_TEXTS = Object.freeze({
@@ -56,6 +96,11 @@ function lengthOf(text) {
   return Array.from(text).length;
 }
 
+/** Quantas letras e números o texto tem. O servidor não conta os símbolos. */
+function letterCountOf(text) {
+  return (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+}
+
 /** Se há filtro escolhido: pessoa, período, conversa ou categoria. */
 export function hasActiveFilters(filters) {
   return Boolean(
@@ -64,16 +109,17 @@ export function hasActiveFilters(filters) {
 }
 
 /**
- * Se a busca pode ir ao servidor: texto de 2 a 100 caracteres, ou só filtros,
- * sem texto (CHAT 33.01; decisão da PO de 2026-11-26). Uma letra não busca,
- * nem com filtro, porque o servidor a recusa.
+ * Se a busca pode ir ao servidor: texto de até 100 caracteres, com pelo menos 2
+ * letras ou números, ou só filtros, sem texto (CHAT 33.01; decisão da PO de
+ * 2026-11-26). Uma letra só, como em "J.", não busca, nem com filtro, porque o
+ * servidor a recusa.
  */
 export function canSearch(text, filters) {
   const query = normalizeSearchText(text);
   const length = lengthOf(query);
   if (length === 0) return hasActiveFilters(filters);
 
-  return length >= SEARCH_QUERY_MIN_LENGTH && length <= SEARCH_QUERY_MAX_LENGTH;
+  return letterCountOf(query) >= SEARCH_QUERY_MIN_LENGTH && length <= SEARCH_QUERY_MAX_LENGTH;
 }
 
 // Pelo calendário, e não por 24 h fixas, por causa do horário de verão.
