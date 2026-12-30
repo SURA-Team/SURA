@@ -1,6 +1,15 @@
-import { useContext, useEffect, useRef, useState } from "react";
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import KeyboardSpacer from "@/components/layout/KeyboardSpacer";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
@@ -24,6 +33,12 @@ import {
   parseCommand,
   showsTaskCommandSuggestion,
 } from "@/features/chat/command-model";
+import {
+  COMPOSER_LINE_HEIGHT,
+  COMPOSER_MIN_HEIGHT,
+  composerMaxHeight,
+  fitWebField,
+} from "@/features/chat/composer-height";
 import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
 import useLinkPreviewDraft, { LINK_PREVIEW_DRAFT_STATUS } from "@/features/chat/useLinkPreviewDraft";
@@ -47,11 +62,7 @@ const SEND_BUTTON_SIZE = 44;
 // Texto do campo vazio (CHAT 24.05).
 const DEFAULT_PLACEHOLDER = "Escreva uma mensagem";
 
-/**
- * Altura do teclado aberto. O aplicativo desenha de ponta a ponta, e o sistema
- * não encolhe a tela quando o teclado abre: o rodapé da conversa sobe por
- * conta própria, como o `KeyboardAwareScrollView` faz nas telas com rolagem.
- */
+/** Altura do teclado aberto, para o campo parar de crescer enquanto cabe na tela. */
 function useKeyboardHeight() {
   const [height, setHeight] = useState(0);
 
@@ -70,6 +81,23 @@ function useKeyboardHeight() {
   }, []);
 
   return height;
+}
+
+/**
+ * No navegador, acompanha o texto linha por linha (AJUSTE-010). Roda a cada
+ * desenho, antes de aparecer na tela: a altura também muda com a largura, com
+ * o emoji inserido e quando o campo volta depois de uma gravação.
+ */
+function useWebFieldHeight(inputRef, maxHeight) {
+  const isWeb = Platform.OS === "web";
+  // Só para desenhar de novo quando a largura muda e o texto quebra em outro lugar.
+  const [, setFieldWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    if (isWeb) fitWebField(inputRef.current, maxHeight);
+  });
+
+  return isWeb ? (event) => setFieldWidth(event.nativeEvent.layout.width) : undefined;
 }
 
 /**
@@ -105,8 +133,14 @@ function useKeyboardHeight() {
  *   avisa `onSend` com `{ linkPreviewUnavailable: true }`, para a conversa
  *   mostrar a nota abaixo do balão.
  *
- * O campo fica fixo acima do teclado, fora de uma rolagem; por isso é um
- * `TextInput` próprio, na lista de exceções do `eslint.config.js`.
+ * O campo fica fixo logo acima do teclado (`KeyboardSpacer`), fora de uma
+ * rolagem; por isso é um `TextInput` próprio, na lista de exceções do
+ * `eslint.config.js`. Nas telas, ele é o último da coluna.
+ *
+ * Ele começa com uma linha, cresce com o texto até 6 e depois rola por dentro
+ * (AJUSTE-010; `composer-height.js`). O texto de exemplo é um `Text` por cima
+ * do campo, e não o `placeholder`: o do campo de várias linhas passaria para a
+ * segunda linha em tela estreita, em vez de terminar com "…".
  *
  * SPEC-031 (T042 e T044; CHAT 31.05): com `edit` em edição, o campo mostra a
  * faixa "Editando mensagem" e o texto da edição, e o botão vira o salvar, que
@@ -157,7 +191,17 @@ function useKeyboardHeight() {
  *
  * @param {{ onTask: (text: string) => void, onUnknown?: (name: string) => void }} [command]
  */
-export default function Composer({
+export default function Composer(props) {
+  return (
+    <>
+      <ComposerBar {...props} />
+      <KeyboardSpacer />
+    </>
+  );
+}
+
+/** A caixa branca: o campo e o que aparece com ele, ou a barra da gravação. */
+function ComposerBar({
   onSend,
   edit,
   isOffline = false,
@@ -180,16 +224,16 @@ export default function Composer({
   // depois de um botão de formatação, até o campo informar a seleção nova.
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [forcedSelection, setForcedSelection] = useState(null);
-  const insets = useContext(SafeAreaInsetsContext);
   const keyboardHeight = useKeyboardHeight();
   const linkPreview = useLinkPreviewDraft(text, { isOffline, context });
   // Envios em ordem: o seguinte espera o anterior decidir a prévia.
   const sendQueueRef = useRef(Promise.resolve());
   const waitingSendsRef = useRef(0);
-  // O layout do Chat já reserva a área segura inferior abaixo do rodapé.
-  const keyboardInset = Math.max(0, keyboardHeight - (insets?.bottom ?? 0));
+  const { fontScale, height: windowHeight } = useWindowDimensions();
+  const maxHeight = composerMaxHeight({ fontScale, visibleHeight: windowHeight - keyboardHeight });
   const isEditing = Boolean(edit?.isEditing);
   const inputRef = useRef(null);
+  const handleFieldLayout = useWebFieldHeight(inputRef, maxHeight);
   const editingId = isEditing ? edit.messageId : null;
   // SPEC-032 (T077, N12): a prévia na edição.
   const editDraft = isEditing ? edit.draft : "";
@@ -448,7 +492,7 @@ export default function Composer({
 
   // SPEC-029 (CHAT 29.09 a 29.11): a gravação toma o lugar do campo.
   if (attachments?.recorder) {
-    return <View style={[styles.recorderContainer, { paddingBottom: 8 + keyboardInset }]}>{attachments.recorder}</View>;
+    return <View style={styles.recorderContainer}>{attachments.recorder}</View>;
   }
   // SPEC-029 (`Chat / Campo de escrever`, estados "Anexo" e "Áudio"): o "+"
   // fora da edição, e o microfone no lugar do enviar com o campo vazio.
@@ -456,7 +500,7 @@ export default function Composer({
   const showsMic = !isEditing && typeof attachments?.onRecordAudio === "function" && text.length === 0;
 
   return (
-    <View style={[styles.container, { paddingBottom: 8 + keyboardInset }]}>
+    <View style={styles.container}>
       {overLimit ? (
         <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.limit}>
           {MESSAGE_LIMIT_NOTICE}
@@ -515,10 +559,10 @@ export default function Composer({
             style={({ pressed }) => [styles.roundAction, pressed && styles.smilePressed]}
             testID="composer-attach"
           >
-            <Icon color={colors.palette.primary[600]} name="plus-phosphor" size={20} />
+            <Icon color={colors.palette.primary[600]} name="plus" size={20} />
           </Pressable>
         ) : null}
-        <View style={styles.field}>
+        <View onLayout={handleFieldLayout} style={styles.field}>
           <TextInput
             accessibilityLabel={placeholder}
             multiline
@@ -526,18 +570,31 @@ export default function Composer({
             onChangeText={isEditing ? handleEditChange : handleChange}
             onFocus={() => setIsFocused(true)}
             onSelectionChange={handleSelectionChange}
-            placeholder={placeholder}
-            placeholderTextColor={colors.text.placeholder}
             ref={inputRef}
+            // O navegador reserva duas linhas quando não recebe a quantidade.
+            rows={Platform.OS === "web" ? 1 : undefined}
             selection={forcedSelection ?? undefined}
             style={[
               styles.input,
+              { maxHeight },
               (isFocused || shownText.length > 0) && styles.inputActive,
               showsSmile && styles.inputWithSmile,
             ]}
             textAlignVertical="center"
             value={shownText}
           />
+          {shownText.length === 0 ? (
+            // O leitor de tela já lê este texto no nome do campo.
+            <View
+              aria-hidden
+              style={[styles.placeholder, showsSmile && styles.placeholderWithSmile]}
+              testID="composer-placeholder"
+            >
+              <Text ellipsizeMode="tail" numberOfLines={1} style={styles.placeholderText}>
+                {placeholder}
+              </Text>
+            </View>
+          ) : null}
           {showsSmile ? (
             <Pressable
               accessibilityLabel="Emojis e figurinhas"
@@ -566,7 +623,7 @@ export default function Composer({
           accessibilityLabel={isEditing ? "Salvar edição" : "Enviar mensagem"}
           content={BUTTON_CONTENTS.ICON_ONLY}
           disabled={!canSend}
-          iconColor={canSend ? colors.text.onBrand : colors.palette.grey[500]}
+          iconColor={canSend ? colors.text.onBrand : colors.palette.grey[400]}
           iconLeft={isEditing ? "check" : "send"}
           onPress={handleSend}
           size={BUTTON_SIZES.MEDIUM}
@@ -589,7 +646,7 @@ export default function Composer({
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 8,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     gap: 6,
     borderTopWidth: 1,
@@ -599,6 +656,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   // SPEC-029: a barra da gravação, sem o espaço lateral do campo (CHAT 29.09).
   recorderContainer: {
+    paddingBottom: 8,
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
     backgroundColor: colors.surface.default,
@@ -614,7 +672,7 @@ const styles = StyleSheet.create({
   },
   field: { flex: 1 },
   // O `smile` dentro do campo, à direita (CHAT 30.03, `Chat / Campo de escrever`).
-  inputWithSmile: { paddingRight: 44 },
+  inputWithSmile: { paddingRight: 41 },
   smile: {
     position: "absolute",
     right: 2,
@@ -631,28 +689,43 @@ const styles = StyleSheet.create({
   mentions: { marginBottom: 2 },
   // 8 pontos entre a prévia de link e o campo (CHAT 32.05 e 32.06).
   preview: { marginBottom: 2 },
+  // Com a borda, o texto fica a 14 das laterais, e uma linha ocupa 44 de altura.
   input: {
-    flex: 1,
-    minHeight: SEND_BUTTON_SIZE,
-    maxHeight: 120,
-    paddingHorizontal: 16,
-    paddingTop: 11,
-    paddingBottom: 11,
+    minHeight: COMPOSER_MIN_HEIGHT,
+    paddingHorizontal: 13,
+    paddingVertical: 9.5,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.palette.brown[100],
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: COMPOSER_LINE_HEIGHT,
     ...fontVariants.inter.regular,
     color: colors.text.input,
   },
+  // A borda cresce 1 para dentro: o texto não sai do lugar.
   inputActive: {
     borderWidth: 2,
     borderColor: colors.palette.primary[600],
-    paddingHorizontal: 15,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8.5,
+  },
+  placeholder: {
+    position: "absolute",
+    top: 0,
+    right: 14,
+    bottom: 0,
+    left: 14,
+    justifyContent: "center",
+    // O toque passa para o campo.
+    pointerEvents: "none",
+  },
+  placeholderWithSmile: { right: 42 },
+  placeholderText: {
+    fontSize: 16,
+    lineHeight: COMPOSER_LINE_HEIGHT,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
   },
   send: {
     alignSelf: "flex-end",

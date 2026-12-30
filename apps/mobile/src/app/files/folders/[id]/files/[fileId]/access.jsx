@@ -6,6 +6,7 @@ import { BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import AccessEditor from "@/features/files/components/AccessEditor";
 import FileAccessToggle from "@/features/files/components/FileAccessToggle";
+import FileUploadAlert, { UPLOAD_ALERT_TONES } from "@/features/files/components/FileUploadAlert";
 import { ownerShortName } from "@/features/files/folder-access-model";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import {
@@ -17,7 +18,7 @@ import {
   getFolderGrantOptions,
   setFileAccessMode,
 } from "@/services/files/folders-service";
-import { colors } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Quem pode acessar o arquivo (SPEC-002, US2-c7; ARQ 02.27 e 02.28; FR-014).
@@ -127,11 +128,10 @@ export default function FileAccessScreen() {
               />
             ) : null}
             {access.mode === "own" ? (
-              <InlineAlert
+              <FileUploadAlert
                 description={`Este arquivo passa a ter acesso próprio. Mudanças na pasta não valem mais para ele. Os responsáveis do ${ownerShortName(access.ownerUnit)} e a Diretoria continuam com acesso.`}
-                icon="alert-triangle"
-                style={styles.ownNotice}
-                tone={ALERT_TONES.WARNING}
+                descriptionStyle={styles.ownNoticeText}
+                tone={UPLOAD_ALERT_TONES.WARNING}
               />
             ) : null}
           </>
@@ -140,10 +140,10 @@ export default function FileAccessScreen() {
       />
       <AppModal
         description={`O arquivo volta a ter o acesso da pasta ${folderName}, e as concessões próprias dele são retiradas.`}
-        iconBackground={colors.palette.yellow[50]}
-        iconColor={colors.palette.yellow[700]}
+        iconBackground={colors.wireframe.stateWarningSurface}
+        iconColor={colors.wireframe.stateWarningIcon}
         iconName="alert-triangle"
-        iconSize={28}
+        iconSize={32}
         onRequestClose={() => setConfirmFollow(null)}
         primaryAction={{
           label: "Usar o acesso da pasta",
@@ -156,6 +156,7 @@ export default function FileAccessScreen() {
         }}
         secondaryAction={{ label: "Manter acesso próprio", onPress: () => setConfirmFollow(null) }}
         title="Voltar a usar o acesso da pasta?"
+        variant="frame"
         visible={Boolean(confirmFollow)}
       />
     </View>
@@ -164,6 +165,6 @@ export default function FileAccessScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // ARQ 02.28: o aviso do acesso próprio não tem borda.
-  ownNotice: { borderWidth: 0 },
+  // ARQ 02.28: o aviso do acesso próprio tem a letra média.
+  ownNoticeText: fontVariants.inter.medium,
 });

@@ -6,7 +6,6 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ImpactSections from "@/components/ui/ImpactSections";
 import InlineNotice from "@/components/ui/InlineNotice";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -418,6 +417,7 @@ export default function PropertyDetailsScreen() {
             loadState === "ready" ? "Veja os dados e a equipe desta propriedade." : undefined
           }
           title="Detalhes da propriedade"
+          variant="frame"
         />
         {/* A edição do setor volta aqui quando o setor deixou a propriedade
             durante a edição (SPEC-009, casos de borda). */}
@@ -466,6 +466,7 @@ export default function PropertyDetailsScreen() {
               propertyName: record?.property?.name,
             })
           : dialogProps)}
+        busyLabel={checkingInactivation ? "Verificando a inativação" : null}
         onRequestClose={() => (activation ? setActivation(null) : setDialog(null))}
         visible={Boolean(activation || dialog)}
       >
@@ -482,14 +483,12 @@ export default function PropertyDetailsScreen() {
                 setActivation((current) => ({ ...current, managers, fieldError: null }))
               }
               onSearch={searchManagers}
-              variant="frame"
             />
           </>
         ) : sections ? (
           <ImpactSections sections={sections} />
         ) : null}
       </AppModal>
-      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
       <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
     </View>
   );
@@ -524,7 +523,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
 });

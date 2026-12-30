@@ -45,6 +45,7 @@ const React = require("react");
 const { Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
+const Icon = require("@/components/ui/Icon").default;
 const searchService = require("@/services/chat/search-service");
 const chat = require("@/services/chat/chat-service");
 const { buildMockExcerpt } = require("@/services/chat/search-service.mock");
@@ -192,11 +193,14 @@ describe("mock da busca no formato do contrato (T003)", () => {
     ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR", details: { field: "cursor" } });
   });
 
-  it("recusa uma letra só e a busca sem texto e sem filtro, no campo q", async () => {
-    await expect(searchService.searchMessages({ q: "e" }, ADMIN)).rejects.toMatchObject({
+  it.each(["e", "J.", "!!"])("recusa %j, com menos de 2 letras ou números, no campo q", async (q) => {
+    await expect(searchService.searchMessages({ q }, ADMIN)).rejects.toMatchObject({
       status: 400,
       details: { field: "q" },
     });
+  });
+
+  it("recusa a busca sem texto e sem filtro, no campo q", async () => {
     await expect(searchService.searchMessages({}, ADMIN)).rejects.toMatchObject({ status: 400, details: { field: "q" } });
   });
 
@@ -213,11 +217,14 @@ describe("mock da busca no formato do contrato (T003)", () => {
 });
 
 describe("modelo da busca", () => {
-  it("só busca com 2 caracteres ou mais, ou só com filtro", () => {
+  it("só busca com 2 letras ou números, ou só com filtro", () => {
     expect(canSearch("", EMPTY_SEARCH_FILTERS)).toBe(false);
     expect(canSearch(" e ", EMPTY_SEARCH_FILTERS)).toBe(false);
     expect(canSearch("e", { ...EMPTY_SEARCH_FILTERS, person: { id: "u", name: "Ana" } })).toBe(false);
     expect(canSearch("es", EMPTY_SEARCH_FILTERS)).toBe(true);
+    // O servidor não conta os símbolos.
+    expect(["J.", "R$", "!!", "❤️"].filter((text) => canSearch(text, EMPTY_SEARCH_FILTERS))).toEqual([]);
+    expect(["J. R", "R$ 5", "10", "é ó"].every((text) => canSearch(text, EMPTY_SEARCH_FILTERS))).toBe(true);
     expect(canSearch("", { ...EMPTY_SEARCH_FILTERS, person: { id: "u", name: "Ana" } })).toBe(true);
     expect(canSearch("x".repeat(101), EMPTY_SEARCH_FILTERS)).toBe(false);
   });
@@ -367,11 +374,26 @@ describe("tela Buscar mensagens (T022)", () => {
     await flush();
   }
 
+  it("a seta do Voltar é roxa, como nas outras telas do Chat (AJUSTE-033)", async () => {
+    await renderScreen();
+    const arrow = screen.root.findAllByType(Icon).find((node) => node.props.name === "arrow-left");
+
+    expect(arrow.props.color).toBe("#4A45C0");
+  });
+
   it("começa com a dica de 2 letras e continua nela com uma letra (CHAT 33.01)", async () => {
     const spy = jest.spyOn(searchService, "searchMessages");
     await renderScreen();
 
     expect(texts()).toEqual(expect.arrayContaining([SEARCH_TEXTS.title, SEARCH_TEXTS.hintTitle, "Pessoa", "Período", "Conversa", "Categoria"]));
+    // Os ícones dos quatro filtros, na ordem do frame (AJUSTE-002).
+    const icons = screen.root.findAllByType(Icon).map((icon) => icon.props.name);
+    expect(icons.filter((name) => ["user", "calendar", "thread", "tag"].includes(name))).toEqual([
+      "user",
+      "calendar",
+      "thread",
+      "tag",
+    ]);
     await type("c");
     expect(texts()).toContain(SEARCH_TEXTS.hintTitle);
     expect(spy).not.toHaveBeenCalled();

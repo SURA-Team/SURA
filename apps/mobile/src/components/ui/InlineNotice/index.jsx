@@ -11,6 +11,7 @@ export const NOTICE_APPEARANCES = Object.freeze({
   DEFAULT: "default",
   // Aviso de erro dos frames de cargo (CARG 07.11, 07.19 e 07.22): fundo
   // rosado sem borda, ícone de 20 e texto de 13 em #B3261E (SPEC-007, D18).
+  // Com título, os espaços são os do PROP 05.45.
   FRAME: "frame",
 });
 
@@ -50,6 +51,8 @@ const FRAME_ERROR = {
     paddingVertical: 12,
   },
   textColor: colors.frames.error,
+  textsStyle: { gap: 4 },
+  titleStyle: { lineHeight: 20 },
   messageStyle: { lineHeight: 19 },
 };
 
@@ -81,9 +84,11 @@ export default function InlineNotice({
       style={[styles.container, config.container, style]}
     >
       <Icon color={config.iconColor} name={config.icon} size={config.iconSize} />
-      <View style={styles.texts}>
+      <View style={[styles.texts, config.textsStyle]}>
         {title ? (
-          <Text style={[styles.title, { color: config.textColor }]}>{title}</Text>
+          <Text style={[styles.title, config.titleStyle, { color: config.textColor }]}>
+            {title}
+          </Text>
         ) : null}
         <Text
           style={[

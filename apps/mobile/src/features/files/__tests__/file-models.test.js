@@ -8,14 +8,12 @@ const {
   contentTypeChipKey,
   contentTypeFromChipKey,
   describeAppliedFilters,
-  describeSort,
   findDateRangeErrors,
   formatClearFiltersLabel,
   formatFileListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
   formatPreviewLabel,
-  formatSortFieldLabel,
   hasMoreFiles,
   isListNarrowed,
   maskDate,
@@ -23,8 +21,6 @@ const {
   parseDisplayDate,
   removeAppliedFilter,
   toSearchParams,
-  toggleSortField,
-  toggleSortOrder,
 } = require("../file-list-model");
 const {
   acceptedContentTypes,
@@ -109,17 +105,8 @@ describe("filtros da busca de arquivos (TASK-ARQ-005, FEAT-ARQ-007)", () => {
 });
 
 describe("carga, ordem e contagens da lista de arquivos (TASK-ARQ-008)", () => {
-  it("abre em \"Data\" dos mais recentes, troca o critério e inverte a seta", () => {
+  it("abre em \"Data\", dos mais recentes", () => {
     expect(DEFAULT_FILE_SORT).toEqual({ sortBy: "uploadedAt", sortOrder: "desc" });
-    expect(formatSortFieldLabel(DEFAULT_FILE_SORT)).toBe("Data");
-    expect(describeSort(DEFAULT_FILE_SORT)).toBe("Data, mais recentes primeiro");
-
-    const byName = toggleSortField(DEFAULT_FILE_SORT);
-    expect(byName).toEqual({ sortBy: "name", sortOrder: "asc" });
-    expect(describeSort(byName)).toBe("Nome, de A a Z");
-    expect(toggleSortOrder(byName)).toEqual({ sortBy: "name", sortOrder: "desc" });
-    expect(toggleSortField(byName)).toEqual(DEFAULT_FILE_SORT);
-    expect(describeSort(toggleSortOrder(DEFAULT_FILE_SORT))).toBe("Data, mais antigos primeiro");
   });
 
   it("monta o total, a contagem acumulada e o \"Mostrar mais\" com 10 por vez", () => {

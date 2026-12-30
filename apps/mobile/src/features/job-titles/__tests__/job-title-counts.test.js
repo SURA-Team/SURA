@@ -33,6 +33,7 @@ jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const { formatLinkedCount } = require("@/features/job-titles/job-title-counts");
@@ -120,6 +121,24 @@ describe("detalhe do cargo", () => {
     await act(async () => showAll.props.onPress());
 
     expect(router.push).toHaveBeenCalledWith("/users?jobTitleId=job-title-receptionist");
+  });
+
+  it("12 entre cada pessoa e o traço que as separa (CARG 11.03; AJUSTE-034)", async () => {
+    const linkedUsers = {
+      items: [
+        { id: "u-1", name: "Ana Lima" },
+        { id: "u-2", name: "Bruno Dias" },
+        { id: "u-3", name: "Carla Nunes" },
+      ],
+      totalCount: 3,
+    };
+    await render(React.createElement(JobTitleLinkedUsers, { linkedUsers }));
+
+    const dividers = renderer.root
+      .findAll((node) => node.type === "View")
+      .map((node) => StyleSheet.flatten(node.props.style) ?? {})
+      .filter((style) => style.height === 1);
+    expect(dividers.map((style) => style.marginVertical)).toEqual([12, 12]);
   });
 
   it("1.6: sem total, Ver todos sem número; sem permissão, sem a seção", async () => {

@@ -3,24 +3,24 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
+import { BUTTON_DISABLED_APPEARANCES, BUTTON_STYLES } from "@/components/ui/Button";
 import PageHeading from "@/components/ui/PageHeading";
-import ReviewStepForm from "@/components/ui/ReviewStepForm";
+import ReviewStepForm, { REVIEW_STEP_FORM_APPEARANCES } from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import { STEPPER_VARIANTS } from "@/components/ui/Stepper";
 import {
   HANDOFF_KINDS,
   LINKS_ORIGIN,
   handoffItem,
   offerItemHandoff,
 } from "@/features/links/item-handoff";
+import SectorCreatedCard from "@/features/sectors/components/SectorCreatedCard";
 import SectorDataFields from "@/features/sectors/components/SectorDataFields";
-import {
-  sectorCreatedDialog,
-  sectorForbiddenDialog,
-} from "@/features/sectors/sector-dialogs";
+import SectorReview from "@/features/sectors/components/SectorReview";
+import { sectorForbiddenDialog } from "@/features/sectors/sector-dialogs";
 import {
   INITIAL_SECTOR_FORM_VALUES,
-  describeSectorReview,
   readSectorSubmitError,
   toSectorInput,
   validateSectorForm,
@@ -33,13 +33,17 @@ import {
 import { createSector, getSectorFormOptions } from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
 
-/** "Etapa X de 2 · cerca de 2 min", acima do indicador (seção 4.5). */
+/** "Etapa X de 2", acima das barras, com "cerca de 1 min" à direita (SET 06.22). */
 function formatSectorStepProgress(stepIndex, totalSteps) {
-  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 2 min`;
+  return `Etapa ${stepIndex + 1} de ${totalSteps}`;
 }
 
+const STEP_PROGRESS_HINT = "cerca de 1 min";
+const SUBTITLE = "Informe o nome e o tipo. Cargos e presença são definidos depois, em Vínculos.";
+
 /**
- * Cadastro de setor (TASK-ORG-013; SET 02.1, 02.3 e 02.5 a 02.8).
+ * Cadastro de setor (TASK-ORG-013; SET 06.22, 06.24 e 06.25). A conclusão é um
+ * cartão na própria página, no lugar do formulário.
  *
  * Nome e tipo obrigatórios (RN-ORG-200); o código interno é gerado pelo
  * servidor e não aparece (RN-ORG-66). O cadastro não pede cargos: a etapa
@@ -60,9 +64,9 @@ export default function NewSectorScreen() {
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [dialog, setDialog] = useState(null);
-  // Trocar a chave remonta o formulário vazio, para "Cadastrar outro setor"
-  // (SET 02.8), como no cadastro de propriedade.
-  const [formKey, setFormKey] = useState(0);
+  // Setor recém-cadastrado: com ele, a conclusão entra no lugar do formulário.
+  // "Cadastrar outro setor" o tira, e o formulário volta vazio.
+  const [createdSector, setCreatedSector] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -117,14 +121,7 @@ export default function NewSectorScreen() {
       return;
     }
 
-    setDialog(
-      sectorCreatedDialog(sector.name, {
-        // Vínculos → Propriedades, onde se escolhe o tipo (SPEC-006, D12).
-        onLinkProperties: () => router.replace("/links/properties"),
-        onShowSector: () => router.replace(`/sectors/${sector.id}`),
-        onCreateAnother: () => setFormKey((key) => key + 1),
-      }),
-    );
+    setCreatedSector(sector);
   }
 
   function renderBlocked() {
@@ -158,36 +155,56 @@ export default function NewSectorScreen() {
     );
   }
 
-  const canShowForm = !loadError && !isLoading && canCreate;
+  const canShowForm = !createdSector && !loadError && !isLoading && canCreate;
 
   return (
     <View style={styles.screen}>
       {canShowForm ? (
         // O formulário rola sozinho, com a barra de ação fixa (SPEC-006, D12).
         <ReviewStepForm
-          key={formKey}
-          describeReview={describeSectorReview}
+          appearance={REVIEW_STEP_FORM_APPEARANCES.FRAME}
+          backIconColor={colors.brand.deep}
+          cancelButtonStyle={BUTTON_STYLES.CLEAR}
+          disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
           fixedActionBar
           formatProgress={formatSectorStepProgress}
           initialValues={INITIAL_SECTOR_FORM_VALUES}
+          nextLabel="Continuar: Revisão"
           onCancel={handleCancel}
           onSubmit={handleSubmit}
+          progressHint={STEP_PROGRESS_HINT}
           readSubmitError={readSectorSubmitError}
           renderDataStep={(stepProps) => (
             <SectorDataFields {...stepProps} typeOptions={options.types} />
           )}
-          reviewDescription="Confira os dados do setor antes de cadastrar."
+          renderReview={(values, reviewProps) => <SectorReview {...reviewProps} values={values} />}
+          stepperVariant={STEPPER_VARIANTS.BARS}
           submitLabel="Cadastrar setor"
+          subtitle={SUBTITLE}
           title="Cadastrar novo setor"
           validate={validateSectorForm}
         />
-      ) : (
+      ) : createdSector ? (
         <KeyboardAwareScrollView
           contentContainerStyle={styles.content}
           extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
-          <PageHeading onBack={leaveForm} title="Cadastrar novo setor" />
+          <SectorCreatedCard
+            onCreateAnother={() => setCreatedSector(null)}
+            // Vínculos → Propriedades, onde se escolhe o tipo (SPEC-006, D12).
+            onLinkProperties={() => router.replace("/links/properties")}
+            onShowSector={(sectorId) => router.replace(`/sectors/${sectorId}`)}
+            sector={createdSector}
+          />
+        </KeyboardAwareScrollView>
+      ) : (
+        <KeyboardAwareScrollView
+          contentContainerStyle={[styles.content, styles.contentWithBack]}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <PageHeading onBack={leaveForm} title="Cadastrar novo setor" variant="frame" />
           {renderBlocked()}
         </KeyboardAwareScrollView>
       )}
@@ -211,4 +228,6 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
+  // Com o "Voltar", 11 acima da linha dele, que tem 44 (SET 06.22).
+  contentWithBack: { paddingTop: 11 },
 });

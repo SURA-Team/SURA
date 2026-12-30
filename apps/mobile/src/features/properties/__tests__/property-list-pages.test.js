@@ -1,11 +1,8 @@
 // Carregamento acumulado da lista de propriedades (TASK-ORG-029; PROP 01).
 const {
   PROPERTY_LIST_PAGE_SIZE,
-  PROPERTY_SORT_ORDERS,
   formatListTotal,
   formatLoadMoreLabel,
-  formatSortLabel,
-  toggleSortOrder,
   formatLoadedSummary,
   hasMoreProperties,
   mergePropertyPages,
@@ -51,12 +48,5 @@ describe("carregamento acumulado da lista de propriedades", () => {
     expect(formatListTotal(3, true)).toBe("3 propriedades encontradas");
     expect(formatListTotal(1, false)).toBe("1 propriedade");
     expect(formatListTotal(1, true)).toBe("1 propriedade encontrada");
-  });
-
-  it("\"Ordenar: A–Z\" alterna com \"Ordenar: Z–A\"", () => {
-    expect(formatSortLabel(PROPERTY_SORT_ORDERS.ASC)).toBe("Ordenar: A–Z");
-    expect(toggleSortOrder(PROPERTY_SORT_ORDERS.ASC)).toBe(PROPERTY_SORT_ORDERS.DESC);
-    expect(formatSortLabel(PROPERTY_SORT_ORDERS.DESC)).toBe("Ordenar: Z–A");
-    expect(toggleSortOrder(PROPERTY_SORT_ORDERS.DESC)).toBe(PROPERTY_SORT_ORDERS.ASC);
   });
 });

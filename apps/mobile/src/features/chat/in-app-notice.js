@@ -22,7 +22,7 @@ export const IN_APP_NOTICE_DURATION_MS = 5000;
 
 // Ícone do tipo da conversa, como em `describeConversation`; a solicitação,
 // sem `conversationType`, é sempre 1 pra 1.
-const ICON_BY_CONVERSATION_TYPE = { direct: "chat", group: "users", channel: "hash" };
+const ICON_BY_CONVERSATION_TYPE = { direct: "thread", group: "users", channel: "hash" };
 
 function paramsOf(data) {
   if (typeof data.params !== "string") return data.params ?? null;
@@ -36,7 +36,7 @@ function paramsOf(data) {
 /** Ícone do aviso pelo `conversationType` do push. */
 export function inAppNoticeIconOf(data) {
   const type = paramsOf(data)?.conversationType ?? data.conversationType;
-  return ICON_BY_CONVERSATION_TYPE[type] ?? "chat";
+  return ICON_BY_CONVERSATION_TYPE[type] ?? "thread";
 }
 
 function conversationIdOf(data) {

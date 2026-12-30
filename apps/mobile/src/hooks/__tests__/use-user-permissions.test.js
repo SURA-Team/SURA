@@ -95,6 +95,45 @@ describe("useUserPermissionsState", () => {
     });
   });
 
+  it("`refresh` consulta de novo sem tirar da tela o que já valia, mesmo se falhar", async () => {
+    getUserGrants.mockResolvedValueOnce(codes("structures.properties.read"));
+    const result = renderHook();
+    await flushPromises();
+    const loaded = { permissions: ["structures.properties.read"], isLoaded: true, hasError: false };
+
+    getUserGrants.mockRejectedValueOnce(new Error("sem internet"));
+    act(() => result.current.refresh());
+    expect(result.current).toMatchObject(loaded);
+    await flushPromises();
+    expect(getUserGrants).toHaveBeenCalledTimes(2);
+    expect(result.current).toMatchObject(loaded);
+
+    getUserGrants.mockResolvedValueOnce(codes("structures.sectors.read"));
+    act(() => result.current.refresh());
+    await flushPromises();
+    expect(result.current).toMatchObject({ ...loaded, permissions: ["structures.sectors.read"] });
+  });
+
+  it("`refresh` limpa o erro da primeira consulta, e `reload` mostra o da nova", async () => {
+    getUserGrants.mockRejectedValueOnce(new Error("sem internet"));
+    const result = renderHook();
+    await flushPromises();
+    expect(result.current.hasError).toBe(true);
+
+    getUserGrants.mockResolvedValueOnce(codes("structures.properties.read"));
+    act(() => result.current.refresh());
+    await flushPromises();
+    expect(result.current).toMatchObject({
+      permissions: ["structures.properties.read"],
+      hasError: false,
+    });
+
+    getUserGrants.mockRejectedValueOnce(new Error("sem internet"));
+    act(() => result.current.reload());
+    await flushPromises();
+    expect(result.current).toMatchObject({ permissions: [], isLoaded: true, hasError: true });
+  });
+
   // Revisão do sura-app#39: a retomada da sessão traz um `user` novo, com os
   // mesmos papéis, e as telas não podem recarregar nem perder uma edição.
   it("não consulta de novo nem troca a lista quando o `user` muda com os mesmos papéis", async () => {

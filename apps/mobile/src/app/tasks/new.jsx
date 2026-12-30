@@ -30,8 +30,8 @@ import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-st
 import { assignTargetOf } from "@/features/tasks/team/assign-target";
 import useConnection from "@/features/tasks/useConnection";
 import useServiceContext from "@/features/users/useServiceContext";
-import useAuth from "@/hooks/useAuth";
 import useBackTo from "@/hooks/useBackTo";
+import useMyName from "@/hooks/useMyName";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { createTask } from "@/services/tasks/tasks-service";
@@ -116,7 +116,6 @@ const SELF_INITIALS_FALLBACK = "Eu";
  */
 export default function NewTaskScreen() {
   const { can, isLoading, hasError, reload } = usePermissionsState();
-  const { user } = useAuth();
   const context = useServiceContext();
   const leave = useBackTo("/home");
   const connection = useConnection();
@@ -145,9 +144,9 @@ export default function NewTaskScreen() {
   const isOffline = !connection.online;
   // Trocado o responsável, "da sua equipe" pode não valer para o novo.
   const isForTeamMember = isFromTeam && form.assignee?.id === params.assigneeId;
-  // A sessão não traz o nome: sem ele, as iniciais do avatar saem de "Eu", e não do
-  // rótulo "Eu (lembrete)", que daria "E(".
-  const selfName = user?.name || user?.fullName || SELF_INITIALS_FALLBACK;
+  // Sem o nome, as iniciais do avatar saem de "Eu", e não do rótulo "Eu (lembrete)", que
+  // daria "E(".
+  const selfName = useMyName() ?? SELF_INITIALS_FALLBACK;
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -223,7 +222,11 @@ export default function NewTaskScreen() {
     return (
       <View style={styles.screen}>
         <View style={styles.content}>
-          <PageHeading onBack={leave} title={fromChat ? TEXTS.titleFromChat : TEXTS.title} />
+          <PageHeading
+            onBack={leave}
+            title={fromChat ? TEXTS.titleFromChat : TEXTS.title}
+            variant="frame"
+          />
           {isLoading ? (
             <SkeletonList count={3} label="Carregando" />
           ) : hasError ? (
@@ -272,7 +275,7 @@ export default function NewTaskScreen() {
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
-        contentContainerStyle={[styles.content, isFromTeam && styles.contentFromTeam]}
+        contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -280,7 +283,7 @@ export default function NewTaskScreen() {
           onBack={leave}
           subtitle={subtitle}
           title={fromChat ? TEXTS.titleFromChat : TEXTS.title}
-          variant={isFromTeam ? "frame" : "default"}
+          variant="frame"
         />
         {isOffline ? (
           <OfflineBanner
@@ -338,7 +341,6 @@ export default function NewTaskScreen() {
           disabled: isSubmitting,
           label: TEXTS.cancel,
           onPress: leave,
-          ...(isFromTeam && taskButtonStyles({ buttonStyle: BUTTON_STYLES.CLEAR })),
         }}
       />
       <AppModal
@@ -365,11 +367,10 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    // O "Voltar" do frame já tem 13 em cima do texto: 11 + 13 dão os 24.
+    paddingTop: 11,
     gap: 16,
   },
-  // O "Voltar" do frame já tem 13 em cima do texto: 11 + 13 dão os 24.
-  contentFromTeam: { paddingTop: 11 },
   serverError: { gap: 4 },
   retry: { alignSelf: "flex-start" },
 });

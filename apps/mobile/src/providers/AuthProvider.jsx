@@ -17,6 +17,7 @@ import {
   changePassword as requestPasswordChange,
   login as requestLogin,
 } from "../services/auth/auth-service";
+import { clearSearchOrigin } from "../features/chat/search-origin";
 import { clearRejectedPhotoNotices } from "../features/first-access/rejected-photo-notice";
 import { revokeServerSession } from "../services/auth/session-logout";
 import { clearTaskCache } from "../features/tasks/task-cache";
@@ -32,7 +33,6 @@ import {
 } from "../services/auth/session-activity";
 import {
   attemptSessionResume,
-  RESUME_MESSAGES,
   RESUME_OUTCOMES,
   RESUME_STATUS,
 } from "../services/auth/session-resume";
@@ -61,7 +61,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [hasStoredSession, setHasStoredSession] = useState(false);
   const [resumeStatus, setResumeStatus] = useState(null);
-  // { id, message }: o id novo faz o login reabrir mesmo com a mesma mensagem.
+  // { id }: volta ao login sem a pessoa pedir. O id novo faz o login abrir de novo.
   const [loginNotice, setLoginNotice] = useState(null);
   // Troca de senha e autocadastro pendentes bloqueiam o restante do app.
   const [accessStage, setAccessStage] = useState(ACCESS_STAGE.READY);
@@ -91,19 +91,21 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   }, []);
 
   const endSession = useCallback(
-    (notice) => {
+    ({ openLogin = false } = {}) => {
       resetSessionActivity();
       // A política de envio é da sessão: outra pessoa pode entrar depois.
       resetUploadPolicyCache();
       // Os últimos dados das tarefas também (SPEC-037, TAR 37.06).
       clearTaskCache();
+      // E o que a busca de mensagens guardou, que pode ser o nome de um colega (AJUSTE-038).
+      clearSearchOrigin();
       applySession(null);
       setIsAuthenticated(false);
       applyAccessStage(ACCESS_STAGE.READY);
       temporaryPasswordRef.current = null;
-      if (notice) {
+      if (openLogin) {
         loginNoticeCountRef.current += 1;
-        setLoginNotice({ id: loginNoticeCountRef.current, message: notice });
+        setLoginNotice({ id: loginNoticeCountRef.current });
       } else {
         setLoginNotice(null);
       }
@@ -170,7 +172,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
               accessToken: result.session.accessToken,
               refreshToken: result.session.refreshToken,
             });
-            endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
+            endSession({ openLogin: true });
             setResumeStatus(null);
             return false;
           }
@@ -208,7 +210,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
           // Renovação recusada pelo servidor: a sessão terminou, e os
           // rascunhos saem com ela (SPEC-014, D5). Falha de rede não apaga.
           if (result.sessionEnded) await clearAllDrafts();
-          endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
+          endSession({ openLogin: true });
           setResumeStatus(null);
           return false;
         }
@@ -361,7 +363,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     await clearAllDrafts();
     // A marca de aviso de foto recusada visto sai com a conta (SPEC-017, US6).
     await clearRejectedPhotoNotices();
-    endSession(null);
+    endSession();
     revokeServerSession({
       accessToken: currentSession?.accessToken,
       refreshToken: currentSession?.refreshToken,
@@ -376,7 +378,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
         cancelResume();
         await clearSession().catch(() => {});
         await clearAllDrafts();
-        endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
+        endSession({ openLogin: true });
       }),
     [cancelResume, endSession],
   );

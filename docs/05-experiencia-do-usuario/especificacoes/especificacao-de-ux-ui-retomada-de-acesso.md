@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-29
 tags:
   - tipo/ux
   - status/aprovado
@@ -260,12 +260,13 @@ As mensagens completas e suas regras de uso estão em [Conteúdo e Mensagens —
 | Estado ou contexto | Referência no Figma |
 | --- | --- |
 | Login necessário — mobile | [AUTH 02 · Login](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1760) |
+| Retomando acesso — mobile | [AUTH 06 · Retomada — Retomando acesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2448-9045) |
+| Sem conexão antes da renovação — mobile | [AUTH 06.1 · Retomada — Sem conexão antes da renovação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2448-9092) |
+| Conexão perdida durante a renovação — mobile | [AUTH 06.2 · Retomada — Conexão perdida durante a renovação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2448-9136) |
 | Nova senha e requisitos — mobile | [AUTH 03.3 · Recuperar senha — Criar nova senha](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1847) |
 | Validação visual da senha — mobile | [Validação visual da senha](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1873) |
 
 A solicitação de biometria ou PIN é fornecida pelo sistema operacional e, por isso, não possui frame próprio no arquivo do produto. A retomada bem-sucedida também não possui frame, conforme a decisão de restabelecer o acesso sem tela de confirmação adicional.
-
-O arquivo consultado ainda não contém frames específicos para **Retomando acesso**, **Sem conexão antes da renovação**, **Conexão perdida durante a renovação** nem para a orientação neutra de retorno ao login após falha da retomada.
 
 ### 8.3 Componentes do Design System
 
@@ -275,7 +276,7 @@ O arquivo consultado ainda não contém frames específicos para **Retomando ace
 | Mensagem de validação associada ao campo | `Input` | Usar a propriedade `Helper Text` e a camada `Error Text` do próprio componente; não há um componente separado para essa mensagem. |
 | Ações de entrar, criar ou salvar senha | `Button` | Os frames mobile usam `Size=Large, State=Default, Content=Icons + Text, Style=Filled`. |
 | Processamento da retomada | `Loader` | Componente disponível nos tamanhos `Giant`, `Large`, `Medium`, `Small` e `Tiny`; ainda não está aplicado a um frame específico da retomada. |
-| Orientação de retorno ao login | `Alert` | Padrão disponível nos estados `Default`, `Success`, `Info`, `Warning` e `Error`, nos estilos `Outline` e `Filled`; a variante e o frame definitivos da retomada ainda precisam ser definidos. |
+| Orientação de retorno ao login | Nenhum | Vale o texto da própria tela de login, conforme a [seção 6 de Conteúdo e Mensagens — Recuperação e Política de Senha](../conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md#6-mensagens-da-retomada-de-acesso). |
 
 Os nomes acima correspondem aos componentes publicados no Design System. Propriedades visuais, medidas, cores, tipografia e ícones permanecem definidos no Figma e não são duplicados nesta especificação.
 
@@ -312,4 +313,4 @@ Esses documentos foram aprovados no mesmo lote desta especificação. As decisõ
 
 ## 12. Pendências
 
-> **PENDENTE:** criar ou vincular os frames específicos de **Retomando acesso**, **Sem conexão antes da renovação**, **Conexão perdida durante a renovação** e da orientação neutra de retorno ao login após falha da retomada. Os frames de login e senha e os componentes aplicáveis do Design System já estão registrados na seção 8.
+Nenhuma.

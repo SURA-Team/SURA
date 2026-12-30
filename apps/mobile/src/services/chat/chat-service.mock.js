@@ -239,6 +239,13 @@ function validationError(field) {
   return error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", { field });
 }
 
+/** `search` com menos de 2 ou mais de 100 caracteres. Um emoji conta como 1. */
+function hasInvalidSearchLength(term) {
+  const { length } = Array.from(term);
+
+  return length > 0 && (length < 2 || length > 100);
+}
+
 function forbidden(permission) {
   return error(403, "FORBIDDEN", "Você não tem permissão para esta ação.", {
     requiredPermission: permission,
@@ -2111,7 +2118,7 @@ export async function searchChatDirectory(
   const viewerId = viewerIdOf(context);
   const term = typeof search === "string" ? search.trim() : "";
 
-  if (term && (term.length < 2 || term.length > 100)) throw validationError("search");
+  if (hasInvalidSearchLength(term)) throw validationError("search");
   if (typeof excludeRestricted !== "boolean") throw validationError("excludeRestricted");
 
   const flags = viewerFlagsOf(context);
@@ -2183,7 +2190,7 @@ export async function listConversationRequests(
   const term = typeof search === "string" ? search.trim() : "";
 
   if (!Object.values(REQUEST_FOLDER).includes(folder)) throw validationError("folder");
-  if (term && (term.length < 2 || term.length > 100)) throw validationError("search");
+  if (hasInvalidSearchLength(term)) throw validationError("search");
   if (propertyType !== undefined && !Object.values(PROPERTY_TYPE).includes(propertyType)) {
     throw validationError("propertyType");
   }

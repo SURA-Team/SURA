@@ -50,8 +50,27 @@ export function formatGrantDate(value) {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
-/** Título e linha de apoio de uma concessão na lista (ARQ 02.17 e 02.34). */
-export function describeGrant(grant) {
+/**
+ * A sede, entre as propriedades de `getFolderGrantOptions`. Com mais de uma, nenhuma é
+ * "a sede": os setores ficam com o nome da propriedade, para não serem confundidos.
+ */
+function findHeadquartersId(properties = []) {
+  const headquarters = properties.filter((property) => property.type === "headquarters");
+  return headquarters.length === 1 ? headquarters[0].propertyId : null;
+}
+
+/** "Setor da sede" ou "Setor · Hotel Batel" (ARQ 02.17 e 02.22). */
+function describeSectorUnit({ propertyId, propertyName }, headquartersId) {
+  return propertyId === headquartersId ? "Setor da sede" : `Setor · ${propertyName ?? propertyId}`;
+}
+
+/**
+ * Título e linha de apoio de uma concessão na lista (ARQ 02.17 e 02.34). A concessão não
+ * diz o tipo da propriedade: sem `properties`, o setor da sede fica com o nome dela.
+ *
+ * @param {object[]} [properties] propriedades de `getFolderGrantOptions`.
+ */
+export function describeGrant(grant, properties) {
   switch (grant?.type) {
     case "role":
       return { title: grant.roleName ?? grant.roleCode, subtitle: "Perfil" };
@@ -60,7 +79,7 @@ export function describeGrant(grant) {
     case "propertySector":
       return {
         title: grant.sectorName ?? grant.sectorId,
-        subtitle: `Setor · ${grant.propertyName ?? grant.propertyId}`,
+        subtitle: describeSectorUnit(grant, findHeadquartersId(properties)),
       };
     case "user": {
       const date = formatGrantDate(grant.expiresAt);
@@ -218,6 +237,7 @@ export function roleChoices(options, current = [], search = "") {
 export function unitChoices(options, current = [], search = "") {
   const present = new Set(current.map(grantTargetKey));
   const query = normalize(search);
+  const headquartersId = findHeadquartersId(options?.properties);
   const choices = [];
   for (const property of options?.properties ?? []) {
     choices.push({
@@ -234,7 +254,7 @@ export function unitChoices(options, current = [], search = "") {
       choices.push({
         key: `sector:${property.propertyId}:${sector.sectorId}`,
         title: sector.sectorName,
-        subtitle: `Setor · ${property.propertyName}`,
+        subtitle: describeSectorUnit(property, headquartersId),
         grant: {
           type: "propertySector",
           propertyId: property.propertyId,
@@ -249,7 +269,11 @@ export function unitChoices(options, current = [], search = "") {
     .filter((choice) => !present.has(grantTargetKey(choice.grant)))
     .filter(
       (choice) =>
-        !query || normalize(choice.title).includes(query) || normalize(choice.subtitle).includes(query),
+        !query ||
+        // O nome da propriedade acha também o setor da sede, que não o mostra.
+        [choice.title, choice.subtitle, choice.grant.propertyName].some((text) =>
+          normalize(text).includes(query),
+        ),
     );
 }
 
@@ -286,6 +310,11 @@ export function endOfDisplayDate(text) {
   const date = parseDisplayDate(text);
   if (!date) return null;
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59);
+}
+
+/** Limite do calendário da validade: vale até o fim do dia, então hoje ainda serve. */
+export function getGrantDateLimits(now = new Date()) {
+  return { minimumDate: now };
 }
 
 /**

@@ -1,9 +1,5 @@
 // Notificações desligadas no celular (SPEC-040, T035 e T057; cenário 1.5;
 // NOTIF 40.11). O registro sem permissão está em `push-registration.test.js`.
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
-jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
-jest.mock("@/components/layout/AppHeader", () => "AppHeader");
-jest.mock("@/hooks/useAuth", () => () => ({ signOut: jest.fn(), user: null }));
 
 const React = require("react");
 const { Linking, Platform, Text } = require("react-native");

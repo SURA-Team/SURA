@@ -30,6 +30,7 @@ jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
@@ -186,6 +187,30 @@ describe("edição dos responsáveis do setor no modo API (PROP 09.14 a 09.29)",
     });
     await render();
     expect(texts()).toContain("Sede Curitiba • 1 colaborador");
+  });
+
+  it("na barra, \"Cancelar\" tem 12 de cada lado do texto, e há uma sombra leve em cima (PROP 09.14; AJUSTE-034)", async () => {
+    serve();
+    await render();
+
+    const styleOf = (node) => StyleSheet.flatten(node.props.style);
+    const cancel = styleOf(button("Cancelar"));
+    let actions = button("Cancelar").parent;
+    while (actions.type !== "View") actions = actions.parent;
+    let bar = actions.parent;
+    while (bar.type !== "View") bar = bar.parent;
+
+    // 11 mais a borda de 1 do botão: 94 de largura no frame, com o texto de 70.
+    expect(cancel.paddingHorizontal).toBe(11);
+    expect(styleOf(button("Salvar alterações")).flex).toBe(1);
+    expect(styleOf(actions).gap).toBe(12);
+    expect(styleOf(bar)).toMatchObject({
+      paddingHorizontal: 16,
+      shadowColor: "#121A26",
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+    });
   });
 
   it("acrescenta pela folha de busca, troca o principal e salva com If-Match, voltando ao detalhe com o aviso (US2-1; PROP 09.15 e 09.23)", async () => {

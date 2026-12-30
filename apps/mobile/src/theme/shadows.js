@@ -8,6 +8,14 @@ const shadows = {
     shadowRadius: 8,
     elevation: 2,
   },
+  // "Barra de ação fixa" dos frames: branca, colada embaixo, com a sombra para cima.
+  actionBar: {
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
+  },
 };
 
 export default shadows;

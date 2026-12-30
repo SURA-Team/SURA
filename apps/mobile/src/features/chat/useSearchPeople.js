@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listConversations } from "@/services/chat/chat-service";
-import { CHAT_MAX_PAGE_SIZE, SEARCH_QUERY_MIN_LENGTH } from "@/services/chat/chat-types";
+import { SEARCH_QUERY_MIN_LENGTH } from "@/services/chat/chat-types";
 import { listMessageCategories } from "@/services/chat/saved-messages-service";
 import { listSearchPeople } from "@/services/chat/search-service";
+import { fetchAllConversations } from "./all-conversations";
 import { describeConversation } from "./conversation-presentation";
 import { normalizeSearchText } from "./search-model";
 
@@ -122,13 +123,7 @@ export function useSearchFilterChoices(context, { enabled = true, deps } = {}) {
     let isCurrent = true;
 
     async function load() {
-      const conversations = [];
-      let cursor;
-      do {
-        const page = await fetchConversations({ cursor, limit: CHAT_MAX_PAGE_SIZE }, context);
-        conversations.push(...(page?.items ?? []));
-        cursor = page?.nextCursor ?? undefined;
-      } while (cursor);
+      const conversations = await fetchAllConversations(context, fetchConversations);
       const categories = await fetchCategories(context);
 
       return {

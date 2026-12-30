@@ -1,9 +1,9 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
@@ -14,6 +14,8 @@ import {
   SEARCH_TEXTS,
   emptyDescriptionOf,
   hasActiveFilters,
+  initialSearchFiltersOf,
+  initialSearchTextOf,
   periodLabelOf,
   resultRouteOf,
   resultsCountLabelOf,
@@ -121,15 +123,23 @@ function FilterChip({ icon, label, value, disabled, onOpen, onRemove }) {
  *
  * Tocar num resultado abre a conversa em volta da mensagem, pelo `aroundSeq`
  * da SPEC-026 (CHAT 33.07); o resultado de solicitação abre a solicitação, sem
- * aceitá-la. A porta de entrada desta tela depende da UX/UI (pendência 5 do
- * plano): a rota `/chat/search` fica pronta, sem botão que a abra.
+ * aceitá-la.
+ *
+ * A lupa da conversa e o "Buscar" do detalhe abrem esta tela já filtrada pela
+ * conversa (`searchRouteOf`, AJUSTE-006). A busca da lista de conversas a abre em
+ * todas elas, já com o texto digitado (`searchRouteWithText`, AJUSTE-038). Voltar
+ * retorna para onde a pessoa estava.
  */
 export default function MessageSearchScreen() {
   const context = useServiceContext();
-  const leave = useBackTo("/chat");
+  const params = useLocalSearchParams();
+  const [openingFilters] = useState(() => initialSearchFiltersOf(params));
+  const origin = openingFilters.conversation;
+  // Sem histórico (recarga na web), volta à conversa de onde a busca partiu.
+  const leave = useBackTo(origin ? `/chat/${encodeURIComponent(origin.id)}` : "/chat");
   const { isOffline } = useRealtimeStatus();
-  const [text, setText] = useState("");
-  const [filters, setFilters] = useState(EMPTY_SEARCH_FILTERS);
+  const [text, setText] = useState(() => initialSearchTextOf(params));
+  const [filters, setFilters] = useState(openingFilters);
   const [sheetOpen, setSheetOpen] = useState(false);
   const search = useMessageSearch(context, text, filters, { enabled: !isOffline });
   const filtered = hasActiveFilters(filters);
@@ -177,7 +187,7 @@ export default function MessageSearchScreen() {
             <Text style={styles.order}>{SEARCH_TEXTS.newestFirst}</Text>
           )}
         </View>
-        <ListCard accessibilityLabel="Resultados" style={styles.list}>
+        <ListCard accessibilityLabel="Resultados">
           {search.items.map((item, index) => (
             <SearchResultRow
               first={index === 0}
@@ -275,11 +285,11 @@ export default function MessageSearchScreen() {
       >
         {isOffline ? <OfflineBanner message={SEARCH_TEXTS.offline} /> : null}
         <PageHeading
-          backAccessibilityLabel="Voltar ao Chat"
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
+          backAccessibilityLabel={origin ? "Voltar" : "Voltar ao Chat"}
           onBack={leave}
           subtitle={SEARCH_TEXTS.subtitle}
           title={SEARCH_TEXTS.title}
-          variant="frame"
         />
         <SearchField
           accessibilityLabel={SEARCH_TEXTS.placeholder}
@@ -312,7 +322,7 @@ export default function MessageSearchScreen() {
           />
           <FilterChip
             disabled={isOffline}
-            icon="chat"
+            icon="thread"
             label="Conversa"
             onOpen={() => setSheetOpen(true)}
             onRemove={() => removeFilter({ conversation: null })}
@@ -353,8 +363,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     paddingBottom: 24,
   },
-  // Na web, `flex: 0` vira `flex: 0 1 0%` e o campo encolhe até sumir na coluna.
-  field: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 50 },
+  field: { height: 50 },
   fieldActive: { paddingHorizontal: 13, borderWidth: 2, borderColor: colors.palette.primary[600] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {

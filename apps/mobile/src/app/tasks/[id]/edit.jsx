@@ -23,6 +23,7 @@ import {
   createEditTaskForm,
   fieldErrorOf,
   isUnassigned,
+  newDueNoticeNameOf,
   validateTaskForm,
 } from "@/features/tasks/task-form-model";
 import { markTaskRefused } from "@/features/tasks/task-refusal";
@@ -30,8 +31,8 @@ import useConnection from "@/features/tasks/useConnection";
 import useLeaveOnce from "@/features/tasks/useLeaveOnce";
 import useTask from "@/features/tasks/useTask";
 import useServiceContext from "@/features/users/useServiceContext";
-import useAuth from "@/hooks/useAuth";
 import { useHardwareBackAction } from "@/hooks/useBackTo";
+import useMyName from "@/hooks/useMyName";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { updateTask } from "@/services/tasks/tasks-service";
@@ -45,6 +46,7 @@ const TEXTS = Object.freeze({
   subtitle: "As mudanças ficam no histórico da tarefa.",
   reminderBecomesTask: (name) =>
     `Ao salvar, sai de Lembretes e vai para Enviadas. ${name} passa a ver.`,
+  newDueNotice: (name) => `${name} vai ser avisado do novo prazo.`,
   submit: "Salvar alterações",
   submitting: "Salvando…",
   cancel: "Cancelar",
@@ -66,7 +68,6 @@ const SELF_INITIALS_FALLBACK = "Eu";
  * enviada saem dela.
  */
 function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }) {
-  const { user } = useAuth();
   const connection = useConnection();
   const [form, setForm] = useState(() => createEditTaskForm(task));
   const [errors, setErrors] = useState({});
@@ -77,9 +78,9 @@ function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }
   const submittingRef = useRef(false);
 
   const isOffline = !connection.online;
+  const newDueNoticeName = newDueNoticeNameOf(task, form);
   // Só quem criou chega aqui.
-  const selfName =
-    user?.name || user?.fullName || task.createdBy?.name || SELF_INITIALS_FALLBACK;
+  const selfName = useMyName() || task.createdBy?.name || SELF_INITIALS_FALLBACK;
 
   const goBack = useCallback(() => {
     if (isPickerOpen) setIsPickerOpen(false);
@@ -215,6 +216,7 @@ function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }
           form={form}
           isEditing
           isSubmitting={isSubmitting}
+          newDueNotice={newDueNoticeName ? TEXTS.newDueNotice(newDueNoticeName) : undefined}
           onChange={update}
           onChangeAssignee={() => setIsPickerOpen(true)}
           pastDueText={TEXTS.pastDue}

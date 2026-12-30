@@ -46,12 +46,15 @@ export default function ContactSupportScreen({ onSubmit }) {
   return (
     <View style={styles.container}>
       <AuthScreenHeader
+        support
         eyebrow="Fale com o suporte"
         title="Conte como podemos ajudar"
         description="Conte o que aconteceu e inclua os detalhes que puder para facilitar o atendimento."
       />
       <View style={styles.responseBox}>
-        <Icon name="clock" size={36} color={colors.brand.primary} />
+        <View style={styles.responseIcon}>
+          <Icon name="clock" size={24} color={colors.brand.primary} />
+        </View>
         <View style={styles.responseCopy}>
           <Text style={styles.responseTitle}>Resposta por e-mail</Text>
           <Text style={styles.responseText}>
@@ -62,14 +65,17 @@ export default function ContactSupportScreen({ onSubmit }) {
       <FormField
         label="Assunto"
         placeholder="Selecione o assunto"
+        placeholderTextColor={colors.text.input}
         value={subject}
         onChangeText={updateField("subject", setSubject)}
         error={fieldErrors.subject}
-        iconRight="arrow-down"
+        iconRight="chevron-down"
+        iconRightSize={16}
       />
       <FormField
         label="E-mail para contato"
         placeholder="seuemail@exemplo.com"
+        placeholderTextColor={colors.text.input}
         value={email}
         onChangeText={updateField("email", setEmail)}
         error={fieldErrors.email}
@@ -80,6 +86,7 @@ export default function ContactSupportScreen({ onSubmit }) {
       <FormField
         label="O que aconteceu?"
         placeholder="Descreva o que você tentou fazer e o que apareceu na tela."
+        placeholderTextColor={colors.text.secondary}
         value={message}
         onChangeText={updateField("message", setMessage)}
         error={fieldErrors.message}
@@ -96,7 +103,7 @@ export default function ContactSupportScreen({ onSubmit }) {
         </Text>
       </View>
       <TouchableOpacity activeOpacity={0.7} style={styles.attachmentButton}>
-        <Icon name="attachment" size={40} color={colors.brand.primary} />
+        <Icon name="attachment" size={48} color={colors.brand.primary} />
         <View style={styles.attachmentCopy}>
           <Text style={styles.attachmentTitle}>
             Adicionar uma imagem (opcional)
@@ -126,36 +133,47 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.lavenderStrong,
     borderRadius: 16,
-    padding: 16,
-    backgroundColor: colors.surface.tint,
-    marginTop: -24,
+    // Com a borda, dá os 16 do frame.
+    padding: 15,
+    backgroundColor: colors.surface.tintStrong,
+    marginTop: -20,
+  },
+  responseIcon: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: colors.border.lavenderStrong,
   },
   responseCopy: { flex: 1, gap: 2 },
   responseTitle: {
     ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
   },
   responseText: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
   messageInputContainer: {
     height: 156,
     alignItems: "flex-start",
     padding: 12,
-    marginBottom: -15,
+    marginBottom: -16,
   },
-  messageInput: { minHeight: 86 },
+  messageInput: { ...typography.p, minHeight: 86 },
   securityNoteRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 6,
   },
   securityNote: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    lineHeight: 18,
     flex: 1,
     color: colors.text.secondary,
   },
@@ -163,27 +181,29 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 52,
+    minHeight: 84,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: colors.border.lavender,
+    borderColor: colors.border.lavenderStrong,
     borderRadius: 16,
-    padding: 16,
+    padding: 15,
   },
   attachmentCopy: { flex: 1, gap: 2 },
   attachmentTitle: {
     ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     color: colors.text.black,
   },
   attachmentText: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    lineHeight: 18,
     color: colors.text.secondary,
   },
   privacyText: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
+    lineHeight: 18,
     color: colors.text.secondary,
     textAlign: "center",
   },

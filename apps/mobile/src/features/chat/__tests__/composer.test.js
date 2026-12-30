@@ -94,7 +94,7 @@ describe("Composer", () => {
 
   it("(CHAT 24.05) começa vazio, com o botão de enviar inativo", () => {
     expect(field().props.value).toBe("");
-    expect(field().props.placeholder).toBe("Escreva uma mensagem");
+    expect(texts()).toContain("Escreva uma mensagem");
     expect(sendButton().props.disabled).toBe(true);
   });
 

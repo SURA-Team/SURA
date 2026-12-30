@@ -5,13 +5,13 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import Avatar from "@/components/ui/Avatar";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice from "@/components/ui/InlineNotice";
-import PageHeading from "@/components/ui/PageHeading";
-import TextField from "@/components/ui/TextField";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
+import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import {
   ActionBar,
   ListCard,
   OfflineBanner,
-  PublishSwitch,
   rowDivider,
   SectionLabel,
 } from "@/features/chat/components/ChatParts";
@@ -36,7 +36,7 @@ import useBackTo from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { createChannel, createGroup } from "@/services/chat/chat-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // Textos e operação de cada tipo (CHAT 22.07 e 22.09). A fachada é lida a cada
 // envio, e não guardada na carga do módulo.
@@ -68,7 +68,7 @@ const KIND_CONFIG = Object.freeze({
 function PublisherRow({ name, detail, value, onChange, locked = false, isLast = false }) {
   return (
     <View style={[styles.publisherRow, !isLast && rowDivider]}>
-      <Avatar name={name} size={44} />
+      <Avatar colored name={name} size={48} />
       <View style={styles.publisherTexts}>
         <Text numberOfLines={1} style={styles.publisherName}>
           {name}
@@ -79,10 +79,12 @@ function PublisherRow({ name, detail, value, onChange, locked = false, isLast = 
           </Text>
         ) : null}
       </View>
-      <PublishSwitch
+      <ToggleSwitch
         accessibilityLabel={`${name} pode publicar`}
         disabled={locked}
+        label={value ? "Pode publicar" : "Só lê"}
         onChange={onChange}
+        trackWidth={46}
         value={value}
       />
     </View>
@@ -255,6 +257,7 @@ export default function CreateConversationScreen() {
           />
         ) : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar à nova conversa"
           onBack={leave}
           subtitle={config.subtitle}
@@ -268,9 +271,11 @@ export default function CreateConversationScreen() {
         ) : null}
         <View style={styles.formCard}>
           <TextField
+            appearance={FIELD_APPEARANCES.FRAME}
             autoCapitalize="sentences"
             editable={!isSubmitting}
             error={errors.name}
+            highlightOnFocus
             label={config.nameLabel.toUpperCase()}
             maxLength={CONVERSATION_NAME_MAX_LENGTH}
             onChangeText={handleNameChange}
@@ -333,7 +338,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   formCard: {
@@ -347,6 +352,16 @@ const styles = StyleSheet.create({
   publishers: { gap: 12 },
   publisherRow: { minHeight: 72, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   publisherTexts: { flex: 1, minWidth: 0, gap: 2 },
-  publisherName: { ...typography.p, ...fontVariants.inter.semiBold, color: colors.text.primary },
-  publisherDetail: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
+  publisherName: {
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.grey[900],
+  },
+  publisherDetail: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
 });

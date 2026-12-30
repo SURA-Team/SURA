@@ -29,7 +29,7 @@ jest.mock("@/hooks/useAuth", () => {
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { typeSectorsScopeDialog } = require("../link-dialogs");
+const { sectorJobTitlesRemovalDialog, typeSectorsScopeDialog } = require("../link-dialogs");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { getPropertyTypeSectors } = require("@/services/sectors/sectors-service");
 const LinkCard = require("@/features/links/components/LinkCard").default;
@@ -69,6 +69,13 @@ describe("quantidade de propriedades do tipo", () => {
     expect(typeSectorsScopeDialog("Sede", { propertiesCount: 1 }, jest.fn()).description).toBe(
       "Os setores marcados passam a valer na única propriedade do tipo Sede.",
     );
+  });
+
+  it("sem setor saindo nem convite, o aviso não leva a caixa de efeitos (VINC 11.02; AJUSTE-034)", () => {
+    expect(typeSectorsScopeDialog("Hotéis", { propertiesCount: 8 }, jest.fn()).sections).toBeUndefined();
+    expect(
+      sectorJobTitlesRemovalDialog("Recepção", ["Concierge"], {}, jest.fn()).sections,
+    ).toBeUndefined();
   });
 
   it("com setor saindo do tipo, o aviso traz a quantidade e o que sai (VINC 10.01 e 11.02)", () => {

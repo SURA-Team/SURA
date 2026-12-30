@@ -85,6 +85,9 @@ export function grantCovers(grant, link, target) {
  * alvo, e `can(code, alvo)` confere uma ação sobre uma propriedade ou um setor.
  * `link` é o vínculo lido, `{ propertyId, sectorId }`, ou `null` quando não há
  * concessão com escopo, não há vínculo ou a leitura falhou.
+ *
+ * `reload` volta a "carregando"; `refresh` consulta de novo sem mexer no que está na tela,
+ * e, se falhar, continua valendo a última resposta boa.
  */
 export function useUserPermissionsState() {
   const { user } = useAuth();
@@ -113,13 +116,15 @@ export function useUserPermissionsState() {
     }
 
     load()
+      .catch(() => ({ grants: NO_GRANTS, link: null, hasError: true }))
       .then((loaded) => {
-        if (isMounted) setState({ ...loaded, sessionKey, isLoaded: true });
-      })
-      .catch(() => {
-        if (isMounted) {
-          setState({ grants: NO_GRANTS, link: null, sessionKey, isLoaded: true, hasError: true });
-        }
+        if (!isMounted) return;
+        setState((current) => {
+          const hasGoodAnswer = current.sessionKey === sessionKey && !current.hasError;
+          return loaded.hasError && hasGoodAnswer
+            ? current
+            : { ...loaded, sessionKey, isLoaded: true };
+        });
       });
 
     return () => {
@@ -127,10 +132,11 @@ export function useUserPermissionsState() {
     };
   }, [reloadKey, sessionKey]);
 
+  const refresh = useCallback(() => setReloadKey((key) => key + 1), []);
   const reload = useCallback(() => {
     setState(LOADING_STATE);
-    setReloadKey((key) => key + 1);
-  }, []);
+    refresh();
+  }, [refresh]);
 
   const isCurrent = sessionKey !== null && state.sessionKey === sessionKey;
   const grants = isCurrent ? state.grants : NO_GRANTS;
@@ -155,6 +161,7 @@ export function useUserPermissionsState() {
       isLoaded: true,
       hasError: false,
       reload,
+      refresh,
     };
   }
 
@@ -166,6 +173,7 @@ export function useUserPermissionsState() {
     isLoaded: state.isLoaded && isCurrent,
     hasError: state.hasError && isCurrent,
     reload,
+    refresh,
   };
 }
 
@@ -180,6 +188,18 @@ export function usePermissionsState() {
   return { permissions, can, isLoading: !isLoaded, hasError, reload };
 }
 
-export default function useUserPermissions() {
-  return useUserPermissionsState().permissions;
+/**
+ * Só os códigos que valem sem alvo. Quem fica montado o tempo todo, como o menu do app, diz
+ * em `isVisible` quando aparece: a cada vez, a lista é consultada de novo.
+ *
+ * @param {{ isVisible?: boolean }} [options]
+ */
+export default function useUserPermissions({ isVisible = false } = {}) {
+  const { permissions, refresh } = useUserPermissionsState();
+
+  useEffect(() => {
+    if (isVisible) refresh();
+  }, [isVisible, refresh]);
+
+  return permissions;
 }

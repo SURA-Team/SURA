@@ -342,7 +342,7 @@ function describeEndedManager(entry) {
 
 const ACTION_ICONS = Object.freeze({
   [HISTORY_ACTIONS.CREATED]: "plus",
-  [HISTORY_ACTIONS.UPDATED]: "edit",
+  [HISTORY_ACTIONS.UPDATED]: "pencil",
   // Os frames desta fase não desenham a inativação: é o ícone do encerramento.
   [HISTORY_ACTIONS.INACTIVATED]: "x-circle",
   [HISTORY_ACTIONS.ACTIVATED]: "refresh",
@@ -356,13 +356,13 @@ function iconOf(entry, subject, isEnded) {
 
   const field = entry.changes?.[0]?.field;
   if (entry.action === HISTORY_ACTIONS.LINKS_CHANGED && field === "parentJobTitleId") {
-    return "sort-down";
+    return "arrow-down";
   }
   if (entry.action === HISTORY_ACTIONS.LINKS_CHANGED && field === "jobTitles") {
-    return subject === PROPERTY_SECTOR ? "edit" : "list";
+    return subject === PROPERTY_SECTOR ? "pencil" : "list";
   }
 
-  return lookup(ACTION_ICONS, entry.action) ?? "clock-outline";
+  return lookup(ACTION_ICONS, entry.action) ?? "clock";
 }
 
 function pad(number) {

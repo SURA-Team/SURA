@@ -153,7 +153,7 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
           }
         : {
             id: "favorite",
-            icon: "star-regular",
+            icon: "star",
             iconColor: colors.palette.yellow[600],
             label: "Favoritar",
             description: "Só você vê",

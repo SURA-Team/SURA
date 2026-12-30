@@ -1,4 +1,7 @@
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  router: { replace: jest.fn() },
+  useSegments: () => ["home"],
+}));
 jest.mock("@/services/auth/auth-service", () => ({ login: jest.fn() }));
 jest.mock("@/services/storage/token-storage", () => ({
   clearSession: jest.fn(),
@@ -33,17 +36,17 @@ jest.mock("@/components/ui/AppModal", () => "AppModal");
 jest.mock("@/components/layout/AppHeader", () => "AppHeader");
 
 const React = require("react");
+const { ScrollView, StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const LandingScreen = require("@/app/index").default;
-const HomeScreen = require("@/app/home").default;
+const AppShell = require("@/components/layout/AppShell").default;
 const AuthProvider = require("@/providers/AuthProvider").default;
 const { AuthContext } = require("@/providers/AuthProvider");
 const { rememberedTask, rememberTask } = require("@/features/tasks/task-cache");
 const { login } = require("@/services/auth/auth-service");
 const {
   attemptSessionResume,
-  RESUME_MESSAGES,
   RESUME_OUTCOMES,
 } = require("@/services/auth/session-resume");
 const { ACCESS_STAGE, resolveAccessStage } = require("@/services/auth/access-stage");
@@ -53,6 +56,7 @@ const {
   setSessionEndedHandler,
 } = require("@/services/http/client");
 const { revokeServerSession } = require("@/services/auth/session-logout");
+const { ApiRequestError } = require("@/services/http/errors");
 const {
   clearSession,
   restoreSession,
@@ -116,11 +120,52 @@ describe("login e home integrada", () => {
       renderer.root.findByType("HeroContent").props.onContinue();
     });
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AuthFlow").props.notice).toBeUndefined();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("mantém a landing durante a retomada e abre o login com a orientação se ela falhar", async () => {
+  // AJUSTE-032: o painel do login para logo abaixo da marca, seja qual for a altura dela.
+  it("troca o fundo com o login e passa ao painel a altura medida da marca", async () => {
+    await render(LandingScreen);
+    expect(renderer.root.findByType("ScreenBackground").props.hasPanel).toBe(false);
+    expect(renderer.root.findByType("AuthFlow").props.brandHeight).toBe(49);
+
+    await act(async () => {
+      renderer.root.findByType("BrandHeader").props.onLayout({ nativeEvent: { layout: { height: 98 } } });
+      renderer.root.findByType("HeroContent").props.onContinue();
+    });
+    expect(renderer.root.findByType("ScreenBackground").props.hasPanel).toBe(true);
+    expect(renderer.root.findByType("AuthFlow").props.brandHeight).toBe(98);
+
+    await act(async () => renderer.root.findByType("AuthFlow").props.onClose());
+    expect(renderer.root.findByType("ScreenBackground").props.hasPanel).toBe(false);
+  });
+
+  it("com a letra grande, o texto da Entrada fica todo atrás do painel, sem sobrar abaixo da marca", async () => {
+    await render(LandingScreen);
+
+    // O painel começa a 36 da marca: o texto nunca pode começar antes disso.
+    const content = renderer.root.findByType("HeroContent").parent;
+    expect(StyleSheet.flatten(content.props.style)).toMatchObject({
+      justifyContent: "space-between",
+      gap: 36,
+    });
+  });
+
+  it("ao abrir o login, a Entrada volta ao topo e para de rolar", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    await render(LandingScreen);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(renderer.root.findByType(ScrollView).props.scrollEnabled).toBe(true);
+
+    await act(async () => {
+      renderer.root.findByType("HeroContent").props.onContinue();
+    });
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 }));
+    expect(renderer.root.findByType(ScrollView).props.scrollEnabled).toBe(false);
+    scrollTo.mockRestore();
+  });
+
+  it("mantém a landing durante a retomada e abre o login, sem aviso, se ela falhar", async () => {
     restoreSession.mockResolvedValue(SESSION);
     const resume = deferred();
     attemptSessionResume.mockReturnValue(resume.promise);
@@ -132,7 +177,7 @@ describe("login e home integrada", () => {
     });
     const authFlow = renderer.root.findByType("AuthFlow");
     expect(authFlow.props.visible).toBe(true);
-    expect(authFlow.props.notice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(authFlow.props).not.toHaveProperty("notice");
   });
 
   it("sem sessão salva, não tenta retomar o acesso", async () => {
@@ -251,14 +296,14 @@ describe("login e home integrada", () => {
     expect(attemptSessionResume).toHaveBeenCalledTimes(1);
   });
 
-  it("retomada que não pode ser concluída abre o login com a orientação neutra", async () => {
+  it("retomada que não pode ser concluída abre o login", async () => {
     restoreSession.mockResolvedValue(SESSION);
     await render(SessionState);
 
     const state = renderer.root.findByType("SessionState").props;
     expect(state.isAuthenticated).toBe(false);
     expect(state.resumeStatus).toBeNull();
-    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice).toEqual({ id: 1 });
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -293,7 +338,7 @@ describe("login e home integrada", () => {
     const state = renderer.root.findByType("SessionState").props;
     expect(attemptSessionResume).toHaveBeenCalledTimes(1);
     expect(state.resumeStatus).toBeNull();
-    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice).toEqual({ id: 1 });
   });
 
   it("bloqueia tentativas inválidas e entra depois de autenticar", async () => {
@@ -391,7 +436,7 @@ describe("login e home integrada", () => {
     expect(clearSession.mock.calls.length).toBe(clearsAfterSignOut + 1);
   });
 
-  it("401 na chamada repetida encerra a sessão e abre o login com a orientação neutra", async () => {
+  it("401 na chamada repetida encerra a sessão e abre o login", async () => {
     await render(SessionState);
     await act(async () => {
       await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
@@ -405,7 +450,7 @@ describe("login e home integrada", () => {
     const state = renderer.root.findByType("SessionState").props;
     expect(clearSession).toHaveBeenCalled();
     expect(state.isAuthenticated).toBe(false);
-    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice).toEqual({ id: 1 });
   });
 
   it("abre a home somente depois de autenticar e persistir a sessão", async () => {
@@ -447,13 +492,56 @@ describe("login e home integrada", () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(saveSession).not.toHaveBeenCalled();
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AppModal").props.visible).toBe(true);
-    if (status === 401) {
-      expect(result.fieldErrors).toEqual({
-        email: "Confira seu e-mail.",
-        password: "Confira sua senha.",
-      });
-    }
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      iconName: "error-bold",
+      visible: true,
+    });
+    // 403 é a conta sem acesso: reage como a senha errada, para não se revelar.
+    expect(result.fieldErrors).toEqual(
+      status === 500
+        ? null
+        : { email: "Confira seu e-mail.", password: "Confira sua senha." },
+    );
+  });
+
+  // AJUSTE-012: cada causa tem o seu aviso, e só a falta de resposta fala em conexão.
+  it.each([
+    [
+      "credencial errada",
+      { status: 401, code: "AUTH_LOGIN_FAILED" },
+      "Não foi possível entrar",
+      "Confira seu e-mail e sua senha.",
+    ],
+    [
+      "sem internet",
+      { status: 0, code: "NETWORK_ERROR" },
+      "Não foi possível conectar",
+      "Verifique sua internet e tente novamente.",
+    ],
+    [
+      "servidor fora do ar",
+      { status: 503, code: "SERVICE_UNAVAILABLE" },
+      "Não foi possível entrar agora",
+      "Tente novamente em alguns instantes.",
+    ],
+    [
+      "limite de tentativas",
+      { status: 429, code: "AUTH_RATE_LIMIT_EXCEEDED" },
+      "Muitas tentativas",
+      "Aguarde alguns minutos e tente novamente.",
+    ],
+  ])("mostra no pop-up o aviso de %s", async (_cause, failure, title, description) => {
+    login.mockRejectedValue(new ApiRequestError("Texto do servidor.", failure));
+    await openLogin();
+    await act(async () => {
+      await renderer.root.findByType("AuthFlow").props.onLogin(CREDENTIALS);
+    });
+
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      visible: true,
+      title,
+      description,
+    });
   });
 
   it("não abre a home se a sessão não puder ser salva", async () => {
@@ -465,10 +553,13 @@ describe("login e home integrada", () => {
 
     expect(router.replace).not.toHaveBeenCalled();
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
-    expect(renderer.root.findByType("AppModal").props.visible).toBe(true);
+    expect(renderer.root.findByType("AppModal").props).toMatchObject({
+      iconName: "error-bold",
+      visible: true,
+    });
   });
 
-  it("entrega o usuário autenticado ao cabeçalho da home e aguarda a limpeza da sessão ao sair", async () => {
+  it("entrega o usuário autenticado ao cabeçalho do app e aguarda a limpeza da sessão ao sair", async () => {
     restoreSession.mockResolvedValue(SESSION);
     attemptSessionResume.mockResolvedValue({
       outcome: RESUME_OUTCOMES.RESUMED,
@@ -476,7 +567,7 @@ describe("login e home integrada", () => {
     });
     const clearing = deferred();
     clearSession.mockReturnValue(clearing.promise);
-    await render(HomeScreen);
+    await render(() => React.createElement(AppShell, { screen: "home" }));
     router.replace.mockClear();
     expect(renderer.root.findByType("AppHeader").props.user).toEqual(SESSION.user);
 
