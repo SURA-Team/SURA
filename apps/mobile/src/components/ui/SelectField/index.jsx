@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import OptionSheet from "@/components/ui/OptionSheet";
-import { FIELD_APPEARANCES, FieldLabel, fieldStyles } from "@/components/ui/TextField";
+import {
+  FIELD_APPEARANCES,
+  FieldLabel,
+  fieldStyles,
+  frameFieldStyles,
+} from "@/components/ui/TextField";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -28,6 +33,8 @@ import { colors, fontVariants, typography } from "@/theme";
  *   formulários. `link` mostra só o rótulo em caixa alta e o valor como texto
  *   de destaque — para escolhas que mudam o que a tela exibe, e não um dado.
  *   Nessa variante o rótulo faz parte da área de toque.
+ * @param {"default" | "edit" | "frame"} [appearance] `FIELD_APPEARANCES`, com o
+ *   mesmo visual do `TextField` em cada uma.
  * @param {object} [style] estilo da área de toque na variante `link` — quem
  *   envolve o campo num cartão passa o cartão aqui, para que tocar em qualquer
  *   parte dele abra a lista.
@@ -35,6 +42,9 @@ import { colors, fontVariants, typography } from "@/theme";
  *   tela que segue um frame com outro rótulo (Vínculos, VINC 05.2).
  * @param {object} [fieldStyle] estilo da caixa na variante `field`.
  * @param {object} [valueStyle] estilo do texto escolhido na variante `field`.
+ * @param {boolean} [wrapValue] na aparência `frame`, o valor comprido quebra a linha
+ *   e a caixa cresce, em vez de terminar com reticências. Para campo de meia linha,
+ *   em que "Rio Grande do Norte" e "Rio Grande do Sul" ficariam iguais (PROP 05.07).
  */
 export default function SelectField({
   label,
@@ -52,10 +62,12 @@ export default function SelectField({
   labelStyle,
   fieldStyle,
   valueStyle,
+  wrapValue = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const selectedOption = options.find((option) => option.value === value);
   const isLink = variant === "link";
+  const isFrame = appearance === FIELD_APPEARANCES.FRAME;
 
   function handleSelect(option) {
     onChange?.(option.value);
@@ -94,30 +106,46 @@ export default function SelectField({
         </Pressable>
       ) : (
         <>
-          <FieldLabel label={label} optional={optional} style={labelStyle} />
+          <FieldLabel
+            label={label}
+            optional={optional}
+            style={[isFrame && frameFieldStyles.label, labelStyle]}
+          />
 
           <Pressable
             {...triggerProps}
             style={({ pressed }) => [
               styles.field,
               appearance === FIELD_APPEARANCES.EDIT && fieldStyles.inputEdit,
+              isFrame && frameFieldStyles.input,
               fieldStyle,
               error && styles.fieldError,
+              isFrame && error && [frameFieldStyles.inputError, frameFieldStyles.inputErrorSingleLine],
+              isFrame && wrapValue && styles.fieldWrap,
               pressed && styles.pressed,
             ]}
           >
             <Text
-              numberOfLines={1}
-              style={[styles.value, valueStyle, !selectedOption && styles.placeholder]}
+              numberOfLines={isFrame && wrapValue ? undefined : 1}
+              style={[
+                styles.value,
+                isFrame && styles.valueFrame,
+                valueStyle,
+                !selectedOption && styles.placeholder,
+              ]}
             >
               {selectedOption?.label ?? placeholder}
             </Text>
-            <Icon color={colors.palette.grey[600]} name="chevron-down" size={16} />
+            <Icon
+              color={isFrame ? colors.palette.grey[500] : colors.palette.grey[600]}
+              name="chevron-down"
+              size={isFrame ? 20 : 16}
+            />
           </Pressable>
         </>
       )}
 
-      <FieldError message={error} />
+      <FieldError message={error} tone={isFrame ? FIELD_ERROR_TONES.FRAME : undefined} />
 
       <OptionSheet
         onClose={() => setIsOpen(false)}
@@ -136,6 +164,8 @@ const styles = StyleSheet.create({
   label: fieldStyles.label,
   field: fieldStyles.input,
   fieldError: fieldStyles.inputError,
+  // 13 em cima e embaixo do texto de 23, mais a borda: os 51 do campo de uma linha.
+  fieldWrap: { height: "auto", paddingVertical: 13 },
   value: {
     ...typography.p,
     ...fontVariants.inter.regular,
@@ -143,6 +173,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: colors.palette.grey[800],
   },
+  valueFrame: { ...frameFieldStyles.inputText, lineHeight: 23 },
   placeholder: { color: colors.palette.grey[500] },
   // Variante `link` (SectionSelect), como o "Seção da edição" do PROP 04.1.
   linkTrigger: { gap: 4 },

@@ -16,8 +16,8 @@ function implementation() {
  * `{ items, pagination }`. `filters`: `presence`, `type` e `status`; sem
  * `status`, os inativos não vêm. `presence` de cada setor é uma lista.
  */
-export async function listSectors({ page, pageSize, search, filters, sortOrder } = {}) {
-  return implementation().listSectors({ page, pageSize, search, filters, sortOrder });
+export async function listSectors({ page, pageSize, search, filters, sortBy, sortOrder } = {}) {
+  return implementation().listSectors({ page, pageSize, search, filters, sortBy, sortOrder });
 }
 
 /** `{ metric, items, max }`, só com setores ativos. */

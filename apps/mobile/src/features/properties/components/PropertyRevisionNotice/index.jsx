@@ -2,18 +2,27 @@ import { StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants } from "@/theme";
 
+/** Orientação lilás da edição, com título e texto (PROP 05.31 e HIST 12.25). */
+export function EditGuidance({ title, description, ...viewProps }) {
+  return (
+    <View style={styles.container} {...viewProps}>
+      <Icon color={colors.brand.deep} name="info" size={20} />
+      <View style={styles.texts}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.description}>{description}</Text>
+      </View>
+    </View>
+  );
+}
+
 /** Aviso acima do formulário ao revisar sobre a versão atual (HIST 12.25). */
 export default function PropertyRevisionNotice() {
   return (
-    <View accessibilityLiveRegion="polite" style={styles.container}>
-      <Icon color={colors.brand.deep} name="info" size={20} />
-      <View style={styles.texts}>
-        <Text style={styles.title}>Revise antes de salvar</Text>
-        <Text style={styles.description}>
-          Carregamos a versão mais nova e mantivemos as suas outras mudanças. Revise e salve de novo.
-        </Text>
-      </View>
-    </View>
+    <EditGuidance
+      accessibilityLiveRegion="polite"
+      description="Carregamos a versão mais nova e mantivemos as suas outras mudanças. Revise e salve de novo."
+      title="Revise antes de salvar"
+    />
   );
 }
 

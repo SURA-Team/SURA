@@ -1,22 +1,17 @@
-// Busca, filtros, ordem e páginas da lista de usuários (SPEC-015, T024).
+// Busca, filtros e páginas da lista de usuários (SPEC-015, T024).
 const {
-  DEFAULT_USER_SORT,
   EMPTY_USER_FILTERS,
   INVALID_DATE_MESSAGE,
   INVALID_PERIOD_MESSAGE,
   buildUserFilterChips,
   countUserFilters,
-  describeSort,
   formatClearFiltersLabel,
   formatFiltersButtonLabel,
   formatPreviewLabel,
-  formatSortFieldLabel,
   initialUserFilters,
   isListNarrowed,
   removeUserFilter,
   toServiceFilters,
-  toggleSortField,
-  toggleSortOrder,
 } = require("../user-list-model");
 const {
   USER_LIST_PAGE_SIZE,
@@ -181,26 +176,6 @@ describe("filtros aplicados", () => {
     expect(formatPreviewLabel(0)).toBe("Ver 0 usuários");
     expect(formatPreviewLabel(1)).toBe("Ver 1 usuário");
     expect(formatPreviewLabel(122)).toBe("Ver 122 usuários");
-  });
-});
-
-describe("ordem da lista (DOC-056)", () => {
-  it("abre pelo nome, de A a Z, e cada critério começa na sua direção", () => {
-    expect(DEFAULT_USER_SORT).toEqual({ sortBy: "name", sortOrder: "asc" });
-    expect(formatSortFieldLabel(DEFAULT_USER_SORT)).toBe("Nome");
-
-    const byDate = toggleSortField(DEFAULT_USER_SORT);
-    expect(byDate).toEqual({ sortBy: "createdAt", sortOrder: "desc" });
-    expect(describeSort(byDate)).toBe("Data, mais recentes primeiro");
-    expect(toggleSortField(byDate)).toEqual(DEFAULT_USER_SORT);
-  });
-
-  it("a seta inverte só a direção", () => {
-    const descending = toggleSortOrder(DEFAULT_USER_SORT);
-
-    expect(descending).toEqual({ sortBy: "name", sortOrder: "desc" });
-    expect(describeSort(descending)).toBe("Nome, de Z a A");
-    expect(toggleSortOrder(descending)).toEqual(DEFAULT_USER_SORT);
   });
 });
 

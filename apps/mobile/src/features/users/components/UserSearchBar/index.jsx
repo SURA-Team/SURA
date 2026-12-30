@@ -56,7 +56,7 @@ export default function UserSearchBar({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  search: { borderRadius: 12 },
+  search: { flex: 1, borderRadius: 12 },
   // A borda cresce para dentro: o texto não se move.
   searchHighlighted: {
     paddingHorizontal: 13,

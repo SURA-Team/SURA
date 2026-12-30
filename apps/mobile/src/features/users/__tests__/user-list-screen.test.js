@@ -39,6 +39,7 @@ const React = require("react");
 const { Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
+const Icon = require("@/components/ui/Icon").default;
 const InlineSelect = require("@/components/ui/InlineSelect").default;
 const UserCard = require("@/features/users/components/UserCard").default;
 const permissionsService = require("@/services/permissions/permissions-service");
@@ -152,7 +153,7 @@ describe("abertura (cenário 1.1)", () => {
         "Veja, busque e gerencie os usuários da rede.",
         "Filtros",
         "2 usuários",
-        "Nome",
+        "Ordenar: Nome",
         "MS",
         "Marina Souza",
         "Recepcionista · Recepção",
@@ -362,6 +363,25 @@ describe("filtros (cenários 1.3, 1.4 e 1.5)", () => {
 });
 
 describe("ordem", () => {
+  it("a seta aponta para cima na ordem crescente e para baixo na decrescente (AJUSTE-034)", async () => {
+    const arrows = () =>
+      renderer.root
+        .findAllByType(Icon)
+        .map((node) => node.props.name)
+        .filter((name) => /^(chevron-(up|down)|sort-|arrow-)/.test(name));
+    await open();
+    expect(arrows()).toEqual(["arrow-up"]);
+
+    await press("Ordem: Nome, de A a Z");
+    expect(arrows()).toEqual(["arrow-down"]);
+
+    await press("Ordenar por nome");
+    expect(arrows()).toEqual(["arrow-down"]);
+
+    await press("Ordem: Data, mais recentes primeiro");
+    expect(arrows()).toEqual(["arrow-up"]);
+  });
+
   it("troca o critério e a direção, sempre da primeira página", async () => {
     await open();
     await press("Mostrar mais 10");
@@ -372,7 +392,7 @@ describe("ordem", () => {
 
     await press("Ordenar por nome");
     expect(lastQuery()).toMatchObject({ page: 1, sortBy: "createdAt", sortOrder: "desc" });
-    expect(texts()).toContain("Data");
+    expect(texts()).toContain("Ordenar: Data");
   });
 });
 

@@ -2,9 +2,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, fontVariants } from "@/theme";
 
 /**
- * Bloco das telas de seleção de Vínculos (VINC 03.2, 04.2 e 05.2 da página
- * REVIEW TELAS): fundo branco, borda #E0DED6, raio 16, 16 de respiro e 10
- * entre os elementos; título de 18 px e descrição de 12 px.
+ * Bloco das telas de seleção de Vínculos (VINC 08.06, 08.29 e 08.50): fundo
+ * branco, borda cinza, raio 16 e 16 de respiro; título de 16 px em negrito e
+ * descrição de 13 px.
  *
  * @param {React.ReactNode} [headerRight] ação à direita do título.
  */
@@ -31,22 +31,24 @@ export default function LinkSection({ title, description, headerRight, children,
 
 const styles = StyleSheet.create({
   section: {
-    gap: 10,
+    gap: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: colors.wireframe.cardBorderWarm,
+    borderColor: colors.palette.grey[200],
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
-  headerTexts: { flex: 1, gap: 10 },
+  headerTexts: { flex: 1, gap: 4 },
   title: {
-    fontSize: 18,
-    ...fontVariants.inter.semiBold,
-    color: colors.palette.grey[800],
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.bold,
+    color: colors.palette.grey[900],
   },
   description: {
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },

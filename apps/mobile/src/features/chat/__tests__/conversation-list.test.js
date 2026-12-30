@@ -30,6 +30,7 @@ const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const { Text } = require("react-native");
 const Button = require("@/components/ui/Button").default;
+const StateCard = require("@/components/ui/StateCard").default;
 const { ListLoadingCaption, SkeletonRows } = require("@/features/chat/components/ChatParts");
 const ConversationRow = require("@/features/chat/components/ConversationRow").default;
 const {
@@ -353,6 +354,8 @@ describe("estados", () => {
 
     expect(rows()).toHaveLength(2);
     expect(texts()).toEqual(expect.arrayContaining(["Comece uma conversa", "2 conversas"]));
+    // O lápis na folha do frame (AJUSTE-002).
+    expect(renderer.root.findByType(StateCard).props.icon).toBe("message-plus");
   });
 
   it("(CHAT 22.01) um só botão, fixo, abre a nova conversa, de onde se cria o grupo", async () => {

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
 import SelectField from "@/components/ui/SelectField";
+import { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import {
   CorrectionNotice,
   FieldLink,
@@ -47,6 +48,7 @@ export default function ReactivationForm({
       <UserSummaryCard meta={getUserStatusPresentation(user.status).label} user={user} />
 
       <FormSection
+        appearance={FIELD_APPEARANCES.FRAME}
         description="A pessoa não volta automaticamente para onde trabalhava. Escolha onde ela vai trabalhar agora."
         title="Onde vai trabalhar"
       >
@@ -55,6 +57,7 @@ export default function ReactivationForm({
 
         <View pointerEvents={disabled ? "none" : "auto"} style={styles.fields}>
           <SelectField
+            appearance={FIELD_APPEARANCES.FRAME}
             error={errors.propertyId?.message}
             label="Propriedade"
             onChange={(value) => onChange("propertyId", value)}
@@ -63,6 +66,7 @@ export default function ReactivationForm({
             value={form.propertyId || undefined}
           />
           <SelectField
+            appearance={FIELD_APPEARANCES.FRAME}
             error={errors.sectorId?.message}
             label="Setor"
             onChange={(value) => onChange("sectorId", value)}
@@ -72,6 +76,7 @@ export default function ReactivationForm({
           />
           <View style={styles.fieldGroup}>
             <SelectField
+              appearance={FIELD_APPEARANCES.FRAME}
               error={errors.jobTitleId?.message}
               expanded={isJobTitleOpen}
               label="Cargo"

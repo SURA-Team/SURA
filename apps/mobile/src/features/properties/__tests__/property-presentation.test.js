@@ -5,6 +5,8 @@ const {
   formatRelativeDateTime,
   getPropertyStatusPresentation,
   getPropertyTypeLabel,
+  getStateName,
+  getStateNameOptions,
 } = require("../property-presentation");
 
 describe("apresentacao da propriedade", () => {
@@ -50,6 +52,25 @@ describe("apresentacao da propriedade", () => {
   it("trata campo ausente e vazio como iguais e aceita a releitura que falhou", () => {
     expect(describePropertyChanges({ notes: "" }, { notes: undefined })).toEqual([]);
     expect(describePropertyChanges({ name: "A" }, null)).toEqual([]);
+  });
+
+  it("mostra o estado so pelo nome, em ordem alfabetica (PROP 05.07)", () => {
+    const states = [
+      { label: "SC — Santa Catarina", value: "SC" },
+      { label: "PR — Paraná", value: "PR" },
+      { label: "Acre", value: "AC" },
+    ];
+
+    expect(getStateNameOptions(states)).toEqual([
+      { label: "Acre", value: "AC" },
+      { label: "Paraná", value: "PR" },
+      { label: "Santa Catarina", value: "SC" },
+    ]);
+    expect(getStateNameOptions(undefined)).toEqual([]);
+    expect(getStateName(states, "PR")).toBe("Paraná");
+    // Fora da lista, a sigla e o que ha para mostrar.
+    expect(getStateName(states, "SP")).toBe("SP");
+    expect(getStateName(undefined, "")).toBe("");
   });
 
   it("formata a data do historico de forma relativa", () => {

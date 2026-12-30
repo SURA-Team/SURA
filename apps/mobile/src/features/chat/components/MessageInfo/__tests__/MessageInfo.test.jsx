@@ -171,6 +171,13 @@ describe("carregando (CHAT 25.06)", () => {
 });
 
 describe("preenchida (CHAT 25.05; cenário 2.1; DEC-085 q2)", () => {
+  it("a seta do Voltar é roxa, como nas outras telas do Chat (AJUSTE-033)", async () => {
+    await openInfo(sentMessage);
+    const arrow = renderer.root.findAllByType(Icon).find((node) => node.props.name === "arrow-left");
+
+    expect(arrow.props.color).toBe("#4A45C0");
+  });
+
   it("'Lida por', 'Entregue a' com o ícone e a hora, e 'Ainda não recebeu' sem ícone nem hora", async () => {
     chatMock.simulateRecipientRead(IDS.group, CARLOS);
     chatMock.simulateRecipientDelivery(IDS.group, FERNANDA);

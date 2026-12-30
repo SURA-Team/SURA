@@ -3,7 +3,8 @@
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const Button = require("@/components/ui/Button").default;
-const { BUTTON_STYLES } = require("@/components/ui/Button");
+const { BUTTON_DISABLED_APPEARANCES, BUTTON_STYLES } = require("@/components/ui/Button");
+const { colors } = require("@/theme");
 const SelectionActions = require("../components/SelectionActions").default;
 const { saveChangesLabel } = require("../components/SelectionActions");
 
@@ -13,6 +14,22 @@ function render(props) {
   act(() => {
     renderer = create(React.createElement(SelectionActions, { onCancel: jest.fn(), onSave: jest.fn(), ...props }));
   });
+}
+
+function flatStyle(node) {
+  const style =
+    typeof node.props.style === "function" ? node.props.style({ pressed: false }) : node.props.style;
+  return Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+}
+
+/** Fundo e cor do texto do botão, como aparecem na tela. */
+function look(label) {
+  const target = button(label);
+  const box = target.findAll(
+    (node) => node.props.accessibilityRole === "button" && node.props.accessibilityState,
+  )[0];
+  const [text] = target.findAll((node) => node.type === "Text");
+  return { background: flatStyle(box).backgroundColor, color: flatStyle(text).color };
 }
 
 function button(label) {
@@ -54,6 +71,27 @@ describe("SelectionActions", () => {
     expect(button("Salvar alterações (2)").props.disabled).toBe(true);
   });
 
+  it("na barra fixa, o salvar desligado é cinza, e ligado, roxo (VINC 08.06 e 08.07)", () => {
+    render({ fixed: true, changesCount: 0 });
+    expect(look("Salvar alterações")).toEqual({
+      background: colors.palette.grey[200],
+      color: colors.palette.grey[400],
+    });
+
+    act(() => renderer.unmount());
+    render({ fixed: true, changesCount: 2 });
+    expect(look("Salvar alterações (2)")).toEqual({
+      background: colors.brand.primary,
+      color: colors.text.onBrand,
+    });
+  });
+
+  it("durante a gravação, o botão da barra fixa continua roxo", () => {
+    render({ fixed: true, changesCount: 2, isSaving: true });
+
+    expect(look("Salvar alterações (2)").background).toBe(colors.brand.primary);
+  });
+
   it("durante a gravação, mostra \"Salvando…\" e bloqueia o segundo envio", () => {
     render({ fixed: true, changesCount: 2, isSaving: true });
 
@@ -80,5 +118,7 @@ describe("SelectionActions", () => {
     expect(renderer.root.findAll((node) => node.props.testID === "selection-action-bar")).toHaveLength(0);
     expect(button("Salvar perfil").props.disabled).toBe(true);
     expect(button("Cancelar").props.buttonStyle).toBe(BUTTON_STYLES.OUTLINE);
+    // A tela de permissões do perfil continua com o desligado esmaecido.
+    expect(button("Salvar perfil").props.disabledAppearance).toBe(BUTTON_DISABLED_APPEARANCES.FADED);
   });
 });

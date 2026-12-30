@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
 import ImagePickerSheet from "@/components/ui/ImagePickerSheet";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import PhotoField, { PHOTO_FIELD_MODES } from "@/components/ui/PhotoField";
 import TextField, { FIELD_APPEARANCES, FieldHint } from "@/components/ui/TextField";
 import {
@@ -51,6 +51,8 @@ const PHOTO_GUIDELINES = [
  *
  * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
  *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
+ * @param {object} [style] estilo do cartão (`FormSection`), como `titleStyle` e
+ *   `descriptionStyle`: na revisão, a foto é um dos blocos (PROP 05.52).
  */
 export default function PropertyPhotoStep({
   values,
@@ -63,8 +65,10 @@ export default function PropertyPhotoStep({
   optional = false,
   showsGuidelines = true,
   fieldHints,
+  style,
+  titleStyle,
+  descriptionStyle,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [removeDialog, setRemoveDialog] = useState(null);
@@ -130,12 +134,17 @@ export default function PropertyPhotoStep({
 
   return (
     <FormSection
-      appearance={appearance}
+      appearance={FIELD_APPEARANCES.FRAME}
       description={description}
+      descriptionStyle={descriptionStyle}
       optional={optional}
+      style={style}
       title={title}
+      titleStyle={titleStyle}
     >
-      {notice ? <InlineNotice message={notice} /> : null}
+      {notice ? (
+        <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} />
+      ) : null}
 
       <PhotoField
         description={values.photoDescription}
@@ -148,14 +157,21 @@ export default function PropertyPhotoStep({
         }
         photo={fieldPhoto}
       />
-      <FieldError message={errors.photo} />
+      <FieldError
+        message={errors.photo}
+        tone={FIELD_ERROR_TONES.FRAME}
+      />
       {fieldHints?.photo ? (
-        <FieldHint hint={fieldHints.photo.hint} tone={fieldHints.photo.hintTone} />
+        <FieldHint
+          appearance={FIELD_APPEARANCES.FRAME}
+          hint={fieldHints.photo.hint}
+          tone={fieldHints.photo.hintTone}
+        />
       ) : null}
 
       {showsDescription ? (
         <TextField
-          appearance={appearance}
+          appearance={FIELD_APPEARANCES.FRAME}
           error={errors.photoDescription}
           hint="Até 500 caracteres. Descreva a foto para quem usa leitor de tela."
           label="Descrição da foto"
@@ -170,12 +186,14 @@ export default function PropertyPhotoStep({
       {showsGuidelines ? (
         <View style={styles.guidelines}>
           <Text style={styles.guidelinesTitle}>Orientações da imagem</Text>
-          {PHOTO_GUIDELINES.map((guideline) => (
-            <View key={guideline} style={styles.guideline}>
-              <Icon color={colors.brand.primary} name="check" size={14} />
-              <Text style={styles.guidelineText}>{guideline}</Text>
-            </View>
-          ))}
+          <View style={styles.guidelineList}>
+            {PHOTO_GUIDELINES.map((guideline) => (
+              <View key={guideline} style={styles.guideline}>
+                <Icon color={colors.wireframe.acceptedCheck} name="check" size={16} />
+                <Text style={styles.guidelineText}>{guideline}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       ) : null}
 
@@ -198,7 +216,9 @@ export default function PropertyPhotoStep({
 }
 
 const styles = StyleSheet.create({
-  guidelines: { gap: 10 },
+  // Valores do PROP 05.33.
+  guidelines: { gap: 16 },
+  guidelineList: { gap: 8 },
   guidelinesTitle: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
@@ -206,9 +226,10 @@ const styles = StyleSheet.create({
   },
   guideline: { flexDirection: "row", alignItems: "center", gap: 8 },
   guidelineText: {
-    ...typography.p,
     ...fontVariants.inter.regular,
     flex: 1,
-    color: colors.palette.grey[800],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[900],
   },
 });

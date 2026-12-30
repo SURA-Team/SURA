@@ -278,7 +278,7 @@ export default function PropertyManagersSheet({
                 </View>
                 {isCurrent ? null : (
                   <View style={[styles.box, checked && styles.boxChecked]}>
-                    {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+                    {checked ? <Icon color={colors.text.onBrand} name="check" size={16} /> : null}
                   </View>
                 )}
               </Pressable>
@@ -306,22 +306,20 @@ export default function PropertyManagersSheet({
         {/* O toque dentro da folha não pode fechar o modal junto com o de fora. */}
         <Pressable onPress={() => {}} style={[styles.sheet, liftedSheet]}>
           <View style={[styles.handle, styles.fixed]} />
-          <View style={[styles.header, styles.fixed]}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {title}
-            </Text>
-            <Pressable
-              accessibilityLabel="Fechar"
-              accessibilityRole="button"
-              onPress={onClose}
-              style={styles.close}
-            >
-              <Icon color={colors.palette.grey[900]} name="x" size={20} />
-            </Pressable>
-          </View>
+          <Text accessibilityRole="header" style={[styles.title, styles.fixed]}>
+            {title}
+          </Text>
+          <Pressable
+            accessibilityLabel="Fechar"
+            accessibilityRole="button"
+            onPress={onClose}
+            style={styles.close}
+          >
+            <Icon color={colors.palette.grey[900]} name="x" size={20} />
+          </Pressable>
 
-          {/* PROP 09.15 e 09.48: campo de 50, raio 12, borda roxa de 2 em foco
-              e o "x" que apaga a busca. */}
+          {/* PROP 13.02, 09.15 e 09.48: raio 12, borda roxa de 2 em foco e o "x"
+              que apaga a busca. */}
           <SearchField
             accessibilityLabel={searchPlaceholder}
             onBlur={() => setIsSearchFocused(false)}
@@ -432,28 +430,29 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     backgroundColor: colors.palette.grey[300],
   },
-  // PROP 13.02: título em 18, "x" numa área de toque de 44 à direita; o campo
-  // de busca não encolhe quando a lista é longa, e a lista rola entre eles.
-  header: {
-    minHeight: 44,
-    paddingLeft: 20,
-    marginRight: -12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+  // PROP 13.02: título em 18, com 12 até o puxador e até a busca; a margem da
+  // direita livra o "x". O campo de busca não encolhe quando a lista é longa, e
+  // a lista rola entre eles.
   title: {
-    flex: 1,
+    marginLeft: 20,
+    marginRight: 32,
     fontSize: 18,
     lineHeight: 26,
     ...fontVariants.inter.bold,
     color: colors.palette.grey[900],
   },
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  // Fora da coluna, como no `BottomSheet`: os 44 de toque não afastam o título.
+  close: {
+    position: "absolute",
+    top: 17,
+    right: 4,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   fixed: { flexShrink: 0 },
-  // `flex: 0` e não `flexBasis: "auto"`: no aplicativo (Yoga), o "auto" cai no
-  // `flex: 1` do campo e a base vira 0, o que espremia a busca a uma linha.
-  search: { flex: 0, flexGrow: 0, flexShrink: 0, height: 50, borderRadius: 12 },
+  search: { borderRadius: 12 },
   searchFocused: { paddingHorizontal: 13, borderWidth: 2, borderColor: colors.brand.primary },
   scrollArea: { flexGrow: 0, flexShrink: 1 },
   scroll: { paddingBottom: 4 },

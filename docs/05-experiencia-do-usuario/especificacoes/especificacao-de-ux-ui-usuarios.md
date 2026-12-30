@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-12-17
+atualizado_em: 2026-12-28
 tags:
   - tipo/ux
   - status/aprovado
@@ -110,7 +110,7 @@ As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, d
 
 | Lista | Opções de "Ordenar" | Padrão |
 | --- | --- | --- |
-| Usuários (`listUsers`) | "Nome" (`name`) e "Data" (`createdAt`), com a seta para cima (`asc`) ou para baixo (`desc`) | "Nome" com a seta para cima, de A a Z |
+| Usuários (`listUsers`) | "Nome" (`name`) e "Data" (`createdAt`), com a seta da seção 4.4 da Especificação de Estrutura Organizacional: para cima na ordem crescente (`asc`) e para baixo na decrescente (`desc`) | "Nome" com a seta para cima, de A a Z |
 | Convites pendentes (`listInvitations`) | "Nome" e "Data", com a seta, depois da mudança no contrato abaixo | Do mais recente para o mais antigo (seção 6) |
 
 > **PENDENTE:** `listInvitations` não tem `sortBy` nem `sortOrder`. A ordenação na lista de convites pendentes foi decidida por Eduardo Kipper em 2026-10-29 e exige mudança no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) (Tech Lead).
@@ -147,7 +147,7 @@ O autocadastro não tem rascunho (DEC-074 q4).
 | Propriedade | Sim | Só propriedades ativas dentro do escopo da permissão. Ao trocá-la, setor e cargo escolhidos são limpos |
 | Setor | Sim | Só setores ativos na propriedade escolhida e dentro do escopo. Ao trocá-lo, o cargo escolhido é limpo |
 | Cargo | Sim | Só cargos ativos do setor escolhido (DEC-072 q4). A escolha abre uma folha com os cargos, "Só aparecem cargos ativos do setor escolhido." e "Confirmar" (USR 15.20) |
-| Data de admissão | Sim | De 01/01/2000 até hoje, digitada no formato dd/mm/aaaa. O frame mostra um ícone de calendário, mas o aplicativo não tem seletor de data (pedido à UX/UI no PR da SPEC-015) |
+| Data de admissão | Sim | De 01/01/2000 até hoje, no formato dd/mm/aaaa: digitada ou escolhida no calendário do celular, que o ícone abre. No navegador, a data é só digitada |
 
 **Campos travados.** O que o escopo da permissão fixa aparece preenchido e sem edição. No USR 15.19, um aviso diz "Alguns campos não podem ser mudados" / "Você só pode convidar para a sua propriedade e o seu setor."; propriedade e setor aparecem com o cadeado e a nota "Definida pela sua permissão." (propriedade) ou "Definido pela sua permissão." (setor); e-mail, cargo e data continuam editáveis. O gerente de hotel tem a propriedade travada e escolhe setor e cargo; o gerente de um setor da sede tem propriedade e setor travados e escolhe o cargo, e o texto do aviso se ajusta aos campos travados. O campo travado não abre a lista de opções e não depende só de cor para ser identificado. Se o servidor responder `FORBIDDEN` por propriedade ou setor fora do escopo, o convite não é enviado e a tela mostra o pop-up de ação sem permissão do USR 15.22.
 
@@ -353,7 +353,7 @@ Não há outro dado obrigatório nem aceite de termo de uso e privacidade no MVP
 | Setor | "Todos os setores" e os setores ativos dentro do escopo |
 | Cargo | "Todos os cargos" e os cargos ativos dentro do escopo |
 | Propriedade | "Todas as propriedades" e as propriedades ativas dentro do escopo |
-| Data de cadastro | Campos "De" e "Até" (dd/mm/aaaa), inclusive nas duas pontas (`createdFrom` e `createdTo`). Data inicial posterior à final é recusada com "A data inicial não pode ser depois da final" (USR 15.08). Na contagem de filtros, o período vale por um (USR 15.07 e 15.09) |
+| Data de cadastro | Campos "De" e "Até" (dd/mm/aaaa), digitados ou escolhidos no calendário, como a data de admissão, inclusive nas duas pontas (`createdFrom` e `createdTo`). Data inicial posterior à final é recusada com "A data inicial não pode ser depois da final" (USR 15.08). Na contagem de filtros, o período vale por um (USR 15.07 e 15.09) |
 
 As opções de propriedade, setor e cargo vêm da operação `getUserFilterOptions` do [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), já cortadas no servidor ao escopo da permissão de leitura, na árvore propriedade → setor → cargo, com todos os cargos do setor (SPEC-019, FR-008).
 
@@ -590,7 +590,6 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 | USR 15.01 | Não mostra o botão "Convites pendentes", abaixo da busca | DEC-105 q3 |
 | USR 15.03 | O card do usuário inativo mostra cargo, setor e propriedade, que o contrato não devolve | `RN-USER-82` e `listUsers` |
 | USR 15.08 | "Limpar (2)" conta as duas datas; os USR 15.07 e 15.09 contam o período como um filtro | Seção 9 |
-| USR 15.17 a 15.35 e 15.06 a 15.08 | Ícone de calendário nos campos de data, sem seletor de data no aplicativo | [Plano da SPEC-015](../../../specs/015-usuarios-lista-convite-e-detalhe/plan.md) |
 | USR 15.20, 15.26, 15.27, 15.50, 15.56 e 15.57 | Nome da propriedade e do setor com artigo ("no Hotel Batel", "da Recepção") | DEC-078 q1 |
 | USR 15.47, 15.49 e 15.51 | Textos com gênero ("ela sairá das listas", "foi inativada", "continua ativa") | DEC-105 q4 |
 | PROP 10, PROP 09.1 e PROP 09.2 | Transferem vários colaboradores de uma vez, a partir da tela da propriedade, só para outra propriedade, mantendo cargo e setor ("Todos os selecionados vão para ela e mantêm o cargo e o setor atuais."). O contrato transfere um usuário por vez, com propriedade, setor e cargo obrigatórios, e esta especificação põe a ação no detalhe do usuário. A Especificação de UX/UI de Estrutura Organizacional mantém pendente se a tela da propriedade oferece a transferência | `transferUser` no contrato de Usuários e FEAT-USER-005 |

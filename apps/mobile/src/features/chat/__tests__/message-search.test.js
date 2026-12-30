@@ -45,6 +45,7 @@ const React = require("react");
 const { Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
+const Icon = require("@/components/ui/Icon").default;
 const searchService = require("@/services/chat/search-service");
 const chat = require("@/services/chat/chat-service");
 const { buildMockExcerpt } = require("@/services/chat/search-service.mock");
@@ -367,11 +368,26 @@ describe("tela Buscar mensagens (T022)", () => {
     await flush();
   }
 
+  it("a seta do Voltar é roxa, como nas outras telas do Chat (AJUSTE-033)", async () => {
+    await renderScreen();
+    const arrow = screen.root.findAllByType(Icon).find((node) => node.props.name === "arrow-left");
+
+    expect(arrow.props.color).toBe("#4A45C0");
+  });
+
   it("começa com a dica de 2 letras e continua nela com uma letra (CHAT 33.01)", async () => {
     const spy = jest.spyOn(searchService, "searchMessages");
     await renderScreen();
 
     expect(texts()).toEqual(expect.arrayContaining([SEARCH_TEXTS.title, SEARCH_TEXTS.hintTitle, "Pessoa", "Período", "Conversa", "Categoria"]));
+    // Os ícones dos quatro filtros, na ordem do frame (AJUSTE-002).
+    const icons = screen.root.findAllByType(Icon).map((icon) => icon.props.name);
+    expect(icons.filter((name) => ["user", "calendar", "thread", "tag"].includes(name))).toEqual([
+      "user",
+      "calendar",
+      "thread",
+      "tag",
+    ]);
     await type("c");
     expect(texts()).toContain(SEARCH_TEXTS.hintTitle);
     expect(spy).not.toHaveBeenCalled();
