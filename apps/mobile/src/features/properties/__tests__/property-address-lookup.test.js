@@ -17,6 +17,7 @@ const { act, create } = require("react-test-renderer");
 const { apiRequest } = require("@/services/http/client");
 const { ApiRequestError } = require("@/services/http/errors");
 const PropertyEditForm = require("@/features/properties/components/PropertyEditForm").default;
+const Icon = require("@/components/ui/Icon").default;
 const TextField = require("@/components/ui/TextField").default;
 const { STATE_OPTIONS } = require("@/services/mocks/fixtures/property-form-fixtures");
 const {
@@ -151,7 +152,11 @@ describe("endereço da propriedade pelo CEP", () => {
     expect(field("CEP").props.hint).toBe("Endereço encontrado");
     // Com ícone e cor, como no autocadastro (USR 03.2 e 03.12).
     expect(field("CEP").props.hintTone).toBe("success");
-    expect(field("Estado").props).toEqual(expect.objectContaining({ locked: true, value: "SP — São Paulo" }));
+    // Com o círculo do Figma (PROP 05.07; AJUSTE-002).
+    expect(field("CEP").findAllByType(Icon).map((icon) => icon.props.name)).toContain(
+      "check-circle",
+    );
+    expect(field("Estado").props).toEqual(expect.objectContaining({ locked: true, value: "São Paulo" }));
     expect(field("Cidade").props).toEqual(expect.objectContaining({ locked: true, value: "São Paulo" }));
     expect(field("Logradouro").props).toEqual(
       expect.objectContaining({ locked: true, value: "Avenida Paulista" }),

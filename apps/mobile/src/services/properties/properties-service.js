@@ -22,12 +22,20 @@ function withManagersAndEtag({ property, etag }) {
 }
 
 /** `{ items, pagination }`. `filters`: `type`, `region` e `status`. */
-export async function listProperties({ page, pageSize, search, filters, sortOrder } = {}) {
+export async function listProperties({
+  page,
+  pageSize,
+  search,
+  filters,
+  sortBy,
+  sortOrder,
+} = {}) {
   const result = await implementation().listProperties({
     page,
     pageSize,
     search,
     filters,
+    sortBy,
     sortOrder,
   });
 

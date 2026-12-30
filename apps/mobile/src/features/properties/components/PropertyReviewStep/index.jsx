@@ -1,11 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import FormSection from "@/components/ui/FormSection";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
+import { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
 import { composeAddressLine } from "@/features/properties/property-form-model";
 import {
   describeManagersLine,
   getPropertyTypeLabel,
+  getStateName,
 } from "@/features/properties/property-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -31,14 +33,16 @@ function ReviewBlock({ title, onEdit, items }) {
         <Pressable
           accessibilityLabel={`Alterar ${title}`}
           accessibilityRole="button"
-          hitSlop={8}
+          hitSlop={12}
           onPress={onEdit}
         >
           <Text style={styles.editLink}>Alterar</Text>
         </Pressable>
       }
+      appearance={FIELD_APPEARANCES.FRAME}
       style={styles.block}
       title={title}
+      titleStyle={styles.blockTitle}
     >
       {items
         .filter((item) => item.value)
@@ -69,16 +73,14 @@ export default function PropertyReviewStep({
   const typeLabel =
     options?.types?.find((option) => option.value === values.type)?.label ??
     getPropertyTypeLabel(values.type);
-  const stateLabel =
-    options?.states?.find((option) => option.value === values.stateCode)?.label ??
-    values.stateCode;
 
   return (
     <FormSection
+      appearance={FIELD_APPEARANCES.FRAME}
       description="Confira cada etapa. Toque em Alterar para corrigir."
       title="Revisão"
     >
-      {notice ? <InlineNotice message={notice} /> : null}
+      {notice ? <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} /> : null}
 
       <ReviewBlock
         items={[
@@ -97,7 +99,9 @@ export default function PropertyReviewStep({
           { label: "Endereço", value: composeAddressLine(values) },
           {
             label: "Cidade",
-            value: [values.city.trim(), stateLabel].filter(Boolean).join(", "),
+            value: [values.city.trim(), getStateName(options?.states, values.stateCode)]
+              .filter(Boolean)
+              .join(", "),
           },
         ]}
         onEdit={() => onEditStep?.(ADDRESS_STEP)}
@@ -119,29 +123,38 @@ export default function PropertyReviewStep({
 
       <PropertyPhotoStep
         description="Adicione uma foto para identificar a propriedade. Você também pode adicionar depois, na edição."
+        descriptionStyle={styles.photoDescription}
         errors={errors}
         onChange={onChange}
         optional
         showsGuidelines={false}
+        style={styles.block}
         title="Foto"
+        titleStyle={styles.blockTitle}
         values={values}
       />
     </FormSection>
   );
 }
 
+// Medidas dos blocos do PROP 05.52.
 const styles = StyleSheet.create({
-  block: { shadowOpacity: 0, elevation: 0, gap: 12 },
+  block: { padding: 14, gap: 12, borderRadius: 12 },
+  blockTitle: { fontSize: 15, lineHeight: 22 },
+  // O cabeçalho do cartão já tem 4 entre o título e o texto; aqui são 12.
+  photoDescription: { marginTop: 8, fontSize: 13, lineHeight: 19 },
   item: { gap: 2 },
   itemLabel: {
-    ...typography.label,
     ...fontVariants.inter.semiBold,
-    color: colors.palette.grey[700],
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.palette.grey[600],
     textTransform: "uppercase",
   },
   itemValue: {
-    ...typography.p,
     ...fontVariants.inter.regular,
+    fontSize: 15,
+    lineHeight: 22,
     color: colors.palette.grey[900],
   },
   editLink: {

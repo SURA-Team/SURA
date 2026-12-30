@@ -119,7 +119,7 @@ export default function CategorizeSheet({ message, onSaved, onFailure, onClose }
           <Icon color={colors.palette.primary[600]} name="tag" size={20} />
           <Text style={styles.name}>{category.name}</Text>
           <View style={[styles.box, checked && styles.boxChecked]}>
-            {checked ? <Icon color={colors.surface.default} name="check-regular" size={16} /> : null}
+            {checked ? <Icon color={colors.surface.default} name="check" size={16} /> : null}
           </View>
         </Pressable>
       );

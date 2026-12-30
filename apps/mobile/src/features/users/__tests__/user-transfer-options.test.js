@@ -33,6 +33,7 @@ jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const SelectField = require("@/components/ui/SelectField").default;
@@ -378,6 +379,12 @@ describe("escopo e campos (USR 19.08 e 19.11)", () => {
     );
     expect(lockedFields()).toEqual([["Propriedade", "Sede Curitiba"]]);
     expect(selectFields()).toEqual(["Setor", "Cargo"]);
+    // A dica é do cargo: fica a 6 dele, como no USR 19.10.
+    const hint = renderer.root.find(
+      (node) => node.type === Text && node.props.children === "Só aparecem cargos abaixo do seu.",
+    );
+    expect(hint.parent.findAllByType(SelectField).map((field) => field.props.label)).toEqual(["Cargo"]);
+    expect(StyleSheet.flatten(hint.parent.props.style).gap).toBe(6);
   });
 
   it("\"Transferir\" só se habilita com propriedade, setor e cargo escolhidos (DEC-114 q6)", async () => {

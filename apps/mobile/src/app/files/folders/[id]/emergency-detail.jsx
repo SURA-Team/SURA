@@ -14,7 +14,7 @@ import {
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { getFolder, getFolderEmergencyAccess } from "@/services/files/folders-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Detalhe do acesso de emergência, aberto pelo aviso aos responsáveis (SPEC-002,
@@ -188,6 +188,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    ...shadows.actionBar,
   },
   actionButton: { borderRadius: 12 },
 });

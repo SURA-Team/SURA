@@ -112,7 +112,7 @@ export default function FirstAccessPasswordScreen() {
 
       <AppModal
         description={dialog?.description}
-        iconName="error"
+        iconName="error-bold"
         onRequestClose={() => {
           const leave = dialog?.type === NEW_PASSWORD_FEEDBACK.SESSION_ENDED;
           setDialog(null);
@@ -128,5 +128,5 @@ export default function FirstAccessPasswordScreen() {
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  submit: { marginTop: 8, borderRadius: 14 },
+  submit: { marginTop: 8 },
 });

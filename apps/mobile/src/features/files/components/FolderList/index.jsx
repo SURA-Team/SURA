@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { describeOwnerShort } from "@/features/files/folder-model";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Pastas num cartão, uma por linha (ARQ 02.01, 02.02, 02.08 e 02.49): ícone, nome,
@@ -32,17 +32,17 @@ export default function FolderList({ folders, onOpen, showOwner = true }) {
               testID={`folder-${folder.id}`}
             >
               <View style={styles.iconBox}>
-                <Icon color={colors.palette.yellow[700]} name="folder" size={20} />
+                <Icon color={colors.wireframe.stateWarningIcon} name="folder" size={20} />
               </View>
               <View style={styles.texts}>
                 <Text numberOfLines={2} style={styles.name}>{folder.name}</Text>
                 {owner ? <Text style={styles.meta}>{owner}</Text> : null}
               </View>
-              <Icon
-                color={folder.contentLocked ? colors.icon.muted : colors.icon.default}
-                name={folder.contentLocked ? "lock" : "chevron-right"}
-                size={18}
-              />
+              {folder.contentLocked ? (
+                <Icon color={colors.icon.muted} name="lock" size={18} />
+              ) : (
+                <Icon color={colors.palette.grey[400]} name="chevron-right" size={16} />
+              )}
             </Pressable>
           </Fragment>
         );
@@ -53,30 +53,35 @@ export default function FolderList({ folders, onOpen, showOwner = true }) {
 
 const styles = StyleSheet.create({
   card: {
-    paddingHorizontal: 15,
-    borderRadius: 17,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 15 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   pressed: { opacity: 0.7 },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   iconBox: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.palette.yellow[50],
+    backgroundColor: colors.wireframe.stateWarningSurface,
   },
-  texts: { flex: 1, minWidth: 0 },
-  name: { ...typography.h6, ...fontVariants.inter.bold, color: colors.text.primary },
+  texts: { flex: 1, minWidth: 0, gap: 4 },
+  name: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
   meta: {
-    ...typography.p,
     ...fontVariants.inter.regular,
-    marginTop: 2,
-    color: colors.text.subtle,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
 });

@@ -3,6 +3,7 @@
 const {
   cancelPhotoUploads,
   isLatestPhotoUpload,
+  lastUploadedPhoto,
   propertyPhotoUploadRequest,
   startPhotoUpload,
 } = require("../photo-upload-sequence");
@@ -30,6 +31,23 @@ describe("sequência dos envios de foto", () => {
     cancelPhotoUploads();
 
     expect(isLatestPhotoUpload(upload)).toBe(false);
+  });
+});
+
+describe("última foto já enviada (AJUSTE-036)", () => {
+  const sent = { fileId: "file-1", uri: "file:///a.jpg" };
+
+  it("é a do formulário, quando ela já tem `fileId`", () => {
+    expect(lastUploadedPhoto(sent)).toBe(sent);
+  });
+
+  it("com um envio em andamento, é a que o rascunho guardou", () => {
+    expect(lastUploadedPhoto({ fileId: null, uri: "file:///b.jpg", previous: sent })).toBe(sent);
+  });
+
+  it("nunca é um rascunho sem `fileId`", () => {
+    expect(lastUploadedPhoto({ fileId: null, uri: "file:///b.jpg", previous: null })).toBeNull();
+    expect(lastUploadedPhoto(null)).toBeNull();
   });
 });
 

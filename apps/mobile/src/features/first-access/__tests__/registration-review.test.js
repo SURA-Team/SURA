@@ -156,6 +156,18 @@ describe("US5 — revisar e enviar", () => {
     }
   });
 
+  it.each([
+    ["Editar dados pessoais", "Seus dados pessoais"],
+    ["Editar endereço", "Seu endereço"],
+    ["Editar foto de perfil", "Sua foto de perfil"],
+  ])("\"%s\" abre a etapa \"%s\" (AJUSTE-014)", async (label, title) => {
+    await goToReview();
+    await press(label);
+
+    expect(texts()).toContain(title);
+    expect(texts()).not.toContain("Confira seus dados");
+  });
+
   it("cenário 2: durante o envio, \"Criando conta…\" bloqueado, \"Voltar\" e \"Editar\" esmaecidos e sem segundo envio (T045)", async () => {
     usersService.completeMyRegistration.mockReturnValueOnce(new Promise(() => {}));
     await goToReview();

@@ -37,7 +37,7 @@ jest.mock("expo-image-picker", () => ({
 }));
 
 const React = require("react");
-const { Text } = require("react-native");
+const { ScrollView, StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const DocumentPicker = require("expo-document-picker");
 const ImagePicker = require("expo-image-picker");
@@ -166,6 +166,19 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
 
     await press("Continuar: Revisão");
     expect(hasText("Etapa 3 de 3")).toBe(true);
+  });
+
+  it("o \"Voltar\" fica perto do topo nas três etapas (ARQ 01.01)", async () => {
+    const paddingTop = () =>
+      StyleSheet.flatten(renderer.root.findByType(ScrollView).props.contentContainerStyle).paddingTop;
+    await render();
+    expect(paddingTop()).toBe(11);
+
+    await pick(pdf("relatorio-mensal.pdf"));
+    await press("Continuar: Detalhes");
+    expect(paddingTop()).toBe(11);
+    await press("Continuar: Revisão");
+    expect(paddingTop()).toBe(11);
   });
 
   it("no Android, pede ao seletor o endereço do sistema, sem cópia no cache", async () => {

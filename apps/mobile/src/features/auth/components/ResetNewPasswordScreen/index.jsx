@@ -45,7 +45,7 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
       setNewPassword("");
       setConfirmation("");
       setDialog({
-        iconName: "confirmed",
+        iconName: "confirmed-bold",
         title: PASSWORD_RESET_DONE.title,
         description: PASSWORD_RESET_DONE.description,
         primaryAction: { label: PASSWORD_RESET_DONE.actionLabel },
@@ -59,7 +59,7 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
       } else {
         const restarts = feedback.type === PASSWORD_RESET_FEEDBACK.RESTART;
         setDialog({
-          iconName: "error",
+          iconName: "error-bold",
           title: feedback.title,
           description: feedback.description,
           primaryAction: { label: feedback.actionLabel },
@@ -127,5 +127,5 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  submit: { marginTop: 8, borderRadius: 14 },
+  submit: { marginTop: 8 },
 });
