@@ -21,21 +21,22 @@ function sectorFilterParams({ search = "", filters = {} } = {}) {
 }
 
 /**
- * `listSectors`: sem `status`, o servidor não devolve os inativos. Com
- * `sortOrder`, ordena pelo nome (`sortBy=name`).
+ * `listSectors`: sem `status`, o servidor não devolve os inativos. `sortBy` é
+ * `name` ou `createdAt`; só com `sortOrder`, ordena pelo nome.
  */
 export async function listSectors({
   page = 1,
   pageSize,
   search = "",
   filters = {},
+  sortBy,
   sortOrder,
 } = {}) {
   return apiRequest(
     `/sectors${toQueryString({
       page,
       pageSize,
-      sortBy: sortOrder ? "name" : undefined,
+      sortBy: sortBy ?? (sortOrder ? "name" : undefined),
       sortOrder,
       ...sectorFilterParams({ search, filters }),
     })}`,

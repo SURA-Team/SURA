@@ -1,23 +1,57 @@
-import { StyleSheet, Text, View } from "react-native";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Icon from "@/components/ui/Icon";
 import StatTile, { STAT_TILE_VARIANTS } from "@/components/ui/StatTile";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
   getSectorPresenceLabel,
   getSectorStatusPresentation,
 } from "@/features/sectors/sector-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { SECTOR_STATUS } from "@/services/sectors/sectors-service";
+import { colors, fontVariants } from "@/theme";
+
+// Largura de cada caixa com o rótulo inteiro. Na tela de 390 as três ficam
+// iguais, como no frame; na de 360 ainda cabem na mesma linha.
+const TILE_MIN_WIDTHS = Object.freeze({ presence: 87, properties: 90, collaborators: 98 });
+
+// Selo "Ativo" na lista (SET 06.01), nas cores da lista de propriedades.
+const ACTIVE_BADGE_COLORS = Object.freeze({
+  background: colors.wireframe.badgeActiveSurface,
+  color: colors.wireframe.badgeActiveText,
+});
 
 /**
- * Card da lista de setores (SET 01). Sem `onPress`, "Ver detalhes" não
- * aparece. O código interno não vai para a tela (RN-ORG-66).
+ * Cartão da lista de setores (SET 06.01). Tocar nele abre o detalhe, indicado
+ * pela seta. O código interno não vai para a tela (RN-ORG-66).
  */
 export default function SectorCard({ sector, onPress }) {
+  const { fontScale } = useWindowDimensions();
   const status = getSectorStatusPresentation(sector.status);
+  const tiles = [
+    { key: "presence", label: "Presente em", value: getSectorPresenceLabel(sector.presence) },
+    { key: "properties", label: "Hotéis/sedes", value: sector.propertiesCount },
+    // DEC-029 q4 (item 6 do plano da SPEC-006): sem o Serviço de Usuários, a
+    // contagem vem nula e o indicador some (D8).
+    ...(typeof sector.collaboratorsCount === "number"
+      ? [{ key: "collaborators", label: "Colaboradores", value: sector.collaboratorsCount }]
+      : []),
+  ];
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      accessibilityHint="Abre os detalhes do setor"
+      accessibilityLabel={[
+        sector.name,
+        status.label,
+        ...tiles.map(({ label, value }) => `${label}: ${value}`),
+      ].join(", ")}
+      accessibilityRole="button"
+      onPress={() => onPress?.(sector)}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+    >
       <View style={styles.headerRow}>
+        <View style={styles.thumbnail}>
+          <Icon color={colors.brand.primary} name="list" size={20} />
+        </View>
         <Text numberOfLines={2} style={styles.name}>
           {sector.name}
         </Text>
@@ -25,72 +59,58 @@ export default function SectorCard({ sector, onPress }) {
           background={status.background}
           color={status.color}
           label={status.label}
+          {...(sector.status === SECTOR_STATUS.ACTIVE ? ACTIVE_BADGE_COLORS : null)}
+          style={styles.badge}
+          textStyle={styles.badgeText}
         />
+        <Icon color={colors.palette.grey[400]} name="chevron-right" size={16} />
       </View>
 
-      <View style={styles.tiles}>
-        <StatTile
-          label="Presente em"
-          style={styles.presenceTile}
-          value={getSectorPresenceLabel(sector.presence)}
-          variant={STAT_TILE_VARIANTS.COMPACT}
-        />
-        <StatTile
-          label="Hotéis/sedes"
-          style={styles.tile}
-          value={sector.propertiesCount}
-          variant={STAT_TILE_VARIANTS.COMPACT}
-        />
-        {/* DEC-029 q4 (item 6 do plano da SPEC-006): sem o Serviço de
-            Usuários, a contagem vem nula e o indicador some (D8). */}
-        {typeof sector.collaboratorsCount === "number" ? (
+      {/* O rótulo do cartão já diz os números ao leitor de tela. */}
+      <View importantForAccessibility="no-hide-descendants" style={styles.tiles}>
+        {tiles.map(({ key, label, value }) => (
           <StatTile
-            label="Colaboradores"
-            style={styles.tile}
-            value={sector.collaboratorsCount}
+            key={key}
+            label={label}
+            // Com a letra do sistema maior, a caixa que não cabe passa para baixo.
+            style={[styles.tile, { minWidth: TILE_MIN_WIDTHS[key] * Math.max(fontScale, 1) }]}
+            value={value}
             variant={STAT_TILE_VARIANTS.COMPACT}
           />
-        ) : null}
+        ))}
       </View>
-
-      {onPress ? (
-        <Button
-          accessibilityLabel={`Ver detalhes de ${sector.name}`}
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          label="Ver detalhes"
-          onPress={() => onPress(sector)}
-          size={BUTTON_SIZES.MEDIUM}
-          style={styles.detailsButton}
-        />
-      ) : null}
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: 15,
+    padding: 16,
     gap: 12,
     borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 17,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
-  headerRow: {
-    flexDirection: "row",
+  cardPressed: { opacity: 0.84 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  thumbnail: {
+    width: 40,
+    height: 40,
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: colors.palette.primary[50],
   },
   name: {
-    ...typography.h6,
-    ...fontVariants.inter.bold,
+    ...fontVariants.inter.semiBold,
     flex: 1,
-    color: colors.text.primary,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
   },
-  tiles: { flexDirection: "row", gap: 6 },
-  presenceTile: { flex: 1.4 },
-  tile: { flex: 1 },
-  detailsButton: { borderRadius: 12 },
+  badge: { minHeight: 20, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  badgeText: { fontSize: 11, lineHeight: 16 },
+  tiles: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 8 },
+  tile: { flexGrow: 1, flexBasis: 0 },
 });

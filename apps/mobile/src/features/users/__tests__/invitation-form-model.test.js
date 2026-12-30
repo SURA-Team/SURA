@@ -5,6 +5,7 @@ const {
   changeInvitationField,
   describeLockedFields,
   clearChangedFieldErrors,
+  getAdmissionDateLimits,
   getInvitationErrorFeedback,
   getLockedFields,
   isInvitationDirty,
@@ -78,6 +79,15 @@ describe("validateInvitationForm", () => {
 
   it.each(["01/01/2000", "20/10/2026"])("aceita o limite %s", (admissionDate) => {
     expect(validateInvitationForm({ ...VALID, admissionDate }, { today: TODAY })).toEqual({});
+  });
+
+  it("o calendário tem os mesmos limites, de 01/01/2000 até hoje", () => {
+    const now = new Date(2026, 9, 20, 15, 30);
+
+    expect(getAdmissionDateLimits(now)).toEqual({
+      minimumDate: new Date(2000, 0, 1),
+      maximumDate: now,
+    });
   });
 });
 

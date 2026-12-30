@@ -12,6 +12,7 @@ O Expo mudou. Leia a documentação versionada em https://docs.expo.dev/versions
 - Procure em `src/components/ui/` antes de criar um componente.
 - Os estados comuns já têm componente: `SkeletonList` ou `Loading` para carregando; `StateCard` para vazio, erro e sem permissão; `InlineAlert` para aviso dentro da tela. Para sem conexão, use a faixa que o módulo já tem.
 - Ícone vem do componente `Icon`, com o Phosphor Regular. Nunca desenhe um ícone à mão.
+- Depois do login, o cabeçalho é um só e fica parado: ao trocar de tela, muda só o que está abaixo dele. Nenhuma tela desenha o próprio, e um módulo novo entra em `APP_SCREENS`, em `src/app/_layout.jsx`.
 
 ## Contrato
 

@@ -4,8 +4,8 @@ import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import PageHeading from "@/components/ui/PageHeading";
-import SearchField from "@/components/ui/SearchField";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
@@ -206,6 +206,7 @@ export default function NewConversationScreen() {
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar às conversas"
           onBack={leave}
           title="Nova conversa"
@@ -225,7 +226,7 @@ export default function NewConversationScreen() {
           {canCreateChannel ? (
             <OptionRow
               accessibilityHint="Cria um canal em que só publica quem você liberar"
-              description="Comunicação dirigida, só publica quem for liberado"
+              description="Só quem você liberar pode escrever. Os outros leem."
               disabled={isOfflineBlocked}
               icon="hash"
               onPress={() => router.push(`/chat/create?kind=${CREATE_KIND.CHANNEL}`)}
@@ -235,11 +236,12 @@ export default function NewConversationScreen() {
         </ListCard>
         <SearchField
           accessibilityLabel="Buscar colega pelo nome"
+          appearance={SEARCH_FIELD_APPEARANCES.FRAME}
+          highlightOnFocus
           maxLength={CHAT_SEARCH_MAX_LENGTH}
           onChangeText={handleSearchChange}
           onClear={clearSearch}
           placeholder="Buscar colega pelo nome"
-          style={styles.search}
           value={search}
         />
         {openNotice ? (
@@ -274,11 +276,9 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
-  // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   notice: { gap: 12 },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

@@ -35,7 +35,7 @@ export function getNewPasswordErrorFeedback(error) {
   if (error?.code === "AUTH_ACCESS_TOKEN_FAILED") {
     return {
       type: NEW_PASSWORD_FEEDBACK.SESSION_ENDED,
-      // Proposto: mesma orientação da retomada que não pode ser concluída.
+      // Proposto: texto só deste pop-up. A volta ao login na retomada não tem aviso.
       title: "Entre novamente",
       description: "Entre com seu e-mail e sua senha para continuar.",
       actionLabel: "Ir para o login",

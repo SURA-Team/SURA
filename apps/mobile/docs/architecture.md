@@ -30,11 +30,12 @@ Fachada dos serviços (escolhe a implementação)
 ### Rotas
 
 - `src/app/_layout.jsx`: carrega fontes, controla a splash screen, instala o
-  `AuthProvider` e declara a pilha de navegação.
+  `AuthProvider` e declara a pilha de navegação, dentro do `AppShell`, que tem o
+  cabeçalho do app.
 - `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
   recuperação de senha e suporte.
-- `src/app/home.jsx`: primeira rota autenticada; mostra o `AppHeader` padrão e
-  a mensagem provisória "Tela em desenvolvimento".
+- `src/app/home.jsx`: primeira rota autenticada; mostra a mensagem provisória
+  "Tela em desenvolvimento".
 - `src/app/properties/index.jsx`: listagem de propriedades.
 - `src/app/properties/new.jsx`: cadastro em quatro etapas.
 - `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
@@ -279,8 +280,16 @@ O `AuthProvider` guarda a etapa do acesso (`accessStage`, em
 pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
-Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários",
+Depois do login há um cabeçalho só (`AppHeader`), e ele não se mexe ao trocar de
+tela: o `AppShell` envolve a pilha da raiz, pela prop `layout`, e o mostra acima dela
+nas rotas de `APP_SCREENS`. A troca de módulo não tem animação, e a de dentro de um
+módulo move só o que está abaixo do cabeçalho. No iPhone, Tarefas e Notificações também
+deslizam abaixo dele (`IOS_SLIDING_SCREENS`): sem a animação do sistema, o gesto de voltar
+não acompanha o dedo. Nenhuma tela nem layout de módulo usa o `AppHeader`, e um módulo
+novo entra em `APP_SCREENS` (`components/layout/__tests__/fixed-header.test.js` confere).
+
+Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; o menu abre com
+a seção da rota atual expandida. "Vínculos", "Usuários",
 "Arquivos" e "Chat" são itens de primeiro nível ("Chat" sem permissão, porque a
 lista de conversas exige só a autenticação); um item de primeiro nível com
 `permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
@@ -294,13 +303,14 @@ usa; a leitura de perfis fica de fora porque, em Vínculos, os perfis são só d
 As permissões são consultadas pelo conteúdo dos papéis da sessão
 (`rolesKeyOf`, em `hooks/useUserPermissions.js`), e não pela referência do
 `user`: a retomada da sessão traz um `user` novo, lido do armazenamento, e as
-telas não podem recarregar e perder uma edição em andamento. As telas de
-Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
+telas não podem recarregar e perder uma edição em andamento. O menu, que fica
+montado o tempo todo, consulta de novo a cada abertura e, até a resposta, mostra a
+última lista. As telas de Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
 `features/links/use-link-permissions.js`).
 
-As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas empilhadas
-sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
-pilha e voltam com `router.back()`.
+A troca de módulo pelo menu usa `replace`. As telas de dentro de um módulo e as que os
+avisos e o sino abrem são empilhadas com `push` e voltam com `router.back()`. Dentro do
+módulo vale a animação padrão da pilha; na raiz, a regra do cabeçalho fixo, acima.
 
 `FileUploadFlow` concentra as três etapas, o envio dos itens um por vez
 (`sendUploadItems`) e o acompanhamento da verificação de cada um
@@ -340,17 +350,17 @@ componente (`<Nome>/index.jsx`):
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
   `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
-  `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
+  `StatusBadge`, `Stepper`, `SummaryCard`, `TextField`, `ToggleSwitch`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
   também às telas de setores, cargos e usuários.
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
-  `KeyboardAwareScrollView`, `ScreenBackground`).
+  `AppShell`, `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
   Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
-  `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
+  `PanelEdge`, `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
   `PropertyList`, `PropertySectorStates`, mais os componentes do formulário:
   `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
@@ -412,7 +422,7 @@ O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
 
 A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
-independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
+independentes, escolhidas no `SelectField` "O que editar" e salvas uma de cada vez. Só a seção
 aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
 o "Descartar alterações?" (PROP 04.8). Ao salvar, o que vai para
 `updateProperty` é a propriedade gravada com os campos da seção por cima
@@ -719,11 +729,19 @@ ambiente.
 - `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
   client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço
-  de Arquivos assim que é escolhida (ADR-015). O módulo é nativo, então o
+  de Arquivos assim que é escolhida (ADR-015). Se o envio falha, o formulário
+  volta à última foto já enviada (AJUSTE-036). Enquanto o arquivo for o mesmo, a
+  tela mantém o endereço que já carregou, também ao salvar. O módulo é nativo, então o
   aplicativo precisa de um novo build do dev client depois desta mudança.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client
   precisa de um build novo.
+- `expo-clipboard` (AJUSTE-007), de "Copiar texto" no menu da mensagem, é módulo
+  nativo: depois desta mudança o dev client precisa de um build novo.
+- `@react-native-community/datetimepicker` (AJUSTE-031), do calendário dos campos
+  de data (`components/ui/DateField`), é módulo nativo: depois desta mudança o dev
+  client precisa de um build novo. O Expo Go já o traz. Na web, o ícone é só
+  enfeite, e a data é digitada.
 - `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
   client precisa de um build novo. O push só chega com as contas do FCM e do
   APNs, ainda `PENDENTE`. O `google-services.json` fica fora do repositório, e o

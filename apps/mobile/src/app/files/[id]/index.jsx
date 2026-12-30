@@ -36,13 +36,13 @@ const BACK_TO_FILES = "Voltar para arquivos";
 // 01.31). O acesso expirado não oferece "Solicitar novo acesso" (FR-017).
 const FULL_SCREEN_STATES = Object.freeze({
   [PREVIEW_STATE.FORBIDDEN]: {
-    iconName: "lock-key",
+    iconName: "lock",
     tone: "strong",
     title: "Você não tem acesso a esta área",
     description: "Peça acesso a um administrador.",
   },
   [PREVIEW_STATE.EXPIRED]: {
-    iconName: "clock-outline",
+    iconName: "clock",
     title: "O acesso a este arquivo venceu",
     description: "Volte para a lista e abra o arquivo de novo.",
   },
@@ -248,7 +248,7 @@ export default function FilePreviewScreen() {
       return (
         <FileStateMessage
           description="A prévia aparece quando o arquivo for liberado."
-          iconName="clock-outline"
+          iconName="clock"
           title="Arquivo em verificação"
           tone="warning"
         />

@@ -87,7 +87,7 @@ No detalhe de um grupo, o colaborador vê quem dos participantes está online.
 
 - **FR-001**: O sistema DEVE mostrar cada colaborador ativo como online, quando tem ao menos um aparelho conectado ao Chat, ou ausente, nos demais casos.
 - **FR-002**: O sistema NÃO DEVE guardar nem mostrar a última vez em que o colaborador esteve online (DEC-017 q1).
-- **FR-003**: A presença DEVE aparecer na conversa 1 pra 1 (CHAT 27.01 e 27.02), na busca de colegas (CHAT 27.03) e no detalhe dos grupos (CHAT 27.04), atualizada sem atualizar a tela.
+- **FR-003**: A presença DEVE aparecer na conversa 1 pra 1 (CHAT 27.01 e 27.02), na busca de colegas (CHAT 27.03), no detalhe dos grupos (CHAT 27.04) e, só para quem está online, no avatar da lista de conversas (CHAT 22.01; AJUSTE-009), atualizada sem atualizar a tela.
 - **FR-004**: A presença DEVE ser mostrada só a colaboradores autenticados e ativos.
 - **FR-005**: O sistema NÃO DEVE mostrar presença de colaborador inativado.
 - **FR-005a**: O servidor DEVE mostrar a presença de uma pessoa de perfil restrito só a quem tem a permissão de conversar com perfis restritos.

@@ -34,11 +34,13 @@ const TONES = {
  * frames ARQ 01. Recusa, falha e aviso são anunciados pelo leitor de tela.
  *
  * @param {"danger" | "warning" | "info"} [tone] `UPLOAD_ALERT_TONES`.
+ * @param {object} [descriptionStyle] ajuste da mensagem, como a letra média do ARQ 02.28.
  */
 export default function FileUploadAlert({
   tone = UPLOAD_ALERT_TONES.DANGER,
   title,
   description,
+  descriptionStyle,
   style,
 }) {
   const config = TONES[tone] ?? TONES[UPLOAD_ALERT_TONES.DANGER];
@@ -54,7 +56,9 @@ export default function FileUploadAlert({
       <View style={styles.texts}>
         {title ? <Text style={[styles.title, { color: config.color }]}>{title}</Text> : null}
         {description ? (
-          <Text style={[styles.description, { color: config.color }]}>{description}</Text>
+          <Text style={[styles.description, { color: config.color }, descriptionStyle]}>
+            {description}
+          </Text>
         ) : null}
       </View>
     </View>

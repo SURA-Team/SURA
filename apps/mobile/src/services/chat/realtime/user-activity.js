@@ -1,7 +1,8 @@
 // Interação do colaborador com o aplicativo (SPEC-024, T062; ADR-043, item 4;
-// pesquisa, R6), registrada num ponto só: o toque e a navegação no Chat, pelo
-// layout do Chat, a digitação e o envio, pelo campo de escrever, e a volta ao
-// primeiro plano, pelo cliente em tempo real.
+// pesquisa, R6), registrada num ponto só: o toque no Chat, pelo `AppShell`, a
+// entrada nele, por `useRealtimeConnection`, a navegação, pelas telas, a digitação
+// e o envio, pelo campo de escrever, e a volta ao primeiro plano, pelo cliente em
+// tempo real.
 //
 // A conexão em tempo real não pode estender a sessão: o aparelho só reconecta
 // depois do prazo, e só faz as chamadas REST disparadas por mensagens que

@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, usePathname } from "expo-router";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Animated,
   Modal,
@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import useMyName from "@/hooks/useMyName";
 import useUserPermissions from "@/hooks/useUserPermissions";
 import { LINK_MENU_PERMISSIONS } from "@/services/permissions/permissions-service";
 import Icon from "@/components/ui/Icon";
@@ -23,10 +24,10 @@ import useTeamAccess from "@/features/tasks/team/useTeamAccess";
 import { useTasksNewsCount } from "@/features/tasks/useTasksNews";
 import { colors, fontVariants, typography } from "@/theme";
 
-const HEADER_ELEMENT_HEIGHT = 52;
-const HEADER_VERTICAL_GAP = 26;
-const HEADER_CONTENT_HEIGHT =
-  HEADER_ELEMENT_HEIGHT + HEADER_VERTICAL_GAP * 2;
+// Altura sem a área segura. No NOTIF 40.01 ela é maior porque o espaço a mais no topo
+// simula a barra do celular.
+const HEADER_CONTENT_HEIGHT = 104;
+const HEADER_RADIUS = 16;
 
 // Inclua novas telas aqui somente quando a respectiva rota for implementada.
 const AVAILABLE_SCREENS = [
@@ -34,7 +35,7 @@ const AVAILABLE_SCREENS = [
   {
     key: "structures",
     label: "Estruturas",
-    icon: "structure",
+    icon: "tree-structure",
     children: [
       {
         key: "properties",
@@ -46,14 +47,14 @@ const AVAILABLE_SCREENS = [
       {
         key: "sectors",
         label: "Setores",
-        icon: "grid",
+        icon: "list",
         path: "/sectors",
         permission: "structures.sectors.read",
       },
       {
         key: "job-titles",
         label: "Cargos",
-        icon: "briefcase",
+        icon: "user",
         path: "/job-titles",
         permission: "structures.jobTitles.read",
       },
@@ -85,7 +86,7 @@ const AVAILABLE_SCREENS = [
   },
   // Sem permissão: a lista de conversas exige só a autenticação, e todo
   // colaborador ativo participa ao menos do canal geral (SPEC-022).
-  { key: "chat", label: "Chat", icon: "chat", path: "/chat" },
+  { key: "chat", label: "Chat", icon: "thread", path: "/chat" },
   // Tarefas (SPEC-037, TAR 37.07 e 37.08): Minhas tarefas, sem ícone, com o
   // contador das tarefas com aviso não lido. Abaixo dela, o Painel da equipe, só
   // para quem é gestor de alguma equipe (SPEC-038, TAR 38.07; `getTeamAccess`).
@@ -132,10 +133,13 @@ function counterAccessibilityLabel(label, count) {
     : `${label}, ${count} tarefas com novidade`;
 }
 
-/** A seção abre expandida quando contém a tela atual. */
-function isInsideSection(screen, pathname) {
-  return Boolean(
-    screen.children?.some((child) => pathname.startsWith(child.path)),
+/** Ao abrir o menu, fica expandida só a seção que contém a tela atual. */
+function expandedSectionsAt(pathname) {
+  return Object.fromEntries(
+    AVAILABLE_SCREENS.filter((screen) => screen.children).map((screen) => [
+      screen.key,
+      screen.children.some((child) => pathname.startsWith(child.path)),
+    ]),
   );
 }
 
@@ -145,39 +149,47 @@ function Brand() {
       <Logo
         background
         backgroundColor={colors.surface.brandMark}
-        backgroundRadius={16}
-        iconColor={colors.brand.accent}
-        iconSize={34}
-        size={52}
+        backgroundRadius={15}
+        iconColor={colors.palette.primary[400]}
+        iconSize={29}
+        size={46}
       />
-      <View>
-        <Text style={styles.brandName}>S.U.R.A.</Text>
-        <Text style={styles.brandSubtitle}>Rede Andrade</Text>
+      {/* Com a letra grande do sistema, o texto cresce até o espaço ao lado dos botões. */}
+      <View style={styles.brandText}>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.brandName}>
+          S.U.R.A.
+        </Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.brandSubtitle}>
+          Rede Andrade
+        </Text>
       </View>
     </View>
   );
 }
 
-function RoundButton({ icon, label, onPress }) {
+// À esquerda, a área de toque para no meio do espaço de 4 até o sino, sem cobri-lo.
+const ROUND_BUTTON_HIT_SLOP = { top: 8, right: 8, bottom: 8, left: 2 };
+
+function RoundButton({ icon, label, onPress, style }) {
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
       disabled={!onPress}
-      hitSlop={8}
+      hitSlop={ROUND_BUTTON_HIT_SLOP}
       onPress={onPress}
       style={({ pressed }) => [
         styles.roundButton,
+        style,
         pressed && styles.buttonPressed,
       ]}
     >
-      <Icon name={icon} size={24} color={colors.text.onBrand} />
+      <Icon name={icon} size={20} color={colors.text.onBrand} />
     </Pressable>
   );
 }
 
-function UserCard({ user, onLogoutPress }) {
-  const name = user?.name || user?.fullName || "Usuário";
+function UserCard({ name, user, onLogoutPress }) {
   // `role` não é cargo: designa o papel de autorização (ADR-020).
   const detail = user?.position || user?.email || "Dados não informados";
   const initials =
@@ -192,7 +204,9 @@ function UserCard({ user, onLogoutPress }) {
   return (
     <View style={styles.userCard}>
       <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{initials}</Text>
+        {/* Com a letra grande do sistema, as iniciais sairiam do círculo. O nome, ao lado,
+            continua crescendo. */}
+        <Text allowFontScaling={false} style={styles.avatarText}>{initials}</Text>
         <View style={styles.onlineDot} />
       </View>
       <View style={styles.userText}>
@@ -214,7 +228,7 @@ function UserCard({ user, onLogoutPress }) {
           pressed && styles.buttonPressed,
         ]}
       >
-        <Icon name="logout" size={18} color={colors.text.onBrand} />
+        <Icon name="logout" size={20} color={colors.text.onBrand} />
       </Pressable>
     </View>
   );
@@ -266,9 +280,20 @@ function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
   );
 }
 
-export default function AppHeader({ user, permissions, onLogout }) {
+/**
+ * Cabeçalho do app, com o sino e o menu. Existe um só, no `AppShell`, e ele continua o
+ * mesmo quando a tela muda: o que depende da tela ou pode mudar é visto ao abrir o menu.
+ *
+ * @param {boolean} [hasShadow] `false` nas telas com uma barra branca logo abaixo, que
+ *   no Figma cobre a sombra, como a conversa (CHAT 24.01).
+ */
+export default function AppHeader({ user, permissions, onLogout, hasShadow = true }) {
   const pathname = usePathname();
-  const requestedPermissions = useUserPermissions();
+  const name = useMyName() ?? "Usuário";
+  // A tela em que o menu foi aberto; `null` com ele fechado.
+  const [menuPathname, setMenuPathname] = useState(null);
+  const isMenuVisible = menuPathname !== null;
+  const requestedPermissions = useUserPermissions({ isVisible: isMenuVisible });
   const effectivePermissions = permissions ?? requestedPermissions;
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -276,10 +301,9 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const collapsedHeight = insets.top + HEADER_CONTENT_HEIGHT;
   const headerTopLayoutStyle = {
     height: collapsedHeight,
-    paddingTop: insets.top + HEADER_VERTICAL_GAP,
+    paddingTop: insets.top,
   };
   const [expansion] = useState(() => new Animated.Value(0));
-  const [isMenuVisible, setIsMenuVisible] = useState(false);
   const tasksNewsCount = useTasksNewsCount({ isVisible: isMenuVisible });
   const counters = { tasksNews: tasksNewsCount };
   const { isManager: isTeamManager } = useTeamAccess({
@@ -290,14 +314,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
-  const [expandedSections, setExpandedSections] = useState(() =>
-    Object.fromEntries(
-      AVAILABLE_SCREENS.filter((screen) => screen.children).map((screen) => [
-        screen.key,
-        isInsideSection(screen, pathname),
-      ]),
-    ),
-  );
+  const [expandedSections, setExpandedSections] = useState({});
 
   const visibleScreens = useMemo(
     () =>
@@ -324,14 +341,16 @@ export default function AppHeader({ user, permissions, onLogout }) {
   }
 
   function navigateTo(path) {
-    closeMenu();
     if (path !== pathname) router.replace(path);
+    closeMenu();
   }
 
   function openMenu() {
     expansion.stopAnimation();
     expansion.setValue(0);
-    setIsMenuVisible(true);
+    setExpandedSections(expandedSectionsAt(pathname));
+    setIsAccountModalVisible(false);
+    setMenuPathname(pathname);
 
     requestAnimationFrame(() => {
       Animated.timing(expansion, {
@@ -342,16 +361,22 @@ export default function AppHeader({ user, permissions, onLogout }) {
     });
   }
 
-  function closeMenu() {
+  const closeMenu = useCallback(() => {
     expansion.stopAnimation();
     Animated.timing(expansion, {
       toValue: 0,
       duration: 260,
       useNativeDriver: false,
     }).start(({ finished }) => {
-      if (finished) setIsMenuVisible(false);
+      if (finished) setMenuPathname(null);
     });
-  }
+  }, [expansion]);
+
+  // Montar a tela nova ocupa o aparelho, e o menu sumiria de uma vez. Com ela pronta, o
+  // fechamento recomeça e aparece inteiro. Vale também para um aviso tocado com o menu aberto.
+  useEffect(() => {
+    if (menuPathname !== null && menuPathname !== pathname) closeMenu();
+  }, [closeMenu, menuPathname, pathname]);
 
   const animatedHeight = expansion.interpolate({
     inputRange: [0, 1],
@@ -359,7 +384,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
   });
   const animatedRadius = expansion.interpolate({
     inputRange: [0, 1],
-    outputRange: [24, 0],
+    outputRange: [HEADER_RADIUS, 0],
   });
   const expandedContentOpacity = expansion.interpolate({
     inputRange: [0, 0.35, 1],
@@ -381,13 +406,14 @@ export default function AppHeader({ user, permissions, onLogout }) {
 
   return (
     <>
-      <View style={[styles.collapsedHeader, { height: collapsedHeight }]}>
-        <LinearGradient
-          colors={colors.gradients.header.colors}
-          locations={colors.gradients.header.locations}
-          style={StyleSheet.absoluteFill}
-        />
-
+      <View
+        style={[
+          styles.collapsedHeader,
+          hasShadow && styles.headerShadow,
+          { height: collapsedHeight },
+        ]}
+        testID="app-header-bar"
+      >
         <View
           style={[styles.headerTop, headerTopLayoutStyle]}
         >
@@ -424,20 +450,28 @@ export default function AppHeader({ user, permissions, onLogout }) {
               },
             ]}
           >
-            <LinearGradient
-              colors={colors.gradients.header.colors}
-              locations={colors.gradients.header.locations}
-              style={StyleSheet.absoluteFill}
-            />
+            {/* O menu aberto tem degradê (TAR 38.07); ele surge aos poucos, para a cor
+                não pular em relação à barra, que é lisa. */}
+            <Animated.View
+              style={[StyleSheet.absoluteFill, { opacity: expandedContentOpacity }]}
+            >
+              <LinearGradient
+                colors={colors.gradients.header.colors}
+                start={colors.gradients.header.start}
+                end={colors.gradients.header.end}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
 
             <View
               style={[styles.headerTop, headerTopLayoutStyle]}
             >
               <Brand />
               <RoundButton
-                icon="close"
+                icon="x"
                 label="Fechar menu"
                 onPress={closeMenu}
+                style={styles.closeMenuButton}
               />
             </View>
 
@@ -451,7 +485,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
                 bounces={false}
                 contentContainerStyle={[
                   styles.expandedScrollContent,
-                  { paddingBottom: Math.max(20, insets.bottom + 12) },
+                  { paddingBottom: Math.max(28, insets.bottom + 12) },
                 ]}
                 showsVerticalScrollIndicator={false}
               >
@@ -480,13 +514,13 @@ export default function AppHeader({ user, permissions, onLogout }) {
                             pressed && styles.buttonPressed,
                           ]}
                         >
-                          <Icon name={screen.icon} size={24} color={colors.text.onBrand} />
+                          <Icon name={screen.icon} size={20} color={colors.text.onBrand} />
                           <Text style={styles.menuLabel}>{screen.label}</Text>
                           {hasChildren && (
                             <Icon
                               color={colors.text.onBrand}
                               name={isExpanded ? "chevron-up" : "chevron-down"}
-                              size={22}
+                              size={20}
                               style={styles.sectionArrow}
                             />
                           )}
@@ -542,9 +576,6 @@ export default function AppHeader({ user, permissions, onLogout }) {
                                       <Text style={styles.submenuCounterText}>{countText}</Text>
                                     </View>
                                   ) : null}
-                                  {isChildActive && !countText && (
-                                    <View style={styles.activeDot} />
-                                  )}
                                 </Pressable>
                               );
                             })}
@@ -556,6 +587,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
                 </View>
 
                 <UserCard
+                  name={name}
                   onLogoutPress={() => setIsAccountModalVisible(true)}
                   user={user}
                 />
@@ -569,28 +601,38 @@ export default function AppHeader({ user, permissions, onLogout }) {
         isLoggingOut={isLoggingOut}
         onClose={() => setIsAccountModalVisible(false)}
         onLogout={handleLogout}
-        visible={isAccountModalVisible}
+        // As opções da conta são do menu: fecham com ele.
+        visible={isMenuVisible && isAccountModalVisible}
       />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  // `Chat / Navbar Top` (NOTIF 40.01), igual nos frames de todos os módulos. Sem
+  // `overflow: "hidden"`, que cortaria a sombra no iOS.
   collapsedHeader: {
     zIndex: 10,
-    overflow: "hidden",
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    borderBottomLeftRadius: HEADER_RADIUS,
+    borderBottomRightRadius: HEADER_RADIUS,
+    backgroundColor: colors.palette.primary[900],
+  },
+  headerShadow: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 8,
   },
   menuOverlay: {
     flex: 1,
   },
   expandingHeader: {
     overflow: "hidden",
+    backgroundColor: colors.palette.primary[900],
   },
   headerTop: {
-    paddingHorizontal: 16,
-    paddingBottom: HEADER_VERTICAL_GAP,
+    paddingHorizontal: 30,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -598,18 +640,27 @@ const styles = StyleSheet.create({
   },
   brand: {
     minWidth: 0,
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 15,
+  },
+  brandText: {
+    minWidth: 0,
+    flexShrink: 1,
   },
   brandName: {
-    ...typography.h4,
     ...fontVariants.montserrat.bold,
+    fontSize: 20,
+    lineHeight: 24,
     color: colors.text.onBrand,
   },
+  // No frame, as duas linhas se sobrepõem em 2.
   brandSubtitle: {
-    ...typography.small,
     ...fontVariants.montserrat.regular,
+    marginTop: -2,
+    fontSize: 13,
+    lineHeight: 16,
     color: colors.text.onBrandMuted,
   },
   headerActions: {
@@ -618,12 +669,18 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   roundButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay.whiteSoft,
+  },
+  // `Fechar menu` (TAR 38.07): círculo de 42; a área de toque passa de 44.
+  closeMenuButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
   },
   buttonPressed: {
     opacity: 0.72,
@@ -636,30 +693,29 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 24,
     justifyContent: "space-between",
+    // Quando o menu passa da tela e rola, o cartão da pessoa não encosta no último item.
+    gap: 16,
   },
-  // Tamanhos e cores do VINC 01 da página REVIEW TELAS (TASK-ORG-045).
+  // Tamanhos e cores dos frames TAR 37.07 e 38.07 (AJUSTE-015).
   menuContent: {
-    paddingTop: 8,
+    paddingTop: 6,
     gap: 6,
   },
   menuItem: {
     minHeight: 56,
     borderRadius: 28,
-    borderWidth: 1.2,
-    borderColor: "transparent",
     paddingHorizontal: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
   },
   menuItemActive: {
-    borderColor: colors.border.menuSelected,
     backgroundColor: colors.overlay.menuSelected,
   },
   menuLabel: {
     ...fontVariants.inter.semiBold,
-    fontSize: 17,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 23,
     flex: 1,
     color: colors.text.onBrand,
   },
@@ -667,27 +723,27 @@ const styles = StyleSheet.create({
     marginLeft: "auto",
   },
   submenu: {
-    marginBottom: 4,
-    gap: 2,
+    marginTop: 6,
+    gap: 6,
   },
   // A seleção do submenu ocupa a largura inteira do menu, como no Figma;
-  // o recuo fica no conteúdo, alinhando o ícone ao rótulo da seção.
+  // o recuo fica no conteúdo.
   submenuItem: {
     minHeight: 48,
     borderRadius: 24,
-    paddingLeft: 58,
+    paddingLeft: 60,
     paddingRight: 20,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 16,
   },
   submenuItemActive: {
-    backgroundColor: colors.overlay.brandActive,
+    backgroundColor: colors.overlay.menuSelected,
   },
   submenuLabel: {
     ...fontVariants.inter.medium,
-    fontSize: 15,
-    lineHeight: 18,
+    fontSize: 16,
+    lineHeight: 23,
     flex: 1,
     color: colors.text.onBrandSubitem,
   },
@@ -708,43 +764,39 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.text.onBrand,
   },
-  activeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.palette.primary[300],
-  },
+  // `Card — Usuário` (TAR 38.07): 84 de altura, com 16 de margem interna contando a borda.
   userCard: {
-    minHeight: 66,
-    borderRadius: 18,
-    paddingHorizontal: 14,
+    minHeight: 84,
+    borderRadius: 24,
+    padding: 15,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 16,
     borderWidth: 1,
     borderColor: colors.border.onDarkSubtle,
-    backgroundColor: colors.overlay.whiteSoft,
+    backgroundColor: colors.overlay.whiteFaint,
   },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.brand.accent,
   },
   avatarText: {
-    ...typography.p,
-    ...fontVariants.montserrat.bold,
+    ...fontVariants.inter.semiBold,
+    fontSize: 20,
+    lineHeight: 24,
     color: colors.text.onBrand,
   },
   onlineDot: {
     position: "absolute",
-    right: 0,
+    right: -2,
     bottom: 0,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
     borderWidth: 2,
     borderColor: colors.border.onDark,
     backgroundColor: colors.status.online,
@@ -754,20 +806,22 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   userName: {
-    ...typography.p,
     ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 19,
     color: colors.text.onBrand,
   },
   userDetail: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    marginTop: 2,
-    color: colors.text.onBrandDim,
+    marginTop: 5,
+    fontSize: 14,
+    lineHeight: 17,
+    color: colors.text.onBrandMuted,
   },
   logoutIconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay.whiteSoft,

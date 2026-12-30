@@ -326,7 +326,7 @@ export default function TaskSearchScreen() {
       return (
         <>
           <TaskSearchSkeleton />
-          <ListLoadingCaption label={TEXTS.loading} style={styles.caption} />
+          <ListLoadingCaption label={TEXTS.loading} />
         </>
       );
     }
@@ -389,7 +389,7 @@ export default function TaskSearchScreen() {
   function renderFooter() {
     if (!sections.length) return null;
     if (search.isLoadingMore) {
-      return <ListLoadingCaption label={TEXTS.loading} style={styles.caption} />;
+      return <ListLoadingCaption label={TEXTS.loading} />;
     }
     if (search.loadMoreError) {
       return (
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
   },
   header: { gap: GAP },
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
+  search: { borderRadius: 12 },
   searchDisabled: { backgroundColor: colors.palette.grey[100] },
   scopeDisabled: { opacity: 0.5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -621,7 +621,5 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   stateAction: { height: 48, paddingHorizontal: 28 },
-  // "Buscando…" em 13/19, cinza 500 (TAR 39.03).
-  caption: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   pressed: { opacity: 0.72 },
 });

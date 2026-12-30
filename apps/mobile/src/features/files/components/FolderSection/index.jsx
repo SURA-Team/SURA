@@ -72,8 +72,8 @@ export default function FolderSection({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12 },
-  title: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.palette.grey[900] },
+  section: { gap: 16 },
+  title: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20, color: colors.palette.grey[900] },
   groupTitle: {
     ...fontVariants.inter.semiBold,
     fontSize: 13,
