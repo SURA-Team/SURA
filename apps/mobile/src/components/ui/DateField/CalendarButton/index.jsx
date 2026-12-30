@@ -7,6 +7,47 @@ import { colors } from "@/theme";
 import { formatDateText, initialCalendarDate } from "../calendar-dates";
 
 /**
+ * Folha do iPhone, onde o calendário precisa de um lugar na tela. Fica separada para a
+ * data nunca ser nula: o compilador do React lê `calendar.date` já ao montar o botão, e
+ * com a folha fechada isso travava a tela.
+ */
+function CalendarSheet({ initialDate, limits, onClose, onConfirm }) {
+  const [date, setDate] = useState(initialDate);
+
+  return (
+    <BottomSheet
+      footer={
+        <>
+          <Button label="Escolher" onPress={() => onConfirm(date)} size={BUTTON_SIZES.LARGE} />
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            label="Cancelar"
+            onPress={onClose}
+            size={BUTTON_SIZES.LARGE}
+          />
+        </>
+      }
+      onClose={onClose}
+      title="Escolher data"
+      visible
+    >
+      <DateTimePicker
+        {...limits}
+        accentColor={colors.brand.primary}
+        display="inline"
+        locale="pt-BR"
+        mode="date"
+        onValueChange={(_event, picked) => setDate(picked)}
+        style={styles.calendar}
+        // A folha é sempre branca, mesmo com o celular no modo escuro.
+        themeVariant="light"
+        value={date}
+      />
+    </BottomSheet>
+  );
+}
+
+/**
  * Botão do `DateField` que abre o calendário do celular. No Android, ele é uma
  * janela do sistema. No iPhone, o calendário precisa de um lugar na tela: abre
  * numa folha, e a data só vai para o campo em "Escolher". Fechar sem escolher
@@ -52,9 +93,9 @@ export default function CalendarButton({
     setCalendar(null);
   }
 
-  function confirm() {
+  function confirm(date) {
     close();
-    onPick(formatDateText(calendar.date));
+    onPick(formatDateText(date));
   }
 
   return (
@@ -69,35 +110,12 @@ export default function CalendarButton({
         {children}
       </Pressable>
       {calendar ? (
-        <BottomSheet
-          footer={
-            <>
-              <Button label="Escolher" onPress={confirm} size={BUTTON_SIZES.LARGE} />
-              <Button
-                buttonStyle={BUTTON_STYLES.CLEAR}
-                label="Cancelar"
-                onPress={close}
-                size={BUTTON_SIZES.LARGE}
-              />
-            </>
-          }
+        <CalendarSheet
+          initialDate={calendar.date}
+          limits={calendar.limits}
           onClose={close}
-          title="Escolher data"
-          visible
-        >
-          <DateTimePicker
-            {...calendar.limits}
-            accentColor={colors.brand.primary}
-            display="inline"
-            locale="pt-BR"
-            mode="date"
-            onValueChange={(_event, date) => setCalendar({ ...calendar, date })}
-            style={styles.calendar}
-            // A folha é sempre branca, mesmo com o celular no modo escuro.
-            themeVariant="light"
-            value={calendar.date}
-          />
-        </BottomSheet>
+          onConfirm={confirm}
+        />
       ) : null}
     </>
   );
