@@ -131,11 +131,10 @@ export default function MessageArea({
   // A divisão de não lidas posiciona só a primeira abertura; depois de uma
   // nova carga (ida ao fim), a área abre no fim.
   const openedRef = useRef(false);
-  // A linha em que a conversa abriu e a última mensagem daquela hora, até a pessoa mexer na lista.
+  // A linha em que a conversa abriu, até o conteúdo mudar pela primeira vez.
   const openingRef = useRef(null);
   const rowTimerRef = useRef(null);
   const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
-  const lastMessageId = pending.at(-1)?.clientMessageId ?? messages.at(-1)?.id;
   const rows = useMemo(
     () =>
       isLoading
@@ -231,9 +230,8 @@ export default function MessageArea({
     loadEdges();
   }
 
-  /** A pessoa passou a rolar: a lista não volta para a abertura nem segue para o fim. */
+  /** A pessoa passou a rolar: a lista não segue para o fim nem para a linha da abertura. */
   function handleScrollBeginDrag() {
-    openingRef.current = null;
     goingToEndRef.current = false;
     clearTimeout(rowTimerRef.current);
   }
@@ -246,7 +244,7 @@ export default function MessageArea({
       anchorIndex >= 0 ? anchorIndex : openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
     positionedRef.current = true;
     openedRef.current = true;
-    openingRef.current = dividerIndex >= 0 ? { rowKey: rows[dividerIndex].key, lastMessageId } : null;
+    openingRef.current = dividerIndex >= 0 ? { rowKey: rows[dividerIndex].key, noticeCount: notices.length } : null;
     goingToEndRef.current = false;
 
     // A conversa que cabe na tela mostra o fim mesmo aberta na primeira não lida. Quem decide é a
@@ -279,10 +277,11 @@ export default function MessageArea({
       position();
       return;
     }
-    // Os avisos do histórico chegam depois das mensagens. Sem mensagem nova, e sem a pessoa rolar nem
-    // abrir o teclado, a conversa continua onde abriu (cenário 1.2).
+    // Os avisos do histórico chegam depois das mensagens: a conversa curta continua na primeira não
+    // lida (cenário 1.2). Com o teclado aberto, a pessoa já escreve e vê o fim.
     const opening = openingRef.current;
-    if (opening && nearEndRef.current && opening.lastMessageId === lastMessageId && !Keyboard.isVisible()) {
+    openingRef.current = null;
+    if (opening && nearEndRef.current && notices.length > opening.noticeCount && !Keyboard.isVisible()) {
       setNearEnd(isNearListEnd({ ...metricsRef.current, offset: 0 }));
       showRowSoon(opening.rowKey);
     } else {

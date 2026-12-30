@@ -350,6 +350,14 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
       await phone.settle();
     }
 
+    /** Traz a página seguinte. As linhas a mais só estão nos dados: aqui a lista não as desenha. */
+    async function loadNextPage(replyCount) {
+      await act(async () => threadList().onEndReached());
+      await phone.settle();
+      // A origem e a divisão também são linhas.
+      expect(threadList().data).toHaveLength(replyCount + 2);
+    }
+
     const topOfRoot = () => phone.topOf(`root:${root.id}`);
 
     afterEach(() => realtimeClient.stop());
@@ -372,9 +380,7 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
 
       await reply("onSend", "Eu cubro.");
       expect(phone.distanceToEnd()).toBe(0);
-      await act(async () => threadList().onEndReached());
-      await phone.settle();
-      expect(texts()).toContain("Resposta 35");
+      await loadNextPage(36);
       expect(phone.distanceToEnd()).toBe(0);
     });
 
@@ -383,9 +389,7 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
       await phone.drag(Infinity);
       const reading = topOfRoot();
 
-      await act(async () => threadList().onEndReached());
-      await phone.settle();
-      expect(texts()).toContain("Resposta 35");
+      await loadNextPage(35);
       expect(topOfRoot()).toBe(reading);
     });
 

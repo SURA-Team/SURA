@@ -515,6 +515,13 @@ describe("área das mensagens em FlatList (T029)", () => {
     await updateArea(props);
     await retry();
     expect(scrollToIndex).not.toHaveBeenCalled();
+
+    // Quem já começou a rolar também não é puxado de volta.
+    await updateArea({ ...props, anchorSeq: 2 });
+    await contentSized();
+    await act(async () => list().props.onScrollBeginDrag());
+    await retry();
+    expect(scrollToIndex).not.toHaveBeenCalled();
   });
 
   it("depois de um salto, avisa de novo que a pessoa vê o fim (AJUSTE-039)", async () => {
@@ -695,15 +702,24 @@ describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-0
     await change({ notices: someNotices(12) });
     expect(phone.topOf("unread")).toBe(0);
 
-    // Quem já rolou não volta à abertura.
-    await phone.drag(60);
-    await change({ messages: someMessages(4).map((message) => ({ ...message, height: 90 })) });
-    expect(phone.topOf("unread")).not.toBe(0);
+    // Só na abertura: quem rolou até o fim continua nele.
+    await phone.drag(Infinity);
+    await change({ notices: someNotices(14) });
+    expect(phone.distanceToEnd()).toBe(0);
   });
 
-  it("quem abriu na primeira não lida e vê o fim também vê a mensagem que chega", async () => {
+  it("quem abriu na primeira não lida e vê o fim também vê a mensagem que chega e a que envia", async () => {
     await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
     await change({ messages: [...props.messages, { ...messageOf(5), height: 320 }] });
+    expect(phone.distanceToEnd()).toBe(0);
+    await change({ notices: someNotices(12) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("os avisos do histórico não escondem a mensagem que a pessoa já enviou", async () => {
+    await open({ messages: someMessages(2), unreadDivider: { seq: 2, count: 1 } });
+    await change({ pending: [pendingOf("a")] });
+    await change({ notices: someNotices(12) });
     expect(phone.distanceToEnd()).toBe(0);
   });
 
