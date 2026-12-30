@@ -24,7 +24,7 @@ jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { FlatList, Text, TextInput } = require("react-native");
+const { FlatList, StyleSheet, Text, TextInput } = require("react-native");
 const Composer = require("@/features/chat/components/Composer").default;
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
 const { replySectionOf } = require("@/features/chat/components/MessageActions/reply-section");
@@ -225,6 +225,15 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
     expect(texts()).toEqual(expect.arrayContaining(["1 resposta", "Eu fecho."]));
     const { items } = await chat.listConversationMessages(IDS.group, {}, ADMIN_CONTEXT);
     expect(items.map((item) => item.body)).not.toContain("Eu fecho.");
+  });
+
+  it("o espaço do teclado é o último da coluna, com a lista encolhendo (AJUSTE-039)", async () => {
+    const root = await send("Quem confere o estoque hoje?");
+    await renderThread(root.id);
+
+    const column = renderer.toJSON().children.map((child) => StyleSheet.flatten(child.props.style));
+    expect(column.at(-1)).toMatchObject({ height: 0, flexShrink: 1 });
+    expect(column.filter((style) => style?.flex === 1)).toHaveLength(1);
   });
 
   it("quando o teclado encurta a lista, quem via o fim continua vendo; quem lia o começo, não sai dele (AJUSTE-039)", async () => {

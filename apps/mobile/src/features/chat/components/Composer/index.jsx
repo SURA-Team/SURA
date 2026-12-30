@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  Keyboard,
   Platform,
   Pressable,
   StyleSheet,
@@ -8,6 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import KeyboardSpacer from "@/components/layout/KeyboardSpacer";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
@@ -41,7 +43,6 @@ import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
 import useLinkPreviewDraft, { LINK_PREVIEW_DRAFT_STATUS } from "@/features/chat/useLinkPreviewDraft";
 import useMentionSuggestions from "@/features/chat/useMentionSuggestions";
-import useKeyboardLift from "@/hooks/useKeyboardLift";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
 import EditingBanner from "./EditingBanner";
@@ -60,6 +61,27 @@ const SEND_BUTTON_SIZE = 44;
 
 // Texto do campo vazio (CHAT 24.05).
 const DEFAULT_PLACEHOLDER = "Escreva uma mensagem";
+
+/** Altura do teclado aberto, para o campo parar de crescer enquanto cabe na tela. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const show = Keyboard.addListener(showEvent, (event) =>
+      setHeight(event?.endCoordinates?.height ?? 0),
+    );
+    const hide = Keyboard.addListener(hideEvent, () => setHeight(0));
+
+    return () => {
+      show?.remove?.();
+      hide?.remove?.();
+    };
+  }, []);
+
+  return height;
+}
 
 /**
  * No navegador, acompanha o texto linha por linha (AJUSTE-010). Roda a cada
@@ -111,9 +133,9 @@ function useWebFieldHeight(inputRef, maxHeight) {
  *   avisa `onSend` com `{ linkPreviewUnavailable: true }`, para a conversa
  *   mostrar a nota abaixo do balão.
  *
- * O campo fica fixo logo acima do teclado (`useKeyboardLift`), fora de uma
+ * O campo fica fixo logo acima do teclado (`KeyboardSpacer`), fora de uma
  * rolagem; por isso é um `TextInput` próprio, na lista de exceções do
- * `eslint.config.js`.
+ * `eslint.config.js`. Nas telas, ele é o último da coluna.
  *
  * Ele começa com uma linha, cresce com o texto até 6 e depois rola por dentro
  * (AJUSTE-010; `composer-height.js`). O texto de exemplo é um `Text` por cima
@@ -169,7 +191,17 @@ function useWebFieldHeight(inputRef, maxHeight) {
  *
  * @param {{ onTask: (text: string) => void, onUnknown?: (name: string) => void }} [command]
  */
-export default function Composer({
+export default function Composer(props) {
+  return (
+    <>
+      <ComposerBar {...props} />
+      <KeyboardSpacer />
+    </>
+  );
+}
+
+/** A caixa branca: o campo e o que aparece com ele, ou a barra da gravação. */
+function ComposerBar({
   onSend,
   edit,
   isOffline = false,
@@ -192,8 +224,7 @@ export default function Composer({
   // depois de um botão de formatação, até o campo informar a seleção nova.
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [forcedSelection, setForcedSelection] = useState(null);
-  const containerRef = useRef(null);
-  const { keyboardHeight, lift } = useKeyboardLift(containerRef);
+  const keyboardHeight = useKeyboardHeight();
   const linkPreview = useLinkPreviewDraft(text, { isOffline, context });
   // Envios em ordem: o seguinte espera o anterior decidir a prévia.
   const sendQueueRef = useRef(Promise.resolve());
@@ -461,11 +492,7 @@ export default function Composer({
 
   // SPEC-029 (CHAT 29.09 a 29.11): a gravação toma o lugar do campo.
   if (attachments?.recorder) {
-    return (
-      <View ref={containerRef} style={[styles.recorderContainer, { paddingBottom: 8 + lift }]}>
-        {attachments.recorder}
-      </View>
-    );
+    return <View style={styles.recorderContainer}>{attachments.recorder}</View>;
   }
   // SPEC-029 (`Chat / Campo de escrever`, estados "Anexo" e "Áudio"): o "+"
   // fora da edição, e o microfone no lugar do enviar com o campo vazio.
@@ -473,7 +500,7 @@ export default function Composer({
   const showsMic = !isEditing && typeof attachments?.onRecordAudio === "function" && text.length === 0;
 
   return (
-    <View ref={containerRef} style={[styles.container, { paddingBottom: 8 + lift }]}>
+    <View style={styles.container}>
       {overLimit ? (
         <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.limit}>
           {MESSAGE_LIMIT_NOTICE}
@@ -619,7 +646,7 @@ export default function Composer({
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 8,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     gap: 6,
     borderTopWidth: 1,
@@ -629,6 +656,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   // SPEC-029: a barra da gravação, sem o espaço lateral do campo (CHAT 29.09).
   recorderContainer: {
+    paddingBottom: 8,
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
     backgroundColor: colors.surface.default,

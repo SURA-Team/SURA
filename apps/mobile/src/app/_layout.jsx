@@ -30,6 +30,7 @@ import TaskNoticeHost from "@/features/tasks/components/TaskNoticeHost";
 import useAuth from "@/hooks/useAuth";
 import AuthProvider from "@/providers/AuthProvider";
 import NotificationsProvider from "@/providers/NotificationsProvider";
+import SystemInsetsProvider from "@/providers/SystemInsetsProvider";
 import { ACCESS_STAGE } from "@/services/auth/access-stage";
 import { colors } from "@/theme";
 
@@ -182,11 +183,13 @@ export default function RootLayout() {
     // inteiro.
     <GestureHandlerRootView style={styles.root}>
       {areFontsReady ? (
-        <AuthProvider isReadyToResume={!isOpeningVisible}>
-          <NotificationsProvider>
-            <AppNavigator />
-          </NotificationsProvider>
-        </AuthProvider>
+        <SystemInsetsProvider>
+          <AuthProvider isReadyToResume={!isOpeningVisible}>
+            <NotificationsProvider>
+              <AppNavigator />
+            </NotificationsProvider>
+          </AuthProvider>
+        </SystemInsetsProvider>
       ) : null}
 
       {isOpeningVisible ? (

@@ -37,7 +37,7 @@ jest.mock("expo-network", () => ({
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { FlatList, Text } = require("react-native");
+const { FlatList, StyleSheet, Text } = require("react-native");
 const Composer = require("@/features/chat/components/Composer").default;
 const HistoryStart = require("@/features/chat/components/HistoryStart").default;
 const MessageArea = require("@/features/chat/components/MessageArea").default;
@@ -515,6 +515,14 @@ describe("tela da conversa abre pelo modo certo (T030)", () => {
     await settle();
 
     expect(listSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("o espaço do teclado é o último da coluna, com a área das mensagens encolhendo (AJUSTE-039)", async () => {
+    await renderScreen({ id: IDS.group, open: "latest" });
+
+    const column = renderer.toJSON().children.map((child) => StyleSheet.flatten(child.props.style));
+    expect(column.at(-1)).toMatchObject({ height: 0, flexShrink: 1 });
+    expect(column.filter((style) => style?.flex === 1)).toHaveLength(1);
   });
 
   it("na falha das mensagens, o CHAT 26.11 com 'Tentar novamente', e o campo de escrever continua", async () => {

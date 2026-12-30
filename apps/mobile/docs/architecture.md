@@ -130,7 +130,7 @@ Fachada dos serviços (escolhe a implementação)
   confirmadas ficam só na memória. A ordem, os grupos por dia e as recusas do
   envio ficam em `features/chat/message-model.js`; o balão, em
   `components/MessageBubble`, e o campo de escrever, em `components/Composer`,
-  fixo logo acima do teclado (`useKeyboardLift`; exceção da regra de `TextInput`
+  fixo logo acima do teclado (`KeyboardSpacer`; exceção da regra de `TextInput`
   do `eslint.config.js`). A recusa 404 troca o campo pelo aviso de que a pessoa
   não participa mais; a 403 ou 409, pelo aviso de que não pode escrever, e a
   conversa é buscada de novo. Sem conexão em tempo real, a faixa de aviso e o
@@ -376,7 +376,7 @@ componente (`<Nome>/index.jsx`):
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
   também às telas de setores, cargos e usuários.
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
-  `AppShell`, `KeyboardAwareScrollView`, `ScreenBackground`).
+  `AppShell`, `KeyboardAwareScrollView`, `KeyboardSpacer`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
   Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
@@ -528,25 +528,24 @@ cobrindo tudo. Por isso ela é a parte coberta por testes.
 
 #### O que fica fixo na base da tela
 
-O campo de escrever do Chat não rola: ele fica preso à base e sobe com o teclado, por
-`src/hooks/useKeyboardLift.js` (AJUSTE-039). Quanto subir depende do aparelho:
+O campo de escrever do Chat não rola: ele fica preso à base e sobe com o teclado. Quem
+abre o espaço é o `KeyboardSpacer` (`src/components/layout/KeyboardSpacer`, AJUSTE-039). Ele
+é o último da coluna da tela, com algo `flex: 1` acima, que encolhe para dar lugar.
 
-| Aparelho | O app encolhe com o teclado? | Altura que o sistema informa | Quanto subir |
-| --- | --- | --- | --- |
-| Android com o app instalado | Não | Sem a barra de navegação | A altura inteira |
-| Expo Go no Android 15 ou mais novo | Não | Sem a barra de navegação | A altura inteira |
-| Expo Go no Android 11 a 14 | Sim | Sem a barra de navegação | Nada: o app já subiu |
-| iPhone | Não | Com a área segura de baixo | A altura menos a área segura |
+Cada celular reage de um jeito quando o teclado abre. Um Huawei com Android 12 encolheu o
+app inteiro: a tela já termina onde o teclado começa, e o espaço é zero. Um Samsung com
+Android 17 não encolheu nada: o espaço é o pedaço que o teclado cobre. No iPhone, a altura
+do teclado inclui a área segura de baixo, que a tela já reserva.
 
-O gancho não pergunta a versão do sistema: no Android, ele desconta da altura do teclado
-o quanto o app encolheu (altura da janela menos a da raiz do app). A raiz é medida no
-próprio aviso do teclado, porque a moldura da área segura só chega um instante depois, e
-até lá o campo apareceria no alto da tela.
+Por isso, o `KeyboardSpacer` não soma alturas nem pergunta a versão do sistema. Ele mede
+onde a tela termina e onde o teclado começa, ocupa só o que falta e mede de novo quando
+muda de lugar. As medidas de cada tipo de aparelho estão em `keyboard-spacer.test.js`: quem
+mexer na conta acrescenta ali o aparelho em que ela falhou.
 
-A área segura de baixo já é reservada pelo layout do Chat, por fora das telas. Descontá-la
-de novo no Android deixa o campo atrás do teclado; ignorar que o app encolheu joga o campo
-para o alto da tela. Um teste só com uma das alturas não vê o outro erro: use a tabela de
-aparelhos de `composer-keyboard.test.js`.
+A área segura de baixo nunca inclui o teclado. O `SystemInsetsProvider`, na raiz do app,
+garante isso, porque a versão 5.11 da `react-native-safe-area-context`, que já vem no Expo
+Go, soma um ao outro no Android, e a tela subiria duas vezes. Ele vale para quem lê a margem
+por `useSafeAreaInsets` ou pelo contexto; o `SafeAreaView` a lê direto do sistema.
 
 A lista encurta por baixo quando o campo sobe. Na conversa e no tópico, quem via o fim
 continua vendo; quem lia mensagens antigas não sai do lugar.

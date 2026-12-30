@@ -692,11 +692,11 @@ alcançam.
 - [ ] Na conversa e no tópico, o campo de escrever sobe com o teclado e fica logo
       acima dele, sem espaço vazio nem pedaço escondido, e volta à base ao fechar. A última
       mensagem continua à vista. Repetir ao trocar para os emojis do teclado e ao gravar um
-      áudio. O resultado muda com o aparelho: conferir num iPhone, num Android com a barra
-      de botões, num com a navegação por gestos e, pelo Expo Go, num Android 11 a 14 e num
-      15 ou mais novo (tabela em
-      [architecture.md](architecture.md#o-que-fica-fixo-na-base-da-tela)).
-- [ ] "Nova categoria" e "Renomear categoria": a folha inteira fica acima do teclado.
+      áudio. O resultado muda com o aparelho: conferir num iPhone e em dois Androids, um com
+      o sistema até a versão 14 e um com a 15 ou mais nova, no Expo Go e no app instalado
+      ([por quê](architecture.md#o-que-fica-fixo-na-base-da-tela)).
+- [ ] "Nova categoria", "Renomear categoria" e a legenda da foto: a folha inteira e o campo
+      da legenda ficam acima do teclado, nos mesmos aparelhos.
 - [ ] A conversa abre no fim, e a mensagem nova rola a área quando o
       colaborador está perto do fim, mas não quando ele está lendo mensagens
       antigas.
