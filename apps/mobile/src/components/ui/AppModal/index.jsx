@@ -1,5 +1,5 @@
 import { Children, useEffect, useRef, useState } from "react";
-import { Keyboard, Modal, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Modal, Platform, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, {
   BUTTON_DISABLED_APPEARANCES,
@@ -60,6 +60,10 @@ const NOTICE_COLORS = Object.freeze({
  * @param {string} [iconBackgroundColor] opcional: desenha o ícone num círculo
  *   de 64 com esta cor de fundo ("Pop-Up / Ícone do estado", DEC-078 q7; CHAT
  *   31.08 e 31.09; TAR 36.25). Sem ela, o ícone fica sem círculo, como antes.
+ * @param {string | null} [busyLabel] carregamento que pode terminar num aviso. Com texto, a
+ *   janela fica aberta só com o indicador, e o texto é o rótulo dele para o leitor de tela;
+ *   sem texto e com `visible`, o cartão entra na mesma janela. Em duas janelas, no iPhone, a
+ *   do aviso não abre enquanto a do indicador fecha (AJUSTE-040).
  */
 export default function AppModal({
   visible,
@@ -80,6 +84,7 @@ export default function AppModal({
   loadingLook,
   appearance = APP_MODAL_APPEARANCES.DEFAULT,
   variant = "default",
+  busyLabel,
   children,
 }) {
   // Os frames de cargo usam `appearance`; os das SPEC 009 e 013, `variant`.
@@ -136,6 +141,12 @@ export default function AppModal({
         loadingAction
       ]?.loadingLabel,
   );
+
+  // Ao fechar, a janela some com o que mostrava: sem isto, no iPhone, um cartão vazio piscaria.
+  const [shownBusyLabel, setShownBusyLabel] = useState(busyLabel);
+  if ((busyLabel || visible) && shownBusyLabel !== busyLabel) setShownBusyLabel(busyLabel);
+  const loadingText =
+    shownBusyLabel || (loadingAction && !loadingAsButton ? "Processando ação" : null);
 
   const look = loadingAsButton && loadingLook ? loadingLook : null;
   const shownIconName = look?.iconName ?? iconName;
@@ -253,22 +264,24 @@ export default function AppModal({
 
   return (
     <Modal
-      visible={visible}
+      visible={busyLabel ? true : visible}
       transparent
-      animationType="fade"
+      // No iPhone, fechar no meio da animação de abrir não tem efeito, e o carregamento pode
+      // acabar antes dela. No Android, trocar a animação recriaria a janela.
+      animationType={busyLabel && Platform.OS === "ios" ? "none" : "fade"}
       statusBarTranslucent
       onShow={keepKeyboardOpen ? undefined : () => Keyboard.dismiss()}
-      onRequestClose={loadingAction ? () => {} : onRequestClose}
+      onRequestClose={loadingAction || busyLabel ? () => {} : onRequestClose}
     >
       <View
         style={[
           styles.overlay,
           isFrame && frameStyles.overlay,
-          loadingAction && !loadingAsButton && styles.loadingOverlay,
+          loadingText && styles.loadingOverlay,
         ]}
       >
-        {loadingAction && !loadingAsButton ? (
-          <Loading accessibilityLabel="Processando ação" />
+        {loadingText ? (
+          <Loading accessibilityLabel={loadingText} />
         ) : children ? (
           // Quem passa `children` tem a rolagem mesmo sem conteúdo agora: com a
           // letra do sistema grande, só o texto já pode passar da tela.

@@ -3,8 +3,9 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import { newMessagesLabelOf, unreadLabelOf } from "@/features/chat/history-presentation";
-import { showListEnd, STICK_TO_END_DISTANCE } from "@/features/chat/list-end";
+import { isNearListEnd, showListEnd } from "@/features/chat/list-end";
 import { buildTimeline, withUnreadDivider } from "@/features/chat/message-model";
+import useSentMessage from "@/features/chat/useSentMessage";
 import { colors, fontVariants, typography } from "@/theme";
 
 // Esqueleto dos balões enquanto as mensagens carregam (CHAT 24.02): larguras
@@ -18,6 +19,10 @@ const EDGE_DISTANCE = 200;
 // desenha a janela inteira, para posicionar na primeira não lida.
 const INITIAL_ROWS = 100;
 
+// O teclado encurta a lista mais do que isto. A faixa das mensagens fixadas, que também chega depois
+// da abertura, encurta menos.
+const KEYBOARD_MIN_HEIGHT = 100;
+
 /**
  * Área das mensagens da conversa. Aparece para todo participante, publique ele
  * ou não (cenário 2.6 da SPEC-022): ler é sempre possível.
@@ -28,7 +33,7 @@ const INITIAL_ROWS = 100;
  * CHAT 24.06, 24.09 e 24.07). Os avisos do histórico (`{ id, icon, text,
  * occurredAt }`, CHAT 22.10 e 22.28) entram pela data e hora entre as
  * mensagens. Abre no fim e acompanha a mensagem nova enquanto o colaborador
- * estiver perto do fim.
+ * estiver perto do fim. A que ele mesmo envia aparece sempre (AJUSTE-039).
  *
  * Carregando, os balões em esqueleto com "Carregando mensagens…" (CHAT
  * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
@@ -122,12 +127,18 @@ export default function MessageArea({
 }) {
   const listRef = useRef(null);
   const nearEndRef = useRef(true);
+  // O botão das mensagens novas desliza até o fim: no caminho, as antigas passam pela tela sem que a
+  // pessoa tenha voltado a elas.
+  const goingToEndRef = useRef(false);
   // A abertura já foi posicionada (no fim ou na primeira não lida).
   const positionedRef = useRef(false);
   // A divisão de não lidas posiciona só a primeira abertura; depois de uma
   // nova carga (ida ao fim), a área abre no fim.
   const openedRef = useRef(false);
-  const metricsRef = useRef(null);
+  // A linha em que a conversa abriu, até o conteúdo mudar ou a pessoa sair do fim.
+  const openingRef = useRef(null);
+  const rowTimerRef = useRef(null);
+  const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
   const rows = useMemo(
     () =>
       isLoading
@@ -163,6 +174,15 @@ export default function MessageArea({
     if (isLoading) positionedRef.current = false;
   }, [isLoading]);
 
+  // Na conversa que cabe na tela, a linha nova empurra as outras para cima, e o iPhone rola a lista
+  // atrás delas: a mensagem ficava abaixo da borda, sem mudança de tamanho que avisasse.
+  useEffect(() => {
+    const { contentHeight, viewportHeight } = metricsRef.current;
+    if (viewportHeight > 0 && contentHeight < viewportHeight + 1) {
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [rows]);
+
   function setNearEnd(isNearEnd) {
     if (nearEndRef.current === isNearEnd) return;
 
@@ -170,12 +190,25 @@ export default function MessageArea({
     onFollowingChange?.(isNearEnd);
   }
 
+  /** A pessoa quer o fim: a abertura deixa de valer. */
+  function followEnd() {
+    openedRef.current = true;
+    openingRef.current = null;
+    clearTimeout(rowTimerRef.current);
+    setNearEnd(true);
+  }
+
+  // Quem lia as antigas também vê a mensagem que acabou de enviar.
+  useSentMessage(pending, () => {
+    followEnd();
+    showListEnd(listRef);
+  });
+
   /** Pede o trecho de cada lado quando a vista chega perto da borda do que está carregado. */
   function loadEdges() {
-    const metrics = metricsRef.current;
-    if (!positionedRef.current || !metrics) return;
+    const { offset, contentHeight, viewportHeight } = metricsRef.current;
+    if (!positionedRef.current || !viewportHeight) return;
 
-    const { offset, contentHeight, viewportHeight } = metrics;
     if (hasMoreBefore && olderStatus === "idle" && offset < EDGE_DISTANCE) onLoadOlder?.();
     if (
       hasMoreAfter &&
@@ -189,16 +222,23 @@ export default function MessageArea({
   function handleScroll({ nativeEvent }) {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
     metricsRef.current = {
-      offset: contentOffset.y,
+      // O iPhone deixa puxar a lista além do começo.
+      offset: Math.max(0, contentOffset.y),
       contentHeight: contentSize.height,
       viewportHeight: layoutMeasurement.height,
     };
     // No fim do que já chegou ainda faltam mensagens: a pessoa não está vendo o fim (FR-007).
-    setNearEnd(
-      !hasMoreAfter &&
-        contentSize.height - (contentOffset.y + layoutMeasurement.height) < STICK_TO_END_DISTANCE,
-    );
+    const isNearEnd = !hasMoreAfter && isNearListEnd(metricsRef.current);
+    if (isNearEnd) goingToEndRef.current = false;
+    else openingRef.current = null;
+    if (!goingToEndRef.current) setNearEnd(isNearEnd);
     loadEdges();
+  }
+
+  /** A pessoa passou a rolar: a lista não segue para o fim nem para a linha da abertura. */
+  function handleScrollBeginDrag() {
+    goingToEndRef.current = false;
+    clearTimeout(rowTimerRef.current);
   }
 
   function position() {
@@ -209,11 +249,23 @@ export default function MessageArea({
       anchorIndex >= 0 ? anchorIndex : openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
     positionedRef.current = true;
     openedRef.current = true;
+    openingRef.current =
+      dividerIndex >= 0
+        ? {
+            rowKey: rows[dividerIndex].key,
+            noticeCount: notices.length,
+            lastMessageId: messages[messages.length - 1]?.id,
+            viewportHeight: metricsRef.current.viewportHeight,
+          }
+        : null;
+    goingToEndRef.current = false;
 
     // A conversa que cabe na tela mostra o fim mesmo aberta na primeira não lida. Quem decide é a
-    // medida: o Android só avisa a rolagem que sai do lugar.
-    const { contentHeight, viewportHeight } = metricsRef.current ?? {};
-    setNearEnd(!hasMoreAfter && (dividerIndex < 0 || contentHeight - viewportHeight < STICK_TO_END_DISTANCE));
+    // medida, com a lista nova no começo: o Android só avisa a rolagem que sai do lugar.
+    metricsRef.current = { ...metricsRef.current, offset: 0 };
+    nearEndRef.current = !hasMoreAfter && (dividerIndex < 0 || isNearListEnd(metricsRef.current));
+    // A nova carga pode ter vindo de um salto, que deixou a conversa sem acompanhar o fim.
+    onFollowingChange?.(nearEndRef.current);
     if (dividerIndex >= 0) {
       listRef.current?.scrollToIndex?.({ index: dividerIndex, viewPosition: 0, animated: false });
     } else {
@@ -221,40 +273,75 @@ export default function MessageArea({
     }
   }
 
+  /** Depois da abertura, só chegaram avisos: ninguém escreveu, e o teclado não abriu. */
+  function onlyNoticesCameSince(opening) {
+    return (
+      notices.length > opening.noticeCount &&
+      messages[messages.length - 1]?.id === opening.lastMessageId &&
+      opening.viewportHeight - metricsRef.current.viewportHeight < KEYBOARD_MIN_HEIGHT
+    );
+  }
+
+  /** Quem via o fim continua vendo, com a janela de mensagens no fim. */
+  function keepEnd() {
+    if (hasMoreAfter) return;
+
+    if (nearEndRef.current) showListEnd(listRef);
+    // O fim que aparece sem rolagem, como ao fechar o teclado, o Android não avisa.
+    else if (isNearListEnd(metricsRef.current)) setNearEnd(true);
+  }
+
   function handleContentSizeChange(width, height) {
-    if (metricsRef.current) metricsRef.current = { ...metricsRef.current, contentHeight: height };
+    metricsRef.current = { ...metricsRef.current, contentHeight: height };
     if (!hasContent) return;
 
     if (!positionedRef.current) {
       position();
       return;
     }
-    // Com a janela no fim e a pessoa vendo o fim, acompanha a mensagem nova.
-    if (nearEndRef.current && !hasMoreAfter) showListEnd(listRef);
+    // Os avisos do histórico chegam depois das mensagens: quem abriu na primeira não lida e já via o
+    // fim continua nela (cenário 1.2).
+    const opening = openingRef.current;
+    openingRef.current = null;
+    if (opening && nearEndRef.current && onlyNoticesCameSince(opening)) {
+      setNearEnd(isNearListEnd({ ...metricsRef.current, offset: 0 }));
+      showRowSoon(opening.rowKey);
+    } else {
+      keepEnd();
+    }
     // A janela não enche a tela: o trecho seguinte não esperaria uma rolagem.
     loadEdges();
   }
 
+  // O teclado e o campo que cresce encurtam a lista por baixo.
   function handleLayout({ nativeEvent }) {
-    const viewportHeight = nativeEvent?.layout?.height ?? 0;
-    metricsRef.current = { offset: 0, contentHeight: 0, ...metricsRef.current, viewportHeight };
-    // O teclado e o campo que cresce encurtam a lista por baixo: quem via o fim continua vendo.
-    if (positionedRef.current && nearEndRef.current && !hasMoreAfter) showListEnd(listRef);
+    metricsRef.current = { ...metricsRef.current, viewportHeight: nativeEvent?.layout?.height ?? 0 };
+    if (positionedRef.current) keepEnd();
+  }
+
+  /** Mostra a linha depois que as alturas chegarem: as das linhas vêm em seguida à do conteúdo. */
+  function showRowSoon(rowKey) {
+    const list = listRef.current;
+    clearTimeout(rowTimerRef.current);
+    rowTimerRef.current = setTimeout(() => {
+      // Até lá, uma nova carga pode ter trocado a lista, ou outras linhas ter entrado nela.
+      const index = list && list === listRef.current ? list.props.data.findIndex((row) => row.key === rowKey) : -1;
+      if (index >= 0) list.scrollToIndex({ index, viewPosition: 0, animated: false });
+    }, 50);
   }
 
   // A primeira não lida ainda não foi desenhada: chega perto pela altura média
   // e tenta de novo.
   function handleScrollToIndexFailed({ index, averageItemLength }) {
     listRef.current?.scrollToOffset?.({ offset: averageItemLength * index, animated: false });
-    setTimeout(() => {
-      listRef.current?.scrollToIndex?.({ index, viewPosition: 0, animated: false });
-    }, 50);
+    showRowSoon(rows[index].key);
   }
 
   function goToEnd() {
-    setNearEnd(true);
+    followEnd();
+    goingToEndRef.current = true;
     onGoToEnd?.();
-    listRef.current?.scrollToEnd?.({ animated: true });
+    listRef.current?.getScrollResponder()?.scrollToEnd({ animated: true });
   }
 
   function renderItem({ item }) {
@@ -350,12 +437,23 @@ export default function MessageArea({
         initialNumToRender={INITIAL_ROWS}
         keyExtractor={(row) => row.key}
         keyboardShouldPersistTaps="handled"
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        // O trecho anterior entra logo acima da primeira mensagem, e por isso é ela que segura o lugar
+        // da leitura: a data e os avisos antigos continuam no topo.
+        maintainVisibleContentPosition={{
+          minIndexForVisible: Math.max(
+            0,
+            rows.findIndex((row) => row.kind === "message"),
+          ),
+        }}
         onContentSizeChange={handleContentSizeChange}
         onLayout={handleLayout}
         onScroll={handleScroll}
+        onScrollBeginDrag={handleScrollBeginDrag}
         onScrollToIndexFailed={handleScrollToIndexFailed}
         ref={listRef}
+        // Por padrão, o Android tira da tela as linhas que não aparecem, e o índice acima passa a contar
+        // só as que sobram: num grupo com muitos avisos antigos, ele não acharia a mensagem.
+        removeClippedSubviews={false}
         renderItem={renderItem}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}

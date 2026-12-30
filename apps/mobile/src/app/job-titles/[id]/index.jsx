@@ -11,7 +11,6 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ImpactSections from "@/components/ui/ImpactSections";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import { cancelledInvitationsNotice, toCount } from "@/features/impact/impact-messages";
 import JobTitleOfflineBanner, {
   JOB_TITLE_OFFLINE_MESSAGES,
@@ -589,12 +588,12 @@ export default function JobTitleDetailsScreen() {
 
       <AppModal
         {...dialogProps}
+        busyLabel={checkingInactivation ? "Verificando a inativação" : null}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
       >
         {sections ? <ImpactSections sections={sections} /> : null}
       </AppModal>
-      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
     </View>
   );
 }

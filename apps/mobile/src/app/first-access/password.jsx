@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import NewPasswordFields from "@/features/auth/components/NewPasswordFields";
 import FirstAccessLayout from "@/features/first-access/components/FirstAccessLayout";
@@ -108,9 +107,8 @@ export default function FirstAccessPasswordScreen() {
         />
       </View>
 
-      <LoadingOverlay accessibilityLabel="Criando nova senha" visible={isSubmitting} />
-
       <AppModal
+        busyLabel={isSubmitting ? "Criando nova senha" : null}
         description={dialog?.description}
         iconName="error-bold"
         onRequestClose={() => {

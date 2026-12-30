@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import ResetCodeInput from "@/features/auth/components/ResetCodeInput";
 import {
@@ -17,6 +16,9 @@ import {
 import useResendCountdown from "@/features/auth/useResendCountdown";
 import { forgotPassword, verifyPasswordCode } from "@/services/auth/auth-service";
 import { colors, fontVariants, typography } from "@/theme";
+
+// O rótulo do indicador em cada espera (`busyAction`).
+const BUSY_LABELS = Object.freeze({ verify: "Verificando código", resend: "Enviando código" });
 
 /**
  * Verificação do código de seis dígitos (AUTH 03.2, TASK-AUTH-033). Só envia
@@ -172,16 +174,13 @@ export default function VerifyResetCodeScreen({
       </View>
 
       <AppModal
+        busyLabel={BUSY_LABELS[busyAction]}
         visible={Boolean(dialog)}
         iconName={dialog?.iconName}
         title={dialog?.title}
         description={dialog?.description}
         primaryAction={dialog?.primaryAction}
         onRequestClose={closeDialog}
-      />
-      <LoadingOverlay
-        accessibilityLabel={busyAction === "resend" ? "Enviando código" : "Verificando código"}
-        visible={Boolean(busyAction) && !dialog}
       />
     </View>
   );

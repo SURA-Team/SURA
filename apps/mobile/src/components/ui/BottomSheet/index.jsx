@@ -90,14 +90,16 @@ function SheetContent({ title, titleInset, onClose, children, footer }) {
  * `onClose`. Aplicar ou descartar o que foi escolhido é de quem usa. Para uma
  * lista que escolhe no primeiro toque, use o `OptionSheet`.
  *
+ * @param {() => void} [onDismiss] a folha saiu da tela; o Android não avisa.
  * @param {React.ReactNode} [footer] ações, uma abaixo da outra.
  * @param {boolean} [titleInset] título recuado, como nos filtros de Usuários
  *   (USR 15.06); com `false`, ele se alinha ao conteúdo (CHAT 29.01 e 33.05).
  */
-export default function BottomSheet({ visible, title, titleInset = true, onClose, children, footer }) {
+export default function BottomSheet({ visible, title, titleInset = true, onClose, onDismiss, children, footer }) {
   return (
     <Modal
       animationType="fade"
+      onDismiss={onDismiss}
       onRequestClose={onClose}
       onShow={() => Keyboard.dismiss()}
       statusBarTranslucent

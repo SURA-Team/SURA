@@ -20,13 +20,14 @@ import { colors, fontVariants } from "@/theme";
  *
  * @param {{ visible: boolean, options: { id: string, title: string, description: string,
  *   icon: string, available: boolean }[], showsSoonNote?: boolean,
- *   onSelect: (id: string) => void, onClose: () => void }} props
+ *   onSelect: (id: string) => void, onClose: () => void, onDismiss?: () => void }} props
  */
-export default function AttachMenu({ visible, options = [], showsSoonNote = false, onSelect, onClose }) {
+export default function AttachMenu({ visible, options = [], showsSoonNote = false, onSelect, onClose, onDismiss }) {
   return (
     <BottomSheet
       footer={showsSoonNote ? <Text style={styles.note}>{ATTACH_SOON_NOTE}</Text> : null}
       onClose={onClose}
+      onDismiss={onDismiss}
       title={ATTACH_SHEET_TITLE}
       titleInset={false}
       visible={visible}

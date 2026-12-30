@@ -19,6 +19,7 @@ const { Modal, StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const AppHeader = require("@/components/layout/AppHeader").default;
+const { openWindows } = require("@/components/ui/__fixtures__/open-windows");
 const Icon = require("@/components/ui/Icon").default;
 const Logo = require("@/components/ui/Logo").default;
 const {
@@ -82,6 +83,9 @@ const openAccountOptions = () =>
       .props.onPress();
   });
 const isMenuOpen = () => renderer.root.findAllByType(Modal)[0].props.visible;
+const hasText = (content, root = renderer.root) =>
+  root.findAll((node) => node.type === Text && node.props.children === content).length > 0;
+const isAccountOpen = () => hasText("Opções da conta");
 
 it("tem cor lisa, sem degradê, com os cantos e a sombra do frame", () => {
   expect(bar().findAllByType(LinearGradient)).toHaveLength(0);
@@ -252,10 +256,12 @@ describe("menu e troca de tela (AJUSTE-037)", () => {
     await press("Abrir menu");
     wait(1000);
     openAccountOptions();
-    const isAccountOpen = () => renderer.root.findAllByType(Modal).at(-1).props.visible;
     expect(isAccountOpen()).toBe(true);
 
     await goTo("/chat/conversation-1");
+    // As opções somem enquanto o menu fecha.
+    wait(230);
+    expect([isMenuOpen(), isAccountOpen()]).toEqual([true, false]);
     wait(1000);
     expect([isMenuOpen(), isAccountOpen()]).toEqual([false, false]);
   });
@@ -444,6 +450,111 @@ describe("menu aberto (TAR 37.07 e 38.07)", () => {
     expect(iconSizesOf(logout)).toEqual([20]);
 
     openAccountOptions();
-    expect(renderer.root.findAllByType(Modal).at(-1).props.visible).toBe(true);
+    expect(isAccountOpen()).toBe(true);
+  });
+});
+
+// No iPhone, uma janela não abre por cima de outra: as opções ficam dentro da janela do menu.
+describe("opções da conta (AJUSTE-040)", () => {
+  const wait = (time) => act(() => jest.advanceTimersByTime(time));
+  const goBack = () => act(() => openWindows(renderer)[0].props.onRequestClose());
+  const isLeaving = () =>
+    renderer.root.findAll((node) => node.props.accessibilityLabel === "Saindo da conta").length > 0;
+  /** O elemento nativo da camada das opções. */
+  function layer() {
+    let node = hostOf({ accessibilityRole: "alert" }).parent;
+    while (typeof node.type !== "string") node = node.parent;
+    return node;
+  }
+
+  /** Toca num botão das opções, se ele ainda estiver na tela. */
+  const tap = (label) =>
+    act(async () => {
+      const [target] = renderer.root.findAll(
+        (node) => typeof node.props.onPress === "function" && !node.props.accessibilityLabel && hasText(label, node),
+      );
+      target?.props.onPress()?.catch(() => {});
+    });
+
+  async function openOptions(props) {
+    await act(async () => renderer.update(header(props)));
+    await press("Abrir menu");
+    wait(1000);
+    openAccountOptions();
+    wait(1000);
+  }
+
+  it("abrem por cima do menu, sem outra janela, e só elas são lidas pelo leitor de tela", async () => {
+    await openOptions();
+
+    expect([isAccountOpen(), openWindows(renderer).length]).toEqual([true, 1]);
+    expect(layer().props.accessibilityViewIsModal).toBe(true);
+    const menu = hostOf({ "aria-hidden": true });
+    expect([hasText("Tela Inicial", menu), hasText("Opções da conta", menu)]).toEqual([true, false]);
+
+    await tap("Fechar");
+    wait(1000);
+    expect([isAccountOpen(), isMenuOpen()]).toEqual([false, true]);
+    expect(hasText("Tela Inicial", hostOf({ "aria-hidden": false }))).toBe(true);
+  });
+
+  it("aparecem e somem aos poucos", async () => {
+    const opacity = () => styleOf(layer()).opacity;
+    await press("Abrir menu");
+    wait(1000);
+
+    openAccountOptions();
+    wait(100);
+    expect([opacity() > 0, opacity() < 1]).toEqual([true, true]);
+    wait(1000);
+    expect(opacity()).toBe(1);
+
+    await tap("Fechar");
+    wait(100);
+    expect([opacity() > 0, opacity() < 1]).toEqual([true, true]);
+    // De saída, não respondem mais ao toque.
+    expect(layer().props.pointerEvents).toBe("none");
+  });
+
+  it("o voltar do aparelho fecha primeiro as opções e depois o menu", async () => {
+    await openOptions();
+
+    goBack();
+    wait(1000);
+    expect([isAccountOpen(), isMenuOpen()]).toEqual([false, true]);
+
+    goBack();
+    wait(1000);
+    expect(isMenuOpen()).toBe(false);
+  });
+
+  it("sair chama a saída uma vez, mesmo com dois toques, e o voltar não a interrompe", async () => {
+    let finish;
+    const onLogout = jest.fn(() => new Promise((resolve) => { finish = resolve; }));
+    await openOptions({ onLogout });
+
+    await tap("Sair da conta");
+    await tap("Sair da conta");
+    expect(onLogout).toHaveBeenCalledTimes(1);
+    expect([isLeaving(), isAccountOpen(), openWindows(renderer).length]).toEqual([true, false, 1]);
+
+    goBack();
+    wait(1000);
+    expect([isLeaving(), isMenuOpen()]).toEqual([true, true]);
+
+    await act(async () => finish());
+    // Some com o que mostrava, sem piscar o cartão.
+    expect(isAccountOpen()).toBe(false);
+    wait(1000);
+    expect([isLeaving(), isMenuOpen()]).toEqual([false, false]);
+  });
+
+  it("se a saída falhar, as opções continuam na tela", async () => {
+    await openOptions({ onLogout: jest.fn().mockRejectedValue(new Error("sem resposta")) });
+
+    await tap("Sair da conta");
+    wait(1000);
+
+    expect([isAccountOpen(), isMenuOpen()]).toEqual([true, true]);
   });
 });

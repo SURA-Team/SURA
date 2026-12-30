@@ -4,7 +4,6 @@ import AppModal from "@/components/ui/AppModal";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import {
   PASSWORD_RESET_FEEDBACK,
   PASSWORD_RESET_MESSAGES,
@@ -129,11 +128,8 @@ export default function ForgotPasswordScreen({
       <AppModal
         visible={Boolean(dialog)}
         {...(dialog ?? {})}
+        busyLabel={isSending ? "Enviando código" : null}
         onRequestClose={() => setDialog(null)}
-      />
-      <LoadingOverlay
-        accessibilityLabel="Enviando código"
-        visible={isSending && !dialog}
       />
     </View>
   );
