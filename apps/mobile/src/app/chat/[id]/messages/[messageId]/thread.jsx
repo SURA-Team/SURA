@@ -23,18 +23,24 @@ import {
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
 import { isFormerParticipant } from "@/features/chat/history-access";
-import { showListEnd, STICK_TO_END_DISTANCE } from "@/features/chat/list-end";
+import { isNearListEnd, showListEnd } from "@/features/chat/list-end";
 import { rememberedMessageOf } from "@/features/chat/message-info-model";
 import { replyCountOf } from "@/features/chat/thread-model";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
+import useSentMessage from "@/features/chat/useSentMessage";
 import useThreadMessages from "@/features/chat/useThreadMessages";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { getConversation } from "@/services/chat/chat-service";
+import { CHAT_CURSOR_LIMIT } from "@/services/chat/chat-types";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors } from "@/theme";
+
+// A origem, a divisão e uma página de respostas: desenhadas de uma vez, o tópico não cresce
+// sozinho depois de aberto, e só a resposta nova muda o tamanho dele.
+const INITIAL_ROWS = CHAT_CURSOR_LIMIT + 2;
 
 function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
@@ -48,7 +54,8 @@ function firstParam(value) {
  * (30.13). O campo de escrever, com "Responder no tópico", segue a regra da
  * conversa: só para quem escreve nela (cenário 3.6). O "+" anexa e o `smile`
  * abre os emojis e as figurinhas, como na conversa (AJUSTE-010; CHAT 30.12).
- * Quando o teclado encurta a lista, quem via o fim continua vendo (AJUSTE-039).
+ * Abre na mensagem de origem. Quem vê o fim continua vendo quando o teclado encurta a lista ou
+ * chega resposta, e a resposta que a pessoa envia aparece sempre (AJUSTE-039).
  *
  * A mensagem de origem aparece desde a abertura quando veio da conversa (a
  * mesma guarda em memória das informações da mensagem); depois, a que
@@ -95,15 +102,42 @@ export default function ThreadScreen() {
   const rows = rowsOf(thread, root);
   const listRef = useRef(null);
   const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
+  const listHeightRef = useRef(0);
+  // As respostas chegaram todas, e a última medida do conteúdo já foi com elas.
+  const isComplete = thread.status === "ready" && !thread.nextCursor;
+  const measuredCompleteRef = useRef(false);
+  // A resposta enviada leva a lista ao fim, até ela chegar lá ou a pessoa rolar.
+  const goingToEndRef = useRef(false);
+
+  useSentMessage(thread.pending, () => {
+    goingToEndRef.current = true;
+    showListEnd(listRef);
+  });
 
   // O campo entra junto com as respostas e também encurta a lista: ali o tópico fica no começo, e a
-  // altura só passa a valer com o campo já na tela.
+  // altura só passa a valer com o campo já na tela, ou quando a pessoa rola.
   function handleLayout({ nativeEvent }) {
-    const { offset, contentHeight, viewportHeight } = metricsRef.current;
-    metricsRef.current.viewportHeight = showsComposer ? nativeEvent.layout.height : 0;
-    if (viewportHeight > 0 && contentHeight - (offset + viewportHeight) < STICK_TO_END_DISTANCE) {
-      showListEnd(listRef);
-    }
+    const sawEnd = isNearListEnd(metricsRef.current);
+    listHeightRef.current = nativeEvent.layout.height;
+    metricsRef.current.viewportHeight = showsComposer ? listHeightRef.current : 0;
+    if (sawEnd || goingToEndRef.current) showListEnd(listRef);
+  }
+
+  // As respostas que abrem o tópico e a página seguinte também aumentam o conteúdo, e ninguém sai do lugar.
+  function handleContentSizeChange(_width, height) {
+    // A altura de verdade: quem só lê não tem campo a esperar.
+    const sawEnd =
+      measuredCompleteRef.current && isNearListEnd({ ...metricsRef.current, viewportHeight: listHeightRef.current });
+    metricsRef.current.contentHeight = height;
+    measuredCompleteRef.current = isComplete;
+    if (sawEnd || goingToEndRef.current) showListEnd(listRef);
+  }
+
+  function handleScroll({ nativeEvent }) {
+    metricsRef.current.offset = nativeEvent.contentOffset.y;
+    if (thread.status === "ready") metricsRef.current.viewportHeight = nativeEvent.layoutMeasurement.height;
+    // Com a página seguinte já desenhada e ainda não medida, este fim é o de antes dela.
+    if (measuredCompleteRef.current && isNearListEnd(metricsRef.current)) goingToEndRef.current = false;
   }
 
   function renderItem({ item }) {
@@ -148,15 +182,16 @@ export default function ThreadScreen() {
       <FlatList
         contentContainerStyle={styles.content}
         data={rows}
+        initialNumToRender={INITIAL_ROWS}
         keyExtractor={(item) => item.key}
-        onContentSizeChange={(_width, height) => {
-          metricsRef.current.contentHeight = height;
-        }}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={handleContentSizeChange}
         onEndReached={thread.loadMore}
         onEndReachedThreshold={0.5}
         onLayout={handleLayout}
-        onScroll={({ nativeEvent }) => {
-          metricsRef.current.offset = nativeEvent.contentOffset.y;
+        onScroll={handleScroll}
+        onScrollBeginDrag={() => {
+          goingToEndRef.current = false;
         }}
         ref={listRef}
         renderItem={renderItem}
