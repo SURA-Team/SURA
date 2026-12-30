@@ -85,6 +85,7 @@ export default function FolderFormModal({
       iconColor={colors.brand.primary}
       iconName="archive"
       iconSize={32}
+      keepKeyboardOpen
       onRequestClose={onClose}
       primaryAction={{
         label: texts.action,

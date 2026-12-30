@@ -50,6 +50,8 @@ const NOTICE_COLORS = Object.freeze({
  * enquanto uma ação com `loadingLabel` está em andamento (CARG 07.37).
  * `appearance`: `APP_MODAL_APPEARANCES` (frames de cargo).
  *
+ * @param {boolean} [keepKeyboardOpen] para o aviso cujo campo já abre com o foco.
+ *   Sem ele, ao abrir, o aviso fecha o teclado do campo que ficou atrás.
  * @param {"default" | "frame"} [variant] `frame` segue os pop-ups das páginas
  *   SPEC 009 e SPEC 013 do Figma (PROP 09.21, 13.14, 13.17, 13.18 e 13.27):
  *   largura de 342, título em Inter 22, frase em cinza 600, 16 entre os
@@ -73,6 +75,7 @@ export default function AppModal({
   secondaryAction,
   tertiaryAction,
   onRequestClose,
+  keepKeyboardOpen = false,
   iconBackground,
   loadingLook,
   appearance = APP_MODAL_APPEARANCES.DEFAULT,
@@ -254,7 +257,7 @@ export default function AppModal({
       transparent
       animationType="fade"
       statusBarTranslucent
-      onShow={() => Keyboard.dismiss()}
+      onShow={keepKeyboardOpen ? undefined : () => Keyboard.dismiss()}
       onRequestClose={loadingAction ? () => {} : onRequestClose}
     >
       <View

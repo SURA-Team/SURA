@@ -727,6 +727,12 @@ alcançam.
       propriedades e o responsável no cadastro.
 - [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
       mantém o campo novo centralizado.
+- [ ] Nos Detalhes do setor, ao tocar em "Buscar propriedade", o campo e o começo do
+      resultado ficam acima do teclado (AJUSTE-042).
+- [ ] Em "Dar acesso", nos Arquivos, a busca e a lista ficam acima do teclado, também num
+      celular pequeno, e a opção é marcada no primeiro toque (AJUSTE-042).
+- [ ] No iPhone, "Nova pasta" e "Renomear pasta" abrem com o teclado, e ele fica aberto até
+      a pessoa terminar (AJUSTE-042).
 - [ ] Na lista do Chat, buscar, rolar o resultado, abrir uma conversa, escrever nela
       e voltar: a lista continua no mesmo lugar.
 - [ ] Ainda na busca, com o teclado aberto, tocar em "Buscar … nas mensagens": o teclado
