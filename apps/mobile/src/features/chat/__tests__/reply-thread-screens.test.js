@@ -39,8 +39,10 @@ const {
 const { formatMessageTime } = require("@/features/chat/conversation-presentation");
 const { replyQuoteFromMessage } = require("@/features/chat/reply-model");
 const chat = require("@/services/chat/chat-service.mock");
+const { realtimeClient } = require("@/services/chat/realtime/realtime-client");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
+const { createPhone } = require("../test-support/phone-list");
 const ThreadScreen = require("../../../app/chat/[id]/messages/[messageId]/thread").default;
 const ConversationScreen = require("../../../app/chat/[id]/index").default;
 const MessageActions = require("@/features/chat/components/MessageActions").default;
@@ -85,18 +87,38 @@ function spyOnListEnd() {
 
   return scrollToEnd;
 }
-const threadList = () => renderer.root.findByType(FlatList).props;
+const list = () => renderer.root.findByType(FlatList);
+const threadList = () => list().props;
 const listSized = (height) =>
   act(async () => threadList().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }));
 const contentSized = (height) => act(async () => threadList().onContentSizeChange(390, height));
+const scrolledTo = (y, height) =>
+  act(async () =>
+    threadList().onScroll({
+      nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 390, height } },
+    }),
+  );
 const byLabel = (label) =>
   renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
-const send = (body, extra = {}) =>
+const send = (body, extra = {}, context = ADMIN_CONTEXT) =>
   chat.sendMessage(
     IDS.group,
     { clientMessageId: `00000000-0000-4000-9000-${String((sequence += 1)).padStart(12, "0")}`, body, ...extra },
-    ADMIN_CONTEXT,
+    context,
   );
+/** Segura a resposta de `method` do serviço; a função devolvida a entrega. */
+function hold(method) {
+  const original = chat[method];
+  let answer;
+  jest.spyOn(chat, method).mockImplementationOnce(
+    (...params) =>
+      new Promise((resolve) => {
+        answer = () => resolve(original(...params));
+      }),
+  );
+
+  return () => act(async () => answer());
+}
 
 beforeEach(() => chat.resetChatMock());
 
@@ -261,26 +283,21 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
     await listSized(300);
     expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }]]);
 
-    // Um tópico longo, no começo dele.
-    scrollToEnd.mockClear();
+    // Um tópico longo: no começo, no meio e no fim dele.
     await contentSized(2000);
-    await act(async () => threadList().onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } }));
-    await listSized(600);
-    await listSized(300);
-    expect(scrollToEnd).not.toHaveBeenCalled();
+    for (const [y, calls] of [[0, 0], [700, 0], [1400, 1]]) {
+      await listSized(600);
+      await scrolledTo(y, 600);
+      scrollToEnd.mockClear();
+      await listSized(300);
+      expect(scrollToEnd).toHaveBeenCalledTimes(calls);
+    }
   });
 
   it("abre na mensagem de origem, mesmo com o campo encurtando a lista ao entrar com as respostas (AJUSTE-039)", async () => {
     const scrollToEnd = spyOnListEnd();
     const root = await send("Quem cobre o turno da noite?");
-    const { listThreadMessages } = chat;
-    let answer;
-    jest.spyOn(chat, "listThreadMessages").mockImplementationOnce(
-      (...params) =>
-        new Promise((resolve) => {
-          answer = () => resolve(listThreadMessages(...params));
-        }),
-    );
+    const answer = hold("listThreadMessages");
     await renderThread(root.id);
     expect(texts()).toContain(THREAD_LOADING_DIVIDER);
     expect(renderer.root.findAllByType(Composer)).toHaveLength(0);
@@ -288,7 +305,7 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
     await contentSized(330);
 
     // O celular avisa a altura da lista antes da altura do conteúdo novo.
-    await act(async () => answer());
+    await answer();
     expect(renderer.root.findAllByType(Composer)).toHaveLength(1);
     await listSized(580);
     await contentSized(620);
@@ -297,6 +314,106 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
     // Com o campo na tela, o teclado leva junto quem via o fim.
     await listSized(290);
     expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }]]);
+  });
+
+  it("com o teclado aberto, o primeiro toque na lista já vale (AJUSTE-039)", async () => {
+    const root = await send("Quem leva as chaves?");
+    await renderThread(root.id);
+
+    expect(threadList().keyboardShouldPersistTaps).toBe("handled");
+  });
+
+  describe.each(["android", "ios"])("onde o tópico para no celular (%s; AJUSTE-039)", (system) => {
+    const ROW_HEIGHTS = { divider: 24, empty: 60, loading: 230, message: 60 };
+    // A lista sem o campo de escrever e com ele.
+    const HEIGHT = 640;
+    const HEIGHT_WITH_FIELD = 580;
+    const COLLEAGUE = Object.freeze({ userId: "user-2", roles: ["employee"] });
+    let phone;
+    let root;
+
+    /** Um tópico com respostas, que chegam junto com o campo de escrever. */
+    async function open(replyCount) {
+      realtimeClient.start(ADMIN_CONTEXT);
+      root = await send("Quem cobre o turno da noite?");
+      for (let index = 1; index <= replyCount; index += 1) await send(`Resposta ${index}`, { threadRootId: root.id });
+      const answer = hold("listThreadMessages");
+      phone = createPhone({ getList: list, heightOf: (row) => ROW_HEIGHTS[row.kind], system, height: HEIGHT });
+      await renderThread(root.id);
+      await phone.settle();
+      await answer();
+      await phone.resize(HEIGHT_WITH_FIELD);
+    }
+
+    async function reply(method, ...params) {
+      await act(async () => renderer.root.findByType(Composer).props[method](...params));
+      await phone.settle();
+    }
+
+    const topOfRoot = () => phone.topOf(`root:${root.id}`);
+
+    afterEach(() => realtimeClient.stop());
+
+    it("abre na mensagem de origem, e a resposta enviada dali aparece", async () => {
+      await open(12);
+      expect(topOfRoot()).toBe(16);
+      expect(renderer.root.findAllByType(MessageBubble)).toHaveLength(13);
+
+      await reply("onSend", "Eu cubro.");
+      expect(phone.distanceToEnd()).toBe(0);
+      await reply("onSendSticker", "sura-01");
+      expect(phone.distanceToEnd()).toBe(0);
+    });
+
+    it("com outra página por vir, a resposta enviada continua à vista", async () => {
+      await open(35);
+      // A página inteira é desenhada de uma vez.
+      expect(renderer.root.findAllByType(MessageBubble)).toHaveLength(31);
+
+      await reply("onSend", "Eu cubro.");
+      expect(phone.distanceToEnd()).toBe(0);
+      await act(async () => threadList().onEndReached());
+      await phone.settle();
+      expect(texts()).toContain("Resposta 35");
+      expect(phone.distanceToEnd()).toBe(0);
+    });
+
+    it("a página seguinte não tira do lugar quem lê", async () => {
+      await open(35);
+      await phone.drag(Infinity);
+      const reading = topOfRoot();
+
+      await act(async () => threadList().onEndReached());
+      await phone.settle();
+      expect(texts()).toContain("Resposta 35");
+      expect(topOfRoot()).toBe(reading);
+    });
+
+    it("a resposta de um colega aparece para quem vê o fim, e não tira ninguém da origem", async () => {
+      await open(12);
+      await act(async () => send("Pode deixar.", { threadRootId: root.id }, COLLEAGUE));
+      await phone.settle();
+      expect(texts()).toContain("Pode deixar.");
+      expect(topOfRoot()).toBe(16);
+
+      await phone.drag(Infinity);
+      await act(async () => send("Combinado.", { threadRootId: root.id }, COLLEAGUE));
+      await phone.settle();
+      expect(phone.distanceToEnd()).toBe(0);
+    });
+
+    it("quem rolou até o fim antes de o campo aparecer continua vendo o fim", async () => {
+      const showField = hold("getConversation");
+      await open(12);
+      await phone.resize(HEIGHT);
+      expect(renderer.root.findAllByType(Composer)).toHaveLength(0);
+      await phone.drag(Infinity);
+
+      await showField();
+      expect(renderer.root.findAllByType(Composer)).toHaveLength(1);
+      await phone.resize(HEIGHT_WITH_FIELD);
+      expect(phone.distanceToEnd()).toBe(0);
+    });
   });
 });
 

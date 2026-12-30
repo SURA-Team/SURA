@@ -1,6 +1,11 @@
 // Distância do fim em que a conversa e o tópico ainda o acompanham. Mais longe
 // que isso, a pessoa lê mensagens antigas e não sai do lugar.
-export const STICK_TO_END_DISTANCE = 80;
+const STICK_TO_END_DISTANCE = 80;
+
+/** Se as medidas mostram o fim da lista. Sem a altura dela, ainda não dá para saber. */
+export function isNearListEnd({ offset, contentHeight, viewportHeight }) {
+  return viewportHeight > 0 && contentHeight - (offset + viewportHeight) < STICK_TO_END_DISTANCE;
+}
 
 /**
  * Leva a lista ao fim. Quem sabe onde ele fica é o `ScrollView`: a `FlatList`
