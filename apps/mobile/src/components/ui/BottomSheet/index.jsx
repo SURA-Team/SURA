@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { createContext, useContext } from "react";
+import { Keyboard, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import * as SafeArea from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Icon from "@/components/ui/Icon";
+import useSheetKeyboard from "@/hooks/useSheetKeyboard";
 import { colors, fontVariants } from "@/theme";
 
 // As margens da área segura, quando há provedor; sem ele, a margem é a mínima.
@@ -11,45 +12,19 @@ const InsetsContext = SafeArea.SafeAreaInsetsContext ?? createContext(null);
 /** Folga entre o topo da tela (abaixo da área segura) e a folha erguida pelo teclado. */
 const KEYBOARD_TOP_GAP = 8;
 
-// No iOS, o aviso chega antes de o teclado se mover; no Android, só o de depois existe.
-const KEYBOARD_SHOW_EVENT = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-const KEYBOARD_HIDE_EVENT = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-
 /**
  * O conteúdo fica num componente próprio para ser desmontado com a folha: cada
  * abertura começa sem a posição de um teclado anterior.
  */
 function SheetContent({ title, titleInset, onClose, children, footer }) {
   const insets = useContext(InsetsContext);
-  const [overlayLayout, setOverlayLayout] = useState(null);
-  const [keyboardTop, setKeyboardTop] = useState(null);
-
-  // O teclado não empurra o conteúdo de um `Modal`: a folha sobe sozinha, para
-  // o campo em foco e o rodapé continuarem visíveis.
-  useEffect(() => {
-    const show = Keyboard.addListener(KEYBOARD_SHOW_EVENT, (event) => {
-      setKeyboardTop(event.endCoordinates.screenY);
-    });
-    const hide = Keyboard.addListener(KEYBOARD_HIDE_EVENT, () => setKeyboardTop(null));
-
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-
-  // Se a janela já encolheu com o teclado, a camada termina acima dele e nada
-  // precisa subir.
-  const keyboardLift =
-    overlayLayout && keyboardTop !== null
-      ? Math.max(0, overlayLayout.y + overlayLayout.height - keyboardTop)
-      : 0;
+  const { lift: keyboardLift, overlayHeight, onOverlayLayout } = useSheetKeyboard();
   const sheetSize =
     keyboardLift > 0
       ? {
           maxHeight: Math.max(
             0,
-            overlayLayout.height - keyboardLift - (insets?.top ?? 0) - KEYBOARD_TOP_GAP,
+            overlayHeight - keyboardLift - (insets?.top ?? 0) - KEYBOARD_TOP_GAP,
           ),
           paddingBottom: 16,
         }
@@ -57,7 +32,7 @@ function SheetContent({ title, titleInset, onClose, children, footer }) {
 
   return (
     <View
-      onLayout={(event) => setOverlayLayout(event.nativeEvent.layout)}
+      onLayout={onOverlayLayout}
       style={[styles.overlay, keyboardLift > 0 && { paddingBottom: keyboardLift }]}
       testID="bottom-sheet-overlay"
     >

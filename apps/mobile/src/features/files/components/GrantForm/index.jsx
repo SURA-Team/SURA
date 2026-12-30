@@ -14,6 +14,7 @@ import {
   roleChoices,
   unitChoices,
 } from "@/features/files/folder-access-model";
+import useSheetKeyboard from "@/hooks/useSheetKeyboard";
 import { colors, fontVariants } from "@/theme";
 
 const TABS = [
@@ -42,6 +43,7 @@ export default function GrantForm({
   onClose,
 }) {
   const insets = useSafeAreaInsets();
+  const { isKeyboardOpen, lift, overlayHeight, onOverlayLayout } = useSheetKeyboard();
   const [kind, setKind] = useState(GRANT_KINDS.ROLE);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState({});
@@ -65,6 +67,12 @@ export default function GrantForm({
         : [];
   const picked = Object.values(selected).filter((choice) => choice.kind === kind);
 
+  // Com o teclado aberto, a folha usa toda a altura acima dele. Num celular baixo, o que sobra fica
+  // atrás do teclado: "Cancelar" e, por último, o botão; nunca a busca nem a lista.
+  const sheetSize = isKeyboardOpen
+    ? { gap: 8, maxHeight: overlayHeight - insets.top, paddingBottom: lift + 8 }
+    : { paddingBottom: Math.max(insets.bottom, 32) };
+
   function changeKind(next) {
     setKind(next);
     setSearch("");
@@ -87,9 +95,9 @@ export default function GrantForm({
     <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
       {/* No Android, o Modal fica fora da raiz de gestos do app: sem esta raiz, o
           toque nas abas (SegmentedControl, gesto do gesture-handler) não chega. */}
-      <GestureHandlerRootView style={styles.overlay}>
+      <GestureHandlerRootView onLayout={onOverlayLayout} style={styles.overlay}>
         <Pressable accessibilityLabel="Fechar" onPress={onClose} style={styles.backdrop} />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}>
+        <View style={[styles.sheet, sheetSize]}>
           <View style={styles.handle} />
           <Text accessibilityRole="header" style={styles.title}>
             Dar acesso
@@ -124,7 +132,10 @@ export default function GrantForm({
                 placeholder={kind === GRANT_KINDS.ROLE ? "Buscar perfil" : "Buscar setor ou propriedade"}
                 value={search}
               />
-              <ScrollView style={styles.listScroll}>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                style={[styles.listScroll, isKeyboardOpen && styles.listWithKeyboard]}
+              >
                 {choices.length ? (
                   <View style={styles.card}>
                     {choices.map((choice, index) => {
@@ -220,6 +231,8 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   listScroll: { flexGrow: 0, flexShrink: 1 },
+  // Uma opção inteira (70), com a borda e o respiro do cartão.
+  listWithKeyboard: { minHeight: 80 },
   card: {
     paddingHorizontal: 16,
     paddingVertical: 4,

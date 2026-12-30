@@ -505,6 +505,9 @@ está no checklist manual de [testing.md](testing.md).
      Não use `KeyboardAvoidingView` junto: os dois disputariam a posição. Numa
      folha curta, sem rolagem, como a do nome da categoria do Chat, ele serve, com
      `behavior="padding"` nos dois sistemas; indefinido, não faz nada no Android.
+     Numa folha com a busca fixa acima da lista, como "Dar acesso", use o
+     `useSheetKeyboard` (`src/hooks`): ele diz quanto a folha precisa subir, e o
+     `BottomSheet` usa a mesma conta (AJUSTE-042).
 3. **Espaço de baixo por `extraBottomInset`**, nunca por `paddingBottom` no
    `contentContainerStyle`: o container soma o teclado a esse valor e substitui o
    padding.
