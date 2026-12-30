@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -489,8 +490,9 @@ export default function SectorDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
+        extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -525,7 +527,7 @@ export default function SectorDetailsScreen() {
             subject={HISTORY_SUBJECTS.SECTOR}
           />
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {/* SET 06.32: "Editar setor" na barra fixa do rodapé. Sem internet, desabilitado,
           como diz a faixa do SET 06.41 (DEC-116 q1). */}
@@ -611,7 +613,6 @@ const styles = StyleSheet.create({
     color: colors.text.onBrand,
   },
   content: {
-    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
