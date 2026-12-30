@@ -246,6 +246,10 @@ aplica, e os demais testes não pegam o que quebra só no código compilado.
 cadastro de setor, do formulário à conclusão.
 `src/components/ui/__tests__/date-field-compiled.test.js` (AJUSTE-031) faz o mesmo com
 o botão do calendário, que travava no aparelho toda tela com campo de data.
+`src/features/files/__tests__/emergency-detail-compiled.test.js` e
+`src/features/chat/__tests__/conversation-mute-compiled.test.js` (AJUSTE-041) conferem os
+prazos com a tela aberta: o acesso de emergência que encerra e o silêncio da conversa que
+acaba. Os dois carregam o arquivo compilado por `src/__fixtures__/load-compiled.js`.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
