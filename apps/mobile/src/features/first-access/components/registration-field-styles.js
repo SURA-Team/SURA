@@ -8,12 +8,19 @@ export const ERROR_FIELD_STYLE = Object.freeze({ backgroundColor: colors.status.
 
 /** Campo preenchido pelo CEP e travado, com o cadeado (USR 17.08). */
 export const LOCKED_FIELD_STYLE = Object.freeze({
-  backgroundColor: colors.status.neutralBackground,
-  borderColor: colors.border.default,
+  backgroundColor: colors.palette.grey[50],
+  borderColor: colors.palette.grey[200],
+  borderWidth: 1.5,
 });
 
+/** Texto do campo travado (USR 17.08). */
+export const LOCKED_FIELD_TEXT_STYLE = Object.freeze({ color: colors.palette.grey[600] });
+
 /** CEP encontrado: borda verde (USR 17.08). */
-export const FOUND_FIELD_STYLE = Object.freeze({ borderColor: colors.status.successText });
+export const FOUND_FIELD_STYLE = Object.freeze({
+  borderColor: colors.frames.successIcon,
+  borderWidth: 1.5,
+});
 
 /** O estilo do campo recusado, ou nada. */
 export function errorFieldStyle(error) {

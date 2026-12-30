@@ -39,6 +39,7 @@ const React = require("react");
 const { Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
+const Icon = require("@/components/ui/Icon").default;
 const InlineSelect = require("@/components/ui/InlineSelect").default;
 const UserCard = require("@/features/users/components/UserCard").default;
 const permissionsService = require("@/services/permissions/permissions-service");
@@ -362,6 +363,25 @@ describe("filtros (cenários 1.3, 1.4 e 1.5)", () => {
 });
 
 describe("ordem", () => {
+  it("a seta é \"⌄\" na ordem inicial do critério e \"⌃\" na inversa (AJUSTE-016; USR 15.09)", async () => {
+    const arrows = () =>
+      renderer.root
+        .findAllByType(Icon)
+        .map((node) => node.props.name)
+        .filter((name) => /^(chevron-(up|down)|sort-|arrow-)/.test(name));
+    await open();
+    expect(arrows()).toEqual(["chevron-down"]);
+
+    await press("Ordem: Nome, de A a Z");
+    expect(arrows()).toEqual(["chevron-up"]);
+
+    await press("Ordenar por nome");
+    expect(arrows()).toEqual(["chevron-down"]);
+
+    await press("Ordem: Data, mais recentes primeiro");
+    expect(arrows()).toEqual(["chevron-up"]);
+  });
+
   it("troca o critério e a direção, sempre da primeira página", async () => {
     await open();
     await press("Mostrar mais 10");

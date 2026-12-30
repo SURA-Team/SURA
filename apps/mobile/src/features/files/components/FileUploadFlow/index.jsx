@@ -567,7 +567,7 @@ export default function FileUploadFlow({
         description="Você não tem permissão para enviar arquivos."
         iconBackgroundColor={colors.palette.grey[100]}
         iconColor={colors.palette.grey[900]}
-        iconName="lock-key"
+        iconName="lock"
         iconSize={32}
         onRequestClose={() => setIsForbiddenVisible(false)}
         primaryAction={{ label: "Entendi" }}

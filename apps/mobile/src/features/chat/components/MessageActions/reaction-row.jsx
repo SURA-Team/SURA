@@ -42,11 +42,11 @@ export default function ReactionRow({ mine, onChoose, onMore, disabled = false }
         <Pressable
           accessibilityLabel="Mais emojis"
           accessibilityRole="button"
-          hitSlop={4}
+          hitSlop={8}
           onPress={onMore}
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}
         >
-          <Icon color={colors.palette.grey[700]} name="plus" size={18} />
+          <Icon color={colors.palette.grey[500]} name="plus" size={20} />
         </Pressable>
       ) : null}
     </View>
@@ -61,9 +61,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: colors.palette.yellow[50],
+    backgroundColor: colors.palette.brown[100],
   },
   option: {
     width: 40,
@@ -75,12 +75,12 @@ const styles = StyleSheet.create({
   mine: { backgroundColor: colors.palette.primary[100] },
   emoji: { fontSize: 22, lineHeight: 28 },
   more: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     marginLeft: 4,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    borderRadius: 14,
     backgroundColor: colors.surface.default,
   },
   pressed: { opacity: 0.72 },

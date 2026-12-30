@@ -18,6 +18,14 @@ export const APP_MODAL_APPEARANCES = Object.freeze({
   FRAME: "frame",
 });
 
+// Cor do ícone de aviso quando a tela não pede uma.
+const NOTICE_COLORS = Object.freeze({
+  "check-circle": "#3DA755",
+  "x-circle": "#D93E39",
+  "alert-triangle": "#E89B00",
+  "wifi-off": "#EE443F",
+});
+
 /**
  * Pop-up dos wireframes. `children` entra entre o texto e as ações, para um
  * campo que a confirmação precise (a reativação de propriedade pede o
@@ -124,7 +132,7 @@ export default function AppModal({
 
   const look = loadingAsButton && loadingLook ? loadingLook : null;
   const shownIconName = look?.iconName ?? iconName;
-  const shownIconColor = look?.iconColor ?? iconColor;
+  const shownIconColor = look?.iconColor ?? iconColor ?? NOTICE_COLORS[shownIconName];
   const shownIconBackground = look?.iconBackground ?? iconBackground ?? iconBackgroundColor;
 
   const card = (

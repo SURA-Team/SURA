@@ -89,7 +89,7 @@ A ação do registro não encontrado é **Voltar à lista**.
 | Ação | Mensagem | Frames |
 | --- | --- | --- |
 | Propriedade cadastrada | Pop-up **Propriedade cadastrada** / **<nome> foi cadastrada e já aparece na lista de propriedades.**, com a ação **Ver propriedade** | PROP 02.8 |
-| Setor cadastrado | Pop-up **Setor cadastrado** / **<nome> foi criado e já aparece na lista de setores.**, com as ações **Ver setor** e **Voltar à lista** | SET 02.8 |
+| Setor cadastrado | Na página, **<nome> cadastrado!** / **Ele já aparece na lista. Próximo passo: vincular o setor aos tipos de propriedade.**, com as ações **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor** | SET 06.25 |
 | Cargo cadastrado | Pop-up **Cargo cadastrado** / **<nome> foi criado e já aparece na lista de cargos.**, com as ações **Ver cargo** e **Voltar à lista**. Texto proposto: o frame diz "<nome> foi criado no setor <setor>.", mas o cargo não tem setor (`RN-ORG-107` e `RN-ORG-201`) | CARG 02.8, a ajustar |
 | Edição salva | Aviso **Alterações salvas** / **O histórico da propriedade foi atualizado.** (ou "do setor", ou "do cargo") | PROP 04.5, SET 04.5 e CARG 04.1 |
 | Propriedade inativada | **Propriedade inativada.** | sem frame |

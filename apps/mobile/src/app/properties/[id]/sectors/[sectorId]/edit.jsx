@@ -61,7 +61,7 @@ const MESSAGES = Object.freeze({
 /** PROP 09.21: sair com alterações não salvas. */
 function discardDialog(onDiscard) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Descartar alterações?",
     description: "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
     primaryAction: { label: "Sim, descartar", buttonStyle: BUTTON_STYLES.DANGER, onPress: onDiscard },
@@ -72,7 +72,7 @@ function discardDialog(onDiscard) {
 /** PROP 09.24: HTTP 412 ou 428. Nada foi salvo. */
 function conflictDialog(onRefresh) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Esta lista foi alterada",
     description:
       "Outra pessoa mudou os responsáveis enquanto você editava. Nada foi salvo. Atualize a tela para ver como está agora.",
@@ -84,7 +84,7 @@ function conflictDialog(onRefresh) {
 /** PROP 09.25: `PROPERTY_ALREADY_INACTIVE`. */
 function inactivePropertyDialog(propertyName) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Propriedade inativa",
     description: `A propriedade${propertyName ? ` ${propertyName}` : ""} está inativa, por isso não pode ter responsáveis. Nada foi alterado.`,
     primaryAction: { label: "Entendi" },
@@ -93,7 +93,7 @@ function inactivePropertyDialog(propertyName) {
 
 /** PROP 09.26: `FORBIDDEN`. */
 const FORBIDDEN_DIALOG = Object.freeze({
-  iconName: "alert",
+  iconName: "alert-triangle",
   title: "Sem permissão para esta ação",
   description:
     "Você não tem permissão para trocar os responsáveis do setor. Fale com o administrador do SURA.",

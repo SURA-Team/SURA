@@ -4,6 +4,8 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import BackButton from "@/components/ui/BackButton";
 import BrandHeader from "@/features/landing/components/BrandHeader";
+import PanelEdge from "@/features/landing/components/PanelEdge";
+import { BRAND_SPACE, entryPanelStyle } from "@/features/landing/entry-panel";
 import { colors } from "@/theme";
 
 /**
@@ -26,16 +28,19 @@ export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, foo
   }, [scrollKey]);
 
   return (
-    <ScreenBackground>
+    <ScreenBackground hasPanel>
       <View style={styles.header}>
         <BrandHeader showSecureAccess />
       </View>
 
       <View style={styles.panel}>
+        <PanelEdge />
+
         {onBack ? (
           <BackButton
             onPress={backDisabled ? undefined : onBack}
             style={[styles.backButton, backDisabled && styles.dimmed]}
+            variant="entry"
           />
         ) : null}
 
@@ -59,30 +64,29 @@ export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, foo
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 20, paddingHorizontal: 24, paddingBottom: 36 },
-  panel: {
-    flex: 1,
-    overflow: "hidden",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: colors.background.default,
+  header: {
+    paddingTop: BRAND_SPACE.top,
+    paddingHorizontal: 24,
+    paddingBottom: BRAND_SPACE.bottom,
   },
-  backButton: { zIndex: 1, paddingTop: 8, paddingHorizontal: 24 },
+  panel: { ...entryPanelStyle, flex: 1 },
+  backButton: { zIndex: 1, minHeight: 66, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 24 },
   dimmed: { opacity: 0.45 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },
-  withoutBack: { paddingTop: 32 },
+  withoutBack: { paddingTop: 28 },
   content: { width: "100%", maxWidth: 560, alignSelf: "center" },
-  // Mesma barra do cadastro de propriedade (PROP 02.1).
+  // "Barra de ação fixa" dos frames USR 17.01 a 17.20. O frame deixa 28 embaixo
+  // contando a barra do celular, que aqui já fica na área segura.
   footer: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
+    borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
     shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
     elevation: 8,
   },
   footerContent: {
@@ -91,6 +95,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
   },
 });

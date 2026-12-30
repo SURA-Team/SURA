@@ -43,8 +43,10 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
 });
 
 const React = require("react");
-const { Switch, Text } = require("react-native");
+const { StyleSheet, Text, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
+const AppModal = require("@/components/ui/AppModal").default;
+const ToggleSwitch = require("@/components/ui/ToggleSwitch").default;
 const FolderAccessScreen = require("@/app/files/folders/[id]/access").default;
 const FileAccessScreen = require("@/app/files/folders/[id]/files/[fileId]/access").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
@@ -82,6 +84,10 @@ function texts() {
 }
 
 const hasText = (text) => texts().some((value) => value.includes(text));
+
+const styleOf = (node) => StyleSheet.flatten(node.props.style);
+const textStyle = (content) =>
+  styleOf(renderer.root.findAllByType(Text).find((node) => node.props.children === content));
 
 function pressable(label) {
   return renderer.root.findAll(
@@ -138,6 +144,26 @@ describe("acesso da pasta (ARQ 02.17 a 02.26)", () => {
     expect(hasText("Hotel Batel")).toBe(true);
     expect(texts().some((text) => /\d+ pessoas? acessa/.test(text))).toBe(false);
     expect(pressable("Salvar acesso").props.disabled).toBe(true);
+  });
+
+  it("\"Voltar\", título e caixa lilás seguem o Figma (ARQ 02.17)", async () => {
+    signIn(FINANCE);
+    await render(FolderAccessScreen);
+
+    expect(textStyle("Voltar")).toMatchObject({
+      fontFamily: "Inter_500Medium",
+      fontSize: 16,
+      color: "#1A1265",
+    });
+    expect(textStyle("Quem pode acessar")).toMatchObject({
+      fontFamily: "Inter_700Bold",
+      fontSize: 22,
+      lineHeight: 32,
+      color: "#131927",
+    });
+    expect(textStyle("Pasta do setor Financeiro (Sede Curitiba)").color).toBe("#1A1265");
+    const owner = texts().find((text) => text.startsWith("Os responsáveis do Financeiro"));
+    expect(textStyle(owner)).toMatchObject({ fontSize: 13, color: "#4D5461" });
   });
 
   it("mostra o vazio quando só a unidade dona acessa (ARQ 02.18)", async () => {
@@ -207,6 +233,11 @@ describe("acesso da pasta (ARQ 02.17 a 02.26)", () => {
     expect(
       hasText("Quem tem o perfil Gestor deixa de acessar Contratos. Subpastas e arquivos com acesso próprio não mudam."),
     ).toBe(true);
+    expect(textStyle("Retirar o acesso do Gestor?")).toMatchObject({
+      fontFamily: "Inter_700Bold",
+      fontSize: 22,
+    });
+    expect(styleOf(pressable("Sim, retirar acesso")).backgroundColor).toBe("#A9302D");
     await press("Sim, retirar acesso");
     expect(hasText("POR PERFIL")).toBe(false);
 
@@ -254,7 +285,7 @@ describe("acesso do arquivo (ARQ 02.27 e 02.28)", () => {
     route({ id: IDS.CONTRACTS, fileId: "file-contrato-batel", folderName: "Contratos", fileName: "Contrato Hotel Batel" });
   });
 
-  const toggle = () => renderer.root.findAllByType(Switch)[0];
+  const toggle = () => renderer.root.findAllByType(ToggleSwitch)[0];
 
   it("seguindo a pasta, mostra as concessões da pasta, só leitura (ARQ 02.27)", async () => {
     signIn(FINANCE);
@@ -272,7 +303,7 @@ describe("acesso do arquivo (ARQ 02.27 e 02.28)", () => {
     signIn(FINANCE);
     await render(FileAccessScreen);
 
-    await act(async () => toggle().props.onValueChange(false));
+    await act(async () => toggle().props.onChange(false));
     await flush();
 
     expect(toggle().props.value).toBe(false);
@@ -286,14 +317,30 @@ describe("acesso do arquivo (ARQ 02.27 e 02.28)", () => {
     expect(fileAccess.grants.map((grant) => grant.type).sort()).toEqual(["property", "role"]);
   });
 
+  it("o aviso de acesso próprio tem o amarelo e o texto marrom do Figma (ARQ 02.28)", async () => {
+    await foldersMock.setFileAccessMode(IDS.CONTRACTS, "file-contrato-batel", { mode: "own" }, FINANCE);
+    signIn(FINANCE);
+    await render(FileAccessScreen);
+
+    const notice = renderer.root
+      .findAllByType(View)
+      .find((node) => node.props.accessibilityRole === "alert");
+    expect(styleOf(notice)).toMatchObject({ backgroundColor: "#FFF3D6", borderRadius: 12 });
+    expect(styleOf(notice).borderWidth).toBeUndefined();
+    const message = texts().find((text) => text.startsWith("Este arquivo passa a ter acesso próprio."));
+    expect(textStyle(message)).toMatchObject({ fontFamily: "Inter_500Medium", color: "#7A4A00" });
+  });
+
   it("voltar a seguir a pasta pede confirmação e retira as concessões do arquivo (M4)", async () => {
     await foldersMock.setFileAccessMode(IDS.CONTRACTS, "file-contrato-batel", { mode: "own" }, FINANCE);
     signIn(FINANCE);
     await render(FileAccessScreen);
 
-    await act(async () => toggle().props.onValueChange(true));
+    await act(async () => toggle().props.onChange(true));
     await flush();
     expect(hasText("Voltar a usar o acesso da pasta?")).toBe(true);
+    const dialog = renderer.root.findAllByType(AppModal).find((node) => node.props.visible);
+    expect(dialog.props).toMatchObject({ variant: "frame", iconBackground: "#FFF3D6", iconColor: "#B26A00" });
     await press("Usar o acesso da pasta");
 
     const fileAccess = await foldersMock.getFileAccess(IDS.CONTRACTS, "file-contrato-batel", FINANCE);

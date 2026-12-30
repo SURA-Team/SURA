@@ -188,7 +188,7 @@ export const TRANSFER_OUTCOME = Object.freeze({
   SEND_FAILED: "sendFailed",
 });
 
-function dialog(title, description, { action = "stay", iconName = "alert", actionLabel = "Entendi" } = {}) {
+function dialog(title, description, { action = "stay", iconName = "alert-triangle", actionLabel = "Entendi" } = {}) {
   return {
     type: TRANSFER_OUTCOME.DIALOG,
     dialog: { iconName, title, description, actionLabel, action },
