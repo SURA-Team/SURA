@@ -37,6 +37,21 @@ describe("properties-service.api", () => {
     );
   });
 
+  it("ordena pela data de cadastro com `sortBy=createdAt`; sem ordem, não envia nenhuma (AJUSTE-034)", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listProperties({ page: 1, pageSize: 10, sortBy: "createdAt", sortOrder: "desc" });
+    expect(apiRequest).toHaveBeenLastCalledWith(
+      "/properties?page=1&pageSize=10&sortBy=createdAt&sortOrder=desc",
+      { authenticated: true },
+    );
+
+    await api.listProperties({ page: 1, pageSize: 10 });
+    expect(apiRequest).toHaveBeenLastCalledWith("/properties?page=1&pageSize=10", {
+      authenticated: true,
+    });
+  });
+
   it("consulta com o ETag", async () => {
     apiRequest.mockResolvedValue({ data: { id: "p 1" }, etag: '"v1"' });
 

@@ -340,7 +340,7 @@ componente (`<Nome>/index.jsx`):
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
   `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
-  `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
+  `StatusBadge`, `Stepper`, `SummaryCard`, `TextField`, `ToggleSwitch`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
   também às telas de setores, cargos e usuários.
@@ -350,7 +350,7 @@ componente (`<Nome>/index.jsx`):
   Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
-  `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
+  `PanelEdge`, `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
   `PropertyList`, `PropertySectorStates`, mais os componentes do formulário:
   `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
@@ -412,7 +412,7 @@ O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
 
 A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
-independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
+independentes, escolhidas no `SelectField` "O que editar" e salvas uma de cada vez. Só a seção
 aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
 o "Descartar alterações?" (PROP 04.8). Ao salvar, o que vai para
 `updateProperty` é a propriedade gravada com os campos da seção por cima
@@ -724,6 +724,12 @@ ambiente.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client
   precisa de um build novo.
+- `expo-clipboard` (AJUSTE-007), de "Copiar texto" no menu da mensagem, é módulo
+  nativo: depois desta mudança o dev client precisa de um build novo.
+- `@react-native-community/datetimepicker` (AJUSTE-031), do calendário dos campos
+  de data (`components/ui/DateField`), é módulo nativo: depois desta mudança o dev
+  client precisa de um build novo. O Expo Go já o traz. Na web, o ícone é só
+  enfeite, e a data é digitada.
 - `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
   client precisa de um build novo. O push só chega com as contas do FCM e do
   APNs, ainda `PENDENTE`. O `google-services.json` fica fora do repositório, e o

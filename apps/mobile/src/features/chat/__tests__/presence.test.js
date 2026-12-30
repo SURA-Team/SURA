@@ -49,14 +49,15 @@ jest.mock("expo-network", () => ({
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const InlineAlert = require("@/components/ui/InlineAlert").default;
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const ConversationHeader = require("@/features/chat/components/ConversationHeader").default;
 const ParticipantRow = require("@/features/chat/components/ParticipantRow").default;
 const PresenceIndicator = require("@/features/chat/components/PresenceIndicator").default;
 const { AvatarPresenceDot } = require("@/features/chat/components/PresenceIndicator");
-const { createPresenceStore } = require("@/features/chat/presence-store");
+const { createPresenceStore, presenceStore } = require("@/features/chat/presence-store");
+const usePresence = require("@/features/chat/usePresence").default;
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
 const { REALTIME_STATUS, realtimeClient } = require("@/services/chat/realtime/realtime-client");
 const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
@@ -104,6 +105,25 @@ const textsOf = (renderer) => renderer.root.findAllByType(Text).map((node) => no
 const headerOf = (renderer) => renderer.root.findByType(ConversationHeader);
 const avatarDotsOf = (renderer) =>
   renderer.root.findAllByType(AvatarPresenceDot).filter((dot) => dot.props.presence);
+
+// A bolinha na foto (CHAT 27.03 e 27.04): 12, com a borda branca de 2.
+const DOT = { width: 12, height: 12, borderWidth: 2, borderColor: "#FFFFFF" };
+const PHOTO_DOT = {
+  online: { ...DOT, backgroundColor: "#43B75D" },
+  away: { ...DOT, backgroundColor: "#9EA2AE" },
+};
+const photoDotsOf = (root) =>
+  root
+    .findAll(
+      (node) =>
+        typeof node.type === "string" && String(node.props.testID).startsWith("presenca-avatar-"),
+    )
+    .map((node) => {
+      const { width, height, borderWidth, borderColor, backgroundColor } = StyleSheet.flatten(
+        node.props.style,
+      );
+      return { width, height, borderWidth, borderColor, backgroundColor };
+    });
 
 beforeEach(() => {
   resetChatMock();
@@ -250,6 +270,34 @@ describe("busca de colegas (T033 e T043; CHAT 27.03)", () => {
     expect(screen.root.findAllByType(PresenceIndicator).length).toBeGreaterThan(0);
   });
 
+  it("a foto tem a bolinha verde ou cinza de cada estado (AJUSTE-033)", async () => {
+    const screen = await render(ADMIN, NewConversationScreen);
+    const rows = screen.root.findAllByType(ColleagueRow);
+
+    for (const presence of ["online", "away"]) {
+      const row = rows.find((candidate) => candidate.props.presence === presence);
+      expect(photoDotsOf(row)).toEqual([PHOTO_DOT[presence]]);
+    }
+  });
+
+  it("sem presença, com aviso, etiqueta ou caixa de escolha, a foto não tem bolinha", () => {
+    const profile = { id: "user-3", name: "Fernanda Rocha" };
+    const cases = [
+      { presence: null },
+      { presence: "online", note: "Já participa do grupo" },
+      { presence: "online", tag: "Contato pela liderança" },
+      { presence: "online", selected: false },
+    ];
+    for (const props of cases) {
+      let tree;
+      act(() => {
+        tree = create(React.createElement(ColleagueRow, { profile, ...props }));
+      });
+      renderers.push(tree);
+      expect(photoDotsOf(tree.root)).toEqual([]);
+    }
+  });
+
   it("perfil restrito sem a permissão: sem indicador e com o aviso", async () => {
     const screen = await render(CARLOS, NewConversationScreen);
     const rows = screen.root.findAllByType(ColleagueRow);
@@ -274,6 +322,26 @@ describe("busca de colegas (T033 e T043; CHAT 27.03)", () => {
   });
 });
 
+describe("lista de conversas (AJUSTE-009)", () => {
+  it("os mesmos colegas em outra ordem não refazem a assinatura", () => {
+    const claim = jest.spyOn(presenceStore, "claim");
+    const Probe = ({ ids }) => {
+      usePresence(ids);
+      return null;
+    };
+    let tree;
+    act(() => {
+      tree = create(React.createElement(Probe, { ids: ["u-2", "u-1"] }));
+    });
+    act(() => tree.update(React.createElement(Probe, { ids: ["u-1", "u-2"] })));
+    expect(claim).toHaveBeenCalledTimes(1);
+
+    act(() => tree.update(React.createElement(Probe, { ids: ["u-1", "u-3"] })));
+    expect(claim).toHaveBeenCalledTimes(2);
+    act(() => tree.unmount());
+  });
+});
+
 describe("detalhe do grupo e do canal (T035 a T037)", () => {
   it("no grupo, cada participante mostra online ou ausente, inclusive Você (cenário 2.1)", async () => {
     const screen = await render(ADMIN, DetailsScreen, { id: IDS.group });
@@ -284,6 +352,8 @@ describe("detalhe do grupo e do canal (T035 a T037)", () => {
     // Quem vê está conectado: aparece online.
     const viewer = rows.find((row) => row.props.participant.profile.id === ADMIN.id);
     expect(viewer.props.presence).toBe("online");
+    // CHAT 27.04 (AJUSTE-033): a bolinha na foto acompanha o texto.
+    for (const row of rows) expect(photoDotsOf(row)).toEqual([PHOTO_DOT[row.props.presence]]);
     expect(textsOf(screen)).not.toContain(CHANNEL_PRESENCE_CAPTION);
     // DEC-097 (T038): o resumo do grupo não leva a contagem "· N online".
     const summary = textsOf(screen).flat(Infinity).filter((text) => typeof text === "string");
@@ -297,6 +367,7 @@ describe("detalhe do grupo e do canal (T035 a T037)", () => {
 
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row.props.presence).toBeNull();
+    expect(photoDotsOf(screen.root)).toEqual([]);
     expect(textsOf(screen)).toContain(CHANNEL_PRESENCE_CAPTION);
     expect(subscribe.mock.calls.filter(([ids]) => ids.length > 0)).toHaveLength(0);
   });

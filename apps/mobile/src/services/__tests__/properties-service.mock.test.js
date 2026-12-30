@@ -154,6 +154,18 @@ describe("listProperties", () => {
     expect(desc).toEqual([...asc].reverse());
   });
 
+  it("ordena pela data de cadastro com `sortBy: createdAt` (AJUSTE-034)", async () => {
+    const created = await createProperty(buildInput(), HR);
+    const idsIn = async (sortOrder) =>
+      (await listProperties({ pageSize: 100, sortBy: "createdAt", sortOrder })).items.map(
+        (item) => item.id,
+      );
+    const newestFirst = await idsIn("desc");
+
+    expect(newestFirst[0]).toBe(created.id);
+    expect(await idsIn("asc")).toEqual([...newestFirst].reverse());
+  });
+
   it("devolve a última página quando a pedida passa do fim", async () => {
     const { pagination } = await listProperties({ page: 999, pageSize: 6 });
 

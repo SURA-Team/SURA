@@ -5,12 +5,17 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import ChipGroup from "@/components/ui/ChipGroup";
 import FilterChips from "@/components/ui/FilterChips";
-import FilterPanel from "@/components/ui/FilterPanel";
+import FilterPanel, { FILTER_PANEL_PRESENTATIONS } from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import SkeletonList from "@/components/ui/SkeletonList";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyList from "@/features/properties/components/PropertyList";
 import {
@@ -32,14 +37,11 @@ import {
 } from "@/features/properties/property-list-filters";
 import {
   PROPERTY_LIST_PAGE_SIZE,
-  PROPERTY_SORT_ORDERS,
   formatListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  formatSortLabel,
   hasMoreProperties,
   mergePropertyPages,
-  toggleSortOrder,
 } from "@/features/properties/property-list-pages";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -49,7 +51,7 @@ import {
   getPropertyFormOptions,
   listProperties,
 } from "@/services/properties/properties-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Lista de propriedades (TASK-ORG-012 e TASK-ORG-029; PROP 01 a 01.10).
@@ -72,7 +74,7 @@ export default function PropertiesScreen() {
   const [statusPillOpen, setStatusPillOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROPERTY_FILTERS);
-  const [sortOrder, setSortOrder] = useState(PROPERTY_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   // Opções do campo Região, vindas do servidor (SPEC-005, D8). A falha deixa só
   // esse campo indisponível; a lista e os outros filtros seguem.
   const [regionOptions, setRegionOptions] = useState({
@@ -128,7 +130,7 @@ export default function PropertiesScreen() {
       let isMounted = true;
       // Invalida qualquer carga em andamento, inclusive a de "Mostrar mais".
       const requestId = ++requestIdRef.current;
-      const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder });
+      const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort });
       if (queryKey !== queryKeyRef.current) {
         queryKeyRef.current = queryKey;
         loadedPagesRef.current = 1;
@@ -145,7 +147,7 @@ export default function PropertiesScreen() {
             pageSize: PROPERTY_LIST_PAGE_SIZE,
             search: debouncedSearch,
             filters: toPropertyListFilters(appliedFilters),
-            sortOrder,
+            ...sort,
           }),
         ),
       )
@@ -168,7 +170,7 @@ export default function PropertiesScreen() {
       return () => {
         isMounted = false;
       };
-  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sortOrder]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sort]);
 
   useFocusEffect(loadList);
 
@@ -187,7 +189,7 @@ export default function PropertiesScreen() {
       pageSize: 1,
       search: debouncedSearch,
       filters: toPropertyListFilters(draftFilters),
-      sortOrder,
+      ...sort,
     })
       .then((response) => {
         if (isCurrent) setPreview({ query, total: response.pagination.totalItems });
@@ -199,7 +201,7 @@ export default function PropertiesScreen() {
     return () => {
       isCurrent = false;
     };
-  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sortOrder]);
+  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sort]);
   const previewTotal = preview.query === previewQuery ? preview.total : null;
 
   // "Mostrar mais": pede a página seguinte e a junta às já carregadas.
@@ -214,7 +216,7 @@ export default function PropertiesScreen() {
       pageSize: PROPERTY_LIST_PAGE_SIZE,
       search: debouncedSearch,
       filters: toPropertyListFilters(appliedFilters),
-      sortOrder,
+      ...sort,
     })
       .then((response) => {
         // Uma busca ou um filtro novo começou enquanto esta carga corria.
@@ -237,10 +239,6 @@ export default function PropertiesScreen() {
   // `loadList`, que roda quando a consulta efetiva muda (depois do debounce).
   function handleSearchChange(value) {
     setSearch(value);
-  }
-
-  function handleSortPress() {
-    setSortOrder(toggleSortOrder);
   }
 
   function applyFilters(nextFilters) {
@@ -312,7 +310,7 @@ export default function PropertiesScreen() {
           action={
             canCreate
               ? {
-                  label: "Adicionar propriedade",
+                  label: "Cadastrar propriedade",
                   onPress: () => router.push("/properties/new"),
                   primary: true,
                 }
@@ -334,7 +332,7 @@ export default function PropertiesScreen() {
               ? `Não encontramos propriedades para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos propriedades com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhuma propriedade encontrada"
         />
       );
@@ -384,6 +382,7 @@ export default function PropertiesScreen() {
         <PageHeading
           subtitle="Gerencie todas as propriedades cadastradas."
           title="Propriedades"
+          variant="frame"
         />
 
         {isForbidden ? (
@@ -397,24 +396,23 @@ export default function PropertiesScreen() {
         ) : (
           <>
             <SearchFilterBar
+              // "Filtros" em pílula e texto da busca cinza (PROP 11.01).
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
               filtersVisible={filtersVisible}
               onChangeText={handleSearchChange}
-              onFilterPress={() => setFiltersVisible((visible) => !visible)}
+              onFilterPress={() => setFiltersVisible(true)}
               placeholder="Buscar propriedade"
               value={search}
-              // Busca e "Filtros" em pílula (PROP 05.49 a 05.51).
               variant={SEARCH_FILTER_VARIANTS.PILL}
             />
             {filtersVisible ? (
-              // PROP 01.1: tipo e região em seletores; a situação está na pílula
-              // da lista (PROP 19.01). "Limpar (n)" volta tipo e região ao padrão
-              // e já aplica na lista.
+              // PROP 05.50: folha que sobe do rodapé, com tipo e região; a
+              // situação está na pílula da lista (PROP 19.01). "Limpar (n)" volta
+              // tipo e região ao padrão e já aplica na lista.
               <FilterPanel
                 applyLabel={formatPreviewLabel(previewTotal)}
-                clearButtonStyle={BUTTON_STYLES.OUTLINE}
                 clearLabel={formatClearFiltersLabel(draftFilters)}
                 fields={buildPropertySelectFilterFields(regionField)}
-                fillApply
                 onApply={() => {
                   applyFilters(draftFilters);
                   setFiltersVisible(false);
@@ -423,39 +421,44 @@ export default function PropertiesScreen() {
                   setDraftFilters((current) => ({ ...current, [key]: value }))
                 }
                 onClear={handleClearFilters}
+                // Fechar sem "Ver N propriedades" descarta a escolha em andamento.
+                onClose={() => {
+                  setDraftFilters(appliedFilters);
+                  setFiltersVisible(false);
+                }}
+                presentation={FILTER_PANEL_PRESENTATIONS.SCROLL_SHEET}
                 title="Filtrar propriedades"
                 values={draftFilters}
+                visible
               />
             ) : null}
             {/* Pílula "Situação" da lista (PROP 19.01, DEC-114 q3). Aberta, mostra
                 os chips de situação; o frame dela está pedido à UX/UI. */}
-            {!filtersVisible ? (
-              <View style={styles.statusPill}>
-                <Pressable
-                  accessibilityHint="Escolhe a situação das propriedades da lista"
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: statusPillOpen }}
-                  onPress={() => setStatusPillOpen((open) => !open)}
-                  style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
-                >
-                  <Text style={styles.pillText}>{formatStatusPillLabel(appliedFilters.status)}</Text>
-                  <Icon
-                    color={colors.brand.primary}
-                    name={statusPillOpen ? "chevron-up" : "chevron-down"}
-                    size={16}
-                  />
-                </Pressable>
-                {statusPillOpen ? (
-                  <ChipGroup
-                    label="Situação"
-                    onChange={handleStatusChange}
-                    options={PROPERTY_STATUS_CHIP_OPTIONS}
-                    value={statusChipKey(appliedFilters.status)}
-                  />
-                ) : null}
-                {!appliedFilters.status ? <Text style={styles.pillHint}>{STATUS_ALL_HINT}</Text> : null}
-              </View>
-            ) : null}
+            <View style={styles.statusPill}>
+              <Pressable
+                accessibilityHint="Escolhe a situação das propriedades da lista"
+                accessibilityRole="button"
+                accessibilityState={{ expanded: statusPillOpen }}
+                onPress={() => setStatusPillOpen((open) => !open)}
+                style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+              >
+                <Text style={styles.pillText}>{formatStatusPillLabel(appliedFilters.status)}</Text>
+                <Icon
+                  color={colors.brand.primary}
+                  name={statusPillOpen ? "chevron-up" : "chevron-down"}
+                  size={16}
+                />
+              </Pressable>
+              {statusPillOpen ? (
+                <ChipGroup
+                  label="Situação"
+                  onChange={handleStatusChange}
+                  options={PROPERTY_STATUS_CHIP_OPTIONS}
+                  value={statusChipKey(appliedFilters.status)}
+                />
+              ) : null}
+              {!appliedFilters.status ? <Text style={styles.pillHint}>{STATUS_ALL_HINT}</Text> : null}
+            </View>
             {/* PROP 11.03: sem o Serviço de Usuários, o aviso fica acima do total. */}
             {hasList && items.some((property) => property.collaboratorsCount === null) ? (
               <InlineAlert
@@ -466,21 +469,11 @@ export default function PropertiesScreen() {
                 tone={ALERT_TONES.WARNING}
               />
             ) : null}
-            {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros.
-                Com o painel aberto, a lista vem logo abaixo dele (PROP 01.1). */}
-            {hasList && !filtersVisible ? (
-              <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
-                <Pressable
-                  accessibilityHint="Alterna a ordem dos nomes entre A–Z e Z–A"
-                  accessibilityRole="button"
-                  hitSlop={4}
-                  onPress={handleSortPress}
-                  style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.sortText}>{formatSortLabel(sortOrder)}</Text>
-                  <Icon color={colors.brand.primary} name="chevron-down" size={16} />
-                </Pressable>
+            {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros. */}
+            {hasList ? (
+              <View style={sortRowStyles.row}>
+                <Text style={sortRowStyles.total}>{formatListTotal(totalItems, isFiltering)}</Text>
+                <SortControl onChange={setSort} sort={sort} />
               </View>
             ) : null}
             <FilterChips
@@ -500,9 +493,7 @@ export default function PropertiesScreen() {
       {canCreate && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="plus"
-            iconSize={20}
-            label="Adicionar propriedade"
+            label="Cadastrar propriedade"
             onPress={() => router.push("/properties/new")}
             size={BUTTON_SIZES.LARGE}
             style={styles.addButton}
@@ -530,15 +521,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  // "70 propriedades" e "Ordenar: A–Z" (PROP 01).
+  // "70 propriedades" e "Ordenar: Nome" (PROP 11.01).
   collaboratorsAlert: { borderWidth: 0, borderRadius: 12 },
   collaboratorsAlertText: {
     ...fontVariants.inter.medium,
@@ -546,15 +533,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.status.warningText,
   },
-  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  listTotal: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    color: colors.palette.grey[900],
-  },
-  sortButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 12 },
-  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
   // "Situação: Todas" (PROP 19.01).
   statusPill: { gap: 8 },
   pill: {

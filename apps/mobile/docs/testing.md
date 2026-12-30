@@ -176,8 +176,8 @@ pede 10 propriedades por vez, junta a página seguinte às já carregadas e, se 
 carga falhar, mantém as carregadas com "Tentar novamente";
 `property-list-pages.test.js` cobre a junção das páginas e "Mostrando X de Y
 propriedades". O mesmo `property-list-states.test.js` cobre o painel de
-filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
-fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
+filtros (tipo, lista de regiões, "Ver N propriedades" e "Limpar (n)") e o botão
+fixo "Cadastrar propriedade". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
 esta ação" (PROP 05.42); na web, abrir essas URLs direto reinicia o app e
 pede login.
@@ -196,7 +196,7 @@ telas de setor sobre o mock: o detalhe mostra as propriedades em que o setor
 está ativo, os cargos do setor só para leitura (inclusive o cargo recém-vinculado
 por `replaceSectorJobTitles`) e nunca o código interno, e só oferece editar e
 inativar com a permissão; o cadastro não avança sem nome nem tipo, aponta o nome repetido e
-termina no pop-up "Setor cadastrado"; o cadastro e a edição mostram "Sem
+termina na conclusão "<nome> cadastrado!", na própria página; o cadastro e a edição mostram "Sem
 permissão para esta ação" ao perfil `manager`. `sector-form-model.test.js` cobre
 a validação e a leitura das recusas.
 `src/features/job-titles/__tests__/job-title-screens.test.js` cobre a busca por
@@ -242,6 +242,10 @@ um segundo 412 durante a revisão, sem perder o que foi digitado.
 `src/features/properties/__tests__/property-edit-compiled.test.js` abre a edição
 da propriedade compilada com o React Compiler, como no aplicativo. O Jest não o
 aplica, e os demais testes não pegam o que quebra só no código compilado.
+`src/features/sectors/__tests__/sector-new-compiled.test.js` faz o mesmo com o
+cadastro de setor, do formulário à conclusão.
+`src/components/ui/__tests__/date-field-compiled.test.js` (AJUSTE-031) faz o mesmo com
+o botão do calendário, que travava no aparelho toda tela com campo de data.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
@@ -378,8 +382,17 @@ enquanto uma está em andamento.
 detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
 
 `src/features/sectors/__tests__/sector-card.test.js` confere a presença do cartão
-de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes") e
-que o código interno não aparece.
+de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes"),
+que o código interno não aparece e que o cartão abre ao toque.
+`sector-presence-card.test.js` cobre o quadro de presença, e
+`sector-list-screen.test.js`, a tela da lista e o painel de filtros.
+
+O menu da mensagem (AJUSTE-007) tem os testes em
+`src/features/chat/components/MessageActions/__tests__/`: `menu-height.test.js`
+confere as contas da altura, `menu-sheet.test.js`, a folha, e `copy-text.test.js`,
+"Copiar texto". O gesto e a animação não rodam no Jest: `__mocks__/` substitui o
+`react-native-gesture-handler`, o `react-native-reanimated` e o
+`react-native-worklets`, e o teste chama as funções do gesto no lugar do dedo.
 
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
@@ -418,8 +431,8 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Uma senha com mais de 72 bytes em UTF-8 (por exemplo, 37 letras “é”)
       mostra “Sua senha é muito longa.” e não é enviada; com 36 “é”, é enviada.
 - [ ] Login válido navega para `/home`.
-- [ ] Credenciais inválidas exibem mensagem apropriada.
-- [ ] Conta bloqueada/inativa exibe mensagem apropriada.
+- [ ] Senha errada, e-mail inexistente e conta inativa mostram o mesmo aviso: “Não foi possível entrar”.
+- [ ] Sem internet, o aviso é “Não foi possível conectar”.
 - [ ] Timeout ou API indisponível não trava a interface.
 - [ ] Múltiplos toques não geram requisições duplicadas, quando houver loading.
 
@@ -427,8 +440,7 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 - [ ] Reabrir o app com sessão salva pede biometria ou PIN depois da animação de
       abertura e, desbloqueado, abre a home sem tela de sucesso.
-- [ ] Cancelar ou recusar o desbloqueio abre o login com “Entre com seu e-mail e
-      sua senha para continuar.”
+- [ ] Cancelar ou recusar o desbloqueio abre o login, sem caixa de aviso.
 - [ ] Aparelho só com PIN aceita o PIN; aparelho sem biometria nem PIN abre o
       login direto.
 - [ ] Em modo avião, depois do desbloqueio aparece “Sem conexão”; **Tentar
@@ -474,31 +486,32 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Abrir, buscar e filtrar mostram os cartões em esqueleto e "Carregando
       propriedades…" (PROP 01.5).
 - [ ] Acima da lista aparecem o total ("70 propriedades", ou "3 propriedades
-      encontradas" com busca ou filtros) e "Ordenar: A–Z"; tocar nele inverte a
-      ordem dos nomes e mostra "Ordenar: Z–A" (PROP 01 e 01.8, TASK-ORG-029).
-- [ ] "Adicionar propriedade" fica numa barra fixa no rodapé enquanto a lista
+      encontradas" com busca ou filtros) e "Ordenar: Nome" com a seta para cima;
+      tocar no texto troca para "Ordenar: Data", dos mais recentes, e tocar na
+      seta inverte a ordem (PROP 01 e 01.8, TASK-ORG-029 e AJUSTE-034).
+- [ ] "Cadastrar propriedade" fica numa barra fixa no rodapé enquanto a lista
       rola, e não aparece no estado vazio, que traz o botão no cartão
       (PROP 01 e 01.3, TASK-ORG-029).
 - [ ] A lista mostra 10 propriedades e "Mostrando 10 de <total> propriedades";
       "Mostrar mais" acrescenta as 10 seguintes sem tirar as já exibidas e some
       quando todas estão na tela (PROP 01, TASK-ORG-029).
-- [ ] "Situação" oferece só "Ativas" (o padrão, que inclui as em implantação) e
-      "Inativas"; as inativas só aparecem com "Inativas", e os filtros
-      aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
-      mesmo vale para setores e cargos. Na lista de propriedades, a situação
-      aparece em chips no painel (PROP 01.1, TASK-ORG-029).
-- [ ] No painel "Filtrar propriedades", "Ver N propriedades" mostra quantas a
+- [ ] "Situação" oferece "Todas" (o padrão), "Ativas" e "Inativas", também em
+      setores e cargos; os filtros aplicados viram chips com "Limpar filtros"
+      (PROP 01.8, TASK-ORG-027). Na lista de propriedades, a situação fica na
+      pílula "Situação: Todas", fora do painel (PROP 19.01, SPEC-019).
+- [ ] O painel "Filtrar propriedades" sobe do rodapé, com todas as regiões à
+      vista, e o "x" fecha sem aplicar. "Ver N propriedades" mostra quantas a
       busca e as escolhas do painel vão trazer antes de aplicar; "Limpar (n)"
-      conta tipo, região e "Inativas", volta tudo ao padrão e já aplica na
-      lista (PROP 01.1, TASK-ORG-029).
+      conta tipo e região, volta os dois ao padrão e já aplica na lista
+      (PROP 05.50, TASK-ORG-029).
 - [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
       "Limpar busca" limpa a busca e os filtros (PROP 01.2).
 - [ ] O CNPJ é encontrado com e sem máscara.
-- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade" nem as ações
+- [ ] Com o perfil `employee`, não aparecem "Cadastrar propriedade" nem as ações
       do detalhe.
-- [ ] O cartão mostra a seta, abre o detalhe ao toque e não tem o lápis; a
-      propriedade inativa aparece esmaecida, com o selo "Inativa" (PROP 01,
-      TASK-ORG-029).
+- [ ] A lista é um cartão só. Cada linha mostra o ícone, o selo ao lado do nome
+      e a seta, abre o detalhe ao toque e não tem o lápis; a propriedade inativa
+      tem o nome em cinza e o selo "Inativa" (PROP 11.01 e 19.01).
 - [ ] O cadastro mostra "Etapa X de 4 · cerca de 2 min", começa pelo CNPJ e
       tem a barra fixa no rodapé com "Cancelar" (ou "Voltar") e "Continuar:
       <próxima etapa>", e "Cadastrar propriedade" na última (PROP 02.1 a 02.4,
@@ -541,6 +554,13 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 
 Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 
+- [ ] Busca, "Filtros" e "Exportar relatório" ficam antes do quadro "Presença
+      nos hotéis e sedes", que alterna entre Propriedades e Colaboradores e tem
+      todas as barras roxas (SET 06.01).
+- [ ] O cartão tem ícone e seta, mostra "Colaboradores" inteiro e abre o detalhe
+      ao toque (SET 06.01).
+- [ ] O painel "Filtrar setores" sobe do rodapé. Tocar de novo em "Hotel" ou
+      "Sede" desmarca, e o "x" fecha sem aplicar (SET 06.13).
 - [ ] O cartão de Manutenção mostra "Presente em: Hotéis e sedes", e o de
       Qualidade, "Não vinculado a hotéis nem a sedes"; Marketing (inativo) não
       aparece na lista.
@@ -553,6 +573,9 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 - [ ] Buscar `erro` e exportar mostra "Não foi possível exportar".
 - [ ] Com a API real, a requisição de `/api/v1/sectors/report` leva o cabeçalho
       `Authorization` e a URL não tem token.
+- [ ] O cadastro tem as etapas em barras, a revisão com "Editar dados" e a
+      conclusão na própria página, com o nome do setor (SET 06.22 a 06.25).
+- [ ] A edição mostra "Situação" travada e os botões na barra de baixo (SET 06.49).
 - [ ] O detalhe da propriedade mostra os setores só para leitura, sem "Alterar
       setores do tipo".
 
@@ -674,6 +697,11 @@ alcançam.
 - [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
       situação ("Enviando…", "Esperando a internet", "Não enviada") de cada
       balão.
+- [ ] No menu da mensagem, rolar as opções não puxa a folha, puxar a barrinha não
+      rola as opções, e nada fica embaixo das barras do celular. Em celular pequeno
+      e com letra grande, dá para chegar até "Remover mensagem".
+- [ ] "Copiar texto" copia a mensagem, e o texto pode ser colado em outro
+      aplicativo.
 
 ### Teclado
 

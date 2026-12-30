@@ -413,32 +413,32 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
 
     expect(texts()).toContain(`${TOTAL} cargos`);
     expect(texts()).toContain("Ordenar: Nome");
-    expect(pressable("Ordem crescente")).toBeDefined();
+    expect(pressable("Ordem: Nome, de A a Z")).toBeDefined();
   });
 
   it("a seta inverte a ordem: Nome de Z a A", async () => {
     await render();
     const ascending = cardNames();
 
-    await tap("Ordem crescente");
+    await tap("Ordem: Nome, de A a Z");
 
     expect(lastQuery()).toEqual(expect.objectContaining({ sortBy: "name", sortOrder: "desc" }));
-    expect(pressable("Ordem decrescente")).toBeDefined();
+    expect(pressable("Ordem: Nome, de Z a A")).toBeDefined();
     expect(cardNames()[0]).not.toBe(ascending[0]);
   });
 
-  it("o critério troca entre Nome e Data, mantendo a seta", async () => {
+  it("ao trocar o critério, Data começa dos mais recentes e Nome, de A a Z (CARG 07.02; AJUSTE-034)", async () => {
     await render();
 
-    await tap("Ordenar por Nome");
+    await tap("Ordenar por nome");
 
     expect(lastQuery()).toEqual(
-      expect.objectContaining({ sortBy: "createdAt", sortOrder: "asc", page: 1 }),
+      expect.objectContaining({ sortBy: "createdAt", sortOrder: "desc", page: 1 }),
     );
     expect(texts()).toContain("Ordenar: Data");
 
-    await tap("Ordenar por Data");
-    expect(lastQuery()).toEqual(expect.objectContaining({ sortBy: "name" }));
+    await tap("Ordenar por data");
+    expect(lastQuery()).toEqual(expect.objectContaining({ sortBy: "name", sortOrder: "asc" }));
   });
 
   it("o card inteiro abre o detalhe do cargo (CARG 01)", async () => {

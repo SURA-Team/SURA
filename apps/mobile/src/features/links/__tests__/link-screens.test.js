@@ -162,8 +162,8 @@ describe("menu e tipos de vínculo", () => {
     expect(texts()).toContain("Vínculos");
   });
 
-  // TASK-ORG-045; VINC 01 da página REVIEW TELAS.
-  it("Vínculos fica abaixo de Estruturas, selecionado e com o ícone de 24 px", async () => {
+  // TASK-ORG-045. O tamanho do ícone é o do menu nos TAR 37.07 e 38.07 (AJUSTE-015).
+  it("Vínculos fica abaixo de Estruturas, selecionado e com o ícone de 20 px", async () => {
     await openMenu(["structures.sectors.read", "structures.jobTitles.read", "users.users.read"]);
     const labels = texts();
     const links = renderer.root.find(
@@ -175,7 +175,46 @@ describe("menu e tipos de vínculo", () => {
 
     expect(labels.indexOf("Vínculos")).toBeGreaterThan(labels.indexOf("Estruturas"));
     expect(labels.indexOf("Vínculos")).toBeLessThan(labels.indexOf("Usuários"));
-    expect(links.findByType(Icon).props).toMatchObject({ name: "link", size: 24 });
+    expect(links.findByType(Icon).props).toMatchObject({ name: "link", size: 20 });
+  });
+
+  // AJUSTE-002; frame 38.07.
+  it("cada item do menu tem o ícone do frame", async () => {
+    await openMenu([
+      "structures.properties.read",
+      "structures.sectors.read",
+      "structures.jobTitles.read",
+      "users.users.read",
+      "files.files.read",
+      "tasks.tasks.read",
+    ]);
+    // O último é o mais interno: o próprio item, e não o que o envolve.
+    const itemOf = (label) =>
+      renderer.root
+        .findAll(
+          (node) =>
+            typeof node.props.onPress === "function" &&
+            node.findAll((child) => child.props.children === label).length > 0,
+        )
+        .at(-1);
+    const iconOf = (label) => itemOf(label).findAllByType(Icon)[0].props.name;
+
+    expect(["Tela Inicial", "Estruturas", "Tarefas"].map(iconOf)).toEqual([
+      "home",
+      "tree-structure",
+      "task",
+    ]);
+    if (!texts().includes("Setores")) {
+      await act(async () => itemOf("Estruturas").props.onPress());
+    }
+    expect(
+      ["Propriedades", "Setores", "Cargos", "Vínculos", "Usuários", "Arquivos", "Chat"].map(iconOf),
+    ).toEqual(["building", "list", "user", "link", "users", "folder", "thread"]);
+    expect(
+      renderer.root
+        .findAll((node) => node.props.label === "Fechar menu" && node.props.icon)
+        .map((node) => node.props.icon),
+    ).toEqual(["x"]);
   });
 
   it("não mostra o tipo Perfis a quem não é admin", async () => {
@@ -222,11 +261,11 @@ describe("menu e tipos de vínculo", () => {
 
     expect(cards.map((card) => [card.title, card.icon])).toEqual([
       ["Propriedades", "building"],
-      ["Setores", "grid"],
-      ["Cargos", "briefcase"],
-      ["Perfis", "users"],
+      ["Setores", "list"],
+      ["Cargos", "user"],
+      ["Perfis", "shield"],
     ]);
-    expect(cards.every((card) => card.badge.label === "Pode editar" && card.badge.icon === "edit")).toBe(
+    expect(cards.every((card) => card.badge.label === "Pode editar" && card.badge.icon === "pencil")).toBe(
       true,
     );
     expect(cards[0].meta).toBe("2 tipos");

@@ -61,8 +61,8 @@ describe("inativação", () => {
     expect(dialog.sections).toEqual([
       {
         rows: [
-          { icon: "user-plus-phosphor", iconColor: "#7A4A00", text: "3 convites pendentes serão cancelados." },
-          { icon: "clock-outline", text: "Histórico mantido · dá para reativar depois." },
+          { icon: "user-plus", iconColor: "#7A4A00", text: "3 convites pendentes serão cancelados." },
+          { icon: "clock", text: "Histórico mantido · dá para reativar depois." },
         ],
       },
     ]);
@@ -88,7 +88,7 @@ describe("inativação", () => {
       const dialog = inactivationConfirmDialog("Sede", jest.fn(), { pendingInvitationsCount });
 
       expect(dialog.sections[0].rows).toEqual([
-        { icon: "clock-outline", text: "Histórico mantido · dá para reativar depois." },
+        { icon: "clock", text: "Histórico mantido · dá para reativar depois." },
       ]);
     },
   );
@@ -106,10 +106,10 @@ describe("inativação", () => {
       "A Sede Curitiba ainda tem pessoas ativas. Transfira ou inative essas pessoas antes.",
     );
     expect(dialog.sections).toMatchObject([
-      { title: "O que impede", rows: [{ icon: "users-phosphor", text: "120 pessoas ativas" }] },
+      { title: "O que impede", rows: [{ icon: "users", text: "120 pessoas ativas" }] },
       {
         title: "Ao inativar, também",
-        rows: [{ icon: "user-plus-phosphor", text: "3 convites pendentes seriam cancelados. Eles não impedem." }],
+        rows: [{ icon: "user-plus", text: "3 convites pendentes seriam cancelados. Eles não impedem." }],
       },
     ]);
     expect(dialog.primaryAction).toMatchObject({

@@ -6,16 +6,18 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard from "@/components/ui/StateCard";
-import LinkCard from "@/features/links/components/LinkCard";
-import {
-  LIST_SORT_ORDERS,
-  LinkListHeader,
-  LinkLoadMore,
-} from "@/features/links/components/LinkListControls";
+import LinkCard, { LINK_CARD_VARIANTS } from "@/features/links/components/LinkCard";
+import LinkList from "@/features/links/components/LinkList";
+import { LinkListHeader, LinkLoadMore } from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, describeSectorTypes } from "@/features/links/link-messages";
+import { listStatusBadge } from "@/features/links/link-presentation";
 import {
   EMPTY_SECTOR_FILTERS,
   buildSectorFilterChips,
@@ -32,11 +34,12 @@ import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import useLoadMoreList from "@/features/links/use-load-more-list";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
+  SECTOR_STATUS,
   getSectorFormOptions,
   getSectorJobTitles,
   listSectors,
 } from "@/services/sectors/sectors-service";
-import { colors, fontVariants } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 // Dez por vez, como o "Mostrar mais 10" do VINC 08.23 (D16 da SPEC-008).
 const PAGE_SIZE = 10;
@@ -86,7 +89,7 @@ export default function LinkSectorsScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_SECTOR_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_SECTOR_FILTERS);
-  const [sortOrder, setSortOrder] = useState(LIST_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   // Tipos de setor do servidor, para o filtro (SPEC-006, D7); sem eles, o
   // filtro de tipo fica só com "Todos os tipos".
   const [typeOptions, setTypeOptions] = useState([]);
@@ -115,16 +118,16 @@ export default function LinkSectorsScreen() {
         pageSize: PAGE_SIZE,
         search: debouncedSearch,
         filters: appliedFilters,
-        sortOrder,
+        ...sort,
       });
       return { ...response, details: await countJobTitles(response.items) };
     },
-    [appliedFilters, debouncedSearch, sortOrder],
+    [appliedFilters, debouncedSearch, sort],
   );
   const list = useLoadMoreList({
     enabled: permissionsLoaded && canRead,
     pageSize: PAGE_SIZE,
-    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder }),
+    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort }),
     fetchPage,
   });
   const { loadState } = list;
@@ -146,12 +149,6 @@ export default function LinkSectorsScreen() {
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-  }
-
-  function toggleSort() {
-    setSortOrder((current) =>
-      current === LIST_SORT_ORDERS.DESC ? LIST_SORT_ORDERS.ASC : LIST_SORT_ORDERS.DESC,
-    );
   }
 
   // "Limpar busca" limpa a busca e os filtros (seção 5.1 da especificação).
@@ -184,7 +181,7 @@ export default function LinkSectorsScreen() {
       return (
         <StateCard
           description="Cadastre um setor para escolher os cargos dele."
-          icon="sector"
+          icon="list"
           title="Nenhum setor cadastrado ainda"
         />
       );
@@ -199,7 +196,7 @@ export default function LinkSectorsScreen() {
               ? `Nenhum setor corresponde a “${debouncedSearch}”.`
               : "Não encontramos setores com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum setor encontrado"
         />
       );
@@ -207,26 +204,28 @@ export default function LinkSectorsScreen() {
 
     return (
       <>
-        <View style={styles.list}>
+        <LinkList>
           {list.items.map((sector) => {
             const status = getSectorStatusPresentation(sector.status);
             const count = list.details[sector.id];
 
-            // VINC 08.23: ícone de grade, tipos sob o nome, "N cargos" no
-            // rodapé e a situação à direita.
+            // VINC 08.23: tipos sob o nome, "N cargos" embaixo e a situação ao
+            // lado do nome.
             return (
               <LinkCard
-                badges={[{ ...status, accessibilityLabel: `Situação: ${status.label}` }]}
-                icon="grid"
+                badges={[listStatusBadge(status, sector.status === SECTOR_STATUS.ACTIVE)]}
+                icon="list"
                 key={sector.id}
+                lineLimit={2}
                 lines={[describePresence(sector.presence)]}
                 meta={count === undefined ? undefined : countLabel(count, "cargo", "cargos")}
                 onPress={() => router.push(`/links/sectors/${sector.id}`)}
                 title={sector.name}
+                variant={LINK_CARD_VARIANTS.ROW}
               />
             );
           })}
-        </View>
+        </LinkList>
         <LinkLoadMore
           entity="os setores"
           failed={list.loadMoreFailed}
@@ -254,6 +253,7 @@ export default function LinkSectorsScreen() {
           onBack={leave}
           subtitle="Escolha um setor para ver e editar os cargos."
           title="Setores"
+          variant="frame"
         />
 
         {isForbidden ? (
@@ -261,11 +261,13 @@ export default function LinkSectorsScreen() {
         ) : (
           <>
             <SearchFilterBar
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
               filtersVisible={filtersVisible}
               onChangeText={handleSearchChange}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar setor"
               value={search}
+              variant={SEARCH_FILTER_VARIANTS.PILL}
             />
             {filtersVisible ? (
               <FilterPanel
@@ -286,8 +288,8 @@ export default function LinkSectorsScreen() {
             {hasList && !filtersVisible ? (
               <LinkListHeader
                 itemLabels={SECTOR_LABELS}
-                onToggleSort={toggleSort}
-                sortOrder={sortOrder}
+                onSortChange={setSort}
+                sort={sort}
                 total={list.totalItems}
               />
             ) : null}
@@ -309,8 +311,6 @@ export default function LinkSectorsScreen() {
       {canCreate && !isForbidden ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="plus"
-            iconSize={20}
             label="Adicionar setor"
             onPress={() => router.push("/sectors/new")}
             size={BUTTON_SIZES.LARGE}
@@ -330,21 +330,17 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 08.23: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
   },
-  list: { gap: 16 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },

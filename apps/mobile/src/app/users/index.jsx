@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Icon from "@/components/ui/Icon";
+import { StyleSheet, Text, View } from "react-native";
 import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import {
   UserListEmptyState,
   UserListErrorState,
@@ -21,19 +22,13 @@ import { getOptionsState } from "@/features/users/structure-options-state";
 import useServiceContext from "@/features/users/useServiceContext";
 import useUserList, { LOAD_MORE_STATUS } from "@/features/users/useUserList";
 import {
-  DEFAULT_USER_SORT,
   EMPTY_USER_FILTERS,
-  USER_SORT_ORDERS,
   buildUserFilterChips,
-  describeSort,
   formatFiltersButtonLabel,
-  formatSortFieldLabel,
   initialUserFilters,
   isListNarrowed,
   removeUserFilter,
   toServiceFilters,
-  toggleSortField,
-  toggleSortOrder,
 } from "@/features/users/user-list-model";
 import {
   formatLoadMoreLabel,
@@ -58,38 +53,6 @@ const isEmptySearch = (value) => value === "";
 
 function openInvite() {
   router.push("/users/invite");
-}
-
-/** Critério, "Nome" ou "Data", e a seta da direção (DOC-056; SPEC-015, D8). */
-function SortControl({ sort, onChange }) {
-  return (
-    <View style={styles.sort}>
-      <Pressable
-        accessibilityHint="Troca o critério entre nome e data"
-        accessibilityLabel={`Ordenar por ${formatSortFieldLabel(sort).toLowerCase()}`}
-        accessibilityRole="button"
-        hitSlop={{ top: 12, bottom: 12, left: 12 }}
-        onPress={() => onChange(toggleSortField)}
-        style={({ pressed }) => pressed && styles.pressed}
-      >
-        <Text style={styles.sortText}>{formatSortFieldLabel(sort)}</Text>
-      </Pressable>
-      <Pressable
-        accessibilityHint="Inverte a ordem da lista"
-        accessibilityLabel={`Ordem: ${describeSort(sort)}`}
-        accessibilityRole="button"
-        hitSlop={{ top: 12, bottom: 12, right: 12 }}
-        onPress={() => onChange(toggleSortOrder)}
-        style={({ pressed }) => [styles.sortArrow, pressed && styles.pressed]}
-      >
-        <Icon
-          color={colors.brand.primary}
-          name={sort.sortOrder === USER_SORT_ORDERS.DESC ? "sort-down" : "sort-up"}
-          size={16}
-        />
-      </Pressable>
-    </View>
-  );
 }
 
 /** Lista de usuários (SPEC-015, história 1; USR 15.01 a 15.16). */
@@ -118,7 +81,7 @@ export default function UsersScreen() {
   });
   const [appliedFilters, setAppliedFilters] = useState(initialFilters);
   const serviceFilters = useMemo(() => toServiceFilters(appliedFilters).filters, [appliedFilters]);
-  const [sort, setSort] = useState(DEFAULT_USER_SORT);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   const [filtersVisible, setFiltersVisible] = useState(false);
   // As opções só são buscadas quando o painel é aberto, ou quando a lista já abre
   // filtrada, para o chip mostrar o nome.
@@ -222,8 +185,8 @@ export default function UsersScreen() {
 
     return (
       <>
-        <View style={styles.listHeader}>
-          <Text style={styles.total}>{formatUserTotal(list.totalItems)}</Text>
+        <View style={sortRowStyles.row}>
+          <Text style={sortRowStyles.total}>{formatUserTotal(list.totalItems)}</Text>
           <SortControl onChange={setSort} sort={sort} />
         </View>
         <UserListCard>
@@ -313,27 +276,6 @@ export default function UsersScreen() {
 }
 
 const styles = StyleSheet.create({
-  listHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  total: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
-  },
-  sort: { flexDirection: "row", alignItems: "center" },
-  sortText: {
-    ...fontVariants.inter.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.brand.primary,
-  },
-  sortArrow: { paddingLeft: 6 },
-  pressed: { opacity: 0.72 },
   more: { gap: 10 },
   loadedSummary: {
     ...fontVariants.inter.regular,

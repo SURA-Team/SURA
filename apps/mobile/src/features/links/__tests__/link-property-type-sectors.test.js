@@ -188,6 +188,12 @@ describe("cenário 1: Propriedades (VINC 08.01 e 08.02)", () => {
     const cards = renderer.root.findAllByType(LinkCard);
 
     expect(cards.map((card) => card.props.title).sort()).toEqual(["Hotéis", "Sede"]);
+    // AJUSTE-025: topo e cartões do VINC 11.01, com o selo no verde do frame.
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
+    cards.forEach((card) => {
+      expect(card.props.variant).toBe("property-type");
+      expect(card.props.badges[0]).toMatchObject({ background: "#E7F5EC", color: "#1F6B3D" });
+    });
     const { propertiesCount } = await getPropertyTypeSectors("hotel");
     // VINC 11.01 (SPEC-011): "N propriedades · M setores".
     expect(texts()).toEqual(
@@ -207,6 +213,7 @@ describe("cenário 2: seleção com a barra fixa (VINC 08.06 e 08.07)", () => {
   it("conta as mudanças em \"Salvar alterações (N)\" e volta a desabilitar ao desfazer", async () => {
     await render(TypeSectorsScreen, hotel);
 
+    expect(renderer.root.findByType(PageHeading).props.variant).toBe("frame");
     expect(button("Salvar alterações").props.disabled).toBe(true);
     expect(hasButton("Cancelar")).toBe(true);
 

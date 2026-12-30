@@ -123,17 +123,20 @@ está no [ADR-013 — Identidade e papéis na autenticação](https://github.com
 
 ### Tratamento atual de erros de login
 
-| Condição | Mensagem apresentada |
-| --- | --- |
-| HTTP 400 ou 401 | Usuário ou senha inválidos |
-| HTTP 403 ou indicação de conta inativa/bloqueada | Usuário sem acesso ativo |
-| Timeout ou falha de rede | Não foi possível conectar ao servidor |
-| Demais falhas | Não foi possível realizar o login |
+O título e o texto do pop-up vêm de `getLoginErrorFeedback`
+(`services/http/errors.js`), pelo `status` e pelo `code`. A `message` da resposta
+nunca é exibida.
 
-O app também procura textos conhecidos na mensagem. Os códigos de erro oficiais
-estão no contrato de Autenticação e Acessos e no
-[ADR-019 — Respostas e erros de autorização](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
-a troca da busca por texto pelos códigos ainda não foi feita no app.
+| Condição | Título | Texto |
+| --- | --- | --- |
+| HTTP 400, 401 ou 403 | Não foi possível entrar | Confira seu e-mail e sua senha. |
+| `AUTH_TEMPORARY_PASSWORD_EXPIRED` | Não foi possível entrar | Orientação para quem tem a senha temporária vencida |
+| HTTP 429 | Muitas tentativas | Aguarde alguns minutos e tente novamente. |
+| Timeout ou falha de rede, sem resposta | Não foi possível conectar | Verifique sua internet e tente novamente. |
+| Demais falhas, como HTTP 500 e 503 | Não foi possível entrar agora | Tente novamente em alguns instantes. |
+
+Só a primeira linha também marca os dois campos em erro. O aviso é o mesmo para
+e-mail inexistente, senha errada e conta sem acesso (`RNF-SEG-07`).
 
 ## Redefinição de senha em três etapas
 
@@ -178,7 +181,7 @@ autenticadas.
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listProperties({ page, pageSize, search, filters, sortOrder })` | `GET /properties?page=&pageSize=&sortBy=name&sortOrder=&search=&type=&region=&status=`; `sortBy` só vai com `sortOrder` |
+| `listProperties({ page, pageSize, search, filters, sortBy, sortOrder })` | `GET /properties?page=&pageSize=&sortBy=&sortOrder=&search=&type=&region=&status=`; só com `sortOrder`, vai `sortBy=name` |
 | `getProperty(id)` | `GET /properties/{id}`, devolve `{ property, etag }` |
 | `listPropertyLinkedUsers(id, { page, pageSize, search })` | `GET /properties/{id}/linked-users?page=&pageSize=&search=`, sem `sectorId` (`structures.properties.read` e `users.links.read`); devolve `{ items, pagination, pendingInvitationsCount? }` (SPEC-018) |
 | `getPropertyFormOptions()` | `GET /properties/form-options` |
@@ -304,7 +307,7 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listSectors({ page, pageSize, search, filters, sortOrder })` | `GET /sectors?page=&pageSize=&sortOrder=&status=&search=&presence=&type=` |
+| `listSectors({ page, pageSize, search, filters, sortBy, sortOrder })` | `GET /sectors?page=&pageSize=&sortBy=&sortOrder=&status=&search=&presence=&type=` |
 | `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
 | `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
 | `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, propertiesCount, etag }` (`propertiesCount` só na consulta, e ausente fora do alcance; SPEC-011) |
@@ -325,8 +328,8 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 As telas de setor da TASK-ORG-013 usam essas operações assim:
 
 - a lista (`/sectors`) manda `status` pelo filtro "Situação" e abre o detalhe
-  por "Ver detalhes". O filtro "Propriedade" do frame não existe no contrato: a
-  tela usa `presence`, com o rótulo "Presente em";
+  ao tocar no cartão. O filtro "Propriedade" do frame não existe no contrato: a
+  tela usa `presence`, com o rótulo "Tipo de propriedade";
 - o detalhe (`/sectors/[id]`) mostra as propriedades em que o setor está ativo
   com `listProperties` filtrado por cada `type` da presença, como manda a
   descrição de `getSector`. Sem `structures.properties.read`, ou com falha nessa
@@ -523,6 +526,10 @@ Divergências conhecidas:
   vem omitido quando o Serviço de Arquivos não responde. O `rejected` abre o
   aviso de foto recusada depois da conclusão, e a foto nova vai por
   `updateMyProfile` com o `photoFileId`.
+- O nome de quem entrou, no menu e em "Eu (lembrete)" (`useMyName`), vem do
+  `getMyProfile` lido na abertura do acesso (`resolveAccessStage`). Fica só na memória,
+  preso ao id da pessoa. Se faltar, o perfil é consultado mais uma vez; sem o nome, as
+  telas usam o texto de reserva.
 
 Na reativação, a chave nasce na confirmação e vale até uma edição: "Tentar
 novamente" repete o mesmo envio. Só `IDEMPOTENCY_KEY_REUSED` gera outra chave sem
@@ -545,7 +552,7 @@ edição. Cada recusa (SPEC-016, research D11):
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder })` | `GET /job-titles?page=&pageSize=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
+| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortBy, sortOrder })` | `GET /job-titles?page=&pageSize=&sortBy=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
 | `getJobTitle(id)` | `GET /job-titles/{id}` |
 | `createJobTitle({ name, description? })` | `POST /job-titles` |
 | `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
@@ -1189,7 +1196,7 @@ interface já está no login; quem chamou não deve mostrar mensagem própria.
 
 Se a chamada repetida também receber HTTP 401, o cliente não tenta recuperar de
 novo: chama o handler registrado em `setSessionEndedHandler`, que apaga os tokens
-e abre o login com a orientação neutra, e falha com `code: "SESSION_ENDED"`.
+e abre o login, e falha com `code: "SESSION_ENDED"`.
 
 Um logout durante a retomada descarta o resultado dela: o usuário não volta a
 ficar autenticado, e tokens gravados pela renovação depois do logout são
