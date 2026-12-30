@@ -244,6 +244,8 @@ da propriedade compilada com o React Compiler, como no aplicativo. O Jest não o
 aplica, e os demais testes não pegam o que quebra só no código compilado.
 `src/features/sectors/__tests__/sector-new-compiled.test.js` faz o mesmo com o
 cadastro de setor, do formulário à conclusão.
+`src/components/ui/__tests__/date-field-compiled.test.js` (AJUSTE-031) faz o mesmo com
+o botão do calendário, que travava no aparelho toda tela com campo de data.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
