@@ -244,6 +244,23 @@ export function buildTaskChanges(task, form) {
   return changes;
 }
 
+/**
+ * Nome do colega que vai ser avisado do novo prazo ao salvar (TAR 36.17), ou `null`.
+ * Segue o aviso `tasks.dueDateChanged` do servidor (SPEC-037, D8): quem ganha a tarefa
+ * na mesma edição recebe só o da atribuição, e o lembrete não avisa ninguém. Com o prazo
+ * apagado ou ainda incompleto, não há prazo novo para anunciar.
+ */
+export function newDueNoticeNameOf(task, form) {
+  if (!form.assignee?.name) return null;
+  const dueErrors = validateTaskForm(form);
+  if (dueErrors.dueDate || dueErrors.dueTime) return null;
+  const changes = buildTaskChanges(task, form);
+  if ("assigneeId" in changes) return null;
+  const hasNewDue = Boolean(changes.dueDate) || "dueTime" in changes;
+
+  return hasNewDue ? form.assignee.name : null;
+}
+
 function pad(value) {
   return String(value).padStart(2, "0");
 }

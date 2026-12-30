@@ -6,7 +6,10 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import AppModal from "@/components/ui/AppModal";
@@ -345,7 +348,7 @@ export default function FilesScreen() {
               ? `Não encontramos arquivos para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos arquivos com os filtros aplicados. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum arquivo encontrado"
         />
       );
@@ -417,12 +420,13 @@ export default function FilesScreen() {
           <StateCard
             action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
             description="Fale com um administrador para liberar a consulta de arquivos da rede."
-            icon="lock-key"
+            icon="lock"
             title="Você não tem acesso a esta área"
           />
         ) : (
           <>
             <SearchFilterBar
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
               filtersVisible={filtersVisible}
               variant={SEARCH_FILTER_VARIANTS.PILL}
               onChangeText={setSearch}
@@ -513,8 +517,9 @@ export default function FilesScreen() {
                 buttonStyle={BUTTON_STYLES.OUTLINE}
                 label="Nova pasta"
                 onPress={() => setFolderForm(true)}
+                shrinkLabel
                 size={BUTTON_SIZES.LARGE}
-                style={styles.actionButton}
+                style={styles.newFolderButton}
                 textStyle={styles.uploadButtonText}
               />
             ) : null}
@@ -525,8 +530,9 @@ export default function FilesScreen() {
                 label="Enviar arquivo"
                 testID="enviar-arquivo-fixo"
                 onPress={openUpload}
+                shrinkLabel
                 size={BUTTON_SIZES.LARGE}
-                style={styles.actionButton}
+                style={styles.uploadButton}
                 textStyle={styles.uploadButtonText}
               />
             ) : null}
@@ -562,6 +568,7 @@ export default function FilesScreen() {
         onRequestClose={() => setFolderFailure(null)}
         primaryAction={{ label: "Entendi", onPress: () => setFolderFailure(null) }}
         title="Não foi possível criar a pasta"
+        variant="frame"
         visible={Boolean(folderFailure)}
       />
     </View>
@@ -591,9 +598,19 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   actionRow: { flexDirection: "row", gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" },
-  actionButton: { flex: 1, borderRadius: 12 },
+  // Com o recuo de 8, dá as larguras do ARQ 02.01 (143 e 203), e o texto cabe em
+  // telas estreitas.
+  newFolderButton: { flex: 2, paddingHorizontal: 8 },
+  uploadButton: { flex: 3, paddingHorizontal: 8 },
   uploadButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  // A margem desconta a área de toque da ordenação: a linha ocupa os 20 do texto (ARQ 02.01).
+  listHeader: {
+    marginVertical: -10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
   listTotal: {
     ...fontVariants.inter.semiBold,
     flexShrink: 1,

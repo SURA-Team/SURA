@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import SummaryCard from "@/components/ui/SummaryCard";
 import PropertyChangesView from "@/features/properties/components/PropertyChangesView";
 import PropertyEditForm from "@/features/properties/components/PropertyEditForm";
 import PropertyRevisionNotice from "@/features/properties/components/PropertyRevisionNotice";
@@ -37,7 +37,7 @@ import {
   getPropertyFormOptions,
   updateProperty,
 } from "@/services/properties/properties-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors } from "@/theme";
 
 /** Estado da tela para uma falha ao carregar a propriedade. */
 function loadStateForError(error) {
@@ -298,6 +298,7 @@ export default function EditPropertyScreen() {
       onBack={handleCancel}
       subtitle={canShowForm ? describeSection(section, property) : undefined}
       title="Editar propriedade"
+      variant="frame"
     />
   );
 
@@ -339,14 +340,11 @@ export default function EditPropertyScreen() {
             {revision ? (
               <PropertyRevisionNotice />
             ) : (
-              <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
-                <Text numberOfLines={2} style={styles.summaryTitle}>
-                  {property.name}
-                </Text>
-                <Text style={styles.summaryMeta}>
-                  {formatPropertyMeta(property, { withStatus: true })}
-                </Text>
-              </Card>
+              <SummaryCard
+                caption={formatPropertyMeta(property, { withStatus: true })}
+                icon="building"
+                title={property.name}
+              />
             )}
           </>
         }
@@ -398,18 +396,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
-  },
-  summary: { gap: 6 },
-  summaryTitle: {
-    ...typography.h4,
-    ...fontVariants.inter.semiBold,
-    color: colors.wireframe.heading,
-  },
-  summaryMeta: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
   },
 });

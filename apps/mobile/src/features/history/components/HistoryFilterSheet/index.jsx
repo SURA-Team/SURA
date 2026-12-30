@@ -165,6 +165,9 @@ export default function HistoryFilterSheet({ filters, subject, onCount, onApply,
     <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible>
       <Pressable
         accessibilityLabel="Fechar"
+        // Senão, o leitor de tela do iPhone lê a folha inteira como um botão só e não
+        // chega às datas nem ao calendário. Para ele, quem fecha é o "x".
+        accessible={false}
         onLayout={(event) => setOverlayLayout(event.nativeEvent.layout)}
         onPress={onClose}
         style={[styles.overlay, lift > 0 && { paddingBottom: lift }]}

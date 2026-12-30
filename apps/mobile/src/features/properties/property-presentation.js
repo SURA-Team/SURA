@@ -42,6 +42,27 @@ export function getPropertyTypeLabel(type) {
   return TYPE_LABELS[type] ?? "Tipo não informado";
 }
 
+/**
+ * Estados do formulário só com o nome, em ordem alfabética: o servidor manda "PR
+ * — Paraná", e os frames mostram "Paraná" (PROP 05.07 e 05.52).
+ *
+ * @param {{ label: string, value: string }[]} [states] `states` de
+ *   `getPropertyFormOptions`.
+ */
+export function getStateNameOptions(states) {
+  return (states ?? [])
+    .map(({ label, value }) => {
+      const prefix = `${value} — `;
+      return { value, label: label.startsWith(prefix) ? label.slice(prefix.length) : label };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+}
+
+/** Nome do estado, ou a sigla quando ele não está na lista. */
+export function getStateName(states, stateCode) {
+  return getStateNameOptions(states).find((state) => state.value === stateCode)?.label ?? stateCode;
+}
+
 // O contrato guarda CNPJ, CEP e telefone só com dígitos; a máscara é da tela.
 export const formatDocument = maskDocument;
 export const formatZipCode = maskZipCode;

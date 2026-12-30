@@ -26,6 +26,7 @@ import {
   USERS_PAGE_SIZE,
   buildInitialUsers,
   inviterFor,
+  mockAccountNameOf,
 } from "../mocks/fixtures/users-fixtures";
 import {
   MOCK_FILE_REJECTED_PATTERN,
@@ -1082,8 +1083,10 @@ export async function getMyProfile(context = {}) {
 
   const user = findSelf(context);
   if (!user) {
+    const name = mockAccountNameOf(context?.userId);
     return {
       id: context?.userId,
+      ...(name ? { name } : {}),
       email: normalizeEmail(context?.email),
       status: USER_STATUS.ACTIVE,
       documentFileIds: [],

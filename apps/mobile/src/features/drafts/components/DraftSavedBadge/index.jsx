@@ -11,7 +11,7 @@ import { SAVED_BADGE } from "../../draft-messages";
 export default function DraftSavedBadge() {
   return (
     <View accessibilityLiveRegion="polite" accessible style={styles.badge}>
-      <Icon color={colors.status.successText} name="check" size={14} />
+      <Icon color={colors.status.successText} name="check" size={16} />
       <Text style={styles.label}>{SAVED_BADGE}</Text>
     </View>
   );

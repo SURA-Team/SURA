@@ -82,6 +82,8 @@ const FRAME_TONES = {
  * @param {{ label: string, onPress: () => void, primary?: boolean, disabled?: boolean,
  *   style?: object, textStyle?: object }} [action] botão único do cartão; contorno
  *   por padrão, preenchido com `primary`.
+ * @param {object} [titleStyle] letra do título, para o frame que a desenha diferente,
+ *   como o NOTIF 40.10.
  * @param {"default" | "frame"} [appearance] `STATE_CARD_APPEARANCES`, para os
  *   frames de cargo.
  * @param {"default" | "frame"} [variant] `frame` segue o "Estado" das páginas
@@ -101,6 +103,7 @@ export default function StateCard({
   appearance = STATE_CARD_APPEARANCES.DEFAULT,
   variant = "default",
   style,
+  titleStyle,
 }) {
   const isJobTitleFrame = appearance === STATE_CARD_APPEARANCES.FRAME;
   const isPropertyFrame = !isJobTitleFrame && variant === "frame";
@@ -114,7 +117,7 @@ export default function StateCard({
       <View style={[styles.circle, { backgroundColor: config.circle }]}>
         <Icon color={iconColor ?? config.icon} name={icon} size={iconSize ?? (isFrame ? 32 : 28)} />
       </View>
-      <Text accessibilityRole="header" style={[styles.title, isFrame && frameStyles.title]}>
+      <Text accessibilityRole="header" style={[styles.title, isFrame && frameStyles.title, titleStyle]}>
         {title}
       </Text>
       {description ? (
@@ -144,8 +147,14 @@ export default function StateCard({
           label={secondaryAction.label}
           onPress={secondaryAction.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, action && styles.actionWide, styles.actionOutline]}
-          textStyle={styles.actionText}
+          style={[
+            styles.action,
+            action && styles.actionWide,
+            styles.actionOutline,
+            isFrame && frameStyles.action,
+            isFrame && frameStyles.actionOutline,
+          ]}
+          textStyle={[styles.actionText, isFrame && frameStyles.actionText]}
         />
       ) : null}
     </View>
