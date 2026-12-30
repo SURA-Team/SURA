@@ -7,8 +7,10 @@ const { act, create } = require("react-test-renderer");
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
+const Icon = require("@/components/ui/Icon").default;
 const SelectField = require("@/components/ui/SelectField").default;
 const TextField = require("@/components/ui/TextField").default;
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const InvitationForm = require("@/features/users/components/InvitationForm").default;
 const LockedField = require("@/features/users/components/LockedField").default;
 const {
@@ -105,6 +107,25 @@ describe("etapa única (cenário 2.1)", () => {
     );
     expect(JSON.stringify(renderer.toJSON())).not.toMatch(/rascunho/i);
     expect(texts()).not.toContain("Alguns campos não podem ser mudados");
+  });
+
+  it("a data de admissão também vem do calendário, de 01/01/2000 até hoje (USR 15.18)", async () => {
+    const onChange = jest.fn();
+    render({ onChange });
+    expect(
+      renderer.root.findAllByType(Icon).filter((node) => node.props.name === "calendar"),
+    ).toHaveLength(1);
+
+    const calendar = await pickDate(
+      renderer.root,
+      "Abrir o calendário: Data de admissão",
+      new Date(2026, 9, 5),
+    );
+
+    expect(calendar.value).toEqual(new Date(2026, 9, 14));
+    expect(calendar.minimumDate).toEqual(new Date(2000, 0, 1));
+    expect(calendar.maximumDate.toDateString()).toBe(new Date().toDateString());
+    expect(onChange.mock.calls).toEqual([["admissionDate", "05/10/2026"]]);
   });
 });
 

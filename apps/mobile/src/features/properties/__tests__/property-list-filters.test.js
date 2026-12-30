@@ -55,8 +55,8 @@ describe("filtros da lista de propriedades", () => {
   });
 });
 
-describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
-  it("situação em chips, Todas, Ativas e Inativas; tipo e região em seletores", () => {
+describe("painel de filtros de propriedades (PROP 05.50, TASK-ORG-029)", () => {
+  it("situação em chips, Todas, Ativas e Inativas; tipo e região no painel", () => {
     expect(PROPERTY_STATUS_CHIP_OPTIONS.map((option) => option.label)).toEqual([
       "Todas",
       "Ativas",
@@ -65,6 +65,20 @@ describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
     expect(
       buildPropertySelectFilterFields(buildRegionField({})).map((field) => field.key),
     ).toEqual(["type", "region"]);
+  });
+
+  it("a região vira lista com as opções do servidor; sem elas, o campo com o aviso", () => {
+    const displays = (state, regions = []) =>
+      buildPropertySelectFilterFields(buildRegionField({ state, regions })).map(
+        (field) => field.display,
+      );
+
+    expect(displays(REGION_OPTIONS_STATE.READY, [{ label: "Sul", value: "south" }])).toEqual([
+      "select",
+      "list",
+    ]);
+    expect(displays(REGION_OPTIONS_STATE.LOADING)).toEqual(["select", "select"]);
+    expect(displays(REGION_OPTIONS_STATE.ERROR)).toEqual(["select", "select"]);
   });
 
   // SPEC-019, história 1 (H1.1 e H1.3 no aplicativo; FR-012; D3).

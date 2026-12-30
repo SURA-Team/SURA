@@ -288,6 +288,11 @@ export function endOfDisplayDate(text) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59);
 }
 
+/** Limite do calendário da validade: vale até o fim do dia, então hoje ainda serve. */
+export function getGrantDateLimits(now = new Date()) {
+  return { minimumDate: now };
+}
+
 /**
  * Confere o formulário antes de chamar o servidor, que confere de novo (US3-c2):
  * devolve os erros por campo, ou o corpo de `createFolderGrant` do tipo `user`.

@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-12-17
+atualizado_em: 2026-12-29
 tags:
   - tipo/ux
   - status/aprovado
@@ -136,14 +136,14 @@ O limite de 72 bytes em UTF-8 permanece como regra interna de validação, mas n
 | --- | --- |
 | Motivo da solicitação nativa de desbloqueio | **Desbloqueie o aparelho para continuar no SURA.** |
 | Processamento depois do desbloqueio | **Retomando seu acesso...** |
-| Retorno ao login quando a retomada não puder ser concluída | **Entre com seu e-mail e sua senha para continuar.** |
+| Retorno ao login quando a retomada não puder ser concluída | Sem aviso próprio: vale o texto da tela de login, **Use seu e-mail e sua senha para continuar.** |
 | Sem conexão antes da renovação — título | **Sem conexão** |
 | Sem conexão antes da renovação — mensagem | **Conecte-se à internet para continuar.** |
 | Sem conexão antes da renovação — ação | **Tentar novamente** |
 | Conexão perdida durante a renovação — mensagem | **Não foi possível retomar seu acesso. Conecte-se à internet e entre novamente.** |
 | Conexão perdida durante a renovação — ação | **Ir para o login** |
 
-A orientação de retorno ao login é a mesma para desbloqueio recusado, desbloqueio cancelado, aparelho sem biometria nem PIN e falha da renovação. A mensagem não informa o motivo técnico da falha.
+O retorno ao login é igual para desbloqueio recusado, desbloqueio cancelado, aparelho sem biometria nem PIN e falha da renovação. A tela não informa o motivo técnico da falha nem mostra uma caixa de aviso, que repetiria o texto abaixo do título.
 
 A ação **Tentar novamente** só é usada quando o aplicativo confirma que o refresh token ainda não foi enviado. Se a conexão for perdida durante a renovação, a interface não oferece nova tentativa com o mesmo token e direciona o usuário ao login.
 

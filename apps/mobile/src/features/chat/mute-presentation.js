@@ -8,7 +8,7 @@ import { describeConversation } from "./conversation-presentation";
 
 /** Opções da folha, na ordem do CHAT 28.05. */
 export const MUTE_OPTIONS = Object.freeze([
-  { value: MUTE_DURATION.EIGHT_HOURS, icon: "clock-regular", label: "Por 8 horas" },
+  { value: MUTE_DURATION.EIGHT_HOURS, icon: "clock", label: "Por 8 horas" },
   { value: MUTE_DURATION.ONE_WEEK, icon: "calendar", label: "Por 1 semana" },
   {
     value: MUTE_DURATION.ALWAYS,

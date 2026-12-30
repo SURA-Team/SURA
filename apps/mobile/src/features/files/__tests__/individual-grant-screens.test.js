@@ -42,8 +42,9 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
 });
 
 const React = require("react");
-const { Text, TextInput } = require("react-native");
+const { StyleSheet, Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const FolderAccessScreen = require("@/app/files/folders/[id]/access").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
 const foldersMock = require("@/services/files/folders-service.mock");
@@ -80,6 +81,10 @@ function texts() {
 }
 
 const hasText = (text) => texts().some((value) => value.includes(text));
+
+const styleOf = (node) => StyleSheet.flatten(node.props.style);
+const textStyle = (content) =>
+  styleOf(renderer.root.findAllByType(Text).find((node) => node.props.children === content));
 
 function pressable(label) {
   return renderer.root.findAll(
@@ -160,6 +165,42 @@ describe("acesso por pessoa (ARQ 02.29 a 02.34)", () => {
     expect(hasText("O acesso termina sozinho nesta data.")).toBe(true);
   });
 
+  it("topo, nomes e campos seguem o Figma (ARQ 02.29)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+
+    expect(textStyle("Voltar")).toMatchObject({ fontFamily: "Inter_500Medium", color: "#1A1265" });
+    expect(textStyle("Acesso por pessoa")).toMatchObject({ fontSize: 22, color: "#131927" });
+    for (const name of ["PESSOA", "MOTIVO", "VÁLIDO ATÉ"]) {
+      expect(textStyle(name)).toMatchObject({ fontSize: 13, letterSpacing: 0, color: "#4D5461" });
+    }
+
+    const field = (label) =>
+      renderer.root.findAllByType(TextInput).find((node) => node.props.accessibilityLabel === label);
+    // A moldura fica no próprio campo ou, na busca, em volta dele.
+    const frameOf = (label) => {
+      let node = field(label);
+      while (!styleOf(node)?.borderWidth) node = node.parent;
+      return styleOf(node);
+    };
+    for (const name of ["PESSOA", "VÁLIDO ATÉ"]) {
+      expect(styleOf(field(name)).fontSize).toBe(16);
+      expect(frameOf(name)).toMatchObject({ height: 51, borderRadius: 12 });
+    }
+
+    await choosePerson("Menezes", "Carlos Menezes");
+    expect(textStyle("PESSOA")).toMatchObject({ fontSize: 13, letterSpacing: 0, color: "#4D5461" });
+    expect(textStyle("Carlos Menezes")).toMatchObject({ fontFamily: "Inter_500Medium", fontSize: 16 });
+  });
+
+  it("sem pessoa, o erro usa o vermelho do Figma (ARQ 02.30)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+    await press("Dar acesso");
+
+    expect(textStyle("Escolha a pessoa.").color).toBe("#B3261E");
+  });
+
   it("sem motivo nem validade, não cria e diz o que falta (ARQ 02.30, US3-c2)", async () => {
     const spy = jest.spyOn(foldersMock, "createFolderGrant");
     try {
@@ -200,6 +241,26 @@ describe("acesso por pessoa (ARQ 02.29 a 02.34)", () => {
     const access = await foldersMock.getFolderAccess(IDS.CONTRACTS, FINANCE);
     const created = access.grants.find((grant) => grant.userName === "Carlos Menezes");
     expect(created).toMatchObject({ type: "user", reason: "Revisão dos contratos de 2026.", expired: false });
+  });
+
+  it("a validade também vem do calendário, a partir de hoje (ARQ 02.29)", async () => {
+    await render(FolderAccessScreen);
+    await openIndividualForm();
+    const nextYear = new Date().getFullYear() + 1;
+
+    const calendar = await pickDate(
+      renderer.root,
+      "Abrir o calendário: VÁLIDO ATÉ",
+      new Date(nextYear, 11, 31),
+    );
+
+    expect(calendar.minimumDate.toDateString()).toBe(new Date().toDateString());
+    expect(calendar.maximumDate).toBeUndefined();
+    const field = renderer.root
+      .findAllByType(TextInput)
+      .find((node) => node.props.accessibilityLabel === "VÁLIDO ATÉ");
+    expect(field.props.value).toBe(nextYearDate());
+    expect(hasText("O acesso termina sozinho nesta data.")).toBe(true);
   });
 
   it("na falha, mantém o que foi preenchido (ARQ 02.32)", async () => {

@@ -5,10 +5,13 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
-import FilterPanel from "@/components/ui/FilterPanel";
+import FilterPanel, { FILTER_PANEL_PRESENTATIONS } from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
-import ScreenHeader from "@/components/ui/ScreenHeader";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import PageHeading from "@/components/ui/PageHeading";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import SectorList from "@/features/sectors/components/SectorList";
@@ -22,6 +25,7 @@ import {
   SECTOR_LIST_DEFAULT_FILTERS,
   buildSectorFilterChips,
   buildSectorListFilterFields,
+  changeSectorListFilter,
   formatSectorPreviewLabel,
   hasActiveSectorListFilters,
 } from "@/features/sectors/sector-list-filters";
@@ -48,7 +52,7 @@ import {
   getSectorPresenceRanking,
   listSectors,
 } from "@/services/sectors/sectors-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 // Quando a resposta não traz `Content-Disposition`.
 const SECTORS_REPORT_FALLBACK_FILE_NAME = "relatorio-setores.csv";
@@ -59,7 +63,7 @@ const OFFLINE_TITLE = "Sem conexão";
 const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
 
 /**
- * Lista de setores (TASK-ORG-006, TASK-ORG-013 e SPEC-006; SET 01 a 01.9).
+ * Lista de setores (TASK-ORG-006, TASK-ORG-013 e SPEC-006; SET 06.01 e 06.13).
  *
  * Estados (seção 4.1 da especificação de UX/UI): carregando, preenchido,
  * vazio, nenhum resultado, erro de carregamento, sem conexão e sem permissão.
@@ -335,7 +339,7 @@ export default function SectorsScreen() {
         <StateCard
           action={{ label: "Tentar novamente", onPress: handleRetry }}
           description={OFFLINE_DESCRIPTION}
-          icon="offline"
+          icon="wifi-off"
           title={OFFLINE_TITLE}
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -367,14 +371,14 @@ export default function SectorsScreen() {
           action={
             canCreate
               ? {
-                  label: "Adicionar setor",
+                  label: "Cadastrar setor",
                   onPress: () => router.push("/sectors/new"),
                   primary: true,
                 }
               : undefined
           }
           description="Cadastre o primeiro setor para começar a organizar a estrutura da rede."
-          icon="sector"
+          icon="list"
           title="Nenhum setor cadastrado ainda"
         />
       );
@@ -389,7 +393,7 @@ export default function SectorsScreen() {
               ? `Não encontramos setores para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos setores com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum setor encontrado"
         />
       );
@@ -417,8 +421,6 @@ export default function SectorsScreen() {
               loading={loadingMore}
               onPress={handleLoadMore}
               size={BUTTON_SIZES.LARGE}
-              style={styles.loadMoreButton}
-              textStyle={styles.loadMoreButtonText}
             />
           ) : null}
         </View>
@@ -433,9 +435,10 @@ export default function SectorsScreen() {
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader
+        <PageHeading
           subtitle="Veja em quantos hotéis ou sedes cada setor está presente."
           title="Setores"
+          variant="frame"
         />
 
         {isForbidden ? (
@@ -448,6 +451,50 @@ export default function SectorsScreen() {
           />
         ) : (
           <>
+            <SearchFilterBar
+              // "Filtros" em pílula e texto da busca cinza (SET 06.01).
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
+              filtersVisible={filtersVisible}
+              onChangeText={setSearch}
+              onFilterPress={() => setFiltersVisible(true)}
+              placeholder="Buscar setor"
+              value={search}
+              variant={SEARCH_FILTER_VARIANTS.PILL}
+            />
+            {filtersVisible ? (
+              <FilterPanel
+                applyLabel={formatSectorPreviewLabel(previewTotal)}
+                fields={filterFields}
+                onApply={() => {
+                  applyFilters(draftFilters);
+                  setFiltersVisible(false);
+                }}
+                onChange={(key, value) =>
+                  setDraftFilters((current) => changeSectorListFilter(current, key, value))
+                }
+                onClear={handleClearFilters}
+                // Fechar sem "Ver N setores" descarta a escolha em andamento.
+                onClose={() => {
+                  setDraftFilters(appliedFilters);
+                  setFiltersVisible(false);
+                }}
+                presentation={FILTER_PANEL_PRESENTATIONS.SCROLL_SHEET}
+                title="Filtrar setores"
+                values={draftFilters}
+                visible
+              />
+            ) : null}
+
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Exportar relatório"
+              loading={isExporting}
+              // Seção 5.3 das Mensagens; o botão fica bloqueado (D10).
+              loadingLabel="Gerando relatório…"
+              onPress={handleExport}
+              size={BUTTON_SIZES.LARGE}
+            />
+
             {showChart ? (
               <SectorPresenceCard
                 hasError={rankingError}
@@ -457,34 +504,9 @@ export default function SectorsScreen() {
               />
             ) : null}
 
-            <SearchFilterBar
-              filtersVisible={filtersVisible}
-              onChangeText={setSearch}
-              onFilterPress={() => setFiltersVisible((visible) => !visible)}
-              placeholder="Buscar setor"
-              value={search}
-            />
-            {filtersVisible ? (
-              <FilterPanel
-                applyLabel={formatSectorPreviewLabel(previewTotal)}
-                clearButtonStyle={BUTTON_STYLES.OUTLINE}
-                fields={filterFields}
-                fillApply
-                onApply={() => {
-                  applyFilters(draftFilters);
-                  setFiltersVisible(false);
-                }}
-                onChange={(key, value) =>
-                  setDraftFilters((current) => ({ ...current, [key]: value }))
-                }
-                onClear={handleClearFilters}
-                title="Filtrar setores"
-                values={draftFilters}
-              />
-            ) : null}
             {/* O total e a ordem ficam acima dos chips, como na lista de
                 propriedades (seção 4.4). */}
-            {hasList && !filtersVisible ? (
+            {hasList ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
                 <Pressable
@@ -507,22 +529,6 @@ export default function SectorsScreen() {
               }
             />
 
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              iconLeft="download"
-              iconSize={18}
-              label="Exportar relatório"
-              loading={isExporting}
-              // Seção 5.3 das Mensagens; o botão fica bloqueado (D10).
-              loadingLabel="Gerando relatório…"
-              onPress={handleExport}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.actionButton}
-              textStyle={styles.actionText}
-            />
-
-            <Text style={styles.sectionTitle}>Todos os setores</Text>
-
             {renderContent()}
           </>
         )}
@@ -534,13 +540,10 @@ export default function SectorsScreen() {
       {canCreate && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="plus"
-            iconSize={20}
-            label="Adicionar setor"
+            label="Cadastrar setor"
             onPress={() => router.push("/sectors/new")}
             size={BUTTON_SIZES.LARGE}
             style={styles.addButton}
-            textStyle={styles.addButtonText}
           />
         </View>
       ) : null}
@@ -564,28 +567,15 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  actionButton: { borderRadius: 12 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
-  addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  sectionTitle: {
-    ...typography.h6,
-    ...fontVariants.inter.bold,
-    marginTop: 8,
-    color: colors.text.primary,
-  },
+  addButton: { width: "100%", maxWidth: 720, alignSelf: "center" },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   listTotal: {
     ...fontVariants.inter.semiBold,
@@ -593,24 +583,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.palette.grey[900],
   },
-  sortButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 12 },
-  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
+  // SET 06.01: texto na margem direita e a 16 da lista. As margens negativas
+  // tiram do desenho o espaço que serve só para a área de toque.
+  sortButton: {
+    marginVertical: -12,
+    marginRight: -8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 13,
+  },
+  sortText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19, color: colors.brand.primary },
   pressed: { opacity: 0.7 },
-  loadMore: { gap: 12 },
+  loadMore: { gap: 10 },
   loadedSummary: {
-    ...typography.body,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "center",
-    color: colors.palette.grey[600],
-  },
-  loadMoreButton: {
-    borderRadius: 8,
-    borderColor: colors.palette.primary[50],
-    backgroundColor: colors.palette.primary[50],
-  },
-  loadMoreButtonText: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 14,
-    color: colors.brand.primary,
+    color: colors.palette.grey[500],
   },
 });

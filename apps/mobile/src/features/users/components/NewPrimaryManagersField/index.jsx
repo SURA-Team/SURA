@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import FormSection from "@/components/ui/FormSection";
 import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
 import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
@@ -66,6 +66,7 @@ export default function NewPrimaryManagersField({
             {invalid ? (
               <FieldError
                 message={NEW_PRIMARY_MESSAGES.required(block.propertyName, userName, verb)}
+                tone={FIELD_ERROR_TONES.FRAME}
               />
             ) : null}
           </>
@@ -83,7 +84,7 @@ export default function NewPrimaryManagersField({
           </View>
         ) : (
           <FormSection
-            appearance={FIELD_APPEARANCES.EDIT}
+            appearance={FIELD_APPEARANCES.FRAME}
             description={NEW_PRIMARY_MESSAGES.hint(userName, block.propertyName)}
             key={block.propertyId}
             title={title}

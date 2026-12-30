@@ -29,7 +29,7 @@ const TOP_OFFSET = 104 + 10;
  * UX/UI 2026-12-19), o título do push, o texto fixo e o X.
  * Tocar no cartão abre a conversa; o X só fecha.
  */
-export function ChatInAppNotice({ title, icon = "chat", onPress, onClose, top = TOP_OFFSET }) {
+export function ChatInAppNotice({ title, icon = "thread", onPress, onClose, top = TOP_OFFSET }) {
   return (
     <View pointerEvents="box-none" style={[styles.wrapper, { top }]}>
       <Pressable

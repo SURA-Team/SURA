@@ -61,7 +61,7 @@ const MESSAGES = Object.freeze({
 /** PROP 09.21: sair com alterações não salvas. */
 function discardDialog(onDiscard) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Descartar alterações?",
     description: "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
     primaryAction: { label: "Sim, descartar", buttonStyle: BUTTON_STYLES.DANGER, onPress: onDiscard },
@@ -72,7 +72,7 @@ function discardDialog(onDiscard) {
 /** PROP 09.24: HTTP 412 ou 428. Nada foi salvo. */
 function conflictDialog(onRefresh) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Esta lista foi alterada",
     description:
       "Outra pessoa mudou os responsáveis enquanto você editava. Nada foi salvo. Atualize a tela para ver como está agora.",
@@ -84,7 +84,7 @@ function conflictDialog(onRefresh) {
 /** PROP 09.25: `PROPERTY_ALREADY_INACTIVE`. */
 function inactivePropertyDialog(propertyName) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Propriedade inativa",
     description: `A propriedade${propertyName ? ` ${propertyName}` : ""} está inativa, por isso não pode ter responsáveis. Nada foi alterado.`,
     primaryAction: { label: "Entendi" },
@@ -93,7 +93,7 @@ function inactivePropertyDialog(propertyName) {
 
 /** PROP 09.26: `FORBIDDEN`. */
 const FORBIDDEN_DIALOG = Object.freeze({
-  iconName: "alert",
+  iconName: "alert-triangle",
   title: "Sem permissão para esta ação",
   description:
     "Você não tem permissão para trocar os responsáveis do setor. Fale com o administrador do SURA.",
@@ -447,26 +447,28 @@ export default function EditPropertySectorScreen() {
       </ScrollView>
 
       {loadState === "ready" && !isRemoved ? (
-        <View style={styles.footer}>
-          <Button
-            buttonStyle={BUTTON_STYLES.CLEAR}
-            disabled={isSaving}
-            label="Cancelar"
-            onPress={requestLeave}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.cancelButton}
-            textStyle={styles.buttonText}
-          />
-          <Button
-            disabled={saveDisabled}
-            label="Salvar alterações"
-            loading={isSaving}
-            loadingLabel="Salvando…"
-            onPress={handleSave}
-            size={BUTTON_SIZES.LARGE}
-            style={[styles.footerButton, saveDisabled && !isSaving && styles.saveDisabled]}
-            textStyle={[styles.buttonText, saveDisabled && !isSaving && styles.saveDisabledText]}
-          />
+        <View style={styles.actionBar}>
+          <View style={styles.actions}>
+            <Button
+              buttonStyle={BUTTON_STYLES.CLEAR}
+              disabled={isSaving}
+              label="Cancelar"
+              onPress={requestLeave}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.cancelButton}
+              textStyle={styles.buttonText}
+            />
+            <Button
+              disabled={saveDisabled}
+              label="Salvar alterações"
+              loading={isSaving}
+              loadingLabel="Salvando…"
+              onPress={handleSave}
+              size={BUTTON_SIZES.LARGE}
+              style={[styles.footerButton, saveDisabled && !isSaving && styles.saveDisabled]}
+              textStyle={[styles.buttonText, saveDisabled && !isSaving && styles.saveDisabledText]}
+            />
+          </View>
         </View>
       ) : null}
 
@@ -580,21 +582,30 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[600],
   },
   buttonText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
-  footer: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+  // PROP 09.14: a mesma barra da edição da propriedade, com a sombra leve em cima.
+  actionBar: {
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 28,
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  cancelButton: { paddingHorizontal: 4, borderRadius: 12 },
+  actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  // O texto começa a 28 da borda da tela, e a borda do botão conta 1.
+  cancelButton: { paddingHorizontal: 11, borderRadius: 12 },
   footerButton: { flex: 1, borderRadius: 12 },
   saveDisabled: { opacity: 1, backgroundColor: colors.palette.grey[200], borderColor: colors.palette.grey[200] },
   saveDisabledText: { color: colors.palette.grey[400] },

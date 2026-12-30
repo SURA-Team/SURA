@@ -63,7 +63,7 @@ com uma das contas acima, feche o app e abra de novo.
 
 Todos os erros são instâncias de `ApiRequestError`, com os mesmos `status` e
 `code` que o cliente HTTP real produziria. O tratamento existente nas telas
-(incluindo `getLoginErrorMessage`) continua valendo sem alteração.
+(incluindo `getLoginErrorFeedback`) continua valendo sem alteração.
 
 ### `login({ email, password })`
 
@@ -297,7 +297,7 @@ teste os tem. Todas têm `users.users.read`; as duas primeiras, também
 `users.users.reactivate`; e só `reativador-completo`, `users.personalData.read`.
 
 Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
-área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
+área". Sem `structures.properties.create`, o botão "Cadastrar propriedade" some
 e a rota `/properties/new` mostra o aviso de ação sem permissão. Sem
 `structures.properties.update`, as ações do detalhe somem, e a
 rota `/properties/[id]/edit` mostra o mesmo aviso. A interface só esconde o que
@@ -685,6 +685,10 @@ No autocadastro:
 | Tipo de foto não aceito | Imagem que não seja JPEG, PNG, WebP ou HEIC | O app recusa na escolha, no estado do USR 17.14; o envio também responde 400 em `contentType`, como a API |
 | Foto ainda em verificação | Arquivo cujo nome contém "em-verificacao" | O cadastro é concluído, e o perfil traz `photoStatus: verifying` |
 | Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
+
+O perfil de `admin@sura.test`, `gestor@sura.test` e `rh@sura.test`, que não estão na
+lista de usuários, traz o nome que o Chat simulado usa. O das outras contas de teste vem
+sem nome, e o menu mostra "Usuário".
 
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
 convidado a `registration_pending`, como no ADR-026. Com foto, o perfil traz

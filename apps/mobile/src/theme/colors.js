@@ -12,13 +12,11 @@ const colors = {
   surface: {
     default: "#FFFFFF",
     modal: "#FEFCF5",
-    brandMark: "#FFFDF5",
+    brandMark: "#F9F5EA",
     tint: "#F0EEFF",
     tintAlt: "#F0EFFF",
     tintStrong: "#F1F0FF",
     tintSoft: "#F0EDFF",
-    // Cartão de registro inativo, esmaecido (PROP 01).
-    inactive: "#F7F7F8",
   },
   text: {
     primary: "#202534",
@@ -35,9 +33,8 @@ const colors = {
     onBrand: "#FFFFFF",
     onBrandSoft: "#F1F0FF",
     onBrandFaint: "#DEDDFE",
-    onBrandMuted: "#D7D2FA",
-    onBrandDim: "#C8C2EC",
-    // Subitens do menu (VINC 01 da página REVIEW TELAS; TASK-ORG-045).
+    onBrandMuted: "#C9C7F7",
+    // Subitens do menu (TAR 38.07).
     onBrandSubitem: "#C9C7F7",
     onDarkMuted: "#FFFFFFE0",
     violetStrong: "#291C7A",
@@ -48,16 +45,14 @@ const colors = {
     lavender: "#F1F0FF",
     lavenderStrong: "#DEDDFE",
     violet: "#C7BFFF",
-    onDark: "#35237E",
-    onDarkSubtle: "rgba(255,255,255,0.08)",
+    onDark: "#1A0F61",
+    onDarkSubtle: "rgba(255,255,255,0.14)",
     onDarkStrong: "rgba(255,255,255,0.16)",
     onDarkFaint: "#FFFFFF38",
-    // Borda do item selecionado do menu (VINC 01; TASK-ORG-045).
-    menuSelected: "rgba(115,102,217,0.6)",
   },
   brand: {
     primary: "#4A45C0",
-    // Mesmo tom do gradiente do cabeçalho, usado quando uma etapa já foi
+    // Mesma cor do cabeçalho, usada quando uma etapa já foi
     // concluída: precisa ficar mais escuro que `primary` (a etapa atual) para
     // que os dois estados do passo a passo se distingam sem depender da cor.
     deep: "#1A1265",
@@ -65,7 +60,7 @@ const colors = {
     primaryAlt: "#6156D9",
     primaryVivid: "#5147D8",
     eyebrow: "#4A45BF",
-    accent: "#786CF3",
+    accent: "#7866F0",
     onPrimary: "#FFFFFF",
   },
   icon: {
@@ -96,15 +91,16 @@ const colors = {
     expiredBadgeBackground: "#FEF3F2",
     expiredBadgeBorder: "#D92D20",
     expiredBadgeText: "#B42318",
-    online: "#49D17D",
+    online: "#33C773",
   },
   overlay: {
     scrim: "rgba(10,8,28,0.56)",
     loading: "rgba(14, 13, 32, 0.68)",
     modal: "rgba(14, 13, 32, 0.5)",
     whiteSoft: "rgba(255,255,255,0.10)",
-    brandActive: "rgba(122,105,244,0.28)",
-    // Fundo do item selecionado do menu (VINC 01; TASK-ORG-045).
+    // Cartão da pessoa no menu (TAR 38.07).
+    whiteFaint: "rgba(255,255,255,0.08)",
+    // Fundo do item selecionado do menu (TAR 37.07 e 38.07).
     menuSelected: "rgba(74,61,168,0.75)",
     onDarkFill: "#FFFFFF1A",
   },
@@ -174,9 +170,13 @@ const colors = {
     dangerNoticeText: "#B3261E",
     warningNoticeSurface: "#FFF3D6",
     warningNoticeText: "#7A4A00",
+    // Contorno das regras do acesso de emergência (ARQ 02.36).
+    warningNoticeBorder: "#EDC74D",
     successBadgeSurface: "#E7F5EC",
     successBadgeText: "#1F6B3D",
     acceptedCheck: "#2E7D4F",
+    // Regra da senha já atendida (AUTH 03.3).
+    passwordRuleMet: "#20B486",
   },
   // Cores dos frames da página SPEC 007 — CARGOS que não estão nas escalas
   // acima; usadas só nas telas de cargo (SPEC-007, D18).
@@ -216,15 +216,41 @@ const colors = {
     secondaryText: "#8A5A08",
   },
   gradients: {
+    // Fundo do menu aberto, da esquerda para a direita (TAR 38.07). A barra do
+    // cabeçalho tem cor lisa.
     header: {
-      colors: ["#211071", "#17085F", "#12064D"],
-      locations: [0, 0.58, 1],
+      colors: ["#1A0F6F", "#130A57"],
+      start: { x: 0, y: 0.5 },
+      end: { x: 1, y: 0.5 },
     },
+    // Fundo da Entrada (AUTH 01) e, abaixo, o do topo das telas com painel
+    // (AUTH 02). O navegador usa só o ângulo entre `start` e `end` e desenha de
+    // canto a canto: com `start` no canto e `end` no fim dessa linha, o desenho
+    // é o mesmo no celular.
     screen: {
       colors: ["#170c63", "#24138b", "#12084f"],
-      locations: [0, 0.48, 1],
-      start: { x: 1, y: 0.5 },
-      end: { x: 0, y: 0.3 },
+      locations: [0.009, 0.368, 0.756],
+      start: { x: 0, y: 0 },
+      end: { x: 1.678, y: 0.354 },
+    },
+    screenWithPanel: {
+      colors: ["#170c63", "#24138b", "#12084f"],
+      locations: [0.003, 0.129, 0.265],
+      start: { x: 0, y: 0 },
+      end: { x: 1.02, y: 0.996 },
+    },
+    // Linha do topo do painel (AUTH 02), de #4F4AD6 a #45B8FF. A terceira cor é a
+    // metade do caminho: sem ela, o Android e o navegador perdem o azul.
+    panelEdge: {
+      colors: [
+        "rgba(79, 74, 214, 0)",
+        "rgba(79, 74, 214, 0.65)",
+        "rgba(74, 129, 235, 0.325)",
+        "rgba(69, 184, 255, 0)",
+      ],
+      locations: [0, 0.5, 0.75, 1],
+      start: { x: 0, y: 0.5 },
+      end: { x: 1, y: 0.5 },
     },
   },
 };

@@ -28,16 +28,19 @@ jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
-const { Linking } = require("react-native");
+const { Linking, StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
+const StatusBadge = require("@/components/ui/StatusBadge").default;
+const PropertyDetails = require("../components/PropertyDetails").default;
 const { ApiRequestError } = require("@/services/http/errors");
 const historyService = require("@/services/history/history-service");
 const permissionsService = require("@/services/permissions/permissions-service");
 const propertiesService = require("@/services/properties/properties-service");
 const usersService = require("@/services/users/users-service");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
+const { colors } = require("@/theme");
 const PropertyDetailsScreen = require("../../../app/properties/[id]/index").default;
 
 let renderer;
@@ -54,6 +57,14 @@ function texts() {
   return renderer.root
     .findAll((node) => typeof node.props.children === "string")
     .map((node) => node.props.children);
+}
+
+/** Estilo achatado do primeiro texto com esse conteúdo. */
+function textStyle(content) {
+  return StyleSheet.flatten(
+    renderer.root.findAll((node) => node.props.children === content && node.props.style)[0].props
+      .style,
+  );
 }
 
 async function pressButton(label) {
@@ -125,6 +136,68 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     // O que o frame não tem sai do detalhe (DEC-049, q2).
     expect(shown).not.toContain("Situação");
     expect(shown).not.toContain("Dados cadastrais e principais contatos.");
+  });
+
+  it("\"Voltar\" em 16 com a seta escura e a frase de apoio cinza, como no PROP 05.12 (AJUSTE-024)", async () => {
+    withRecord({});
+    await render("property-1");
+
+    expect(textStyle("Voltar")).toMatchObject({ fontSize: 16, color: colors.brand.deep });
+    const arrow = renderer.root.findAll((node) => node.props.name === "arrow-left")[0];
+    expect(arrow.props.color).toBe(colors.brand.deep);
+    expect(textStyle("Veja os dados e a equipe desta propriedade.").color).toBe(
+      colors.palette.grey[500],
+    );
+    expect(
+      renderer.root.findAll((node) => node.props.accessibilityLabel === "Voltar para propriedades"),
+    ).not.toHaveLength(0);
+  });
+
+  it("a foto fica a 4 da borda de cima, e o nome, o tipo e o selo, 16 para dentro dela (PROP 05.12; AJUSTE-034)", async () => {
+    withRecord({ photoFileId: undefined, photoUrl: undefined });
+    await render("property-1");
+
+    const details = renderer.root.findByType(PropertyDetails);
+    const [headerCard] = details.findAll(
+      (node) => node.type === "View" && StyleSheet.flatten(node.props.style)?.borderRadius === 16,
+    );
+    const [photo, identification] = headerCard.children.map((node) =>
+      StyleSheet.flatten(node.props.style),
+    );
+
+    expect(StyleSheet.flatten(headerCard.props.style)).toMatchObject({ padding: 16, paddingVertical: 4 });
+    expect(photo.height).toBe(140);
+    expect(identification).toMatchObject({ padding: 16, gap: 8 });
+  });
+
+  it("o verde de \"Ativa\" é o do frame (PROP 05.12; AJUSTE-034)", async () => {
+    withRecord({});
+    await render("property-1");
+
+    expect(renderer.root.findByType(StatusBadge).props).toMatchObject({
+      background: "#E7F5EC",
+      color: "#1F6B3D",
+      label: "Ativa",
+    });
+  });
+
+  it("em \"Dados da propriedade\", 12 entre o título de cada grupo e as linhas (PROP 05.12; AJUSTE-034)", async () => {
+    withRecord({});
+    await render("property-1");
+
+    ["Identificação", "Localização", "Contato"].forEach((title) => {
+      const heading = renderer.root.find(
+        (node) => node.type === "Text" && node.props.children === title,
+      );
+      let group = heading.parent;
+      while (group.type !== "View") group = group.parent;
+
+      expect(StyleSheet.flatten(group.props.style).gap).toBe(12);
+      // As linhas ficam juntas num bloco só, com 8 entre elas.
+      expect(StyleSheet.flatten(group.children.at(-1).props.style).gap).toBe(8);
+      expect(StyleSheet.flatten(heading.props.style).lineHeight).toBe(19);
+    });
+    expect(textStyle("CNPJ").lineHeight).toBe(19);
   });
 
   it("telefone e e-mail abrem a ligação e o e-mail (cenário 2)", async () => {
@@ -216,6 +289,10 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     expect(openModal().primaryAction.label).toBe("Ver colaboradores");
     expect(openModal().secondaryAction.label).toBe("Entendi");
     expect(inactivate).not.toHaveBeenCalled();
+    // Rótulo e linhas das caixas em 13 (AJUSTE-024).
+    ["O que impede", "120 pessoas ativas", "Ao inativar, também"].forEach((text) =>
+      expect(textStyle(text)).toMatchObject({ fontSize: 13, lineHeight: 19 }),
+    );
 
     await pressModal("primaryAction");
 
