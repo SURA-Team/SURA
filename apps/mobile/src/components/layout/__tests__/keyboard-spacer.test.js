@@ -309,7 +309,7 @@ describe.each(["sem o compilador", "com o React Compiler"])("KeyboardSpacer, %s"
     use(keepsSize);
     render(build);
     openKeyboard(keepsSize.keyboard);
-    move({ ...keepsSize.open, column: keepsSize.open.column + 0.4 });
+    move({ ...keepsSize.open, column: keepsSize.open.column - 0.4 });
 
     expect(spaceHeight()).toBe(keepsSize.keyboard.height);
   });
