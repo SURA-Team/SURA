@@ -234,49 +234,70 @@ function UserCard({ name, user, onLogoutPress }) {
   );
 }
 
-function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
+/**
+ * "Opções da conta", por cima do menu e na janela dele: no iPhone, uma segunda janela não abre com o menu aberto.
+ */
+function AccountOptions({ visible, onClose, onLogout, isLoggingOut }) {
+  const [opacity] = useState(() => new Animated.Value(0));
+  // Enquanto some aos poucos, continua com o que mostrava.
+  const [shown, setShown] = useState(null);
+  const content = isLoggingOut ? "loading" : "card";
+  if (visible && shown !== content) setShown(content);
+
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: visible ? 1 : 0,
+      duration: 200,
+      useNativeDriver: false,
+    }).start(({ finished }) => {
+      if (finished && !visible) setShown(null);
+    });
+  }, [opacity, visible]);
+
+  if (!shown) return null;
+
   return (
-    <Modal
-      animationType="fade"
-      onRequestClose={isLoggingOut ? () => {} : onClose}
-      statusBarTranslucent
-      transparent
-      visible={visible}
+    <Animated.View
+      accessibilityViewIsModal={visible}
+      pointerEvents={visible ? "auto" : "none"}
+      style={[
+        StyleSheet.absoluteFill,
+        styles.modalOverlay,
+        shown === "loading" && styles.loadingOverlay,
+        { opacity },
+      ]}
+      testID="account-options"
     >
-      <View
-        style={[styles.modalOverlay, isLoggingOut && styles.loadingOverlay]}
-      >
-        {isLoggingOut ? (
-          <Loading accessibilityLabel="Saindo da conta" />
-        ) : (
-          <View accessibilityRole="alert" style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Opções da conta</Text>
+      {shown === "loading" ? (
+        <Loading accessibilityLabel="Saindo da conta" />
+      ) : (
+        <View accessibilityRole="alert" style={styles.modalCard}>
+          <Text style={styles.modalTitle}>Opções da conta</Text>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={onLogout}
-              style={({ pressed }) => [
-                styles.logoutButton,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.logoutButtonText}>Sair da conta</Text>
-            </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onLogout}
+            style={({ pressed }) => [
+              styles.logoutButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <Text style={styles.logoutButtonText}>Sair da conta</Text>
+          </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={onClose}
-              style={({ pressed }) => [
-                styles.closeModalButton,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.closeModalButtonText}>Fechar</Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
-    </Modal>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            style={({ pressed }) => [
+              styles.closeModalButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <Text style={styles.closeModalButtonText}>Fechar</Text>
+          </Pressable>
+        </View>
+      )}
+    </Animated.View>
   );
 }
 
@@ -311,7 +332,9 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
     isVisible: isMenuVisible,
     enabled: effectivePermissions.includes("tasks.tasks.read"),
   });
-  const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
+  const [isAccountRequested, setIsAccountRequested] = useState(false);
+  // Quando a tela muda, o menu começa a fechar, e as opções da conta somem com ele.
+  const isAccountOpen = isAccountRequested && menuPathname === pathname;
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
   const [expandedSections, setExpandedSections] = useState({});
@@ -349,7 +372,7 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
     expansion.stopAnimation();
     expansion.setValue(0);
     setExpandedSections(expandedSectionsAt(pathname));
-    setIsAccountModalVisible(false);
+    setIsAccountRequested(false);
     setMenuPathname(pathname);
 
     requestAnimationFrame(() => {
@@ -397,11 +420,18 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
     setIsLoggingOut(true);
     try {
       await onLogout?.();
-      setIsAccountModalVisible(false);
+      setIsAccountRequested(false);
       closeMenu();
     } finally {
       setIsLoggingOut(false);
     }
+  }
+
+  /** O voltar do aparelho: primeiro as opções da conta, depois o menu. */
+  function goBack() {
+    if (isLoggingOut) return;
+    if (isAccountOpen) setIsAccountRequested(false);
+    else closeMenu();
   }
 
   return (
@@ -429,7 +459,7 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
       <Modal
         animationType="none"
         navigationBarTranslucent={usesEdgeToEdgeInsets && insets.bottom > 0}
-        onRequestClose={closeMenu}
+        onRequestClose={goBack}
         statusBarTranslucent={usesEdgeToEdgeInsets}
         transparent
         visible={isMenuVisible}
@@ -441,6 +471,8 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
           style={styles.menuOverlay}
         >
           <Animated.View
+            // Com as opções da conta por cima, o leitor de tela não lê o menu.
+            aria-hidden={isAccountOpen}
             style={[
               styles.expandingHeader,
               {
@@ -588,22 +620,21 @@ export default function AppHeader({ user, permissions, onLogout, hasShadow = tru
 
                 <UserCard
                   name={name}
-                  onLogoutPress={() => setIsAccountModalVisible(true)}
+                  onLogoutPress={() => setIsAccountRequested(true)}
                   user={user}
                 />
               </ScrollView>
             </Animated.View>
           </Animated.View>
+
+          <AccountOptions
+            isLoggingOut={isLoggingOut}
+            onClose={() => setIsAccountRequested(false)}
+            onLogout={handleLogout}
+            visible={isAccountOpen}
+          />
         </View>
       </Modal>
-
-      <AccountModal
-        isLoggingOut={isLoggingOut}
-        onClose={() => setIsAccountModalVisible(false)}
-        onLogout={handleLogout}
-        // As opções da conta são do menu: fecham com ele.
-        visible={isMenuVisible && isAccountModalVisible}
-      />
     </>
   );
 }
