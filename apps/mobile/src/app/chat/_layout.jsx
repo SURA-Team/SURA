@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useRealtimeConnection from "@/features/chat/useRealtimeConnection";
+import SystemInsetsProvider from "@/providers/SystemInsetsProvider";
 import { colors } from "@/theme";
 
 // Chat (SPEC-022 e SPEC-023): lista de conversas, Solicitações, o aviso da
@@ -13,9 +14,17 @@ import { colors } from "@/theme";
 // colaborador está em alguma tela do Chat. O toque nelas conta como interação
 // (ADR-043, item 4), e quem o observa é o `AppShell`, junto com o cabeçalho.
 export default function ChatLayout() {
-  const insets = useSafeAreaInsets();
-
   useRealtimeConnection();
+
+  return (
+    <SystemInsetsProvider>
+      <ChatScreens />
+    </SystemInsetsProvider>
+  );
+}
+
+function ChatScreens() {
+  const insets = useSafeAreaInsets();
 
   return (
     // A área segura inferior fica fora das telas, como nos demais layouts

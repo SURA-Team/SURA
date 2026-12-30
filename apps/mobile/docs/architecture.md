@@ -542,10 +542,11 @@ onde a tela termina e onde o teclado começa, ocupa só o que falta e mede de no
 muda de lugar. As medidas de cada tipo de aparelho estão em `keyboard-spacer.test.js`: quem
 mexer na conta acrescenta ali o aparelho em que ela falhou.
 
-A área segura de baixo nunca inclui o teclado. O `SystemInsetsProvider`, na raiz do app,
-garante isso, porque a versão 5.11 da `react-native-safe-area-context`, que já vem no Expo
-Go, soma um ao outro no Android, e a tela subiria duas vezes. Ele vale para quem lê a margem
-por `useSafeAreaInsets` ou pelo contexto; o `SafeAreaView` a lê direto do sistema.
+Nas telas do Chat, a área segura de baixo nunca inclui o teclado. O `SystemInsetsProvider`,
+em `src/app/chat/_layout.jsx`, garante isso, porque a versão 5.11 da
+`react-native-safe-area-context`, que já vem no Expo Go, soma um ao outro no Android, e a
+tela subiria duas vezes. Ele vale para quem lê a margem por `useSafeAreaInsets` ou pelo
+contexto; o `SafeAreaView` a lê direto do sistema.
 
 A lista encurta por baixo quando o campo sobe. Na conversa e no tópico, quem via o fim
 continua vendo; quem lia mensagens antigas não sai do lugar.

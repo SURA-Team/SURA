@@ -39,6 +39,12 @@ it("com o teclado aberto, a margem de baixo continua a da barra de navegação",
   expect(show(CLOSED)).toEqual(CLOSED);
 });
 
+it("também com um teclado baixo, de 120 pontos", () => {
+  show(CLOSED);
+
+  expect(show({ ...CLOSED, bottom: 168 })).toEqual(CLOSED);
+});
+
 it("o resto das margens segue o sistema, também com o teclado aberto", () => {
   show(CLOSED);
 
@@ -56,7 +62,7 @@ it.each([
   expect(show({ ...CLOSED, bottom })).toEqual({ ...CLOSED, bottom });
 });
 
-it("o app que abre com o teclado já aberto não reserva o espaço dele", () => {
+it("a tela que abre com o teclado já aberto não reserva o espaço dele", () => {
   expect(show(WITH_KEYBOARD).bottom).toBe(0);
   expect(show(CLOSED).bottom).toBe(48);
 });

@@ -277,6 +277,16 @@ describe.each(["sem o compilador", "com o React Compiler"])("KeyboardSpacer, %s"
     expect(spaceHeight()).toBe(0);
   });
 
+  it("no iPhone, sobe e desce junto com o teclado, sem esperar o fim da animação", () => {
+    use(iphone);
+    render(build);
+    act(() => DeviceEventEmitter.emit("keyboardWillShow", { endCoordinates: iphone.keyboard }));
+    expect(fieldBottom()).toBe(iphone.keyboard.screenY);
+
+    act(() => DeviceEventEmitter.emit("keyboardWillHide", { endCoordinates: { height: 0 } }));
+    expect(spaceHeight()).toBe(0);
+  });
+
   it("no iPhone, a tela que abre enquanto o teclado fecha não guarda o espaço dele", () => {
     use(iphone);
     openKeyboard(iphone.keyboard);
