@@ -14,7 +14,7 @@ import {
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { getFolder, getFolderEmergencyAccess } from "@/services/files/folders-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
  * Detalhe do acesso de emergência, aberto pelo aviso aos responsáveis (SPEC-002,
@@ -28,7 +28,7 @@ export default function FolderEmergencyDetailScreen() {
   const context = useFileServiceContext();
   const [data, setData] = useState(null);
   const [failure, setFailure] = useState(null);
-  const [, setClock] = useState(0);
+  const [now, setNow] = useState(Date.now);
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -54,14 +54,15 @@ export default function FolderEmergencyDetailScreen() {
 
   useFocusEffect(load);
 
-  // O tempo que falta diminui com a tela aberta.
+  // O tempo que falta diminui com a tela aberta, e o acesso encerra na hora do prazo. A hora fica
+  // no estado: o React Compiler só refaz a conta da situação quando algo que ela recebe muda.
   useEffect(() => {
-    const timer = setInterval(() => setClock((tick) => tick + 1), 30000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
   const unavailable = failure?.status === 403 || failure?.status === 404;
-  const status = data ? describeEmergencyStatus(data.access.expiresAt) : null;
+  const status = data ? describeEmergencyStatus(data.access.expiresAt, now) : null;
 
   function renderState() {
     if (!failure) return <SkeletonList label="Carregando o acesso de emergência…" />;
@@ -188,6 +189,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    ...shadows.actionBar,
   },
   actionButton: { borderRadius: 12 },
 });

@@ -1,6 +1,7 @@
 // SPEC-011, história 5 (PROP 11.01 a 11.03): os colaboradores no card da
 // propriedade, com os avatares só para quem recebe as prévias (FR-016 e FR-017).
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const PropertyCard = require("../components/PropertyCard").default;
 const Avatar = require("@/components/ui/Avatar").default;
@@ -52,6 +53,15 @@ describe("colaboradores no card da propriedade", () => {
     ]);
     expect(avatars.every((avatar) => avatar.props.colored)).toBe(true);
     expect(texts(root)).toEqual(expect.arrayContaining(["AS", "BL", "CD", "120 colaboradores"]));
+  });
+
+  it("os círculos se sobrepõem em 8, sem contorno (PROP 11.01; AJUSTE-034)", () => {
+    const circles = render({ collaboratorsCount: 120, collaboratorPreviews: PREVIEWS })
+      .findAllByType(Avatar)
+      .map((avatar) => StyleSheet.flatten(avatar.findByType("View").props.style));
+
+    expect(circles.map((circle) => circle.borderWidth ?? 0)).toEqual([0, 0, 0]);
+    expect(circles.map((circle) => circle.marginLeft ?? 0)).toEqual([0, -8, -8]);
   });
 
   it("sem colaboradores, mostra \"Nenhum colaborador\" sem avatar (cenário 5.2)", () => {

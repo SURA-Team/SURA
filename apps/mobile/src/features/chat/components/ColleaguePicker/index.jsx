@@ -1,12 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import SearchField from "@/components/ui/SearchField";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
-import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { Caption, ListCard, SelectedChip } from "@/features/chat/components/ChatParts";
+import { NoMatchState } from "@/features/chat/components/ColleagueList";
 import ColleagueRow from "@/features/chat/components/ColleagueRow";
 import {
   counterpartNameOf,
@@ -14,7 +14,7 @@ import {
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
 import { CHAT_SEARCH_MAX_LENGTH } from "@/features/chat/new-conversation-model";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const OFFLINE_SEARCH_DESCRIPTION =
   "Verifique sua internet. A busca de colegas volta assim que a conexão voltar.";
@@ -48,7 +48,7 @@ export function SelectedColleagues({ picker, label = "Participantes", error, dis
           ))}
         </View>
       ) : null}
-      <FieldError message={error} />
+      <FieldError message={error} tone={FIELD_ERROR_TONES.FRAME} />
     </View>
   );
 }
@@ -78,14 +78,7 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
     }
 
     if (results.items.length === 0) {
-      return (
-        <StateCard
-          action={results.isSuggestion ? undefined : { label: "Limpar busca", onPress: () => picker.setSearch("") }}
-          description="Confira o nome digitado ou busque por parte dele."
-          icon="search"
-          title="Nenhum colega encontrado"
-        />
-      );
+      return <NoMatchState onClear={results.isSuggestion ? undefined : () => picker.setSearch("")} />;
     }
 
     const loadMoreFailure = loadFailureOf(results.loadMoreError);
@@ -144,11 +137,12 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
     <View style={styles.results}>
       <SearchField
         accessibilityLabel="Buscar colega pelo nome"
+        appearance={SEARCH_FIELD_APPEARANCES.FRAME}
+        highlightOnFocus
         maxLength={CHAT_SEARCH_MAX_LENGTH}
         onChangeText={picker.setSearch}
         onClear={() => picker.setSearch("")}
         placeholder="Buscar colega"
-        style={styles.search}
         value={picker.search}
       />
       {renderResults()}
@@ -157,16 +151,14 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
 }
 
 const styles = StyleSheet.create({
-  selected: { gap: 12 },
+  selected: { gap: 16 },
   label: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.semiBold,
-    letterSpacing: 0.4,
     color: colors.text.secondary,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   results: { gap: 16 },
-  // Fora de uma linha, o campo não cresce: `flex: 0` zeraria a altura na web.
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

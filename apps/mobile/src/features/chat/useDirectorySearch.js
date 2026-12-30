@@ -17,10 +17,16 @@ import useNumberedPages from "./useNumberedPages";
  * @param {string} term trecho do nome, já sem os espaços das pontas.
  * @param {{ roles?: string[], userId?: string }} context quem pergunta; só o
  *   mock o usa.
- * @param {{ excludeRestricted?: boolean }} [options] sem as pessoas de perfil
- *   restrito, quando quem busca não tem a permissão (SPEC-023, CHAT 23.19).
+ * @param {{ enabled?: boolean, excludeRestricted?: boolean }} [options] sem
+ *   `enabled`, nada é pedido, nem as sugestões (AJUSTE-038); com
+ *   `excludeRestricted`, sem as pessoas de perfil restrito, quando quem busca não
+ *   tem a permissão (SPEC-023, CHAT 23.19).
  */
-export default function useDirectorySearch(term, context, { excludeRestricted = false } = {}) {
+export default function useDirectorySearch(
+  term,
+  context,
+  { enabled = true, excludeRestricted = false } = {},
+) {
   const search = isSearchable(term) ? term : "";
   const fetchPage = useCallback(
     (page) =>
@@ -28,5 +34,5 @@ export default function useDirectorySearch(term, context, { excludeRestricted = 
     [context, excludeRestricted, search],
   );
 
-  return { isSuggestion: !search, ...useNumberedPages(fetchPage) };
+  return { isSuggestion: !search, ...useNumberedPages(fetchPage, { enabled }) };
 }

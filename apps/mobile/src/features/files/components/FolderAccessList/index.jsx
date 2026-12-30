@@ -23,8 +23,11 @@ function grantIcon(grant) {
  * 02.17, 02.21, 02.28 e 02.34). Com `onRemove`, cada linha tem o "x" de retirar;
  * sem ele, a lista é só leitura (ARQ 02.21 e 02.27). A concessão individual vencida
  * fica apagada, com o selo "Vencido" (ARQ 02.34, US3-c3).
+ *
+ * @param {object[]} [properties] propriedades de `getFolderGrantOptions`, quando já
+ *   carregadas, para dizer qual setor é da sede.
  */
-export default function FolderAccessList({ grants = [], onRemove, showEmptyUnits = false }) {
+export default function FolderAccessList({ grants = [], properties, onRemove, showEmptyUnits = false }) {
   const groups = groupGrants(grants);
   const showsStatus = groups.people.some((grant) => grant.expired);
 
@@ -41,7 +44,7 @@ export default function FolderAccessList({ grants = [], onRemove, showEmptyUnits
             {items.length ? (
               <View style={styles.card}>
                 {items.map((grant, index) => {
-                  const { title, subtitle } = describeGrant(grant);
+                  const { title, subtitle } = describeGrant(grant, properties);
                   const person = grant.type === "user";
                   return (
                     <Fragment key={grant.id ?? grant.draftId}>
@@ -51,13 +54,13 @@ export default function FolderAccessList({ grants = [], onRemove, showEmptyUnits
                         testID={`grant-${grant.id ?? grant.draftId}`}
                       >
                         {person ? (
-                          <Avatar name={title} size={38} />
+                          <Avatar colored name={title} size={40} />
                         ) : (
                           <View style={styles.iconBox}>
-                            <Icon color={colors.brand.primary} name={grantIcon(grant)} size={18} />
+                            <Icon color={colors.brand.primary} name={grantIcon(grant)} size={20} />
                           </View>
                         )}
-                        <View style={styles.texts}>
+                        <View style={[styles.texts, person && styles.personTexts]}>
                           <Text numberOfLines={1} style={styles.title}>
                             {title}
                           </Text>
@@ -82,7 +85,7 @@ export default function FolderAccessList({ grants = [], onRemove, showEmptyUnits
                             onPress={() => onRemove(grant)}
                             style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
                           >
-                            <Icon color={colors.icon.default} name="x" size={18} />
+                            <Icon color={colors.palette.grey[500]} name="x" size={20} />
                           </Pressable>
                         ) : null}
                       </View>
@@ -102,35 +105,53 @@ export default function FolderAccessList({ grants = [], onRemove, showEmptyUnits
 
 const styles = StyleSheet.create({
   list: { gap: 16 },
-  section: { gap: 10 },
+  section: { gap: 16, paddingTop: 4 },
   sectionTitle: {
     ...fontVariants.inter.semiBold,
-    fontSize: 12,
-    letterSpacing: 0.4,
-    color: colors.palette.grey[700],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
   card: {
-    paddingHorizontal: 14,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   expired: { opacity: 0.55 },
   iconBox: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.palette.primary[50],
   },
-  texts: { flex: 1, gap: 2 },
-  title: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.text.primary },
-  subtitle: { ...fontVariants.inter.regular, fontSize: 13, color: colors.text.subtle },
-  remove: { padding: 4 },
+  texts: { flex: 1, gap: 4 },
+  personTexts: { gap: 2 },
+  title: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  subtitle: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  // Caixa de 32, como no frame; o `hitSlop` leva a área de toque a mais de 44.
+  remove: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.6 },
-  empty: { ...fontVariants.inter.regular, fontSize: 14, color: colors.text.subtle },
+  empty: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
 });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppState } from "react-native";
 import { muteConversation, unmuteConversation } from "@/services/chat/chat-service";
 import { REALTIME_EVENT } from "@/services/chat/chat-types";
 import { realtimeClient } from "@/services/chat/realtime/realtime-client";
@@ -39,8 +40,9 @@ export default function useConversationMute(conversationId, context, options = {
   const { conversation } = options;
   const deps = useMemo(() => ({ ...DEFAULT_DEPS, ...options.deps }), [options.deps]);
   const [mute, setMute] = useState(() => conversation?.mute ?? null);
-  // Muda quando o prazo vence, para a tela recalcular o silêncio vigente.
-  const [, setExpiredAt] = useState(0);
+  // A hora fica no estado: o React Compiler só refaz a conta do silêncio quando algo que ela
+  // recebe muda.
+  const [now, setNow] = useState(deps.now);
 
   // A conversa buscada de novo traz o silêncio do servidor (ajuste durante a
   // renderização, sem efeito).
@@ -61,19 +63,28 @@ export default function useConversationMute(conversationId, context, options = {
     [conversationId, deps],
   );
 
-  const current = activeMuteOf(mute, deps.now());
+  const current = activeMuteOf(mute, now);
 
   useEffect(() => {
     const until = current?.until ? Date.parse(current.until) : NaN;
     if (!Number.isFinite(until)) return undefined;
 
     const timer = deps.setTimer(
-      () => setExpiredAt(deps.now()),
+      () => setNow(deps.now()),
       Math.min(Math.max(until - deps.now(), 0), MAX_TIMER_DELAY_MS),
     );
 
     return () => deps.clearTimer(timer);
-  }, [current?.until, deps]);
+  }, [current?.until, deps, now]);
+
+  // No Android, o temporizador para enquanto o celular dorme: na volta, a hora é lida de novo.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") setNow(deps.now());
+    });
+
+    return () => subscription?.remove?.();
+  }, [deps]);
 
   const muteFor = useCallback(
     async (duration) => {

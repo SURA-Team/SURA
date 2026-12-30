@@ -1,21 +1,33 @@
 import { StyleSheet, Text, View } from "react-native";
 import Logo from "@/components/ui/Logo";
 import SecureAccessBadge from "@/features/landing/components/SecureAccessBadge";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
-export default function BrandHeader({ showSecureAccess = false }) {
+/**
+ * Marca do topo das telas de entrada.
+ *
+ * @param {boolean} [showSecureAccess] telas com painel claro: mostra o selo, e o
+ *   nome da rede fica mais apagado, como no AUTH 02.
+ * @param {(event) => void} [onLayout] informa a altura, que cresce com a letra
+ *   do sistema.
+ */
+export default function BrandHeader({ showSecureAccess = false, onLayout }) {
   return (
-    <View style={styles.container}>
+    <View onLayout={onLayout} style={styles.container}>
       <View style={styles.brand}>
         <Logo style={styles.icon} />
 
-        <View style={styles.textContainer}>
+        <View>
           <Text style={styles.name}>S.U.R.A.</Text>
-          <Text style={styles.subtitle}>Rede Andrade</Text>
+          <Text style={[styles.subtitle, showSecureAccess && styles.subtitleOnPanel]}>Rede Andrade</Text>
         </View>
       </View>
 
-      {showSecureAccess && <SecureAccessBadge />}
+      {showSecureAccess && (
+        <View style={styles.badge}>
+          <SecureAccessBadge />
+        </View>
+      )}
     </View>
   );
 }
@@ -24,7 +36,7 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
   },
   brand: {
@@ -34,19 +46,21 @@ const styles = StyleSheet.create({
   icon: {
     width: 38,
     height: 45,
-    marginRight: 15,
-  },
-  textContainer: {
-    alignItems: "center",
+    marginRight: 14,
   },
   name: {
-    ...typography.h2,
-    ...fontVariants.montserrat.bold,
+    ...fontVariants.montserrat.semiBold,
+    fontSize: 25,
+    lineHeight: 30,
     color: colors.text.onBrandSoft,
   },
   subtitle: {
-    ...typography.h6,
     ...fontVariants.montserrat.regular,
+    fontSize: 15.6,
+    lineHeight: 19,
     color: colors.text.onBrandFaint,
   },
+  subtitleOnPanel: { opacity: 0.78 },
+  // O selo fica na linha do nome, e não no meio da marca (AUTH 02).
+  badge: { marginTop: 3 },
 });

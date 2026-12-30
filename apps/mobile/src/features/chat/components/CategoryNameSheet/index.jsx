@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import TextField from "@/components/ui/TextField";
@@ -128,7 +128,9 @@ export default function CategoryNameSheet({
 
   return (
     <Modal animationType="fade" onRequestClose={close} statusBarTranslucent transparent visible={visible}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+      {/* Nos dois sistemas: em parte dos Androids, a janela não encolhe com o teclado, e ele
+          cobriria a folha. Onde ela encolhe, o espaço calculado é zero. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <Pressable accessibilityLabel="Fechar" onPress={close} style={styles.overlay}>
           <Pressable onPress={() => {}} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}>
             <View style={styles.handle} />

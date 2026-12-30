@@ -29,7 +29,7 @@ import {
   saveAccessDraft,
 } from "@/features/files/folder-access-model";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 /**
  * Tela "Quem pode acessar", comum à pasta (ARQ 02.17 a 02.26 e 02.29 a 02.34) e
@@ -163,8 +163,8 @@ export default function AccessEditor({
           footerStyle={styles.footer}
           header={
             <>
-              <BackButton onPress={() => setIndividual(false)} />
               <View style={styles.heading}>
+                <BackButton onPress={() => setIndividual(false)} style={styles.back} variant="frame" />
                 <Text accessibilityRole="header" style={styles.title}>
                   Acesso por pessoa
                 </Text>
@@ -218,6 +218,7 @@ export default function AccessEditor({
           <FolderAccessList
             grants={shown}
             onRemove={editable ? setPendingRemoval : undefined}
+            properties={options?.properties}
             showEmptyUnits={editable}
           />
         ) : (
@@ -254,10 +255,12 @@ export default function AccessEditor({
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView contentContainerStyle={styles.content} extraBottomInset={24}>
-        <BackButton onPress={leave} />
-        <Text accessibilityRole="header" style={styles.title}>
-          Quem pode acessar
-        </Text>
+        <View style={styles.heading}>
+          <BackButton onPress={leave} style={styles.back} variant="frame" />
+          <Text accessibilityRole="header" style={styles.title}>
+            Quem pode acessar
+          </Text>
+        </View>
         <Breadcrumb items={breadcrumb} />
         {saveFailed ? (
           <InlineAlert
@@ -273,10 +276,10 @@ export default function AccessEditor({
         ) : null}
         {showOwnerNotice && notice && state !== ACCESS_LOAD_STATES.DENIED ? (
           <View style={styles.notice}>
-            <Icon color={colors.brand.primary} name="building" size={18} />
-            <View style={styles.noticeTexts}>
-              <Text style={styles.noticeTitle}>{notice.title}</Text>
-              <Text style={styles.noticeText}>{notice.description}</Text>
+            <Icon color={colors.brand.deep} name="building" size={20} />
+            <View style={styles.ownerTexts}>
+              <Text style={styles.ownerTitle}>{notice.title}</Text>
+              <Text style={styles.ownerText}>{notice.description}</Text>
             </View>
           </View>
         ) : null}
@@ -327,10 +330,10 @@ export default function AccessEditor({
 
       <AppModal
         description={revoke?.description}
-        iconBackground={colors.palette.yellow[50]}
-        iconColor={colors.palette.yellow[700]}
+        iconBackground={colors.wireframe.stateWarningSurface}
+        iconColor={colors.wireframe.stateWarningIcon}
         iconName="alert-triangle"
-        iconSize={28}
+        iconSize={32}
         onRequestClose={() => setPendingRemoval(null)}
         primaryAction={{
           label: "Sim, retirar acesso",
@@ -339,6 +342,7 @@ export default function AccessEditor({
         }}
         secondaryAction={{ label: "Manter acesso", onPress: () => setPendingRemoval(null) }}
         title={revoke?.title ?? ""}
+        variant="frame"
         visible={Boolean(pendingRemoval)}
       />
 
@@ -358,21 +362,45 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 11,
     gap: 16,
   },
   heading: { gap: 4 },
-  title: { ...typography.h4, ...fontVariants.inter.bold, color: colors.text.primary },
-  lead: { ...fontVariants.inter.regular, fontSize: 14, color: colors.text.subtle },
+  // "Voltar" do ARQ 02.17: linha de 44, com 13 acima e 8 abaixo do texto.
+  back: { minHeight: 44, paddingTop: 13, paddingBottom: 8, gap: 6 },
+  title: {
+    ...fontVariants.inter.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
+  },
+  lead: {
+    ...fontVariants.inter.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[500],
+  },
   notice: {
     flexDirection: "row",
     gap: 10,
-    padding: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderRadius: 12,
     backgroundColor: colors.palette.primary[50],
   },
-  noticeTexts: { flex: 1, gap: 2 },
-  noticeTitle: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.palette.primary[900] },
+  ownerTexts: { flex: 1, gap: 2 },
+  ownerTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.brand.deep,
+  },
+  ownerText: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
+  },
   noticeText: { ...fontVariants.inter.regular, flex: 1, fontSize: 13, color: colors.palette.primary[900] },
   grantButton: { borderRadius: 12 },
   footnote: { ...fontVariants.inter.regular, fontSize: 13, color: colors.text.subtle },
@@ -385,6 +413,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    ...shadows.actionBar,
   },
   cancel: { paddingHorizontal: 12, paddingVertical: 12 },
   cancelText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },

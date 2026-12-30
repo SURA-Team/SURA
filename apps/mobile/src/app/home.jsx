@@ -1,23 +1,10 @@
-import { StatusBar } from "expo-status-bar";
-import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import AppHeader from "@/components/layout/AppHeader";
 import NotificationsOffNotice from "@/features/notifications/components/NotificationsOffNotice";
-import useAuth from "@/hooks/useAuth";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function HomeScreen() {
-  const { signOut, user } = useAuth();
-
-  async function handleLogout() {
-    await signOut();
-    router.replace("/");
-  }
-
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <AppHeader onLogout={handleLogout} user={user} />
       {/* Notificações desligadas no celular, como no Chat (NOTIF 40.11; DEC-115 q3). */}
       <NotificationsOffNotice style={styles.notice} />
 

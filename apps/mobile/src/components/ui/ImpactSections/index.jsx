@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Caixas de efeitos dos pop-ups de inativação e de retirada dos frames 10.x da
@@ -47,16 +47,19 @@ const styles = StyleSheet.create({
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
+  // Rótulo e linhas em 13, como nos PROP e CARG 10.02 e 10.03.
   title: {
-    ...typography.small,
     ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.palette.grey[600],
     textTransform: "uppercase",
   },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   text: {
-    ...typography.small,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     flex: 1,
     color: colors.palette.grey[600],
   },

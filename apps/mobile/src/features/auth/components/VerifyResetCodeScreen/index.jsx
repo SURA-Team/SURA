@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import ResetCodeInput from "@/features/auth/components/ResetCodeInput";
 import {
@@ -17,6 +16,9 @@ import {
 import useResendCountdown from "@/features/auth/useResendCountdown";
 import { forgotPassword, verifyPasswordCode } from "@/services/auth/auth-service";
 import { colors, fontVariants, typography } from "@/theme";
+
+// O rótulo do indicador em cada espera (`busyAction`).
+const BUSY_LABELS = Object.freeze({ verify: "Verificando código", resend: "Enviando código" });
 
 /**
  * Verificação do código de seis dígitos (AUTH 03.2, TASK-AUTH-033). Só envia
@@ -48,7 +50,7 @@ export default function VerifyResetCodeScreen({
 
   function showDialog(feedback) {
     setDialog({
-      iconName: "error",
+      iconName: "error-bold",
       title: feedback.title,
       description: feedback.description,
       primaryAction: { label: feedback.actionLabel },
@@ -162,6 +164,7 @@ export default function VerifyResetCodeScreen({
           buttonStyle={BUTTON_STYLES.OUTLINE}
           disabled={Boolean(secondsLeft) || Boolean(busyAction)}
           onPress={handleResend}
+          style={styles.outlineButton}
         />
       </View>
       <View style={styles.infoBox}>
@@ -171,16 +174,13 @@ export default function VerifyResetCodeScreen({
       </View>
 
       <AppModal
+        busyLabel={BUSY_LABELS[busyAction]}
         visible={Boolean(dialog)}
         iconName={dialog?.iconName}
         title={dialog?.title}
         description={dialog?.description}
         primaryAction={dialog?.primaryAction}
         onRequestClose={closeDialog}
-      />
-      <LoadingOverlay
-        accessibilityLabel={busyAction === "resend" ? "Enviando código" : "Verificando código"}
-        visible={Boolean(busyAction) && !dialog}
       />
     </View>
   );
@@ -189,26 +189,30 @@ export default function VerifyResetCodeScreen({
 const styles = StyleSheet.create({
   notice: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.medium,
     marginTop: -8,
     marginBottom: 20,
     color: colors.brand.primary,
   },
   buttonGroup: {
-    gap: 10,
-    marginVertical: 20,
+    gap: 16,
+    marginTop: 24,
+    marginBottom: 20,
   },
+  // Nos frames da entrada, o contorno é mais fino que no resto do app (AUTH 03.2).
+  outlineButton: { borderWidth: 1 },
   infoBox: {
-    marginTop: 2,
     borderWidth: 1,
     borderColor: colors.border.violet,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 16,
+    paddingVertical: 13,
+    paddingHorizontal: 19,
     backgroundColor: colors.surface.tintSoft,
   },
   infoText: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.text.violetStrong,
   },
 });

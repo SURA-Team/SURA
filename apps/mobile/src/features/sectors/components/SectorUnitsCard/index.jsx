@@ -6,7 +6,10 @@ import ChipGroup from "@/components/ui/ChipGroup";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import {
   REGION_OPTIONS_STATE,
@@ -293,6 +296,7 @@ export default function SectorUnitsCard({ sectorId, sectorName, roles }) {
         {`Cada hotel tem responsáveis próprios pela ${sectorName}.`}
       </Text>
       <SearchFilterBar
+        appearance={SEARCH_FILTER_APPEARANCES.PILL}
         filtersVisible={filtersVisible}
         onChangeText={setSearch}
         onFilterPress={() => setFiltersVisible((visible) => !visible)}
@@ -380,7 +384,7 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     fontSize: 13,
     lineHeight: 19,
-    color: colors.palette.grey[500],
+    color: colors.palette.grey[600],
   },
   unitValue: {
     ...fontVariants.inter.semiBold,

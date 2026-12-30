@@ -92,7 +92,7 @@ export function TaskFailureNotice({ message, onRetry }) {
 
 /** "Carregando suas tarefas…" em 13/19, cinza 500 (TAR 36.05 e 38.02). */
 export function TaskLoadingCaption({ label }) {
-  return <ListLoadingCaption label={label} style={styles.loadingCaption} />;
+  return <ListLoadingCaption label={label} />;
 }
 
 /**
@@ -284,6 +284,5 @@ const styles = StyleSheet.create({
   },
   failure: { gap: 8 },
   failureRetry: { alignSelf: "flex-start" },
-  loadingCaption: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   pressed: { opacity: 0.72 },
 });

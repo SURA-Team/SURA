@@ -335,10 +335,6 @@ export default function RegistrationScreen() {
     );
   }
 
-  const initials = [values.firstName, values.lastName]
-    .map((part) => part.trim()[0] ?? "")
-    .join("")
-    .toUpperCase();
   const heading = STEP_HEADINGS[step];
   const nextAction = getNextAction();
 
@@ -472,7 +468,6 @@ export default function RegistrationScreen() {
             <RegistrationReview
               disabled={isSubmitting}
               email={user?.email}
-              initials={initials}
               onEdit={(index) => setStep(index)}
               photo={photoState === PHOTO_STATE.VERIFYING ? photo : null}
               values={values}
@@ -486,8 +481,9 @@ export default function RegistrationScreen() {
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  progress: { marginTop: -12 },
-  secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
+  progress: { marginTop: -20 },
+  // 12 até o texto, contando a borda transparente do botão.
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 11 },
   primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
   dimmed: { opacity: 0.5 },
 });

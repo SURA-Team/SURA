@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -398,7 +397,7 @@ export default function SectorDetailsScreen() {
           return;
         default:
           setDialog({
-            iconName: "error",
+            iconName: "x-circle",
             title: "Não foi possível reativar",
             description: "Não foi possível salvar. Tente novamente.",
             primaryAction: { label: "Entendi" },
@@ -445,7 +444,7 @@ export default function SectorDetailsScreen() {
         <StateCard
           action={{ label: "Tentar novamente", onPress: retryLoad }}
           description="Verifique a internet e tente novamente."
-          icon="offline"
+          icon="wifi-off"
           title="Sem conexão"
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -457,7 +456,7 @@ export default function SectorDetailsScreen() {
         <StateCard
           action={{ label: "Tentar novamente", onPress: retryLoad }}
           description="Confira sua internet e tente novamente."
-          icon="alert"
+          icon="alert-triangle"
           title="Não foi possível carregar o setor"
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -497,10 +496,11 @@ export default function SectorDetailsScreen() {
           backAccessibilityLabel="Voltar para setores"
           onBack={leaveDetails}
           title="Detalhes do setor"
+          variant="frame"
         />
         {isOffline && loadState === "ready" ? (
           <View accessibilityLiveRegion="polite" style={styles.offlineBanner}>
-            <Icon color={colors.text.onBrand} name="offline" size={18} />
+            <Icon color={colors.text.onBrand} name="wifi-off" size={18} />
             <View style={styles.offlineContent}>
               <Text style={styles.offlineText}>{SECTOR_OFFLINE_BANNER}</Text>
               <Pressable accessibilityRole="button" hitSlop={8} onPress={retryLoad}>
@@ -544,12 +544,13 @@ export default function SectorDetailsScreen() {
       <AppModal
         variant="frame"
         {...dialogProps}
+        busyLabel={checkingInactivation ? "Verificando a inativação" : null}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
       >
-        <SectorInactivationContent blockingTypes={blockingTypes} sections={sections} />
+        {sections?.length ? <SectorInactivationContent sections={sections} /> : null}
+        {blockingTypes?.length ? <SectorInactivationContent blockingTypes={blockingTypes} /> : null}
       </AppModal>
-      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
       {/* SET 06.48: o aviso fica acima da barra de ação fixa. */}
       <FloatingNotice
         message={floatingNotice}
@@ -614,7 +615,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
 });

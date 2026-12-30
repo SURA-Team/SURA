@@ -1,78 +1,121 @@
-import { useRef } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Icon from "@/components/ui/Icon";
-import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
-import { colors, fontVariants } from "@/theme";
+import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import { colors } from "@/theme";
+import CalendarButton from "./CalendarButton";
+
+/** Lado do ícone: cada frame desenha de um jeito. */
+export const CALENDAR_SIDES = Object.freeze({
+  // USR 15.06 e 15.18, CHAT 33.05 e HIST 12.17.
+  RIGHT: "right",
+  // ARQ 01.33 e 02.29, TAR 35.01.
+  LEFT: "left",
+});
+
+// "dd/mm/aaaa" em letra 16.
+const DATE_TEXT_WIDTH = 95;
+// O ícone, os espaços e a borda do campo.
+const FIELD_CHROME = 58;
 
 /**
- * Campo de data digitada, com o ícone de calendário (HIST 12.17). O ícone é só
- * visual: não há seletor de calendário. A máscara e a mensagem de erro são de
- * quem usa, porque o frame mostra um erro só para o par "De" e "Até".
+ * Lugar de um campo com ícone que divide a linha com outro: o texto, de `textWidth` em
+ * letra 16, cabe inteiro, e a sobra é repartida. Numa linha com `flexWrap`, quando os dois
+ * não cabem, ficam um embaixo do outro.
+ */
+export function pairedFieldStyle(textWidth, fontScale) {
+  return {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: FIELD_CHROME + textWidth * fontScale,
+    minWidth: 0,
+  };
+}
+
+/**
+ * Campo de data: a pessoa digita ou toca no ícone e escolhe no calendário do
+ * celular (AJUSTE-031). Na web, o ícone é só enfeite. A data escolhida chega em
+ * `onChangeText` como `dd/mm/aaaa`, igual à digitada; a máscara, a validação e a
+ * mensagem de erro são de quem usa.
  *
- * @param {string} label rótulo acima do campo, em caixa alta.
- * @param {string} accessibilityLabel nome do campo para o leitor de tela.
- * @param {boolean} [invalid] borda vermelha.
+ * As outras propriedades, como `error`, `hint` e `placeholder`, são as do
+ * `TextField`.
+ *
+ * @param {string} label rótulo acima do campo.
+ * @param {string} [accessibilityLabel] nome do campo para o leitor de tela, se
+ *   for outro.
+ * @param {string} [calendarLabel] nome do botão do calendário para o leitor de tela.
+ * @param {"right" | "left"} [calendarSide] `CALENDAR_SIDES`.
+ * @param {() => { minimumDate?: Date, maximumDate?: Date }} [getLimits] limites do
+ *   calendário, quando a regra do campo tem limites. Quem digita é conferido pela
+ *   validação de quem usa.
+ * @param {boolean} [invalid] borda vermelha sem mensagem, quando o erro é um só para
+ *   o par "De" e "Até" (USR 15.08 e HIST 12.17).
+ * @param {boolean} [fullWidth] ocupa a linha inteira. Sem ele, o campo divide a linha
+ *   por igual com a outra data do par.
+ * @param {object} [style] ajuste da divisão da linha, como a do prazo, ao lado da hora.
  */
 export default function DateField({
   label,
-  accessibilityLabel,
-  value,
+  accessibilityLabel = label,
+  calendarLabel = `Abrir o calendário: ${accessibilityLabel}`,
+  calendarSide = CALENDAR_SIDES.RIGHT,
+  disabled = false,
+  editable = true,
+  fullWidth = false,
+  getLimits,
   invalid = false,
   onChangeText,
+  style,
+  value,
+  ...textFieldProps
 }) {
-  const inputRef = useRef(null);
-  const handleFocus = useKeyboardAwareInput(inputRef);
+  const { fontScale } = useWindowDimensions();
+  const isLeft = calendarSide === CALENDAR_SIDES.LEFT;
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.box, invalid && styles.boxInvalid]}>
-        <TextInput
-          accessibilityLabel={accessibilityLabel}
-          accessibilityState={{ invalid }}
-          keyboardType="number-pad"
-          maxLength={10}
-          onChangeText={onChangeText}
-          onFocus={handleFocus}
-          placeholder="dd/mm/aaaa"
-          placeholderTextColor={colors.palette.grey[500]}
-          ref={inputRef}
-          style={styles.input}
-          value={value}
-        />
-        <Icon color={colors.palette.grey[500]} name="calendar" size={20} />
-      </View>
+    <View style={fullWidth ? null : [pairedFieldStyle(DATE_TEXT_WIDTH, fontScale), style]}>
+      <TextField
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ invalid }}
+        appearance={FIELD_APPEARANCES.FRAME}
+        disabled={disabled}
+        editable={editable}
+        frameInputStyle={[
+          isLeft ? styles.inputIconLeft : styles.inputIconRight,
+          invalid && styles.inputInvalid,
+        ]}
+        keyboardType="number-pad"
+        label={label}
+        maxLength={10}
+        onChangeText={onChangeText}
+        overlay={
+          <CalendarButton
+            accessibilityLabel={calendarLabel}
+            disabled={disabled || !editable}
+            getLimits={getLimits}
+            onPick={onChangeText}
+            style={[styles.calendar, isLeft ? styles.calendarLeft : styles.calendarRight]}
+            value={value}
+          >
+            <Icon color={colors.palette.grey[500]} name="calendar" size={20} />
+          </CalendarButton>
+        }
+        placeholder="dd/mm/aaaa"
+        value={value}
+        {...textFieldProps}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, minWidth: 0, gap: 6 },
-  label: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.grey[600],
-  },
-  // Valores do campo "Entrada" do HIST 12.17.
-  box: {
-    minHeight: 53,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    borderWidth: 2,
-    borderColor: colors.palette.grey[200],
-    borderRadius: 12,
-    backgroundColor: colors.surface.default,
-  },
-  boxInvalid: { borderColor: colors.wireframe.errorText },
-  input: {
-    ...fontVariants.inter.regular,
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 0,
-    fontSize: 16,
-    color: colors.palette.grey[900],
-  },
+  // O texto fica a 8 do ícone.
+  inputIconLeft: { paddingLeft: 42 },
+  inputIconRight: { paddingRight: 42 },
+  // Entrada com erro dos frames: 53 de altura, com a borda de 2 (USR 15.23).
+  inputInvalid: { height: 53, borderWidth: 2, borderColor: colors.frames.error },
+  // A área de toque: 44 de largura e a altura do campo, com o ícone a 15 da ponta.
+  calendar: { position: "absolute", top: 0, bottom: 0, width: 44, justifyContent: "center" },
+  calendarLeft: { left: 0, paddingLeft: 15, alignItems: "flex-start" },
+  calendarRight: { right: 0, paddingRight: 15, alignItems: "flex-end" },
 });

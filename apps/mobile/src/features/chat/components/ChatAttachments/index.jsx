@@ -28,6 +28,12 @@ import { getFileUploadPolicy, IMAGES_ONLY_POLICY } from "@/services/files/files-
 // gravador e os pop-ups de permissão. A tela da conversa usa o hook e põe a
 // camada (`ChatAttachmentLayer`) uma vez.
 
+/**
+ * Tempo para o seletor de fotos sair da tela do iPhone. O Expo entrega a foto antes de fechá-lo e não avisa
+ * quando ele saiu; pedida nesse meio tempo, a prévia, que é outra janela, poderia ser recusada.
+ */
+const PICKER_EXIT_MS = 500;
+
 /** O arquivo escolhido no formato do envio (`sendAttachments`). */
 function itemOf(asset) {
   const selected = toSelectedDocument(asset);
@@ -48,6 +54,8 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
   // Tentou anexar sem conexão: a faixa do CHAT 29.14.
   const [offlineAttempt, setOfflineAttempt] = useState(false);
   const pickingRef = useRef(false);
+  // Opção tocada na folha, à espera de a folha sair da tela (só no iPhone).
+  const pendingOptionRef = useRef(null);
   const recorder = useVoiceRecorder();
 
   useEffect(() => {
@@ -86,7 +94,7 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
 
   /** Imagens escolhidas: recusa local ou prévia (CHAT 29.02, 29.03 e 29.07). */
   const acceptImages = useCallback(
-    (assets) => {
+    async (assets) => {
       const items = albumOf(assets.map(itemOf));
       const rejected = items.find((item) => localRejectionOf(item, policy, MESSAGE_ATTACHMENT_TYPE.IMAGE));
       if (rejected) {
@@ -97,9 +105,12 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
         });
         return;
       }
+      if (Platform.OS === "ios" && images.length === 0) {
+        await new Promise((resolve) => setTimeout(resolve, PICKER_EXIT_MS));
+      }
       setImages((current) => albumOf([...current, ...items]));
     },
-    [policy, send],
+    [images.length, policy, send],
   );
 
   const pick = useCallback(
@@ -119,7 +130,7 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
             return;
           }
           const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
-          if (!result?.canceled && result?.assets?.length) acceptImages(result.assets.slice(0, 1));
+          if (!result?.canceled && result?.assets?.length) await acceptImages(result.assets.slice(0, 1));
           return;
         }
         if (option === ATTACH_OPTION.GALLERY) {
@@ -129,7 +140,7 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
             selectionLimit: remainingAlbumSlots(images.length),
             orderedSelection: true,
           });
-          if (!result?.canceled && result?.assets?.length) acceptImages(result.assets);
+          if (!result?.canceled && result?.assets?.length) await acceptImages(result.assets);
           return;
         }
         if (option === ATTACH_OPTION.DOCUMENT) {
@@ -157,8 +168,30 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
       setOfflineAttempt(true);
       return;
     }
+    // A prévia da foto escolhida ainda vai abrir: a folha ficaria na frente dela.
+    if (pickingRef.current) return;
+    pendingOptionRef.current = null;
     setMenuOpen(true);
   }, [isOffline]);
+
+  /** No iPhone, uma janela não abre enquanto outra fecha: o seletor espera o `onDismiss` da folha. */
+  const chooseOption = useCallback(
+    (option) => {
+      if (Platform.OS !== "ios") {
+        pick(option);
+        return;
+      }
+      if (!pendingOptionRef.current) pendingOptionRef.current = option;
+      setMenuOpen(false);
+    },
+    [pick],
+  );
+
+  const handleMenuDismiss = useCallback(() => {
+    const option = pendingOptionRef.current;
+    pendingOptionRef.current = null;
+    if (option) pick(option);
+  }, [pick]);
 
   const startRecording = useCallback(() => {
     if (isOffline) {
@@ -195,7 +228,8 @@ export function useChatAttachments({ enabled, context, isOffline, viewerId, send
     menu,
     isMenuOpen,
     closeMenu: () => setMenuOpen(false),
-    pick,
+    chooseOption,
+    handleMenuDismiss,
     images,
     addMoreImages: () => pick(ATTACH_OPTION.GALLERY),
     closePreview: () => setImages([]),
@@ -245,7 +279,8 @@ export function ChatAttachmentLayer({ attach, conversationTitle }) {
     <>
       <AttachMenu
         onClose={attach.closeMenu}
-        onSelect={attach.pick}
+        onDismiss={attach.handleMenuDismiss}
+        onSelect={attach.chooseOption}
         options={attach.menu.options}
         showsSoonNote={attach.menu.showsSoonNote}
         visible={attach.isMenuOpen}

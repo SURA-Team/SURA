@@ -7,7 +7,7 @@ import { ROLES } from "../../permissions/roles";
 // Cadastrar, editar e inativar propriedade (`structures.properties.update`) sao
 // privilegios de administrador e do RH, conforme a secao 8 da especificacao de
 // UX/UI de Estrutura Organizacional. Gerente e colaborador comum enxergam a
-// listagem e os detalhes, mas nao o botao "Adicionar propriedade", nem o lapis
+// listagem e os detalhes, mas nao o botao "Cadastrar propriedade", nem o lapis
 // de edicao, nem as rotas de cadastro e edicao.
 //
 // A alteração dos setores do tipo e o catálogo de cargos ficam com quem já

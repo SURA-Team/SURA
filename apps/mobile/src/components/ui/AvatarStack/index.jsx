@@ -2,8 +2,8 @@ import { StyleSheet, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 
 /**
- * Avatares sobrepostos, como no rodapé do card de propriedade (PROP 01): 24px,
- * anel branco de 1,5 e 8px de sobreposição.
+ * Avatares sobrepostos, como na lista de propriedades (PROP 11.01): 8px de
+ * sobreposição, sem contorno.
  *
  * @param {{ id?: string, name?: string, uri?: string }[]} people quem aparece.
  * @param {number} [max] quantos avatares mostrar.
@@ -22,7 +22,6 @@ export default function AvatarStack({
     <View style={[styles.row, style]}>
       {visible.map((person, index) => (
         <Avatar
-          borderWidth={1.5}
           colored={colored}
           key={person.id ?? index}
           name={person.name}

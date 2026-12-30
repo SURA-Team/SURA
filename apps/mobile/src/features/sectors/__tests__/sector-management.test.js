@@ -16,6 +16,7 @@ jest.mock("react-native-safe-area-context", () => ({
 jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
 
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { resetSectors } = require("@/services/mocks/sectors-store");
 const { listSectorPropertyManagement } = require("@/services/sectors/sectors-service");
@@ -23,6 +24,7 @@ const FilterPanel = require("@/components/ui/FilterPanel").default;
 const ChipGroup = require("@/components/ui/ChipGroup").default;
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const SectorUnitsCard = require("../components/SectorUnitsCard").default;
+const { colors } = require("@/theme");
 
 const ADMIN = { roles: ["admin"] };
 const ROLES = ADMIN.roles;
@@ -102,6 +104,22 @@ describe("Gestão por unidade", () => {
         unit.teamCount === 1 ? "1 pessoa" : `${unit.teamCount} pessoas`,
       ]),
     );
+  });
+
+  it("o exemplo da busca é cinza, e os rótulos, num cinza mais escuro (SET 06.01 e 11.01; AJUSTE-034)", async () => {
+    await render();
+
+    const input = renderer.root.find(
+      (node) => node.type === "TextInput" && node.props.placeholder === "Buscar propriedade",
+    );
+    expect(input.props.placeholderTextColor).toBe(colors.palette.grey[500]);
+
+    ["Responsável principal", "Equipe"].forEach((label) => {
+      const [text] = renderer.root.findAll(
+        (node) => node.type === "Text" && node.props.children === label,
+      );
+      expect(StyleSheet.flatten(text.props.style).color).toBe(colors.palette.grey[600]);
+    });
   });
 
   it("sem filtro, lista também as inativas, de 10 em 10 (cenários 2.5 e 2.6)", async () => {

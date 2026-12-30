@@ -44,6 +44,21 @@ describe("sectors-service.api", () => {
     );
   });
 
+  it("ordena pela data de cadastro com `sortBy=createdAt`; sem ordem, não envia nenhuma (AJUSTE-034)", async () => {
+    apiRequest.mockResolvedValue({ items: [], pagination: {} });
+
+    await api.listSectors({ page: 1, pageSize: 10, sortBy: "createdAt", sortOrder: "desc" });
+    expect(apiRequest).toHaveBeenLastCalledWith(
+      "/sectors?page=1&pageSize=10&sortBy=createdAt&sortOrder=desc",
+      { authenticated: true },
+    );
+
+    await api.listSectors({ page: 1, pageSize: 10 });
+    expect(apiRequest).toHaveBeenLastCalledWith("/sectors?page=1&pageSize=10", {
+      authenticated: true,
+    });
+  });
+
   it("sem `status` de quem chama, como em Vínculos, não envia `status`", async () => {
     apiRequest.mockResolvedValue({ items: [], pagination: {} });
 
