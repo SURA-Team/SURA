@@ -26,6 +26,7 @@ jest.mock("expo-crypto", () => ({
   }),
 }));
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
+jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({
   user: mockSession.user,
@@ -39,6 +40,7 @@ jest.mock("@/features/chat/useRealtimeStatus", () => ({
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Dimensions, Platform, StyleSheet, Text, TextInput } = require("react-native");
+const DocumentPicker = require("expo-document-picker");
 const ImagePicker = require("expo-image-picker");
 const BottomSheet = require("@/components/ui/BottomSheet").default;
 const Icon = require("@/components/ui/Icon").default;
@@ -59,6 +61,7 @@ const { CONVERSATION_TYPE } = require("@/services/chat/chat-types");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
 const { colors, fontVariants } = require("@/theme");
+const ConversationScreen = require("../../../app/chat/[id]/index").default;
 const ThreadScreen = require("../../../app/chat/[id]/messages/[messageId]/thread").default;
 
 const { grey } = colors.palette;
@@ -359,7 +362,9 @@ describe("\"+\" e emoji no tópico (CHAT 30.12)", () => {
     act(() => {
       renderer.root.findAllByProps({ testID: "attach-option-gallery" })[0].props.onPress();
     });
-    await settle();
+    // No iPhone, a galeria espera a folha sair, e a prévia, meio segundo.
+    act(() => renderer.root.findByType(AttachMenu).props.onDismiss());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
     const preview = renderer.root.findByType(AttachmentPreview);
     expect(preview.props).toMatchObject({ visible: true, images: [expect.objectContaining({ name: "foto.jpg" })] });
     await act(async () => preview.props.onSend("É este?"));
@@ -379,5 +384,38 @@ describe("\"+\" e emoji no tópico (CHAT 30.12)", () => {
 
     expect(textNode(ATTACH_OFFLINE_NOTICE)).toBeDefined();
     expect(renderer.root.findByType(AttachMenu).props.visible).toBe(false);
+  });
+});
+
+// Os detalhes estão em `attach-menu-iphone.test.js`; aqui, só que as duas telas seguem a regra.
+describe("\"+\" no iPhone (AJUSTE-040)", () => {
+  it.each([
+    ["na conversa", ConversationScreen],
+    ["no tópico", ThreadScreen],
+  ])("%s, \"Galeria\" e \"Documento\" só abrem depois que a folha sai", async (_where, Screen) => {
+    const message = await chat.sendMessage(
+      IDS.group,
+      { clientMessageId: "00000000-0000-4000-9000-000000000002", body: "Alguém viu o carregador?" },
+      ADMIN_CONTEXT,
+    );
+    Object.assign(mockParams, { id: IDS.group, messageId: Screen === ThreadScreen ? message.id : undefined });
+    await act(async () => {
+      renderer = create(React.createElement(Screen));
+    });
+    await settle();
+    const sheet = () => renderer.root.findByType(AttachMenu).props;
+
+    for (const [option, picker] of [
+      ["gallery", ImagePicker.launchImageLibraryAsync],
+      ["document", DocumentPicker.getDocumentAsync],
+    ]) {
+      picker.mockReset().mockResolvedValue({ canceled: true, assets: null });
+      await press("Anexar");
+      act(() => sheet().onSelect(option));
+      expect([sheet().visible, picker.mock.calls.length]).toEqual([false, 0]);
+
+      await act(async () => sheet().onDismiss());
+      expect(picker).toHaveBeenCalledTimes(1);
+    }
   });
 });

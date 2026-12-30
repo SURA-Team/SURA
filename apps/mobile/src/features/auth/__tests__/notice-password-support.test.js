@@ -1,7 +1,6 @@
 // Login depois que a sessão termina, olho da senha, lista de regras e suporte
 // (AJUSTE-013 e AJUSTE-032; frames AUTH 02, 03.3, 04.2 e 06.3).
 jest.mock("@/hooks/useKeyboardAwareInput", () => (_ref, onFocus) => onFocus);
-jest.mock("@/components/ui/LoadingOverlay", () => "LoadingOverlay");
 
 const React = require("react");
 const { StyleSheet, Text, TextInput } = require("react-native");

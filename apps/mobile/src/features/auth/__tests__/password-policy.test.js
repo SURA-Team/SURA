@@ -4,7 +4,6 @@ jest.mock("@/components/ui/Button", () => {
   const Button = "Button";
   return { __esModule: true, default: Button, BUTTON_SIZES: {}, BUTTON_STYLES: {} };
 });
-jest.mock("@/components/ui/LoadingOverlay", () => "LoadingOverlay");
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");

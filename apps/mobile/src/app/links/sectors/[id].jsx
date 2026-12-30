@@ -6,7 +6,6 @@ import ImpactRecords from "@/components/ui/ImpactRecords";
 import ImpactSections from "@/components/ui/ImpactSections";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import StateCard from "@/components/ui/StateCard";
 import { cancelledInvitationsNotice } from "@/features/impact/impact-messages";
@@ -511,13 +510,13 @@ export default function LinkSectorJobTitlesScreen() {
 
       <AppModal
         {...dialogProps}
+        busyLabel={checkingRemoval ? "Verificando a retirada" : null}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
       >
         {sections ? <ImpactSections sections={sections} /> : null}
         {records ? <ImpactRecords more={more} records={records} /> : null}
       </AppModal>
-      <LoadingOverlay accessibilityLabel="Verificando a retirada" visible={checkingRemoval} />
     </View>
   );
 }

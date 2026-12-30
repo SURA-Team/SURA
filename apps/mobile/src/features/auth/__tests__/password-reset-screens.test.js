@@ -4,7 +4,6 @@ jest.mock("@/services/auth/auth-service", () => ({
   verifyPasswordCode: jest.fn(),
 }));
 jest.mock("@/components/ui/AppModal", () => "AppModal");
-jest.mock("@/components/ui/LoadingOverlay", () => "LoadingOverlay");
 jest.mock("@/components/ui/Button", () => {
   const actual = jest.requireActual("@/components/ui/Button");
   return { ...actual, __esModule: true, default: "Button" };

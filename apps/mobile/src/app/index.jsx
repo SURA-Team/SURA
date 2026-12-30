@@ -25,6 +25,7 @@ export default function HomeScreen() {
     setIsLoginVisible(true);
   }
   const [modalConfig, setModalConfig] = useState(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [brandHeight, setBrandHeight] = useState(BRAND_HEIGHT);
   const scrollViewRef = useRef(null);
 
@@ -35,6 +36,7 @@ export default function HomeScreen() {
   }, [isLoginVisible]);
 
   async function handleLogin(credentials) {
+    setIsSigningIn(true);
     try {
       const { accessStage } = await signIn(credentials);
       setIsLoginVisible(false);
@@ -57,6 +59,8 @@ export default function HomeScreen() {
               }
             : null,
       };
+    } finally {
+      setIsSigningIn(false);
     }
   }
 
@@ -97,6 +101,7 @@ export default function HomeScreen() {
       <AppModal
         visible={Boolean(modalConfig)}
         {...(modalConfig ?? {})}
+        busyLabel={isSigningIn ? "Entrando" : null}
         onRequestClose={() => setModalConfig(null)}
       />
     </ScreenBackground>

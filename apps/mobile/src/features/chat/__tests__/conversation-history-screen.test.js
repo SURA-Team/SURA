@@ -58,6 +58,7 @@ const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
 const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
 const ConversationScreen = require("../../../app/chat/[id]/index").default;
+const { createPhone } = require("../test-support/phone-list");
 
 const ADMIN_ACCOUNT = MOCK_ACCOUNTS.find((account) => account.email === "admin@sura.test");
 const ADMIN = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
@@ -151,6 +152,7 @@ function createMeasurer() {
 }
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
   act(() => renderer?.unmount());
   renderer = null;
@@ -279,7 +281,8 @@ describe("área das mensagens em FlatList (T029)", () => {
   it("usa `FlatList` com `maintainVisibleContentPosition` (FR-007)", async () => {
     await renderArea({ messages });
 
-    expect(list().props.maintainVisibleContentPosition).toEqual({ minIndexForVisible: 0 });
+    // A linha 0 é a data.
+    expect(list().props.maintainVisibleContentPosition).toEqual({ minIndexForVisible: 1 });
     expect(renderer.root.findAllByType(MessageBubble)).toHaveLength(5);
   });
 
@@ -446,7 +449,7 @@ describe("área das mensagens em FlatList (T029)", () => {
   });
 
   it("informa se a pessoa está vendo o fim e mostra 'N mensagens novas' com a ida ao fim (cenário 1.5, CHAT 26.05)", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const scrollToEnd = spyOnListEnd();
     const onFollowingChange = jest.fn();
     const onGoToEnd = jest.fn();
     const props = { messages, onFollowingChange, onGoToEnd };
@@ -467,6 +470,76 @@ describe("área das mensagens em FlatList (T029)", () => {
 
     await updateArea({ ...props, newCount: 3 });
     expect(texts()).toContain("3 mensagens novas");
+  });
+
+  it("a ida ao fim não para no caminho com as linhas que vão sendo desenhadas; para se a pessoa rolar (AJUSTE-039)", async () => {
+    const scrollToEnd = spyOnListEnd();
+    const onFollowingChange = jest.fn();
+    await renderArea({ messages, newCount: 1, onFollowingChange });
+    await contentSized();
+    const goToEnd = () =>
+      act(async () => renderer.root.findByProps({ accessibilityLabel: "1 mensagem nova" }).props.onPress());
+
+    await scrollTo(200);
+    await goToEnd();
+    await scrollTo(900);
+    expect(onFollowingChange).toHaveBeenLastCalledWith(true);
+    scrollToEnd.mockClear();
+    await contentSized(2400);
+    expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }]]);
+
+    await goToEnd();
+    await act(async () => list().props.onScrollBeginDrag());
+    await scrollTo(900, { contentHeight: 2400 });
+    scrollToEnd.mockClear();
+    await contentSized(2500);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+  });
+
+  it("a nova tentativa de abrir na linha não alcança a lista da carga seguinte (AJUSTE-039)", async () => {
+    jest.useFakeTimers();
+    const scrollToIndex = jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(function fail({ index }) {
+      this.props.onScrollToIndexFailed({ index, averageItemLength: 0 });
+    });
+    const retry = async () => {
+      scrollToIndex.mockClear();
+      await act(async () => jest.advanceTimersByTime(50));
+    };
+    const props = { messages, unreadDivider: { seq: 4, count: 2 } };
+    await renderArea(props);
+    await contentSized();
+    await retry();
+    expect(scrollToIndex).toHaveBeenCalledTimes(1);
+
+    // A carga seguinte traz a mesma divisão, noutra lista.
+    await updateArea({ ...props, isLoading: true });
+    await updateArea(props);
+    await retry();
+    expect(scrollToIndex).not.toHaveBeenCalled();
+
+    // Quem já começou a rolar também não é puxado de volta.
+    await updateArea({ ...props, anchorSeq: 2 });
+    await contentSized();
+    await act(async () => list().props.onScrollBeginDrag());
+    await retry();
+    expect(scrollToIndex).not.toHaveBeenCalled();
+  });
+
+  it("depois de um salto, avisa de novo que a pessoa vê o fim (AJUSTE-039)", async () => {
+    jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    const onFollowingChange = jest.fn();
+    const props = { messages, onFollowingChange };
+    const measure = createMeasurer();
+    await renderArea(props);
+    await measure(500, 400);
+    await updateArea({ ...props, isLoading: true });
+    await measure(500, 330);
+    onFollowingChange.mockClear();
+
+    // O salto deixa a conversa sem acompanhar o fim, e aqui ele está à vista.
+    await updateArea({ ...props, anchorSeq: 2 });
+    await measure(500, 400);
+    expect(onFollowingChange).toHaveBeenLastCalledWith(true);
   });
 
   it("quando o teclado encurta a lista, quem via o fim continua vendo (AJUSTE-039)", async () => {
@@ -504,6 +577,8 @@ describe("área das mensagens em FlatList (T029)", () => {
       await measure(500, 400);
       // Tudo à vista: a rolagem até a divisão não sai do lugar, e o Android não avisa nada.
       expect(scrollToIndex).toHaveBeenCalledTimes(1);
+      // O iPhone deixa puxar a lista além do começo, e o fim continua à vista.
+      await scrollTo(-90, { contentHeight: 500 });
 
       await measure(250, 400);
       expect(scrollToEnd).toHaveBeenCalled();
@@ -530,6 +605,206 @@ describe("área das mensagens em FlatList (T029)", () => {
     await updateArea({ messages, hasMoreAfter: true });
     await listSized(500);
     expect(scrollToEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-039)", (system) => {
+  const ROW_HEIGHTS = { header: 120, day: 30, unread: 24, notice: 36, message: 60 };
+  const someMessages = (count) => Array.from({ length: count }, (_item, index) => messageOf(index + 1));
+  const pendingOf = (id) => ({
+    clientMessageId: id,
+    body: `Enviada ${id}`,
+    createdAt: "2026-11-01T12:30:00.000Z",
+    status: "sending",
+  });
+  const someNotices = (count, occurredAt = messageOf(3).createdAt) =>
+    Array.from({ length: count }, (_item, index) => ({
+      id: `aviso-${index}`,
+      icon: "info",
+      text: `Aviso ${index}`,
+      occurredAt,
+    }));
+  let phone;
+  let props;
+
+  /** Abre a conversa numa lista de 500 pontos. */
+  async function open(initial) {
+    phone = createPhone({
+      getList: list,
+      heightOf: (row) => row.entry?.message?.height ?? ROW_HEIGHTS[row.kind],
+      system,
+      height: 500,
+    });
+    props = initial;
+    await renderArea(props);
+    await phone.settle();
+  }
+
+  async function change(changes) {
+    props = { ...props, ...changes };
+    await updateArea(props);
+    await phone.settle();
+  }
+
+  it("abre na última mensagem e mostra inteira a que chega depois", async () => {
+    await open({ messages: someMessages(20) });
+    expect(phone.distanceToEnd()).toBe(0);
+
+    await change({ messages: [...props.messages, { ...messageOf(21), height: 320 }] });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("na conversa que cabe na tela, a mensagem que chega não fica abaixo da borda", async () => {
+    await open({ messages: someMessages(2) });
+    for (const count of [3, 4, 5]) {
+      await change({ messages: someMessages(count) });
+      expect(phone.distanceToEnd()).toBe(0);
+    }
+  });
+
+  it("na conversa nova, as primeiras mensagens aparecem", async () => {
+    await open({ messages: [] });
+    for (const count of [1, 2, 3]) {
+      await change({ messages: someMessages(count) });
+      expect(phone.distanceToEnd()).toBe(0);
+    }
+  });
+
+  it("a mensagem enviada aparece para quem lia as antigas; a de um colega não tira a pessoa do lugar", async () => {
+    await open({ messages: someMessages(20) });
+    await phone.drag(200);
+    const reading = phone.topOf("message-msg-5");
+
+    await change({ messages: someMessages(21) });
+    expect(phone.topOf("message-msg-5")).toBe(reading);
+
+    await change({ pending: [pendingOf("a")] });
+    expect(phone.distanceToEnd()).toBe(0);
+
+    // A confirmação e a falha não contam como envio.
+    await phone.drag(200);
+    await change({ pending: [{ ...pendingOf("a"), status: "failed" }] });
+    await change({ messages: [...someMessages(21), messageOf(22, { author: "user-1" })], pending: [] });
+    expect(phone.topOf("message-msg-5")).toBe(reading);
+  });
+
+  it("a mensagem enviada antes de a conversa carregar também aparece", async () => {
+    const unreadDivider = { seq: 5, count: 26 };
+    await open({ isLoading: true });
+    await change({ pending: [pendingOf("a")] });
+    await change({ isLoading: false, messages: someMessages(30), unreadDivider });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("os avisos do histórico, que chegam depois, não escondem a primeira não lida", async () => {
+    await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
+    expect(phone.distanceToEnd()).toBe(0);
+
+    await change({ notices: someNotices(12) });
+    expect(phone.topOf("unread")).toBe(0);
+
+    // Só na abertura: quem rolou até o fim continua nele.
+    await phone.drag(Infinity);
+    await change({ notices: someNotices(14) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("numa conversa longa, a faixa das fixadas e os avisos também não escondem a primeira não lida", async () => {
+    await open({ messages: someMessages(20), unreadDivider: { seq: 16, count: 5 } });
+    await phone.resize(443);
+    await change({ notices: someNotices(3, messageOf(17).createdAt) });
+    expect(phone.topOf("unread")).toBe(0);
+  });
+
+  it("quem abriu na primeira não lida e vê o fim também vê a mensagem que chega e a que envia", async () => {
+    await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
+    await change({ messages: [...props.messages, { ...messageOf(5), height: 320 }] });
+    expect(phone.distanceToEnd()).toBe(0);
+    await change({ notices: someNotices(12) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("os avisos do histórico não escondem a mensagem que a pessoa já enviou", async () => {
+    await open({ messages: someMessages(2), unreadDivider: { seq: 2, count: 1 } });
+    await change({ pending: [pendingOf("a")] });
+    await change({ notices: someNotices(12) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it.each([
+    ["curta", 4, 2],
+    ["longa", 20, 16],
+  ])("com o teclado aberto, os avisos não levam a conversa %s de volta à primeira não lida", async (_size, count, seq) => {
+    await open({ messages: someMessages(count), unreadDivider: { seq, count: count - seq + 1 } });
+    await phone.resize(250);
+    await change({ notices: someNotices(12, messageOf(seq + 1).createdAt) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it.each([
+    ["o teclado que abre", () => phone.resize(200)],
+    ["a mensagem que chega", () => change({ messages: [...props.messages, { ...messageOf(5), height: 320 }] })],
+  ])("depois do aviso que coube na tela, %s não leva de volta à primeira não lida", async (_what, happen) => {
+    await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
+    await change({ notices: someNotices(1) });
+    await happen();
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("quem rolou até o fim não volta à primeira não lida com os avisos que chegam depois", async () => {
+    await open({ messages: someMessages(20), unreadDivider: { seq: 3, count: 18 } });
+    expect(phone.topOf("unread")).toBe(0);
+    await phone.drag(Infinity);
+    await change({ notices: someNotices(12) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it.each([
+    ["quem chegou ao topo", 0, 0],
+    ["quem chegou ao topo de um grupo com avisos antigos", 2, 0],
+    ["quem já voltou a descer num grupo com muitos avisos antigos", 12, 1200],
+  ])("o trecho anterior não tira do lugar %s (FR-007)", async (_who, noticeCount, offset) => {
+    const notices = someNotices(noticeCount, "2026-10-01T12:00:00.000Z");
+    await open({ messages: someMessages(50).slice(25), notices, hasMoreBefore: true });
+    await phone.drag(100);
+    await change({ olderStatus: "loading" });
+    await phone.drag(offset);
+    const reading = phone.topOf("message-msg-26");
+    await change({ messages: someMessages(50), olderStatus: "idle" });
+    expect(phone.topOf("message-msg-26")).toBe(reading);
+  });
+
+  it("a conversa só com avisos também abre no último e acompanha o seguinte", async () => {
+    await open({ messages: [], notices: someNotices(20) });
+    expect(phone.distanceToEnd()).toBe(0);
+    await change({ notices: someNotices(22) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("o teclado leva junto quem via o fim, e não tira do lugar quem lia as antigas", async () => {
+    await open({ messages: someMessages(20) });
+    for (const height of [250, 227, 500]) {
+      await phone.resize(height);
+      expect(phone.distanceToEnd()).toBe(0);
+    }
+
+    await phone.drag(300);
+    const reading = phone.topOf("message-msg-7");
+    await phone.resize(250);
+    expect(phone.topOf("message-msg-7")).toBe(reading);
+  });
+
+  it("o fim que reaparece ao fechar o teclado volta a ser acompanhado", async () => {
+    await open({ messages: someMessages(9) });
+    await phone.resize(250);
+    // Com o teclado fechado, esta posição já é o fim.
+    await phone.drag(184);
+    expect(phone.distanceToEnd()).toBe(250);
+    await phone.resize(500);
+    expect(phone.distanceToEnd()).toBe(0);
+
+    await change({ messages: [...props.messages, { ...messageOf(10), height: 200 }] });
+    expect(phone.distanceToEnd()).toBe(0);
   });
 });
 

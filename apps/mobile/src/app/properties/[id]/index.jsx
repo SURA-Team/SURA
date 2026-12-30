@@ -6,7 +6,6 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import ImpactSections from "@/components/ui/ImpactSections";
 import InlineNotice from "@/components/ui/InlineNotice";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -467,6 +466,7 @@ export default function PropertyDetailsScreen() {
               propertyName: record?.property?.name,
             })
           : dialogProps)}
+        busyLabel={checkingInactivation ? "Verificando a inativação" : null}
         onRequestClose={() => (activation ? setActivation(null) : setDialog(null))}
         visible={Boolean(activation || dialog)}
       >
@@ -489,7 +489,6 @@ export default function PropertyDetailsScreen() {
           <ImpactSections sections={sections} />
         ) : null}
       </AppModal>
-      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
       <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
     </View>
   );
