@@ -17,7 +17,6 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
 jest.mock("@/hooks/useKeyboardAwareInput", () => (_ref, onFocus) => onFocus);
 jest.mock("@/components/ui/AppModal", () => "AppModal");
 jest.mock("@/components/ui/OptionSheet", () => "OptionSheet");
-jest.mock("@/components/ui/LoadingOverlay", () => "LoadingOverlay");
 jest.mock("@/services/auth/auth-service", () => ({
   forgotPassword: jest.fn(),
   resetPassword: jest.fn(),

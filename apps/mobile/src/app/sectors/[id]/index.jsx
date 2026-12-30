@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -545,13 +544,13 @@ export default function SectorDetailsScreen() {
       <AppModal
         variant="frame"
         {...dialogProps}
+        busyLabel={checkingInactivation ? "Verificando a inativação" : null}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
       >
         {sections?.length ? <SectorInactivationContent sections={sections} /> : null}
         {blockingTypes?.length ? <SectorInactivationContent blockingTypes={blockingTypes} /> : null}
       </AppModal>
-      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
       {/* SET 06.48: o aviso fica acima da barra de ação fixa. */}
       <FloatingNotice
         message={floatingNotice}

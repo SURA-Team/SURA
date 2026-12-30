@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import NewPasswordFields from "@/features/auth/components/NewPasswordFields";
 import { validateNewPasswordForm } from "@/features/auth/new-password-form";
@@ -112,8 +111,8 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
         style={styles.submit}
       />
 
-      <LoadingOverlay accessibilityLabel="Criando nova senha" visible={isSubmitting && !dialog} />
       <AppModal
+        busyLabel={isSubmitting ? "Criando nova senha" : null}
         visible={Boolean(dialog)}
         iconName={dialog?.iconName}
         title={dialog?.title}

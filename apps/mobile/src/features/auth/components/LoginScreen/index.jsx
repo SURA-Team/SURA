@@ -3,7 +3,6 @@ import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from "react-native
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import { validateLoginPassword } from "@/features/auth/password-policy";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -115,8 +114,6 @@ export default function LoginScreen({
           <Text style={styles.helpLink}>Fale com o suporte</Text>
         </TouchableOpacity>
       </View>
-
-      <LoadingOverlay accessibilityLabel="Entrando" visible={isSubmitting} />
     </View>
   );
 }

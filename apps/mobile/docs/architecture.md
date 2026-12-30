@@ -367,14 +367,16 @@ componente (`<Nome>/index.jsx`):
   (`AccordionItem`, `AppModal`, `Avatar`, `AvatarStack`, `BackButton`,
   `Button`, `Card`, `Chip`, `FieldError`, `FilterChips`, `FilterPanel`,
   `FormSection`, `Icon`, `ImagePickerSheet`, `InlineNotice`, `InlineSelect`,
-  `LabeledValue`, `Loading`, `LoadingOverlay`, `Logo`, `OptionSheet`,
+  `LabeledValue`, `Loading`, `Logo`, `OptionSheet`,
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
   `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
   `StatusBadge`, `Stepper`, `SummaryCard`, `TextField`, `ToggleSwitch`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
-  também às telas de setores, cargos e usuários.
+  também às telas de setores, cargos e usuários. O carregamento que pode terminar
+  num aviso usa o `busyLabel` do `AppModal`, e não outro `Modal`: no iPhone, uma
+  janela não abre enquanto outra está na tela ou fechando.
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `AppShell`, `KeyboardAwareScrollView`, `KeyboardSpacer`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
