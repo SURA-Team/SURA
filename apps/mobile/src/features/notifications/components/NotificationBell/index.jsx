@@ -42,7 +42,7 @@ export default function NotificationBell() {
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       testID="notification-bell"
     >
-      <Icon color={colors.text.onBrand} name="bell" size={24} />
+      <Icon color={colors.text.onBrand} name="bell" size={20} />
       {countText ? (
         <View accessible={false} style={styles.counter} testID="notification-bell-counter">
           <Text style={styles.counterText}>{countText}</Text>
@@ -55,9 +55,9 @@ export default function NotificationBell() {
 const styles = StyleSheet.create({
   // Mesmo tamanho do botão do menu ao lado.
   button: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay.whiteSoft,
@@ -67,11 +67,12 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }],
   },
   // "Contador" do `Chat / Navbar Top` (40.01): vermelho, borda da cor do
-  // cabeçalho, sobre o canto do sino.
+  // cabeçalho, sobre o canto do sino. No frame, ele fica a 4 do topo e a 24 da
+  // esquerda, com a borda por fora; aqui a borda conta na posição.
   counter: {
     position: "absolute",
-    top: 6,
-    left: 26,
+    top: 2,
+    left: 22,
     minWidth: 18,
     paddingHorizontal: 5,
     paddingVertical: 1,

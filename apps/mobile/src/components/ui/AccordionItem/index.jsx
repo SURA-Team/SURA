@@ -23,8 +23,8 @@ export default function AccordionItem({
       >
         <Text style={styles.question}>{question}</Text>
         <Icon
-          name={isOpen ? "arrow-up" : "arrow-down"}
-          size={20}
+          name={isOpen ? "chevron-up" : "chevron-down"}
+          size={16}
           color={colors.brand.primary}
         />
       </TouchableOpacity>
@@ -61,20 +61,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   question: {
-    ...typography.h6,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
+    fontSize: 15,
+    lineHeight: 22,
     flex: 1,
     color: colors.text.black,
   },
-  answerContainer: { gap: 8, paddingHorizontal: 13, paddingBottom: 13 },
+  answerContainer: { gap: 12, marginTop: -4, paddingHorizontal: 16, paddingBottom: 16 },
   answer: {
     ...typography.body,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     color: colors.text.secondary,
   },
   link: {
     ...typography.p,
-    ...fontVariants.montserrat.medium,
+    ...fontVariants.inter.semiBold,
     color: colors.brand.primary,
     textDecorationLine: "underline",
   },

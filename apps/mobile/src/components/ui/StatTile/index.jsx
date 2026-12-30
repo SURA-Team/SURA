@@ -4,7 +4,7 @@ import { colors, fontVariants, typography } from "@/theme";
 export const STAT_TILE_VARIANTS = Object.freeze({
   // Número grande sobre o rótulo.
   HIGHLIGHT: "highlight",
-  // Rótulo sobre o valor, para várias caixas lado a lado num cartão.
+  // Rótulo sobre o valor, para várias caixas lado a lado num cartão (SET 06.01).
   COMPACT: "compact",
 });
 
@@ -53,11 +53,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.tintStrong,
   },
   tileCompact: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     gap: 2,
-    borderColor: colors.border.lavender,
-    borderRadius: 8,
+    borderWidth: 0,
+    borderRadius: 10,
   },
   value: {
     ...typography.h4,
@@ -70,13 +70,14 @@ const styles = StyleSheet.create({
     color: colors.text.subtle,
   },
   compactLabel: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    ...fontVariants.inter.medium,
+    fontSize: 11,
+    lineHeight: 16,
+    color: colors.palette.grey[600],
   },
   compactValue: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
-    color: colors.text.input,
+    color: colors.brand.deep,
   },
 });

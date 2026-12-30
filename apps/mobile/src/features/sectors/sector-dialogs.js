@@ -1,6 +1,7 @@
 // Pop-ups de Setores com o texto dos frames e do Conteúdo e Mensagens de
 // Estrutura Organizacional (seções 3 e 5). Cada um é o objeto de props do
-// `AppModal`, sem `visible` nem `onRequestClose`, que ficam com a tela.
+// `AppModal`, sem `visible` nem `onRequestClose`, que ficam com a tela. Só a
+// conclusão do cadastro (`sectorCreatedResult`) é um cartão na página.
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import {
@@ -19,7 +20,7 @@ const LINE_BREAK = "\n";
 /** SET 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
 export function sectorForbiddenDialog(action) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Sem permissão para esta ação",
     description: `Seu perfil não permite ${action} setores. Fale com o administrador do SURA.`,
     primaryAction: { label: "Entendi" },
@@ -115,7 +116,7 @@ export const SECTOR_INACTIVATION_FORBIDDEN_DIALOG = Object.freeze({
 
 /** `SECTOR_ALREADY_INACTIVE`. Texto provisório, no padrão da propriedade. */
 export const SECTOR_ALREADY_INACTIVE_DIALOG = Object.freeze({
-  iconName: "alert",
+  iconName: "alert-triangle",
   title: "Setor já inativo",
   description: "Este setor já está inativo. Atualizamos a tela com a situação atual.",
   primaryAction: { label: "Entendi" },
@@ -144,7 +145,7 @@ export function sectorChangesDialog(changes, { onReview, onDiscard } = {}) {
 
   if (!onReview) {
     return {
-      iconName: "alert",
+      iconName: "alert-triangle",
       title: "O que mudou",
       description,
       primaryAction: { label: "Entendi" },
@@ -152,7 +153,7 @@ export function sectorChangesDialog(changes, { onReview, onDiscard } = {}) {
   }
 
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Ver alterações",
     description,
     primaryAction: { label: "Revisar sobre a versão atual", onPress: onReview },
@@ -169,7 +170,7 @@ export function sectorChangesDialog(changes, { onReview, onDiscard } = {}) {
  */
 export function sectorLatestUnavailableDialog(onRetry) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Não foi possível carregar a versão atual",
     description: "Confira sua internet e tente novamente.",
     primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
@@ -185,7 +186,7 @@ export function sectorLatestUnavailableDialog(onRetry) {
  */
 export function sectorDiscardDraftDialog({ onConfirm, onBack }) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Descartar suas alterações?",
     description:
       "O formulário vai mostrar a versão atual do setor. O que você mudou será perdido.",
@@ -205,7 +206,7 @@ export function sectorDiscardDraftDialog({ onConfirm, onBack }) {
  */
 export function sectorNameChangeDialog(onConfirm) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Antes de confirmar",
     description: "A troca será registrada no histórico e pode alterar fluxos em andamento.",
     primaryAction: { label: "Confirmar mesmo assim", onPress: onConfirm, closeOnPress: false },
@@ -213,14 +214,17 @@ export function sectorNameChangeDialog(onConfirm) {
   };
 }
 
-/** SET 02.8 (seção 3.3 das Mensagens). */
-export function sectorCreatedDialog(name, { onLinkProperties, onShowSector, onCreateAnother }) {
-  // Ações do frame SET 02.8 (clarificação da SPEC-006 de 2026-11-27); título e
-  // texto das Mensagens.
+/**
+ * SET 06.25: a conclusão do cadastro, num cartão na própria página
+ * (`SectorCreatedCard`), e não num pop-up. As ações são as do SET 02.8
+ * (clarificação da SPEC-006 de 2026-11-27).
+ */
+export function sectorCreatedResult(name, { onLinkProperties, onShowSector, onCreateAnother }) {
   return {
-    iconName: "confirmed",
-    title: "Setor cadastrado",
-    description: `${name} foi criado e já aparece na lista de setores.`,
+    iconName: "check-circle",
+    title: `${name} cadastrado!`,
+    description:
+      "Ele já aparece na lista. Próximo passo: vincular o setor aos tipos de propriedade.",
     primaryAction: { label: "Vincular a propriedades", onPress: onLinkProperties },
     secondaryAction: { label: "Ver setor", onPress: onShowSector },
     tertiaryAction: { label: "Cadastrar outro setor", onPress: onCreateAnother },
@@ -233,7 +237,7 @@ export function sectorCreatedDialog(name, { onLinkProperties, onShowSector, onCr
  */
 export function sectorActivationConfirmDialog(onConfirm) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Reativar setor?",
     description:
       "Este setor volta a ficar ativo e pode receber novos vínculos. Os vínculos anteriores com propriedades, usuários e responsáveis não são restaurados.",
@@ -244,7 +248,7 @@ export function sectorActivationConfirmDialog(onConfirm) {
 
 /** `SECTOR_ALREADY_ACTIVE` (seção 5.4 das Mensagens). */
 export const SECTOR_ALREADY_ACTIVE_DIALOG = Object.freeze({
-  iconName: "alert",
+  iconName: "alert-triangle",
   title: "Setor já ativo",
   description: "Este setor já está ativo. Atualizamos a tela com a situação atual.",
   primaryAction: { label: "Entendi" },
@@ -252,7 +256,7 @@ export const SECTOR_ALREADY_ACTIVE_DIALOG = Object.freeze({
 
 /** Seção 5.3 das Mensagens: a mensagem de sucesso não repete os filtros. */
 export const SECTORS_REPORT_DOWNLOADED_DIALOG = Object.freeze({
-  iconName: "confirmed",
+  iconName: "check-circle",
   title: "Relatório de setores baixado.",
   description: "",
   primaryAction: { label: "Fechar" },
@@ -265,7 +269,7 @@ export const SECTORS_REPORT_DOWNLOADED_DIALOG = Object.freeze({
  */
 export function sectorsReportFailedDialog(onRetry) {
   return {
-    iconName: "error",
+    iconName: "x-circle",
     title: "Não foi possível gerar o relatório",
     description: "Tente novamente em instantes. Se o problema continuar, fale com o suporte.",
     primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
@@ -280,7 +284,7 @@ export function sectorsReportFailedDialog(onRetry) {
  */
 export function sectorsReportOfflineDialog(onRetry) {
   return {
-    iconName: "offline",
+    iconName: "wifi-off",
     title: "Sem conexão",
     description: "Verifique a internet e tente novamente.",
     primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },

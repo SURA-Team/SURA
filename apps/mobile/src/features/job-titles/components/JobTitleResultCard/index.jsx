@@ -31,8 +31,10 @@ const TONES = {
  *   primaryAction: { label: string, onPress: () => void },
  *   secondaryAction?: { label: string, onPress: () => void },
  *   tertiaryAction?: { label: string, onPress: () => void } }} result
+ * @param {number} [outlineWidth] borda da segunda ação; o cadastro de setor, que
+ *   usa o mesmo cartão, passa a do frame dele (SET 06.25).
  */
-export default function JobTitleResultCard({ result, children }) {
+export default function JobTitleResultCard({ result, outlineWidth = 2, children }) {
   const tone = TONES[result.tone] ?? TONES[JOB_TITLE_RESULT_TONES.SUCCESS];
   const actions = [
     [result.primaryAction, BUTTON_STYLES.PRIMARY],
@@ -58,7 +60,13 @@ export default function JobTitleResultCard({ result, children }) {
             label={action.label}
             onPress={action.onPress}
             size={BUTTON_SIZES.LARGE}
-            style={[styles.action, buttonStyle === BUTTON_STYLES.OUTLINE && styles.outline]}
+            style={[
+              styles.action,
+              buttonStyle === BUTTON_STYLES.OUTLINE && [
+                styles.outline,
+                { borderWidth: outlineWidth },
+              ],
+            ]}
             textStyle={styles.actionText}
           />
         ))}
@@ -102,6 +110,6 @@ const styles = StyleSheet.create({
   },
   actions: { alignSelf: "stretch", gap: 14 },
   action: { borderRadius: 12 },
-  outline: { borderWidth: 2, borderColor: colors.brand.primary, backgroundColor: "transparent" },
+  outline: { borderColor: colors.brand.primary, backgroundColor: "transparent" },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
 });

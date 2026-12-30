@@ -80,7 +80,7 @@ export const DIALOG_ACTION = Object.freeze({
 function dialog(
   title,
   description,
-  { action = DIALOG_ACTION.STAY, iconName = "alert", actionLabel = "Entendi" } = {},
+  { action = DIALOG_ACTION.STAY, iconName = "alert-triangle", actionLabel = "Entendi" } = {},
 ) {
   return {
     type: INACTIVATION_OUTCOME.DIALOG,
@@ -90,7 +90,7 @@ function dialog(
 
 /** Bloqueio com "Entendi", no padrão do USR 15.50 (DEC-072 q2). */
 function block(description) {
-  return dialog("Não é possível inativar", description, { iconName: "error" });
+  return dialog("Não é possível inativar", description, { iconName: "x-circle" });
 }
 
 /**

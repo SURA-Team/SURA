@@ -8,6 +8,7 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(20000);
 
 const mockSession = { user: { roles: ["admin"] }, params: {} };
+const mockScrollTo = jest.fn();
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -28,13 +29,18 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { createElement, useImperativeHandle } = require("react");
   const { View } = require("react-native");
-  return ({ children }) => require("react").createElement(View, null, children);
+  return function MockKeyboardAwareScrollView({ children, ref }) {
+    useImperativeHandle(ref, () => ({ scrollTo: mockScrollTo }));
+    return createElement(View, null, children);
+  };
 });
 jest.mock("@/hooks/useHardwareBack", () => () => {});
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet, Text, TextInput, View } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const {
   HANDOFF_KINDS,
@@ -57,8 +63,14 @@ const {
   updateSector,
 } = require("@/services/sectors/sectors-service");
 const propertiesService = require("@/services/properties/properties-service");
+const { colors } = require("@/theme");
 const AppModal = require("@/components/ui/AppModal").default;
+const ButtonModule = require("@/components/ui/Button");
+const StepperModule = require("@/components/ui/Stepper");
+const SummaryCard = require("@/components/ui/SummaryCard").default;
 const SectorDataFields = require("@/features/sectors/components/SectorDataFields").default;
+const SectorReviewModule = require("@/features/sectors/components/SectorReview");
+const SectorSummary = require("@/features/sectors/components/SectorSummary").default;
 const SectorDetailsScreenModule = require("../../../app/sectors/[id]/index");
 const SectorDetailsScreen = SectorDetailsScreenModule.default;
 const {
@@ -67,6 +79,12 @@ const {
 const { SECTOR_OFFLINE_BANNER } = SectorDetailsScreenModule;
 const NewSectorScreen = require("../../../app/sectors/new").default;
 const EditSectorScreen = require("../../../app/sectors/[id]/edit").default;
+const SectorReview = SectorReviewModule.default;
+const { SECTOR_REVIEW_NOTICE } = SectorReviewModule;
+const Button = ButtonModule.default;
+const { BUTTON_STYLES } = ButtonModule;
+const Stepper = StepperModule.default;
+const { STEPPER_VARIANTS } = StepperModule;
 
 let renderer;
 
@@ -82,6 +100,22 @@ function texts() {
   return renderer.root
     .findAll((node) => typeof node.props.children === "string")
     .map((node) => node.props.children);
+}
+
+/** Estilo achatado do primeiro texto com esse conteúdo. */
+function textStyle(content) {
+  return StyleSheet.flatten(
+    renderer.root.findAll((node) => node.props.children === content && node.props.style)[0].props
+      .style,
+  );
+}
+
+/** Linhas "nome: valor" da caixa lilás da revisão e da conclusão do cadastro. */
+function summaryRows() {
+  return renderer.root
+    .findByType(SectorSummary)
+    .findAll((node) => node.type === View && node.props.accessible)
+    .map((node) => node.props.accessibilityLabel);
 }
 
 async function pressButton(label) {
@@ -128,6 +162,7 @@ afterEach(() => {
   resetItemHandoff();
   router.back.mockClear();
   router.replace.mockClear();
+  mockScrollTo.mockClear();
 });
 
 // SPEC-006, história 3 (SET 06.32 a 06.48; D14 e D15).
@@ -181,6 +216,14 @@ describe("detalhe do setor", () => {
     expect(texts()).toContain(hotels[10]);
     expect(texts().some((text) => /SET-\d{4}/.test(text))).toBe(false);
     expect(texts().some((text) => /Responsáveis por hotel/.test(text))).toBe(false);
+  });
+
+  it("\"Voltar\" em 16 com a seta escura, como no SET 11.01 (AJUSTE-024)", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+
+    expect(textStyle("Voltar")).toMatchObject({ fontSize: 16, color: colors.brand.deep });
+    const arrow = renderer.root.findAll((node) => node.props.name === "arrow-left")[0];
+    expect(arrow.props.color).toBe(colors.brand.deep);
   });
 
   it("mostra os cargos com nome, colaboradores e Ver, sem o código do cargo (SET 11.01)", async () => {
@@ -387,6 +430,10 @@ describe("inativação de setor (SPEC-006, história 3)", () => {
         "Histórico mantido · dá para reativar depois.",
       ]),
     );
+    expect(textStyle("Histórico mantido · dá para reativar depois.")).toMatchObject({
+      fontSize: 13,
+      lineHeight: 19,
+    });
     expect(texts().join(" ")).not.toMatch(/avisad/i);
 
     await pressDialogButton("Sim, inativar setor");
@@ -424,6 +471,7 @@ describe("inativação de setor (SPEC-006, história 3)", () => {
       "O Recepção ainda está nos setores destes tipos de propriedade. Retire-o desses tipos antes de inativar.",
     );
     expect(texts()).toEqual(expect.arrayContaining(["O QUE IMPEDE", "Hotéis"]));
+    expect(textStyle("O QUE IMPEDE")).toMatchObject({ fontSize: 13, lineHeight: 19 });
     expect(texts().some((text) => /convite/i.test(text))).toBe(false);
     expect(dialogProps().primaryAction.label).toBe("Abrir Vínculos → Propriedades");
     expect(dialogProps().secondaryAction.label).toBe("Ver colaboradores");
@@ -571,7 +619,7 @@ describe("edição de setor", () => {
 describe("cadastro de setor", () => {
   it("não avança sem nome nem tipo", async () => {
     await render(NewSectorScreen);
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
 
     expect(texts()).toEqual(
       expect.arrayContaining(["Campo obrigatório.", "Selecione uma opção válida."]),
@@ -586,7 +634,7 @@ describe("cadastro de setor", () => {
       fields.props.onChange("name", "recepcao");
       fields.props.onChange("type", "operational");
     });
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar setor");
 
     expect(texts()).toContain("Já existe um setor com este nome.");
@@ -599,29 +647,107 @@ describe("cadastro de setor", () => {
       fields.props.onChange("name", "Spa");
       fields.props.onChange("type", "operational");
     });
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar setor");
 
-    expect(texts()).toContain("Setor cadastrado");
-    expect(texts()).toContain("Spa foi criado e já aparece na lista de setores.");
+    expect(texts()).toContain("Spa cadastrado!");
+    expect(texts()).toContain(
+      "Ele já aparece na lista. Próximo passo: vincular o setor aos tipos de propriedade.",
+    );
   });
 
-  // SPEC-006, história 2 (D12; SET 02.1 a 02.8).
+  // SPEC-006, história 2 (D12); visual dos SET 06.22, 06.24 e 06.25 (AJUSTE-023).
   it("mostra \"Etapa 1 de 2\" e \"Etapa 2 de 2\", sem etapa de cargos (cenário 1)", async () => {
     await render(NewSectorScreen);
-    expect(texts()).toContain("Etapa 1 de 2 · cerca de 2 min");
+    expect(texts()).toEqual(expect.arrayContaining(["Etapa 1 de 2", "cerca de 1 min"]));
     const fields = renderer.root.findByType(SectorDataFields);
     await act(async () => {
       fields.props.onChange("name", "Lavanderia nova");
       fields.props.onChange("type", "support");
     });
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
 
-    expect(texts()).toContain("Etapa 2 de 2 · cerca de 2 min");
+    expect(texts()).toEqual(expect.arrayContaining(["Etapa 2 de 2", "cerca de 1 min"]));
     expect(texts()).not.toContain("Cargos");
   });
 
-  it("a conclusão oferece as três ações do SET 02.8 (cenário 3)", async () => {
+  it("etapas em barras, frase do cadastro e botões como no SET 06.22 (AJUSTE-023)", async () => {
+    await render(NewSectorScreen);
+
+    expect(renderer.root.findByType(Stepper).props.variant).toBe(STEPPER_VARIANTS.BARS);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Informe o nome e o tipo. Cargos e presença são definidos depois, em Vínculos.",
+        "Preencha os dados do setor.",
+      ]),
+    );
+    expect(textStyle("Voltar")).toMatchObject({ fontSize: 16, color: colors.brand.deep });
+    expect(screenButton("Cancelar").props.buttonStyle).toBe(BUTTON_STYLES.CLEAR);
+    expect(textStyle("Continuar: Revisão")).toMatchObject({ fontSize: 16 });
+    // Com a letra grande do celular, o rótulo encolhe em vez de ser cortado.
+    expect(screenButton("Continuar: Revisão").props.shrinkLabel).toBe(true);
+  });
+
+  it("os campos do cadastro têm a altura, o raio e as letras do SET 06.22 (AJUSTE-023)", async () => {
+    await render(NewSectorScreen);
+
+    expect(StyleSheet.flatten(renderer.root.findByType(TextInput).props.style)).toMatchObject({
+      height: 51,
+      borderRadius: 12,
+      fontSize: 16,
+    });
+    ["Nome do setor", "Tipo do setor"].forEach((label) =>
+      expect(textStyle(label)).toMatchObject({
+        fontSize: 13,
+        letterSpacing: 0,
+        color: colors.palette.grey[600],
+      }),
+    );
+  });
+
+  it("a revisão mostra os dados na caixa lilás, o aviso e \"Editar dados\", que volta à etapa Dados (SET 06.24; AJUSTE-023)", async () => {
+    await render(NewSectorScreen);
+    await act(async () => {
+      const { onChange } = renderer.root.findByType(SectorDataFields).props;
+      onChange("name", "Lavanderia nova");
+      onChange("type", "support");
+    });
+    await pressButton("Continuar: Revisão");
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Revise antes de cadastrar", SECTOR_REVIEW_NOTICE]),
+    );
+    expect(summaryRows()).toEqual([
+      "Nome do setor: Lavanderia nova",
+      "Tipo do setor: Suporte",
+      "Situação: Ativo",
+    ]);
+    expect(
+      StyleSheet.flatten(
+        renderer.root.findByType(SectorSummary).findAllByType(View)[0].props.style,
+      ),
+    ).toMatchObject({ backgroundColor: colors.palette.primary[50], borderRadius: 12 });
+
+    const edit = renderer.root
+      .findByType(SectorReview)
+      .find((node) => node.props.accessibilityRole === "button" && node.props.onPress);
+    expect(edit.findByType(Text).props.children).toBe("Editar dados");
+    const { marginVertical, paddingVertical } = StyleSheet.flatten(
+      edit.props.style({ pressed: false }),
+    );
+    // Texto de 20 com 44 de toque, sem ocupar mais espaço na página.
+    expect(20 + 2 * paddingVertical).toBe(44);
+    expect(paddingVertical + marginVertical).toBe(0);
+    await act(async () => edit.props.onPress());
+
+    expect(texts()).toContain("Etapa 1 de 2");
+    expect(renderer.root.findByType(SectorDataFields).props.values).toEqual({
+      name: "Lavanderia nova",
+      type: "support",
+    });
+  });
+
+  it("a conclusão ocupa a página, com tipo, situação e as três ações (cenário 3; SET 06.25)", async () => {
     const { router } = require("expo-router");
     const createSpy = jest.spyOn(require("@/services/sectors/sectors-service"), "createSector");
     await render(NewSectorScreen);
@@ -630,27 +756,26 @@ describe("cadastro de setor", () => {
       fields.props.onChange("name", "Spa novo");
       fields.props.onChange("type", "operational");
     });
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar setor");
-    const modal = renderer.root.findByType(AppModal).props;
 
     expect(createSpy.mock.calls[0][0]).toEqual({ name: "Spa novo", type: "operational" });
-    expect(modal.primaryAction.label).toBe("Vincular a propriedades");
-    expect(modal.secondaryAction.label).toBe("Ver setor");
-    expect(modal.tertiaryAction.label).toBe("Cadastrar outro setor");
+    expect(dialogTitle()).toBeNull();
+    expect(renderer.root.findAllByType(SectorDataFields)).toHaveLength(0);
+    expect(texts()).toContain("Spa novo cadastrado!");
+    expect(texts()).not.toContain("Cadastrar novo setor");
+    expect(summaryRows()).toEqual(["Tipo do setor: Operacional", "Situação: Ativo"]);
     expect(texts().some((text) => text.includes("SET-"))).toBe(false);
 
-    modal.primaryAction.onPress();
+    await pressButton("Vincular a propriedades");
     expect(router.replace).toHaveBeenLastCalledWith("/links/properties");
-    modal.secondaryAction.onPress();
+    await pressButton("Ver setor");
     expect(router.replace.mock.calls[router.replace.mock.calls.length - 1][0]).toMatch(
       /^[/]sectors[/].+/,
     );
 
-    await act(async () => {
-      modal.tertiaryAction.onPress();
-    });
-    expect(texts()).toContain("Etapa 1 de 2 · cerca de 2 min");
+    await pressButton("Cadastrar outro setor");
+    expect(texts()).toContain("Etapa 1 de 2");
     expect(renderer.root.findByType(SectorDataFields).props.values.name).toBe("");
   });
 
@@ -665,7 +790,7 @@ describe("cadastro de setor", () => {
       fields.props.onChange("name", "Spa proibido");
       fields.props.onChange("type", "operational");
     });
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar setor");
 
     expect(dialogTitle()).toBe("Sem permissão para esta ação");
@@ -682,7 +807,7 @@ describe("cadastro de setor", () => {
       fields.props.onChange("name", "Spa sem rede");
       fields.props.onChange("type", "operational");
     });
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar setor");
 
     expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
@@ -707,7 +832,7 @@ describe("cadastro de setor", () => {
       fields.props.onChange("name", "Spa");
       fields.props.onChange("type", "operational");
     });
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar setor");
   }
 
@@ -717,7 +842,7 @@ describe("cadastro de setor", () => {
     await createSpa({ origin: "links" });
 
     expect(dialogTitle()).toBeNull();
-    expect(texts()).not.toContain("Setor cadastrado");
+    expect(texts()).not.toContain("Spa cadastrado!");
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(takeItemHandoff(HANDOFF_KINDS.CREATED_SECTOR)).toEqual({
       id: expect.any(String),
@@ -729,7 +854,7 @@ describe("cadastro de setor", () => {
     startItemHandoff(HANDOFF_KINDS.CREATED_SECTOR);
     await createSpa({});
 
-    expect(dialogTitle()).toBe("Setor cadastrado");
+    expect(texts()).toContain("Spa cadastrado!");
     expect(router.back).not.toHaveBeenCalled();
     expect(takeItemHandoff(HANDOFF_KINDS.CREATED_SECTOR)).toBeNull();
   });
@@ -838,7 +963,50 @@ describe("edição de setor — dados gerais (SPEC-006, história 4)", () => {
 
     expect(texts()).not.toContain("Seção da edição");
     expect(texts()).not.toContain("Cargos");
-    expect(texts()).toContain("As alterações serão registradas no histórico do setor.");
+    expect(texts()).toContain("As mudanças ficam no histórico do setor.");
+  });
+
+  it("cartão lilás com nome, tipo e situação salvos, e \"Situação\" travada (SET 06.49; AJUSTE-023)", async () => {
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    await typeName("Recepção Central");
+
+    const summary = renderer.root.findByType(SummaryCard);
+    expect(summary.findAllByType(Text).map((node) => node.props.children)).toEqual([
+      "Recepção",
+      "Operacional • Ativo",
+    ]);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Atualize os dados gerais do setor Recepção.",
+        "Dados gerais",
+        "Nome e tipo do setor. Os cargos do setor são definidos em Vínculos.",
+        "Para mudar a situação, use Inativar ou Reativar.",
+      ]),
+    );
+    expect(
+      renderer.root.findAll(
+        (node) => node.props.accessibilityLabel === "Situação: Ativo. Não pode ser alterado.",
+      ).length,
+    ).toBeGreaterThan(0);
+    // Só o nome é digitável.
+    expect(renderer.root.findAllByType(TextInput)).toHaveLength(1);
+  });
+
+  it("os botões ficam na barra de baixo, e \"Salvar alterações\" desligado é cinza (SET 06.49; AJUSTE-023)", async () => {
+    await render(EditSectorScreen, { params: { id: "sector-recepcao" } });
+    const barLabels = () =>
+      renderer.root
+        .find((node) => node.type === View && node.props.testID === "sector-edit-action-bar")
+        .findAllByType(Button)
+        .map((button) => button.props.label);
+
+    expect(barLabels()).toEqual(["Cancelar", "Salvar alterações"]);
+    expect(screenButton("Salvar alterações").props.shrinkLabel).toBe(true);
+    expect(screenButton("Cancelar").props.buttonStyle).toBe(BUTTON_STYLES.CLEAR);
+    expect(textStyle("Salvar alterações").color).toBe(colors.palette.grey[400]);
+
+    await typeName("Recepção Central");
+    expect(textStyle("Salvar alterações").color).toBe(colors.text.onBrand);
   });
 
   it("troca de nome pede \"Antes de confirmar\"; \"Cancelar\" não envia (cenário 2)", async () => {
@@ -942,8 +1110,12 @@ describe("edição de setor — dados gerais (SPEC-006, história 4)", () => {
     });
     await pressButton("Salvar alterações");
 
-    expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+    const failure = "Sem conexão. Verifique a internet e tente novamente.";
+    expect(texts()).toContain(failure);
     expect(renderer.root.findByType(SectorDataFields).props.values.type).toBe(otherType);
+    // No fim da rolagem, a barra fixa cobriria o aviso (AJUSTE-023).
+    expect(texts().indexOf(failure)).toBeLessThan(texts().indexOf("Dados gerais"));
+    expect(mockScrollTo).toHaveBeenLastCalledWith({ y: 0, animated: true });
   });
 });
 

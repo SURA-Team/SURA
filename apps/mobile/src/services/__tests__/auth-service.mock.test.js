@@ -1,4 +1,4 @@
-import { ApiRequestError, getLoginErrorMessage } from "../http/errors";
+import { ApiRequestError, getLoginErrorFeedback } from "../http/errors";
 import {
   MOCK_EXPIRED_RESET_TOKEN,
   MOCK_PASSWORD,
@@ -66,9 +66,10 @@ describe("login mockado", () => {
 
     expect(error.status).toBe(401);
     expect(error.code).toBe("INVALID_CREDENTIALS");
-    expect(getLoginErrorMessage(error)).toBe(
-      "E-mail ou senha incorretos. Confira os dados e tente novamente.",
-    );
+    expect(getLoginErrorFeedback(error)).toMatchObject({
+      title: "Não foi possível entrar",
+      description: "Confira seu e-mail e sua senha.",
+    });
   });
 
   it("não permite enumerar contas: e-mail inexistente também retorna 401", async () => {
@@ -104,9 +105,10 @@ describe("login mockado", () => {
 
     expect(error.status).toBe(0);
     expect(error.code).toBe("REQUEST_TIMEOUT");
-    expect(getLoginErrorMessage(error)).toBe(
-      "Não foi possível conectar. Verifique sua internet e tente novamente.",
-    );
+    expect(getLoginErrorFeedback(error)).toMatchObject({
+      title: "Não foi possível conectar",
+      description: "Verifique sua internet e tente novamente.",
+    });
   });
 
   it("rejeita credenciais vazias com o equivalente a HTTP 400", async () => {

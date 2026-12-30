@@ -170,7 +170,7 @@ export default function PropertyCollaboratorsScreen() {
       />
       {renderStep()}
       <AppModal
-        iconName="alert"
+        iconName="alert-triangle"
         onRequestClose={transfer.cancelConfirmation}
         primaryAction={{
           label: "Sim, transferir",

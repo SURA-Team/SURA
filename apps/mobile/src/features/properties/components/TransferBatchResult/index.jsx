@@ -129,13 +129,13 @@ function headingOf({ conclusion, items, destination, results, transferredCount, 
     case BATCH_CONCLUSION.INTERRUPTED:
       return {
         circle: CIRCLES.warning,
-        icon: cause === STOP_CAUSE.CONNECTION ? "offline" : "alert",
+        icon: cause === STOP_CAUSE.CONNECTION ? "wifi-off" : "alert-triangle",
         ...interruptedTexts(cause),
       };
     case BATCH_CONCLUSION.PARTIAL:
       return {
         circle: CIRCLES.warning,
-        icon: "alert",
+        icon: "alert-triangle",
         ...partialTexts({ transferredCount, originName, staysInOrigin: !hasStaleRefusal(results) }),
       };
     default:

@@ -202,6 +202,7 @@ export default function SearchFilterSheet({ filters, context, onApply, onClose }
       }
       onClose={onClose}
       title="Filtros"
+      titleInset={false}
       visible
     >
       <SelectBox
@@ -318,8 +319,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.palette.grey[900],
   },
-  // Na web, `flex: 0` vira `flex: 0 1 0%` e o campo encolhe até sumir na coluna.
-  personSearch: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 44 },
+  personSearch: { height: 44 },
   button: { borderRadius: 12 },
   buttonText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
   pressed: { opacity: 0.72 },

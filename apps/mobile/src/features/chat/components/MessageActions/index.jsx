@@ -1,10 +1,10 @@
 import { Fragment, useContext } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Icon from "@/components/ui/Icon";
+import MenuSheet from "@/features/chat/components/MessageActions/menu-sheet";
 import { colors, fontVariants } from "@/theme";
 
-const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
 // O aviso do topo fica logo abaixo do cabeçalho do app e da conversa, no lugar
 // da faixa de sem conexão da tela, que ele cobre (CHAT 30.21).
 const TOP_NOTICE_OFFSET = 164;
@@ -12,7 +12,7 @@ const TOP_NOTICE_OFFSET = 164;
 /**
  * Ações da mensagem no toque longo (SPEC-034, T015; CHAT 34.01 e 34.02): uma
  * folha na base da tela, com a mensagem escolhida logo acima, sobre o fundo
- * escurecido.
+ * escurecido. A folha, a altura e o puxar da barrinha estão em `menu-sheet.jsx`.
  *
  * O menu não conhece as ações: recebe uma lista de seções, e cada spec do Chat
  * preenche a sua (plano, N15). As seções aparecem na ordem recebida, com um
@@ -48,8 +48,7 @@ const TOP_NOTICE_OFFSET = 164;
  * @param {() => void} props.onClose
  */
 export default function MessageActions({ message, sections = [], preview, header, topNotice, onClose }) {
-  // Sem o provedor (testes), a folha usa só o espaço do frame.
-  const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const topInset = useContext(SafeAreaInsetsContext)?.top ?? 0;
   const shown = sections.filter((section) => section.items?.length || section.note);
   const withItems = shown.filter((section) => section.items?.length);
   const notes = shown.map((section) => section.note).filter(Boolean);
@@ -62,103 +61,76 @@ export default function MessageActions({ message, sections = [], preview, header
   }
 
   return (
-    <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
-      <Pressable accessibilityLabel="Fechar ações da mensagem" onPress={onClose} style={styles.overlay}>
-        {topNotice ? (
-          <View accessibilityLiveRegion="polite" style={[styles.topNotice, { top: insets.top + TOP_NOTICE_OFFSET }]}>
-            <Icon color={colors.surface.default} name="wifi-off" size={18} />
-            <Text style={styles.topNoticeText}>{topNotice}</Text>
-          </View>
-        ) : null}
-        {preview ? (
-          <View pointerEvents="none" style={styles.preview}>
-            {preview}
-          </View>
-        ) : null}
-        {/* O toque dentro da folha não pode fechar o menu junto com o de fora. */}
-        <Pressable
-          accessibilityLabel="Ações da mensagem"
-          accessibilityRole="menu"
-          onPress={() => {}}
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}
-        >
-          <View style={styles.handle} />
-          {header}
-          {badges.map((badge) => (
-            <View accessibilityLiveRegion="polite" key={badge.text} style={styles.badge}>
-              <Icon color={colors.palette.yellow[900]} name={badge.icon} size={16} />
-              <Text style={styles.badgeText}>{badge.text}</Text>
+    <Modal
+      animationType="fade"
+      onRequestClose={onClose}
+      // O teclado aberto cobriria a folha, que agora ocupa só a parte de baixo.
+      onShow={() => Keyboard.dismiss()}
+      statusBarTranslucent
+      transparent
+      visible={visible}
+    >
+      <MenuSheet
+        header={header}
+        notice={
+          topNotice ? (
+            // O toque passa para o fundo, que fecha o menu.
+            <View
+              accessibilityLiveRegion="polite"
+              pointerEvents="none"
+              style={[styles.topNotice, { top: topInset + TOP_NOTICE_OFFSET }]}
+            >
+              <Icon color={colors.surface.default} name="wifi-off" size={18} />
+              <Text style={styles.topNoticeText}>{topNotice}</Text>
             </View>
-          ))}
-          {withItems.map((section, index) => (
-            <Fragment key={section.id}>
-              {index > 0 ? <View style={styles.divider} /> : null}
-              {section.items.map((item) => (
-                <Pressable
-                  accessibilityHint={item.description}
-                  accessibilityLabel={item.label}
-                  accessibilityRole="menuitem"
-                  accessibilityState={item.disabled ? { disabled: true } : undefined}
-                  disabled={Boolean(item.disabled)}
-                  key={item.id}
-                  onPress={() => choose(item)}
-                  style={({ pressed }) => [styles.option, item.disabled && item.dimmed !== false && styles.disabled, pressed && styles.pressed]}
-                >
-                  <Icon color={item.iconColor ?? colors.palette.grey[900]} name={item.icon} size={20} />
-                  <View style={styles.texts}>
-                    <Text style={[styles.label, item.labelColor ? { color: item.labelColor } : null]}>
-                      {item.label}
-                    </Text>
-                    {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
-                  </View>
-                </Pressable>
-              ))}
-            </Fragment>
-          ))}
-          {notes.map((note) => (
-            <Text key={note} style={styles.note}>
-              {note}
-            </Text>
-          ))}
-        </Pressable>
-      </Pressable>
+          ) : null
+        }
+        onClose={onClose}
+        preview={preview}
+      >
+        {badges.map((badge) => (
+          <View accessibilityLiveRegion="polite" key={badge.text} style={styles.badge}>
+            <Icon color={colors.palette.yellow[900]} name={badge.icon} size={16} />
+            <Text style={styles.badgeText}>{badge.text}</Text>
+          </View>
+        ))}
+        {withItems.map((section, index) => (
+          <Fragment key={section.id}>
+            {index > 0 ? <View style={styles.divider} /> : null}
+            {section.items.map((item) => (
+              <Pressable
+                accessibilityHint={item.description}
+                accessibilityLabel={item.label}
+                accessibilityRole="menuitem"
+                accessibilityState={item.disabled ? { disabled: true } : undefined}
+                disabled={Boolean(item.disabled)}
+                key={item.id}
+                onPress={() => choose(item)}
+                style={({ pressed }) => [styles.option, item.disabled && item.dimmed !== false && styles.disabled, pressed && styles.pressed]}
+              >
+                <Icon color={item.iconColor ?? colors.palette.grey[900]} name={item.icon} size={20} />
+                <View style={styles.texts}>
+                  <Text style={[styles.label, item.labelColor ? { color: item.labelColor } : null]}>
+                    {item.label}
+                  </Text>
+                  {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
+                </View>
+              </Pressable>
+            ))}
+          </Fragment>
+        ))}
+        {notes.map((note) => (
+          <Text key={note} style={styles.note}>
+            {note}
+          </Text>
+        ))}
+      </MenuSheet>
     </Modal>
   );
 }
 
 // Valores do CHAT 34.01 e 34.02.
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(19, 25, 39, 0.5)",
-  },
-  preview: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 12,
-    marginBottom: 12,
-  },
-  sheet: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    alignItems: "stretch",
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: colors.surface.default,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    alignSelf: "center",
-    borderRadius: 2,
-    backgroundColor: colors.palette.grey[300],
-  },
   option: {
     minHeight: 44,
     flexDirection: "row",

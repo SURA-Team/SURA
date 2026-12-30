@@ -13,7 +13,7 @@ import { colors, fontVariants } from "@/theme";
 export function PrimaryManagerBadge() {
   return (
     <View accessibilityLabel="Principal" style={styles.badge}>
-      <Icon color={colors.brand.primary} name="star" size={14} />
+      <Icon color={colors.brand.primary} name="star" size={16} />
       <Text style={styles.badgeText}>Principal</Text>
     </View>
   );
@@ -38,6 +38,8 @@ export function PrimaryManagerBadge() {
  * @param {{ id: string, name?: string, primary: boolean, jobTitleName?: string,
  *   linkPropertyName?: string }[]} managers
  * @param {boolean} [invalid] moldura de erro (PROP 13.05).
+ * @param {"default" | "frame"} [variant] com `frame`, a moldura de erro é a dos campos
+ *   da aparência `frame`, para combinar com a mensagem abaixo dela.
  * @param {boolean} [removeDisabled] o "x" aparece, mas não retira: o último
  *   responsável da propriedade ativa na edição (PROP 13.13, FR-004).
  */
@@ -46,6 +48,7 @@ export default function PropertyManagersList({
   onSetPrimary,
   onRemove,
   invalid = false,
+  variant = "default",
   removeDisabled = false,
 }) {
   const editable = Boolean(onSetPrimary || onRemove);
@@ -54,7 +57,13 @@ export default function PropertyManagersList({
   const list = editable ? managers ?? [] : sortManagersForDisplay(managers);
 
   return (
-    <View style={[styles.frame, invalid && styles.frameInvalid]}>
+    <View
+      style={[
+        styles.frame,
+        invalid && styles.frameInvalid,
+        invalid && variant === "frame" && styles.frameInvalidStrong,
+      ]}
+    >
       {list.map((manager, index) => {
         const name = manager.name || "Responsável";
         const link = formatManagerLink(manager);
@@ -136,7 +145,15 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
-  frameInvalid: { borderColor: colors.wireframe.errorStrong },
+  // PROP 13.05 e USR 15.57.
+  frameInvalid: { borderColor: colors.frames.error },
+  // A borda cresce 1 para dentro: o padding compensa, e a lista não pula.
+  frameInvalidStrong: {
+    paddingHorizontal: 15,
+    paddingVertical: 3,
+    borderWidth: 2,
+    borderColor: colors.frames.error,
+  },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   row: { minHeight: 64, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
@@ -152,7 +169,7 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
-  badgeBelow: { flexDirection: "row", marginTop: 2 },
+  badgeBelow: { flexDirection: "row" },
   badgeRight: { alignSelf: "center" },
   badge: {
     paddingVertical: 2,
@@ -170,12 +187,13 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.brand.primary,
   },
-  link: { alignSelf: "flex-start", marginTop: 2 },
+  link: { alignSelf: "flex-start" },
   linkText: {
     fontSize: 13,
     lineHeight: 19,
     ...fontVariants.inter.semiBold,
     color: colors.brand.primary,
   },
-  remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -12 },
+  // Caixa de 32, como no frame; o `hitSlop` leva a área de toque a mais de 44.
+  remove: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
 });

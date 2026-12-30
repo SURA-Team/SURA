@@ -282,7 +282,7 @@ export default function LinkPropertyTypeSectorsScreen() {
     } catch (error) {
       switch (error?.code) {
         case "SECTOR_HAS_LINKED_USERS":
-          setDialog(blockedRemovalDialog(describeBlockedRemoval(error.details), "buildings-phosphor"));
+          setDialog(blockedRemovalDialog(describeBlockedRemoval(error.details), "building"));
           return;
         // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
@@ -343,7 +343,7 @@ export default function LinkPropertyTypeSectorsScreen() {
 
       setDialog(
         impact.blocked
-          ? blockedRemovalDialog(describeBlockedRemoval(impact.details), "buildings-phosphor")
+          ? blockedRemovalDialog(describeBlockedRemoval(impact.details), "building")
           : typeSectorsScopeDialog(
               typeLabel,
               {
@@ -420,7 +420,7 @@ export default function LinkPropertyTypeSectorsScreen() {
               : undefined
           }
           description="Cadastre um setor para vinculá-lo a este tipo de propriedade."
-          icon="sector"
+          icon="list"
           title="Nenhum setor ativo cadastrado"
         />
       );
@@ -485,6 +485,7 @@ export default function LinkPropertyTypeSectorsScreen() {
             onBack={requestLeave}
             subtitle="Marque os setores usados nas propriedades deste tipo."
             title={`Setores — ${typeLabel}`}
+            variant="frame"
           />
           {renderContent()}
         </ScrollView>
@@ -526,7 +527,8 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // VINC 08.06: 24 até o "Voltar", contando os 13 da área de toque dele.
+    paddingTop: 11,
     gap: 16,
   },
 });
