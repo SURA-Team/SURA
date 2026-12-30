@@ -29,9 +29,11 @@ jest.mock("expo-network", () => ({
 }));
 
 const React = require("react");
-const { Text } = require("react-native");
+const { StyleSheet, Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const NotificationCenterScreen = require("@/app/notifications/index").default;
+const BackButton = require("@/components/ui/BackButton").default;
+const Icon = require("@/components/ui/Icon").default;
 const NotificationsProvider = require("@/providers/NotificationsProvider").default;
 const NotificationList = require("@/features/notifications/components/NotificationList").default;
 const { CENTER_STATUS } = require("@/features/notifications/useNotificationCenter");
@@ -120,6 +122,19 @@ it("lista os avisos com os campos do 40.03, em HOJE e ONTEM", async () => {
   expect(unread.props.accessibilityLabel).toMatch(/^Não lida\. Arquivo liberado/);
   const markAll = renderer.root.findByProps({ testID: "notification-mark-all" });
   expect(markAll.props.disabled).toBe(false);
+});
+
+// AJUSTE-015.
+it("o \"Voltar\" é roxo e fica perto do título, com 48 de toque (40.03)", async () => {
+  await mount();
+  const back = renderer.root.findByType(BackButton);
+  expect(back.findByType(Icon).props).toMatchObject({ name: "arrow-left", color: "#4A45BF" });
+  expect(StyleSheet.flatten(back.findByType(Text).props.style).color).toBe("#4A45BF");
+
+  const style = StyleSheet.flatten(back.children[0].props.style);
+  expect(style.minHeight).toBe(48);
+  // A linha ocupa 20, como no frame.
+  expect(style.minHeight + 2 * style.marginVertical).toBe(20);
 });
 
 it("o tipo desconhecido aparece com o título e o resumo recebidos", async () => {

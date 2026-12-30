@@ -105,7 +105,7 @@ export function changeSectionOf(
   if (actions.remove && onRemove) {
     section.items.push({
       id: "remove",
-      icon: "shield-check",
+      icon: "shield",
       iconColor: isOffline ? UNAVAILABLE_COLOR : colors.palette.red[700],
       label: "Remover mensagem",
       labelColor: isOffline ? UNAVAILABLE_COLOR : colors.palette.red[700],
@@ -117,7 +117,7 @@ export function changeSectionOf(
   }
 
   if (isOwn && (actions.edit || actions.delete)) {
-    if (!isOffline) section.badge = { icon: "clock-outline", text: remainingNoticeOf(remainingEditMsOf(message, now)) };
+    if (!isOffline) section.badge = { icon: "clock", text: remainingNoticeOf(remainingEditMsOf(message, now)) };
   } else if (isOwn) {
     section.note = WINDOW_CLOSED_NOTE;
   } else if (!actions.remove) {

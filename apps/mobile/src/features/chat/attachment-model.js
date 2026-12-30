@@ -33,7 +33,7 @@ export const ATTACH_OPTION = Object.freeze({
 });
 
 const OPTION_TEXTS = Object.freeze({
-  [ATTACH_OPTION.CAMERA]: { title: "Câmera", description: "Tirar uma foto agora", icon: "camera-phosphor" },
+  [ATTACH_OPTION.CAMERA]: { title: "Câmera", description: "Tirar uma foto agora", icon: "camera" },
   [ATTACH_OPTION.GALLERY]: { title: "Galeria", description: "Até 10 imagens de uma vez", icon: "image" },
   [ATTACH_OPTION.DOCUMENT]: {
     title: "Documento",
@@ -83,7 +83,7 @@ export const ATTACH_OFFLINE_NOTICE =
 /** Sem permissão (CHAT 29.12 e 29.13). */
 export const PERMISSION_TEXTS = Object.freeze({
   camera: {
-    icon: "camera-phosphor",
+    icon: "camera",
     title: "Permita o acesso à câmera",
     description:
       "Para enviar fotos, libere a câmera e a galeria para o S.U.R.A.: Ajustes do celular › S.U.R.A. › Câmera e Fotos.",

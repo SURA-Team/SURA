@@ -31,6 +31,7 @@ const { TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
+const { pickDate } = require("@/components/ui/test-support/pick-date");
 const { ApiRequestError } = require("@/services/http/errors");
 const historyService = require("@/services/history/history-service");
 const jobTitlesService = require("@/services/job-titles/job-titles-service");
@@ -420,6 +421,35 @@ describe("filtros (cenários 2.2 e 2.3)", () => {
     expect(query.occurredFrom).toBe(new Date(2026, 9, 20).toISOString());
     expect(query.occurredTo).toBe(new Date(2026, 9, 22, 23, 59, 59, 999).toISOString());
     expect(texts()).toContain("20/10/2026 a 22/10/2026");
+  });
+
+  it("o período personalizado também vem do calendário (HIST 12.17)", async () => {
+    jest.spyOn(historyService, "listPropertyHistory").mockResolvedValue(page([entry(1)]));
+    await render();
+    await press(pressable("Todo o período"));
+    await press(pressable("Personalizado"));
+
+    await pickDate(renderer.root, "Abrir o calendário: De", new Date(2026, 9, 20));
+    await pickDate(renderer.root, "Abrir o calendário: Até", new Date(2026, 9, 22));
+    await press(button("Ver 1 evento"));
+
+    expect(texts()).toContain("20/10/2026 a 22/10/2026");
+  });
+
+  it("o leitor de tela alcança o botão do calendário dentro da folha", async () => {
+    jest.spyOn(historyService, "listPropertyHistory").mockResolvedValue(page([entry(1)]));
+    await render();
+    await press(pressable("Todo o período"));
+    await press(pressable("Personalizado"));
+
+    // No iPhone, quem está dentro de um elemento `accessible` não é lido.
+    const around = [];
+    for (let node = pressable("Abrir o calendário: De").parent; node; node = node.parent) {
+      if (typeof node.type === "string" && node.props.accessible) {
+        around.push(node.props.accessibilityLabel);
+      }
+    }
+    expect(around).toEqual([]);
   });
 
   it("data incompleta só é acusada ao aplicar, e também não consulta", async () => {

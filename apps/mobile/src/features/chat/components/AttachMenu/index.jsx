@@ -28,6 +28,7 @@ export default function AttachMenu({ visible, options = [], showsSoonNote = fals
       footer={showsSoonNote ? <Text style={styles.note}>{ATTACH_SOON_NOTE}</Text> : null}
       onClose={onClose}
       title={ATTACH_SHEET_TITLE}
+      titleInset={false}
       visible={visible}
     >
       <View style={styles.list}>

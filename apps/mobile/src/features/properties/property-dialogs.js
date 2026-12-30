@@ -18,7 +18,7 @@ import { colors } from "@/theme";
 /** PROP 05.27 e 05.42: o servidor recusou com `FORBIDDEN`. */
 export function forbiddenDialog(action) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Sem permissão para esta ação",
     description: `Você não tem permissão para ${action} propriedades. Fale com o administrador do SURA.`,
     primaryAction: { label: "Entendi" },
@@ -101,7 +101,7 @@ export function inactivationBlockedDialog(name, details = {}, { onShowCollaborat
  */
 export function inactivatedDialog(name, { onShowProperties } = {}) {
   return {
-    iconName: "confirmed",
+    iconName: "check-circle",
     title: "Propriedade inativada",
     description: `${name} foi inativada e não aparece mais nas listas de propriedades ativas.`,
     primaryAction: { label: "Ver propriedades", onPress: onShowProperties },
@@ -119,7 +119,7 @@ export const ALREADY_INACTIVE_NOTICE = "Esta propriedade já estava inativa. Atu
  * recarregou a versão atual: "Carregar a versão mais nova" só fecha.
  */
 export const INACTIVATION_CONFLICT_DIALOG = Object.freeze({
-  iconName: "alert",
+  iconName: "alert-triangle",
   title: "A propriedade mudou",
   description:
     "Outra pessoa alterou esta propriedade depois que você abriu a tela. Nada foi inativado.",
@@ -144,7 +144,7 @@ export function inactivationUnavailableDialog(onRetry) {
  */
 export function propertyEditConflictDialog({ onShowChanges, onLoadLatest }) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Outra pessoa salvou antes de você",
     description:
       "Outra pessoa mudou esta propriedade enquanto você editava. Suas mudanças ainda não foram salvas.",
@@ -159,7 +159,7 @@ export function propertyEditConflictDialog({ onShowChanges, onLoadLatest }) {
  */
 export function propertyEditDiscardDraftDialog(onDiscard) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Descartar suas alterações?",
     description:
       "A edição será fechada e você verá a versão atual da propriedade. O que você mudou será perdido.",
@@ -182,7 +182,7 @@ export function propertyEditDiscardDraftDialog(onDiscard) {
  */
 export function conflictDialog({ onShowChanges, subject = "esta propriedade" }) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Edição em conflito",
     description: `Outra pessoa atualizou ${subject} enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.`,
     primaryAction: {
@@ -209,7 +209,7 @@ export function changesDialog(changes) {
       : "A tela já mostra a versão atual da propriedade.";
 
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "O que mudou",
     description,
     primaryAction: { label: "Entendi" },
@@ -222,7 +222,7 @@ export function changesDialog(changes) {
  */
 export function discardChangesDialog(onDiscard) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Descartar alterações?",
     description:
       "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
@@ -247,7 +247,7 @@ export function propertyEditDiscardChangesDialog(onDiscard) {
 /** PROP 05.46. */
 export function removePhotoDialog(onRemove) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
     title: "Remover foto?",
     description: "A foto sai dos detalhes da propriedade. Você pode enviar outra depois.",
     primaryAction: {
@@ -265,7 +265,7 @@ export function removePhotoDialog(onRemove) {
  */
 export function createdDialog(name, { onLinkSectors, onShowProperty, onCreateAnother }) {
   return {
-    iconName: "confirmed",
+    iconName: "check-circle",
     title: `${name} cadastrada!`,
     description:
       "Ela já aparece na lista. Próximo passo: vincular os setores para começar a receber colaboradores.",
@@ -308,7 +308,7 @@ export const ACTIVATION_MANAGERS_HINT = "Escolha uma ou mais pessoas; uma delas 
 
 /** `PROPERTY_NOT_INACTIVE` (seção 4.6 das Mensagens). */
 export const NOT_INACTIVE_DIALOG = Object.freeze({
-  iconName: "alert",
+  iconName: "alert-triangle",
   title: "Propriedade não está inativa",
   description:
     "Esta propriedade já está ativa. Atualizamos a tela com a situação atual.",

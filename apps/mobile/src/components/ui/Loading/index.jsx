@@ -48,7 +48,7 @@ export default function Loading({
       style={[{ width: size, height: size, transform: [{ rotate }] }, style]}
     >
       {variant === "spinner" ? (
-        <Icon color={color} name="spinner" size={size} />
+        <Icon color={color} name="loader" size={size} />
       ) : (
         <Svg width={size} height={size} viewBox="0 0 62 62" fill="none">
           <Path

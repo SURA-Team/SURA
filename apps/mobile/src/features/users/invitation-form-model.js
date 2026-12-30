@@ -62,6 +62,13 @@ export function parseDisplayDate(text) {
   return exists ? `${match[3]}-${match[2]}-${match[1]}` : null;
 }
 
+/** Limites do calendário da admissão, os mesmos de `validateInvitationForm`. */
+export function getAdmissionDateLimits(now = new Date()) {
+  const [year, month, day] = MIN_ADMISSION_DATE.split("-").map(Number);
+
+  return { minimumDate: new Date(year, month - 1, day), maximumDate: now };
+}
+
 /**
  * Valores iniciais com o que o escopo da permissão fixa já preenchido.
  */
