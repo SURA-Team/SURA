@@ -49,7 +49,10 @@ function status() {
   return texts.find((text) => /^(Aberto · |Encerrado$)/.test(text));
 }
 
-/** O administrador abre o acesso, e o responsável pela pasta abre o aviso logo depois. */
+/**
+ * O administrador abre o acesso, e o responsável pela pasta abre o aviso 10 segundos depois:
+ * assim, uma leitura da hora só a cada 30 segundos passaria do prazo e falharia aqui.
+ */
 async function openNotice() {
   const access = await foldersMock.openFolderEmergencyAccess(
     MOCK_FOLDER_IDS.CONTRACTS,
@@ -58,7 +61,7 @@ async function openNotice() {
   );
   mockAuth.user = { id: MOCK_FOLDER_USERS.FINANCE_MANAGER, roles: [ROLES.MANAGER] };
   Object.assign(mockParams, { id: MOCK_FOLDER_IDS.CONTRACTS, emergencyAccessId: access.id });
-  jest.advanceTimersByTime(300);
+  jest.advanceTimersByTime(10 * SECOND);
   await act(async () => {
     renderer = create(React.createElement(compiled.exports.default));
   });
