@@ -17,8 +17,8 @@ const GrantForm = require("@/features/files/components/GrantForm").default;
 // `window` é a altura da janela com o teclado aberto: em parte dos Androids, ela encolhe. `hidden`
 // é o que fica atrás do teclado.
 const DEVICES = [
-  { name: "Android baixo que não encolhe", os: "android", statusBar: 24, window: 640, keyboardTop: 380, hidden: ["cancel"] },
-  { name: "Android baixo que encolhe", os: "android", statusBar: 24, window: 380, keyboardTop: 380, hidden: ["cancel"] },
+  { name: "Android baixo que não encolhe", os: "android", statusBar: 24, window: 640, keyboardTop: 332, hidden: ["confirm", "cancel"] },
+  { name: "Android baixo que encolhe", os: "android", statusBar: 24, window: 332, keyboardTop: 332, hidden: ["confirm", "cancel"] },
   { name: "Android comum que não encolhe", os: "android", statusBar: 24, window: 800, keyboardTop: 500, hidden: [] },
   { name: "Android comum que encolhe", os: "android", statusBar: 24, window: 500, keyboardTop: 500, hidden: [] },
   { name: "iPhone com botão", os: "ios", statusBar: 20, window: 667, keyboardTop: 407, hidden: ["cancel"] },
@@ -112,7 +112,7 @@ it.each(DEVICES)("$name: a busca e uma opção inteira ficam acima do teclado", 
   const parts = placeParts(device.window);
   const hidden = Object.keys(parts).filter((name) => parts[name].bottom > device.keyboardTop);
   expect(hidden).toEqual(device.hidden);
-  expect(parts.search.top).toBeGreaterThanOrEqual(device.statusBar);
+  expect(parts.handle.top).toBeGreaterThanOrEqual(device.statusBar);
   expect(parts.list.bottom - parts.list.top).toBeGreaterThanOrEqual(CARD_EDGE + OPTION_HEIGHT);
 });
 
