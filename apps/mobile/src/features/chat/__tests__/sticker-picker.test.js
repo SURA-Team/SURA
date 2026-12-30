@@ -227,7 +227,7 @@ describe("seletor de emojis e figurinhas", () => {
     expect(input().props.value).toBe("Bom dia😀");
   });
 
-  it("sem `onSendSticker` (thread) e na edição, o campo fica sem o smile", () => {
+  it("sem `onSendSticker` e na edição, o campo fica sem o smile", () => {
     render(React.createElement(Composer, { onSend: jest.fn() }));
 
     expect(renderer.root.findAllByProps({ testID: "composer-smile" })).toHaveLength(0);

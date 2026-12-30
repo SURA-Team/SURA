@@ -11,6 +11,7 @@ import {
   isUnassigned,
   maskDate,
   maskTime,
+  newDueNoticeNameOf,
   singleLineTitle,
   TASK_FAILURE,
   TASK_FORM_ERRORS,
@@ -317,6 +318,39 @@ describe("edição", () => {
     expect(changesOf(TASK, { assignee: null })).toEqual({ assigneeId: "user-2" });
     expect(changesOf(REMINDER, { assignee: { id: "user-3", name: "Fernanda" } })).toEqual({
       assigneeId: "user-3",
+    });
+  });
+
+  describe("quem vai ser avisado do novo prazo (TAR 36.17)", () => {
+    const noticeOf = (task, changes = {}) =>
+      newDueNoticeNameOf(task, { ...createEditTaskForm(task), ...changes });
+
+    it.each([
+      ["outra data", TASK, { dueDate: "05/12/2026" }],
+      ["outra hora", TASK, { dueTime: "15:30" }],
+      ["sem a hora", TASK, { dueTime: "" }],
+      ["o primeiro prazo", BARE, { dueDate: "05/12/2026" }],
+    ])("%s avisa o colega", (_, task, changes) => {
+      expect(noticeOf(task, changes)).toBe("Fernanda");
+    });
+
+    it.each([
+      ["sem mudança no prazo", TASK, { title: "Outro título" }],
+      ["prazo apagado", TASK, { dueDate: "", dueTime: "" }],
+      ["data incompleta", TASK, { dueDate: "05/12" }],
+      ["hora incompleta", TASK, { dueTime: "15" }],
+      ["lembrete", REMINDER, { dueDate: "05/12/2026" }],
+      ["devolvida sem novo responsável", RETURNED, { dueDate: "05/12/2026" }],
+      ["colega sem nome", { ...TASK, assignee: undefined }, { dueDate: "05/12/2026" }],
+      ["tarefa que vira lembrete", TASK, { assignee: null, dueDate: "05/12/2026" }],
+      // Quem ganha a tarefa na mesma edição recebe só o aviso da atribuição.
+      [
+        "novo responsável",
+        TASK,
+        { assignee: { id: "user-6", name: "Caio" }, dueDate: "05/12/2026" },
+      ],
+    ])("%s não avisa ninguém do prazo", (_, task, changes) => {
+      expect(noticeOf(task, changes)).toBeNull();
     });
   });
 

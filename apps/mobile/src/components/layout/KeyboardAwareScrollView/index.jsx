@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Keyboard, ScrollView } from "react-native";
+import { Keyboard, Platform, ScrollView } from "react-native";
 import { KeyboardFocusProvider } from "./KeyboardFocusContext";
 import centerFocusedInput from "./center-focused-input";
 
@@ -23,6 +23,9 @@ const CONTENT_GROWTH_FALLBACK_MS = 600;
  * se o teclado já estiver aberto, e de novo quando ele avisa que abriu.
  *
  * Digitar não mexe na posição: só foco e teclado disparam o cálculo.
+ *
+ * O teclado avisa todas as telas montadas, e não só a que está na frente. Quando ele abre
+ * por um campo de outra tela ou de um painel, a rolagem daqui fica onde estava.
  */
 const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
   {
@@ -60,6 +63,8 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
     const input = focusedInputRef.current;
     const scrollView = scrollViewRef.current;
     if (!input?.measureInWindow || !scrollView?.measureInWindow) return;
+    // O campo anotado perdeu o foco: o teclado abriu por um campo de fora daqui.
+    if (input.isFocused?.() === false) return;
 
     input.measureInWindow((_x, inputY, _inputWidth, inputHeight) => {
       scrollView.measureInWindow((_scrollX, scrollY, _scrollWidth, scrollHeight) => {
@@ -162,7 +167,8 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
       // o foco do input no Android, então tocar nele de novo não dispara um novo
       // `onFocus` — e sem a anotação não haveria o que centralizar quando o
       // teclado voltasse. Uma anotação velha não atrapalha: o teclado só reabre
-      // por causa de um foco, e um foco em outro campo sobrescreve esta.
+      // por causa de um foco. Um foco em outro campo daqui sobrescreve esta, e um
+      // foco fora daqui deixa este campo sem foco, e nada se move.
     });
 
     return () => {
@@ -184,7 +190,9 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
           contentContainerStyle,
           { paddingBottom: extraBottomInset + keyboardInset },
         ]}
-        keyboardDismissMode={keyboardDismissMode}
+        // No navegador, "on-drag" tira o foco do campo em qualquer rolagem, até na que
+        // ele mesmo faz quando o conteúdo encolhe, e a digitação para no meio.
+        keyboardDismissMode={Platform.OS === "web" ? "none" : keyboardDismissMode}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         scrollEventThrottle={16}
         {...scrollViewProps}

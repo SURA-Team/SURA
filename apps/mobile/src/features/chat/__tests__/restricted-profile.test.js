@@ -108,6 +108,7 @@ async function oldConversationWithHr() {
 beforeEach(() => {
   resetChatMock();
   router.push.mockClear();
+  router.replace.mockClear();
 });
 
 afterEach(() => {
@@ -129,8 +130,27 @@ describe("busca de colegas (CHAT 23.14 e 23.15)", () => {
       await row.props.onPress(row.props.profile);
     });
 
+    // O servidor recusaria e registraria um acesso negado (RN-AUTH-28).
     expect(open).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/chat\/restricted\?profile=/));
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("a conversa que já existe com a pessoa restrita abre, sem a orientação (AJUSTE-038)", async () => {
+    const id = await oldConversationWithHr();
+    await render(NewConversationScreen, CARLOS);
+    await typeSearch("Recursos");
+
+    const [row] = renderer.root.findAllByType(ColleagueRow);
+    expect(row.props.profile.id).toBe(HR.id);
+    expect(row.props.tag).toBe("Contato pela liderança");
+
+    await act(async () => {
+      await row.props.onPress(row.props.profile);
+    });
+
+    expect(router.replace.mock.calls).toEqual([[`/chat/${id}`]]);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("com a permissão, a pessoa restrita aparece sem o aviso", async () => {
@@ -145,8 +165,8 @@ describe("busca de colegas (CHAT 23.14 e 23.15)", () => {
     const profile = { id: CAMILA_RESTRICTED, name: "Camila Barbosa", status: "active", jobTitle: { id: "j", name: "Analista de RH" } };
     await render(RestrictedContactScreen, CARLOS, { profile: JSON.stringify(profile) });
 
-    expect(texts()).toContain("Para falar com a Camila, fale com sua liderança");
-    expect(texts()).toContain("Para assuntos de RH, fale com o seu gerente. Ele leva o assunto até a Camila.");
+    expect(texts()).toContain("Para falar com Camila, fale com sua liderança");
+    expect(texts()).toContain("Sua liderança leva o assunto até Camila.");
     expect(texts()).toContain("Você não pode iniciar conversa com esta pessoa.");
     expect(texts()).toContain("Analista de RH · Recebe mensagens pela liderança");
     expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);

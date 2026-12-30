@@ -34,6 +34,7 @@ jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
 jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
+const { StyleSheet } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const {
   HANDOFF_KINDS,
@@ -50,6 +51,7 @@ const { listJobTitles } = require("@/services/job-titles/job-titles-service");
 const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
 const AppModal = require("@/components/ui/AppModal").default;
 const JobTitleResultCard = require("@/features/job-titles/components/JobTitleResultCard").default;
+const { shadows } = require("@/theme");
 
 // Resultado do cadastro, num cartão da página (CARG 07.18 e 07.23).
 function resultCard() {
@@ -427,6 +429,8 @@ describe("cadastro de cargo", () => {
         result.secondaryAction.label,
         result.tertiaryAction.label,
       ]).toEqual(["Ver cargo", "Voltar à lista", "Cadastrar outro cargo"]);
+      // A borda do CARG 07.18 (AJUSTE-034).
+      expect(StyleSheet.flatten(actionButton("Voltar à lista").props.style).borderWidth).toBe(1.5);
       expect(texts().some((text) => /setor|CAR-\d{4}/i.test(text))).toBe(false);
 
       await act(async () => result.tertiaryAction.onPress());
@@ -569,8 +573,8 @@ describe("cadastro de cargo", () => {
 
       const modal = renderer.root.findByType(AppModal).props;
       expect(modal.title).toBe("Sem permissão para esta ação");
-      // CARG 07.25: cadeado com ponto num disco cinza.
-      expect(modal.iconName).toBe("lock-dot");
+      // CARG 07.25: cadeado com fechadura num disco cinza.
+      expect(modal.iconName).toBe("lock");
       expect(modal.iconBackground).toBeDefined();
       expect(modal.description).toBe(
         "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA.",
@@ -713,6 +717,7 @@ describe("edição de cargo revisada", () => {
       expect.arrayContaining(["Cancelar", "Salvar alterações"]),
     );
     expect(labels(scroll)).not.toContain("Salvar alterações");
+    expect(StyleSheet.flatten(actionBar.props.style)).toMatchObject(shadows.actionBar);
     expect(texts()).toContain("As alterações serão registradas no histórico do cargo.");
   });
 

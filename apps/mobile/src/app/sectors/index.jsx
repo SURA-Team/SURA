@@ -1,15 +1,19 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
-import FilterPanel from "@/components/ui/FilterPanel";
-import Icon from "@/components/ui/Icon";
-import ScreenHeader from "@/components/ui/ScreenHeader";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import FilterPanel, { FILTER_PANEL_PRESENTATIONS } from "@/components/ui/FilterPanel";
+import PageHeading from "@/components/ui/PageHeading";
+import SearchFilterBar, {
+  SEARCH_FILTER_APPEARANCES,
+  SEARCH_FILTER_VARIANTS,
+} from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
+import SortControl, { sortRowStyles } from "@/components/ui/SortControl";
+import { DEFAULT_LIST_SORT } from "@/components/ui/SortControl/list-sort";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import SectorList from "@/features/sectors/components/SectorList";
 import SectorPresenceCard from "@/features/sectors/components/SectorPresenceCard";
@@ -22,19 +26,17 @@ import {
   SECTOR_LIST_DEFAULT_FILTERS,
   buildSectorFilterChips,
   buildSectorListFilterFields,
+  changeSectorListFilter,
   formatSectorPreviewLabel,
   hasActiveSectorListFilters,
 } from "@/features/sectors/sector-list-filters";
 import {
   SECTOR_LIST_PAGE_SIZE,
-  SECTOR_SORT_ORDERS,
   formatListTotal,
   formatLoadMoreLabel,
   formatLoadedSummary,
-  formatSortLabel,
   hasMoreSectors,
   mergeSectorPages,
-  toggleSortOrder,
 } from "@/features/sectors/sector-list-pages";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -48,7 +50,7 @@ import {
   getSectorPresenceRanking,
   listSectors,
 } from "@/services/sectors/sectors-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows } from "@/theme";
 
 // Quando a resposta não traz `Content-Disposition`.
 const SECTORS_REPORT_FALLBACK_FILE_NAME = "relatorio-setores.csv";
@@ -59,7 +61,7 @@ const OFFLINE_TITLE = "Sem conexão";
 const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
 
 /**
- * Lista de setores (TASK-ORG-006, TASK-ORG-013 e SPEC-006; SET 01 a 01.9).
+ * Lista de setores (TASK-ORG-006, TASK-ORG-013 e SPEC-006; SET 06.01 e 06.13).
  *
  * Estados (seção 4.1 da especificação de UX/UI): carregando, preenchido,
  * vazio, nenhum resultado, erro de carregamento, sem conexão e sem permissão.
@@ -81,7 +83,7 @@ export default function SectorsScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(SECTOR_LIST_DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(SECTOR_LIST_DEFAULT_FILTERS);
-  const [sortOrder, setSortOrder] = useState(SECTOR_SORT_ORDERS.ASC);
+  const [sort, setSort] = useState(DEFAULT_LIST_SORT);
   // Tipos de setor do servidor, para o filtro (D7).
   const [typeOptions, setTypeOptions] = useState([]);
   const filterFields = buildSectorListFilterFields(typeOptions);
@@ -113,7 +115,7 @@ export default function SectorsScreen() {
 
     let isMounted = true;
     const requestId = ++requestIdRef.current;
-    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder });
+    const queryKey = JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sort });
     if (queryKey !== queryKeyRef.current) {
       queryKeyRef.current = queryKey;
       loadedPagesRef.current = 1;
@@ -130,7 +132,7 @@ export default function SectorsScreen() {
           pageSize: SECTOR_LIST_PAGE_SIZE,
           search: debouncedSearch,
           filters: appliedFilters,
-          sortOrder,
+          ...sort,
         }),
       ),
     )
@@ -153,7 +155,7 @@ export default function SectorsScreen() {
     return () => {
       isMounted = false;
     };
-  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sortOrder]);
+  }, [appliedFilters, canRead, debouncedSearch, permissionsLoaded, sort]);
 
   useFocusEffect(loadList);
 
@@ -201,7 +203,7 @@ export default function SectorsScreen() {
     let isCurrent = true;
     const query = previewQuery;
 
-    listSectors({ page: 1, pageSize: 1, search: debouncedSearch, filters: draftFilters, sortOrder })
+    listSectors({ page: 1, pageSize: 1, search: debouncedSearch, filters: draftFilters, ...sort })
       .then((response) => {
         if (isCurrent) setPreview({ query, total: response.pagination.totalItems });
       })
@@ -212,7 +214,7 @@ export default function SectorsScreen() {
     return () => {
       isCurrent = false;
     };
-  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sortOrder]);
+  }, [canRead, debouncedSearch, draftFilters, filtersVisible, previewQuery, sort]);
   const previewTotal = preview.query === previewQuery ? preview.total : null;
 
   // "Mostrar mais": pede a página seguinte e a junta às já carregadas.
@@ -227,7 +229,7 @@ export default function SectorsScreen() {
       pageSize: SECTOR_LIST_PAGE_SIZE,
       search: debouncedSearch,
       filters: appliedFilters,
-      sortOrder,
+      ...sort,
     })
       .then((response) => {
         if (requestId !== requestIdRef.current) return;
@@ -335,7 +337,7 @@ export default function SectorsScreen() {
         <StateCard
           action={{ label: "Tentar novamente", onPress: handleRetry }}
           description={OFFLINE_DESCRIPTION}
-          icon="offline"
+          icon="wifi-off"
           title={OFFLINE_TITLE}
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -367,14 +369,14 @@ export default function SectorsScreen() {
           action={
             canCreate
               ? {
-                  label: "Adicionar setor",
+                  label: "Cadastrar setor",
                   onPress: () => router.push("/sectors/new"),
                   primary: true,
                 }
               : undefined
           }
           description="Cadastre o primeiro setor para começar a organizar a estrutura da rede."
-          icon="sector"
+          icon="list"
           title="Nenhum setor cadastrado ainda"
         />
       );
@@ -389,7 +391,7 @@ export default function SectorsScreen() {
               ? `Não encontramos setores para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
               : "Não encontramos setores com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum setor encontrado"
         />
       );
@@ -417,8 +419,6 @@ export default function SectorsScreen() {
               loading={loadingMore}
               onPress={handleLoadMore}
               size={BUTTON_SIZES.LARGE}
-              style={styles.loadMoreButton}
-              textStyle={styles.loadMoreButtonText}
             />
           ) : null}
         </View>
@@ -433,9 +433,10 @@ export default function SectorsScreen() {
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader
+        <PageHeading
           subtitle="Veja em quantos hotéis ou sedes cada setor está presente."
           title="Setores"
+          variant="frame"
         />
 
         {isForbidden ? (
@@ -448,6 +449,50 @@ export default function SectorsScreen() {
           />
         ) : (
           <>
+            <SearchFilterBar
+              // "Filtros" em pílula e texto da busca cinza (SET 06.01).
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
+              filtersVisible={filtersVisible}
+              onChangeText={setSearch}
+              onFilterPress={() => setFiltersVisible(true)}
+              placeholder="Buscar setor"
+              value={search}
+              variant={SEARCH_FILTER_VARIANTS.PILL}
+            />
+            {filtersVisible ? (
+              <FilterPanel
+                applyLabel={formatSectorPreviewLabel(previewTotal)}
+                fields={filterFields}
+                onApply={() => {
+                  applyFilters(draftFilters);
+                  setFiltersVisible(false);
+                }}
+                onChange={(key, value) =>
+                  setDraftFilters((current) => changeSectorListFilter(current, key, value))
+                }
+                onClear={handleClearFilters}
+                // Fechar sem "Ver N setores" descarta a escolha em andamento.
+                onClose={() => {
+                  setDraftFilters(appliedFilters);
+                  setFiltersVisible(false);
+                }}
+                presentation={FILTER_PANEL_PRESENTATIONS.SCROLL_SHEET}
+                title="Filtrar setores"
+                values={draftFilters}
+                visible
+              />
+            ) : null}
+
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Exportar relatório"
+              loading={isExporting}
+              // Seção 5.3 das Mensagens; o botão fica bloqueado (D10).
+              loadingLabel="Gerando relatório…"
+              onPress={handleExport}
+              size={BUTTON_SIZES.LARGE}
+            />
+
             {showChart ? (
               <SectorPresenceCard
                 hasError={rankingError}
@@ -457,46 +502,12 @@ export default function SectorsScreen() {
               />
             ) : null}
 
-            <SearchFilterBar
-              filtersVisible={filtersVisible}
-              onChangeText={setSearch}
-              onFilterPress={() => setFiltersVisible((visible) => !visible)}
-              placeholder="Buscar setor"
-              value={search}
-            />
-            {filtersVisible ? (
-              <FilterPanel
-                applyLabel={formatSectorPreviewLabel(previewTotal)}
-                clearButtonStyle={BUTTON_STYLES.OUTLINE}
-                fields={filterFields}
-                fillApply
-                onApply={() => {
-                  applyFilters(draftFilters);
-                  setFiltersVisible(false);
-                }}
-                onChange={(key, value) =>
-                  setDraftFilters((current) => ({ ...current, [key]: value }))
-                }
-                onClear={handleClearFilters}
-                title="Filtrar setores"
-                values={draftFilters}
-              />
-            ) : null}
             {/* O total e a ordem ficam acima dos chips, como na lista de
                 propriedades (seção 4.4). */}
-            {hasList && !filtersVisible ? (
-              <View style={styles.listHeader}>
-                <Text style={styles.listTotal}>{formatListTotal(totalItems, isFiltering)}</Text>
-                <Pressable
-                  accessibilityHint="Alterna a ordem dos nomes entre A–Z e Z–A"
-                  accessibilityRole="button"
-                  hitSlop={4}
-                  onPress={() => setSortOrder(toggleSortOrder)}
-                  style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.sortText}>{formatSortLabel(sortOrder)}</Text>
-                  <Icon color={colors.brand.primary} name="chevron-down" size={16} />
-                </Pressable>
+            {hasList ? (
+              <View style={sortRowStyles.row}>
+                <Text style={sortRowStyles.total}>{formatListTotal(totalItems, isFiltering)}</Text>
+                <SortControl onChange={setSort} sort={sort} />
               </View>
             ) : null}
             <FilterChips
@@ -506,22 +517,6 @@ export default function SectorsScreen() {
                 applyFilters({ ...appliedFilters, [key]: SECTOR_LIST_DEFAULT_FILTERS[key] })
               }
             />
-
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              iconLeft="download"
-              iconSize={18}
-              label="Exportar relatório"
-              loading={isExporting}
-              // Seção 5.3 das Mensagens; o botão fica bloqueado (D10).
-              loadingLabel="Gerando relatório…"
-              onPress={handleExport}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.actionButton}
-              textStyle={styles.actionText}
-            />
-
-            <Text style={styles.sectionTitle}>Todos os setores</Text>
 
             {renderContent()}
           </>
@@ -534,13 +529,10 @@ export default function SectorsScreen() {
       {canCreate && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="plus"
-            iconSize={20}
-            label="Adicionar setor"
+            label="Cadastrar setor"
             onPress={() => router.push("/sectors/new")}
             size={BUTTON_SIZES.LARGE}
             style={styles.addButton}
-            textStyle={styles.addButtonText}
           />
         </View>
       ) : null}
@@ -564,53 +556,21 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  actionButton: { borderRadius: 12 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.actionBar,
   },
-  addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  sectionTitle: {
-    ...typography.h6,
-    ...fontVariants.inter.bold,
-    marginTop: 8,
-    color: colors.text.primary,
-  },
-  listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  listTotal: {
-    ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    fontSize: 14,
-    color: colors.palette.grey[900],
-  },
-  sortButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 12 },
-  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
-  pressed: { opacity: 0.7 },
-  loadMore: { gap: 12 },
+  addButton: { width: "100%", maxWidth: 720, alignSelf: "center" },
+  loadMore: { gap: 10 },
   loadedSummary: {
-    ...typography.body,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "center",
-    color: colors.palette.grey[600],
-  },
-  loadMoreButton: {
-    borderRadius: 8,
-    borderColor: colors.palette.primary[50],
-    backgroundColor: colors.palette.primary[50],
-  },
-  loadMoreButtonText: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 14,
-    color: colors.brand.primary,
+    color: colors.palette.grey[500],
   },
 });

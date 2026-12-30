@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { rowDivider, TypeBadge } from "@/features/chat/components/ChatParts";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import { AvatarPresenceDot, PRESENCE_LABEL } from "@/features/chat/components/PresenceIndicator";
 import {
   conversationAccessibilityLabel,
   describeConversation,
@@ -12,12 +13,14 @@ import {
 } from "@/features/chat/conversation-presentation";
 import { isFormerParticipant } from "@/features/chat/history-access";
 import { readOnlyPreviewOf, unreadLabelOf } from "@/features/chat/history-presentation";
-import { colors, fontVariants, typography } from "@/theme";
+import { PRESENCE_STATUS } from "@/services/chat/chat-types";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * `Chat / Linha de conversa` (CHAT 22.01): ícone ou avatar, nome com a
- * etiqueta do tipo ("Canal", "Grupo"), a hora da última atividade e, abaixo, a
- * prévia da última mensagem ("Você: …", "<autor>: …" ou só o texto na
+ * `Chat / Linha de conversa` (CHAT 22.01): ícone ou avatar, nome e, à direita,
+ * a etiqueta do tipo ("Canal", "Grupo") e a hora da última atividade; o nome
+ * comprido é cortado antes da etiqueta. Abaixo, a prévia da última mensagem
+ * ("Você: …", "<autor>: …" ou só o texto na
  * conversa 1 pra 1; SPEC-024, CHAT 24.11) ou, sem mensagem, o que a conversa
  * é. A conversa com mensagem não lida (`hasUnread`) leva o nome, a hora e a
  * prévia em destaque e o ponto de não lida; a contagem é da SPEC-028. A
@@ -35,8 +38,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * não lidas.
  *
  * @param {string} [viewerId] quem vê a lista, para o "Você:" da prévia.
+ * @param {"online" | "away" | null} [presence] na conversa 1 pra 1, a presença do
+ *   colega. Só quem está online leva o ponto verde no avatar (CHAT 22.01).
  */
-export default function ConversationRow({ conversation, onPress, isLast = false, viewerId }) {
+export default function ConversationRow({ conversation, onPress, isLast = false, viewerId, presence = null }) {
   const presentation = describeConversation(conversation);
   const former = isFormerParticipant(conversation);
   const subtitle =
@@ -46,8 +51,10 @@ export default function ConversationRow({ conversation, onPress, isLast = false,
   const unreadCount = former ? 0 : (conversation.unreadCount ?? 0);
   const unread = !former && (Boolean(conversation.hasUnread) || unreadCount > 0);
   const muted = !former && Boolean(conversation.mute);
+  const isOnline = presence === PRESENCE_STATUS.ONLINE;
   const accessibilityLabel = [
     conversationAccessibilityLabel(conversation),
+    isOnline ? PRESENCE_LABEL[presence].toLowerCase() : null,
     former && !conversation.readOnly ? "só leitura" : null,
     unread ? (unreadCount > 0 ? unreadLabelOf(unreadCount) : "mensagem não lida") : null,
     muted ? "silenciada" : null,
@@ -63,7 +70,10 @@ export default function ConversationRow({ conversation, onPress, isLast = false,
       onPress={() => onPress?.(conversation)}
       style={({ pressed }) => [styles.row, !isLast && rowDivider, pressed && styles.pressed]}
     >
-      <ConversationIcon presentation={presentation} />
+      <View>
+        <ConversationIcon presentation={presentation} />
+        <AvatarPresenceDot presence={isOnline ? presence : null} size={48} />
+      </View>
       <View style={styles.texts}>
         <View style={styles.titleLine}>
           <Text
@@ -111,28 +121,32 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   pressed: { opacity: 0.72 },
-  texts: { flex: 1, minWidth: 0, gap: 4 },
-  titleLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  texts: { flex: 1, minWidth: 0, gap: 3 },
+  titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // Ocupa a sobra: a etiqueta e a hora ficam à direita.
   title: {
-    ...typography.p,
+    fontSize: 16,
+    lineHeight: 23,
     ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    color: colors.text.primary,
+    flex: 1,
+    minWidth: 0,
+    color: colors.palette.grey[900],
   },
   titleUnread: { ...fontVariants.inter.bold },
   time: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    marginLeft: "auto",
     color: colors.palette.grey[500],
   },
   timeUnread: {
     ...fontVariants.inter.semiBold,
     color: colors.palette.primary[600],
   },
-  subtitleLine: { flexDirection: "row", alignItems: "center", gap: 4 },
+  subtitleLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   subtitle: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
     flex: 1,
     color: colors.palette.grey[500],

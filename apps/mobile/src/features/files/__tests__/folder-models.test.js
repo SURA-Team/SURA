@@ -18,6 +18,7 @@ const {
   nameConflictMessage,
   validateFolderName,
 } = require("../folder-model");
+const { describeGrant, unitChoices } = require("../folder-access-model");
 
 const FINANCE = { propertyId: "property-sede", propertyName: "Sede Curitiba", sectorId: "s-fin", sectorName: "Financeiro" };
 const BATEL = { propertyId: "property-batel", propertyName: "Hotel Batel" };
@@ -68,6 +69,48 @@ describe("unidade dona e resumo de quem acessa", () => {
     expect(describeAccessSummary(grants)).toBe("Gestor e Hotel Batel");
     expect(describeAccessSummary(grants, { withExceptions: true })).toBe("Gestor, Hotel Batel e 1 pessoa (exceção)");
     expect(describeAccessSummary([])).toBe("só a unidade dona");
+  });
+});
+
+describe("setor da sede e setor de outra propriedade (ARQ 02.17 e 02.22)", () => {
+  const property = (propertyId, propertyName, type, sectorName) => ({
+    propertyId,
+    propertyName,
+    type,
+    sectors: [{ sectorId: `sector-${propertyId}`, sectorName }],
+  });
+  const SEDE = property("property-sede", "Sede Curitiba", "headquarters", "Compras");
+  const HOTEL = property("property-batel", "Hotel Batel", "hotel", "Recepção");
+  const sectorsOf = (properties, search) =>
+    unitChoices({ properties }, [], search)
+      .filter((choice) => choice.grant.type === "propertySector")
+      .map((choice) => `${choice.title}: ${choice.subtitle}`);
+
+  it("em \"Dar acesso\", só o setor da sede diz \"Setor da sede\"", () => {
+    expect(sectorsOf([HOTEL, SEDE])).toEqual(["Recepção: Setor · Hotel Batel", "Compras: Setor da sede"]);
+  });
+
+  it("com mais de uma sede, os setores ficam com o nome da propriedade", () => {
+    const other = property("property-sede-2", "Sede Londrina", "headquarters", "Compras");
+    expect(sectorsOf([SEDE, other])).toEqual(["Compras: Setor · Sede Curitiba", "Compras: Setor · Sede Londrina"]);
+  });
+
+  it("a busca pelo nome da sede ainda acha os setores dela", () => {
+    expect(sectorsOf([HOTEL, SEDE], "curitiba")).toEqual(["Compras: Setor da sede"]);
+  });
+
+  it("na lista, só diz \"Setor da sede\" quando o tipo da propriedade é conhecido", () => {
+    const grant = {
+      type: "propertySector",
+      propertyId: "property-sede",
+      propertyName: "Sede Curitiba",
+      sectorName: "Compras",
+    };
+    expect(describeGrant(grant).subtitle).toBe("Setor · Sede Curitiba");
+    expect(describeGrant(grant, [HOTEL, SEDE]).subtitle).toBe("Setor da sede");
+    expect(describeGrant({ ...grant, propertyId: "property-batel", propertyName: "Hotel Batel" }, [HOTEL, SEDE]).subtitle).toBe(
+      "Setor · Hotel Batel",
+    );
   });
 });
 

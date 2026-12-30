@@ -12,14 +12,12 @@ jest.mock("expo-router", () => {
   Stack.Screen = function Screen() {
     return null;
   };
-  return { Stack, router: { replace: jest.fn() } };
+  return { Stack };
 });
-jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 48, left: 0 }),
 }));
-jest.mock("@/components/layout/AppHeader", () => () => null);
-jest.mock("@/hooks/useAuth", () => () => ({ user: null, signOut: jest.fn() }));
+jest.mock("@/features/chat/useRealtimeConnection", () => () => {});
 
 const LAYOUTS = {
   properties: require("@/app/properties/_layout").default,

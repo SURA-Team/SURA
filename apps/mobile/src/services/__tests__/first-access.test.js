@@ -16,7 +16,8 @@ const {
   USER_STATUS,
 } = require("../users/users-service");
 const { resetUsersMock } = require("../users/users-service.mock");
-const { ApiRequestError, getLoginErrorMessage } = require("../http/errors");
+const { myNameOf, requestMyName } = require("../users/my-name");
+const { ApiRequestError, getLoginErrorFeedback } = require("../http/errors");
 const { MOCK_PASSWORD, MOCK_TEMPORARY_PASSWORD } = require("../mocks/fixtures/auth-fixtures");
 
 const INVITEE = "primeiro.acesso@gmail.com";
@@ -290,6 +291,24 @@ describe("autocadastro (FEAT-USER-013)", () => {
     await expect(getMyProfile(contextOf(session))).resolves.toMatchObject({ photoStatus });
   });
 
+  // AJUSTE-033: o menu e "Eu (lembrete)" mostram o nome de quem entrou.
+  it("o nome de quem entrou só aparece depois de concluir, sem entrar de novo", async () => {
+    const session = await signInAndChangePassword();
+    await expect(resolveAccessStage(session)).resolves.toBe(ACCESS_STAGE.REGISTRATION);
+    expect(myNameOf(session.user.id)).toBeNull();
+
+    await completeMyRegistration(REGISTRATION, contextOf(session));
+    await requestMyName(contextOf(session));
+    expect(myNameOf(session.user.id)).toBe("Marina Teste");
+  });
+
+  it("a conta de administração da simulação tem o nome que o Chat já mostra", async () => {
+    const session = await login({ email: "admin@sura.test", password: MOCK_PASSWORD });
+    await resolveAccessStage(session);
+
+    expect(myNameOf(session.user.id)).toBe("Administrador SURA");
+  });
+
   it("sem foto, o perfil não traz `photoStatus`", async () => {
     const session = await signInAndChangePassword();
     await completeMyRegistration(REGISTRATION, contextOf(session));
@@ -479,12 +498,12 @@ describe("primeiro acesso do reativado (SPEC-016, cenário 1.4)", () => {
 
   it("a senha temporária vencida orienta o convidado e o reativado (DEC-108 q1)", () => {
     expect(
-      getLoginErrorMessage(
+      getLoginErrorFeedback(
         new ApiRequestError("Texto do servidor.", {
           status: 401,
           code: "AUTH_TEMPORARY_PASSWORD_EXPIRED",
         }),
-      ),
+      ).description,
     ).toBe(
       'Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha".',
     );

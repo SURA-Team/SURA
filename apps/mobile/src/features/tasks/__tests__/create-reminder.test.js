@@ -52,9 +52,12 @@ const { ApiRequestError } = require("@/services/http/errors");
 const { isOnline } = require("@/services/network/network-service");
 const tasksService = require("@/services/tasks/tasks-service");
 const { resetTasksMock } = require("@/services/tasks/tasks-service.mock");
+const { forgetMyName } = require("@/services/users/my-name");
+const usersService = require("@/services/users/users-service");
 const NewTaskScreen = require("../../../app/tasks/new").default;
 
-const ANA = Object.freeze({ id: "user-2", name: "Ana Souza", roles: ["employee"] });
+// Como na sessão, que não traz o nome: ele vem do perfil.
+const ANA = Object.freeze({ id: "user-2", roles: ["employee"] });
 
 let renderer;
 
@@ -101,6 +104,7 @@ function dateText(date) {
 beforeEach(() => {
   jest.restoreAllMocks();
   resetTasksMock();
+  forgetMyName();
   clearTaskNotice();
   mockKeySequence = 0;
   Object.assign(mockPermissions, { can: true, isLoading: false, hasError: false });
@@ -113,13 +117,18 @@ afterEach(() => {
 });
 
 describe("criar o lembrete", () => {
-  it("sem nome na sessão, o avatar de quem cria usa as iniciais de \"Eu\"", async () => {
-    const { getInitials } = require("@/components/ui/Avatar");
-    const Avatar = require("@/components/ui/Avatar").default;
-    await render({ id: ANA.id, roles: ANA.roles });
+  it("o avatar de \"Eu (lembrete)\" tem as iniciais de quem entrou (AJUSTE-033)", async () => {
+    jest.spyOn(usersService, "getMyProfile").mockResolvedValue({ id: ANA.id, name: "Ana Souza" });
+    await render();
 
-    const [avatar] = renderer.root.findAllByType(Avatar);
-    expect(getInitials(avatar.props.name)).toBe("E");
+    expect(texts()).toEqual(expect.arrayContaining(["AS", "Eu (lembrete)"]));
+  });
+
+  it("sem o nome, o avatar de quem cria usa as iniciais de \"Eu\"", async () => {
+    jest.spyOn(usersService, "getMyProfile").mockRejectedValue(new Error("fora do ar"));
+    await render();
+
+    expect(texts()).toEqual(expect.arrayContaining(["E", "Eu (lembrete)"]));
   });
 
   it("(cenários 1.1 e 1.5) só com título salva, mostra o aviso e volta", async () => {

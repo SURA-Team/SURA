@@ -41,19 +41,6 @@ export function hasMoreProperties(loadedPages, totalPages) {
   return loadedPages < totalPages;
 }
 
-// Ordenação pelo nome (`sortBy=name`): "Ordenar: A–Z" alterna com "Z–A".
-export const PROPERTY_SORT_ORDERS = Object.freeze({ ASC: "asc", DESC: "desc" });
-
-export function formatSortLabel(sortOrder) {
-  return sortOrder === PROPERTY_SORT_ORDERS.DESC ? "Ordenar: Z–A" : "Ordenar: A–Z";
-}
-
-export function toggleSortOrder(sortOrder) {
-  return sortOrder === PROPERTY_SORT_ORDERS.DESC
-    ? PROPERTY_SORT_ORDERS.ASC
-    : PROPERTY_SORT_ORDERS.DESC;
-}
-
 /**
  * Total acima da lista: "70 propriedades" (PROP 01) ou, com busca ou filtros,
  * "3 propriedades encontradas" (PROP 01.8).
