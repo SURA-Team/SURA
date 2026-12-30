@@ -751,6 +751,16 @@ describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-0
     expect(phone.distanceToEnd()).toBe(0);
   });
 
+  it.each([
+    ["sem avisos", 0],
+    ["depois de avisos que passaram um pouco da tela", 4],
+  ])("%s, a última mensagem que cresce com uma reação continua inteira na tela", async (_when, noticeCount) => {
+    await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
+    if (noticeCount) await change({ notices: someNotices(noticeCount) });
+    await change({ messages: [...props.messages.slice(0, -1), { ...props.messages.at(-1), height: 400 }] });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
   it("quem rolou até o fim não volta à primeira não lida com os avisos que chegam depois", async () => {
     await open({ messages: someMessages(20), unreadDivider: { seq: 3, count: 18 } });
     expect(phone.topOf("unread")).toBe(0);
