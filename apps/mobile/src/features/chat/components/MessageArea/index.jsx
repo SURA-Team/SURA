@@ -19,6 +19,10 @@ const EDGE_DISTANCE = 200;
 // desenha a janela inteira, para posicionar na primeira não lida.
 const INITIAL_ROWS = 100;
 
+// O teclado encurta a lista mais do que isto. A faixa das mensagens fixadas, que também chega depois
+// da abertura, encurta menos.
+const KEYBOARD_MIN_HEIGHT = 100;
+
 /**
  * Área das mensagens da conversa. Aparece para todo participante, publique ele
  * ou não (cenário 2.6 da SPEC-022): ler é sempre possível.
@@ -131,7 +135,7 @@ export default function MessageArea({
   // A divisão de não lidas posiciona só a primeira abertura; depois de uma
   // nova carga (ida ao fim), a área abre no fim.
   const openedRef = useRef(false);
-  // A linha em que a conversa abriu, até o conteúdo ou a altura da lista mudar, ou a pessoa rolar.
+  // A linha em que a conversa abriu, até o conteúdo mudar ou a pessoa sair do fim.
   const openingRef = useRef(null);
   const rowTimerRef = useRef(null);
   const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
@@ -226,6 +230,7 @@ export default function MessageArea({
     // No fim do que já chegou ainda faltam mensagens: a pessoa não está vendo o fim (FR-007).
     const isNearEnd = !hasMoreAfter && isNearListEnd(metricsRef.current);
     if (isNearEnd) goingToEndRef.current = false;
+    else openingRef.current = null;
     if (!goingToEndRef.current) setNearEnd(isNearEnd);
     loadEdges();
   }
@@ -233,7 +238,6 @@ export default function MessageArea({
   /** A pessoa passou a rolar: a lista não segue para o fim nem para a linha da abertura. */
   function handleScrollBeginDrag() {
     goingToEndRef.current = false;
-    openingRef.current = null;
     clearTimeout(rowTimerRef.current);
   }
 
@@ -251,6 +255,7 @@ export default function MessageArea({
             rowKey: rows[dividerIndex].key,
             noticeCount: notices.length,
             lastMessageId: messages[messages.length - 1]?.id,
+            viewportHeight: metricsRef.current.viewportHeight,
           }
         : null;
     goingToEndRef.current = false;
@@ -266,6 +271,15 @@ export default function MessageArea({
     } else {
       showListEnd(listRef);
     }
+  }
+
+  /** Depois da abertura, só chegaram avisos: ninguém escreveu, e o teclado não abriu. */
+  function onlyNoticesCameSince(opening) {
+    return (
+      notices.length > opening.noticeCount &&
+      messages[messages.length - 1]?.id === opening.lastMessageId &&
+      opening.viewportHeight - metricsRef.current.viewportHeight < KEYBOARD_MIN_HEIGHT
+    );
   }
 
   /** Quem via o fim continua vendo, com a janela de mensagens no fim. */
@@ -285,15 +299,11 @@ export default function MessageArea({
       position();
       return;
     }
-    // Os avisos do histórico chegam depois das mensagens: a conversa curta continua na primeira não
-    // lida (cenário 1.2). Com uma mensagem nova, vale o fim.
+    // Os avisos do histórico chegam depois das mensagens: quem abriu na primeira não lida e já via o
+    // fim continua nela (cenário 1.2).
     const opening = openingRef.current;
     openingRef.current = null;
-    const onlyNoticesCame =
-      opening &&
-      notices.length > opening.noticeCount &&
-      messages[messages.length - 1]?.id === opening.lastMessageId;
-    if (onlyNoticesCame && nearEndRef.current) {
+    if (opening && nearEndRef.current && onlyNoticesCameSince(opening)) {
       setNearEnd(isNearListEnd({ ...metricsRef.current, offset: 0 }));
       showRowSoon(opening.rowKey);
     } else {
@@ -306,10 +316,7 @@ export default function MessageArea({
   // O teclado e o campo que cresce encurtam a lista por baixo.
   function handleLayout({ nativeEvent }) {
     metricsRef.current = { ...metricsRef.current, viewportHeight: nativeEvent?.layout?.height ?? 0 };
-    if (!positionedRef.current) return;
-
-    openingRef.current = null;
-    keepEnd();
+    if (positionedRef.current) keepEnd();
   }
 
   /** Mostra a linha depois que as alturas chegarem: as das linhas vêm em seguida à do conteúdo. */
@@ -444,6 +451,9 @@ export default function MessageArea({
         onScrollBeginDrag={handleScrollBeginDrag}
         onScrollToIndexFailed={handleScrollToIndexFailed}
         ref={listRef}
+        // Por padrão, o Android tira da tela as linhas que não aparecem, e o índice acima passa a contar
+        // só as que sobram: num grupo com muitos avisos antigos, ele não acharia a mensagem.
+        removeClippedSubviews={false}
         renderItem={renderItem}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}

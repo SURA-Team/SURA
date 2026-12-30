@@ -10,6 +10,8 @@
 // - com `maintainVisibleContentPosition`, a lista vai atrás da primeira linha à vista, a contar da
 //   `minIndexForVisible` da tela antiga. Se essa linha sai, a lista fica onde estava. O Android não
 //   a deixa passar das pontas; o iPhone deixa, até o pedido seguinte;
+// - o Android tira da tela as linhas que não aparecem, e só conta as outras, a menos que a lista tenha
+//   `removeClippedSubviews={false}`;
 // - a rolagem que não sai do lugar não é avisada. A que sai pode ser avisada só depois de a tela
 //   mudar.
 /* global jest */
@@ -85,7 +87,8 @@ export function createPhone({ getList, heightOf, system, height }) {
   }
 
   /** As alturas do que o React desenhou, com as linhas embaixo quando a lista pede. */
-  function measure({ contentContainerStyle, data, ListHeaderComponent, maintainVisibleContentPosition }) {
+  function measure(props) {
+    const { contentContainerStyle, data, ListHeaderComponent, maintainVisibleContentPosition } = props;
     const { flexGrow, justifyContent, padding = 0, paddingTop = padding, paddingBottom = padding } =
       StyleSheet.flatten(contentContainerStyle);
     const rows = [...(ListHeaderComponent ? [{ key: "header", kind: "header" }] : []), ...data];
@@ -103,18 +106,28 @@ export function createPhone({ getList, heightOf, system, height }) {
       ? maintainVisibleContentPosition.minIndexForVisible + (ListHeaderComponent ? 1 : 0)
       : Infinity;
 
-    return { height, content, tops, firstAnchor, lastIndex: data.length - 1 };
+    const clips = system === "android" && props.removeClippedSubviews !== false;
+
+    return { height, content, tops, firstAnchor, clips, lastIndex: data.length - 1 };
+  }
+
+  /** A linha que segura o lugar da leitura. */
+  function heldKey() {
+    const keys = [...screen.tops.keys()];
+    const bottomOf = (key) => screen.tops.get(keys[keys.indexOf(key) + 1]) ?? Infinity;
+    const isOnScreen = (key) =>
+      bottomOf(key) > screen.offset && screen.tops.get(key) < screen.offset + screen.height;
+
+    return (screen.clips ? keys.filter(isOnScreen) : keys)
+      .slice(screen.firstAnchor)
+      .find((key) => bottomOf(key) > screen.offset);
   }
 
   /** Põe a tela nova no lugar da antiga, atrás da primeira linha que estava à vista. */
-  function mount({ height: nextHeight, content, tops, firstAnchor }) {
-    const keys = [...screen.tops.keys()];
-    const held = keys.find(
-      (_key, index) =>
-        index >= screen.firstAnchor && (screen.tops.get(keys[index + 1]) ?? Infinity) > screen.offset,
-    );
+  function mount({ height: nextHeight, content, tops, firstAnchor, clips }) {
+    const held = heldKey();
     const shift = tops.has(held) ? tops.get(held) - screen.tops.get(held) : 0;
-    Object.assign(screen, { height: nextHeight, content, tops, firstAnchor });
+    Object.assign(screen, { height: nextHeight, content, tops, firstAnchor, clips });
     place(system === "ios" ? screen.offset + shift : clamp(screen.offset + shift));
   }
 

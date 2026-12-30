@@ -617,12 +617,12 @@ describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-0
     createdAt: "2026-11-01T12:30:00.000Z",
     status: "sending",
   });
-  const someNotices = (count) =>
+  const someNotices = (count, occurredAt = messageOf(3).createdAt) =>
     Array.from({ length: count }, (_item, index) => ({
       id: `aviso-${index}`,
       icon: "info",
       text: `Aviso ${index}`,
-      occurredAt: messageOf(3).createdAt,
+      occurredAt,
     }));
   let phone;
   let props;
@@ -709,6 +709,13 @@ describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-0
     expect(phone.distanceToEnd()).toBe(0);
   });
 
+  it("numa conversa longa, a faixa das fixadas e os avisos também não escondem a primeira não lida", async () => {
+    await open({ messages: someMessages(20), unreadDivider: { seq: 16, count: 5 } });
+    await phone.resize(443);
+    await change({ notices: someNotices(3, messageOf(17).createdAt) });
+    expect(phone.topOf("unread")).toBe(0);
+  });
+
   it("quem abriu na primeira não lida e vê o fim também vê a mensagem que chega e a que envia", async () => {
     await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
     await change({ messages: [...props.messages, { ...messageOf(5), height: 320 }] });
@@ -724,10 +731,13 @@ describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-0
     expect(phone.distanceToEnd()).toBe(0);
   });
 
-  it("com o teclado aberto, o aviso que chega não leva de volta à primeira não lida", async () => {
-    await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
+  it.each([
+    ["curta", 4, 2],
+    ["longa", 20, 16],
+  ])("com o teclado aberto, os avisos não levam a conversa %s de volta à primeira não lida", async (_size, count, seq) => {
+    await open({ messages: someMessages(count), unreadDivider: { seq, count: count - seq + 1 } });
     await phone.resize(250);
-    await change({ notices: someNotices(12) });
+    await change({ notices: someNotices(12, messageOf(seq + 1).createdAt) });
     expect(phone.distanceToEnd()).toBe(0);
   });
 
@@ -750,13 +760,15 @@ describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-0
   });
 
   it.each([
-    ["do mesmo dia", []],
-    ["num grupo com avisos antigos", [{ ...someNotices(1)[0], occurredAt: "2026-10-01T12:00:00.000Z" }]],
-  ])("o trecho anterior %s não tira do lugar quem chegou ao topo (FR-007)", async (_case, notices) => {
+    ["quem chegou ao topo", 0, 0],
+    ["quem chegou ao topo de um grupo com avisos antigos", 2, 0],
+    ["quem já voltou a descer num grupo com muitos avisos antigos", 12, 1200],
+  ])("o trecho anterior não tira do lugar %s (FR-007)", async (_who, noticeCount, offset) => {
+    const notices = someNotices(noticeCount, "2026-10-01T12:00:00.000Z");
     await open({ messages: someMessages(50).slice(25), notices, hasMoreBefore: true });
     await phone.drag(100);
     await change({ olderStatus: "loading" });
-    await phone.drag(0);
+    await phone.drag(offset);
     const reading = phone.topOf("message-msg-26");
     await change({ messages: someMessages(50), olderStatus: "idle" });
     expect(phone.topOf("message-msg-26")).toBe(reading);
