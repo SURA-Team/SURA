@@ -37,7 +37,7 @@ jest.mock("expo-network", () => ({
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { FlatList, Keyboard, StyleSheet, Text } = require("react-native");
+const { FlatList, StyleSheet, Text } = require("react-native");
 const Composer = require("@/features/chat/components/Composer").default;
 const HistoryStart = require("@/features/chat/components/HistoryStart").default;
 const MessageArea = require("@/features/chat/components/MessageArea").default;
@@ -281,7 +281,8 @@ describe("área das mensagens em FlatList (T029)", () => {
   it("usa `FlatList` com `maintainVisibleContentPosition` (FR-007)", async () => {
     await renderArea({ messages });
 
-    expect(list().props.maintainVisibleContentPosition).toEqual({ minIndexForVisible: 0 });
+    // A linha 0 é a data.
+    expect(list().props.maintainVisibleContentPosition).toEqual({ minIndexForVisible: 1 });
     expect(renderer.root.findAllByType(MessageBubble)).toHaveLength(5);
   });
 
@@ -725,10 +726,40 @@ describe.each(["android", "ios"])("onde a conversa para no celular (%s; AJUSTE-0
 
   it("com o teclado aberto, o aviso que chega não leva de volta à primeira não lida", async () => {
     await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
-    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
     await phone.resize(250);
     await change({ notices: someNotices(12) });
     expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it.each([
+    ["o teclado que abre", () => phone.resize(200)],
+    ["a mensagem que chega", () => change({ messages: [...props.messages, { ...messageOf(5), height: 320 }] })],
+  ])("depois do aviso que coube na tela, %s não leva de volta à primeira não lida", async (_what, happen) => {
+    await open({ messages: someMessages(4), unreadDivider: { seq: 2, count: 3 } });
+    await change({ notices: someNotices(1) });
+    await happen();
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it("quem rolou até o fim não volta à primeira não lida com os avisos que chegam depois", async () => {
+    await open({ messages: someMessages(20), unreadDivider: { seq: 3, count: 18 } });
+    expect(phone.topOf("unread")).toBe(0);
+    await phone.drag(Infinity);
+    await change({ notices: someNotices(12) });
+    expect(phone.distanceToEnd()).toBe(0);
+  });
+
+  it.each([
+    ["do mesmo dia", []],
+    ["num grupo com avisos antigos", [{ ...someNotices(1)[0], occurredAt: "2026-10-01T12:00:00.000Z" }]],
+  ])("o trecho anterior %s não tira do lugar quem chegou ao topo (FR-007)", async (_case, notices) => {
+    await open({ messages: someMessages(50).slice(25), notices, hasMoreBefore: true });
+    await phone.drag(100);
+    await change({ olderStatus: "loading" });
+    await phone.drag(0);
+    const reading = phone.topOf("message-msg-26");
+    await change({ messages: someMessages(50), olderStatus: "idle" });
+    expect(phone.topOf("message-msg-26")).toBe(reading);
   });
 
   it("a conversa só com avisos também abre no último e acompanha o seguinte", async () => {

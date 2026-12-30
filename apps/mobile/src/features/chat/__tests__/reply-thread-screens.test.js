@@ -100,9 +100,9 @@ const scrolledTo = (y, height) =>
   );
 const byLabel = (label) =>
   renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
-const send = (body, extra = {}, context = ADMIN_CONTEXT) =>
+const send = (body, extra = {}, context = ADMIN_CONTEXT, conversationId = IDS.group) =>
   chat.sendMessage(
-    IDS.group,
+    conversationId,
     { clientMessageId: `00000000-0000-4000-9000-${String((sequence += 1)).padStart(12, "0")}`, body, ...extra },
     context,
   );
@@ -211,9 +211,9 @@ describe("contagem de respostas (CHAT 30.15)", () => {
 });
 
 describe("tela da thread (CHAT 30.12 a 30.14)", () => {
-  async function renderThread(rootId) {
-    mockSession.user = ADMIN;
-    mockParams.id = IDS.group;
+  async function renderThread(rootId, { conversationId = IDS.group, viewer = ADMIN_CONTEXT } = {}) {
+    mockSession.user = { id: viewer.userId, roles: viewer.roles };
+    mockParams.id = conversationId;
     mockParams.messageId = rootId;
     await act(async () => {
       renderer = create(React.createElement(ThreadScreen));
@@ -332,17 +332,18 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
     let phone;
     let root;
 
-    /** Um tópico com respostas, que chegam junto com o campo de escrever. */
-    async function open(replyCount) {
-      realtimeClient.start(ADMIN_CONTEXT);
-      root = await send("Quem cobre o turno da noite?");
-      for (let index = 1; index <= replyCount; index += 1) await send(`Resposta ${index}`, { threadRootId: root.id });
+    /** Um tópico com respostas, que chegam junto com o campo de escrever, se a pessoa escreve ali. */
+    async function open(replyCount, { conversationId = IDS.group, viewer = ADMIN_CONTEXT, height = HEIGHT_WITH_FIELD } = {}) {
+      const sendThere = (body, extra) => send(body, extra, ADMIN_CONTEXT, conversationId);
+      realtimeClient.start(viewer);
+      root = await sendThere("Quem cobre o turno da noite?");
+      for (let index = 1; index <= replyCount; index += 1) await sendThere(`Resposta ${index}`, { threadRootId: root.id });
       const answer = hold("listThreadMessages");
       phone = createPhone({ getList: list, heightOf: (row) => ROW_HEIGHTS[row.kind], system, height: HEIGHT });
-      await renderThread(root.id);
+      await renderThread(root.id, { conversationId, viewer });
       await phone.settle();
       await answer();
-      await phone.resize(HEIGHT_WITH_FIELD);
+      await phone.resize(height);
     }
 
     async function reply(method, ...params) {
@@ -384,6 +385,16 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
       expect(phone.distanceToEnd()).toBe(0);
     });
 
+    it("a página seguinte que chega durante a ida ao fim não esconde a resposta enviada", async () => {
+      await open(35);
+      await reply("onSend", "Eu cubro.");
+
+      await act(async () => threadList().onEndReached());
+      await phone.lateScroll();
+      await phone.settle();
+      expect(phone.distanceToEnd()).toBe(0);
+    });
+
     it("a página seguinte não tira do lugar quem lê", async () => {
       await open(35);
       await phone.drag(Infinity);
@@ -403,6 +414,17 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
       await phone.drag(Infinity);
       await act(async () => send("Combinado.", { threadRootId: root.id }, COLLEAGUE));
       await phone.settle();
+      expect(phone.distanceToEnd()).toBe(0);
+    });
+
+    it("quem só lê também abre na origem e, perto do fim, vê a resposta nova", async () => {
+      await open(8, { conversationId: IDS.general, viewer: COLLEAGUE, height: HEIGHT });
+      expect(renderer.root.findAllByType(Composer)).toHaveLength(0);
+      expect(topOfRoot()).toBe(16);
+
+      await act(async () => send("Pode deixar.", { threadRootId: root.id }, ADMIN_CONTEXT, IDS.general));
+      await phone.settle();
+      expect(texts()).toContain("Pode deixar.");
       expect(phone.distanceToEnd()).toBe(0);
     });
 

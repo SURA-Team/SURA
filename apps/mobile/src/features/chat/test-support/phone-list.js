@@ -7,9 +7,11 @@
 // - os avisos chegam nesta ordem: a altura da lista, a do conteúdo e, por último, a das linhas. Os
 //   dois primeiros só saem quando a altura muda;
 // - o Android cumpre o pedido antes de montar a tela nova, e o iPhone, depois;
-// - com `maintainVisibleContentPosition`, a lista vai atrás da primeira linha à vista. O Android não
+// - com `maintainVisibleContentPosition`, a lista vai atrás da primeira linha à vista, a contar da
+//   `minIndexForVisible` da tela antiga. Se essa linha sai, a lista fica onde estava. O Android não
 //   a deixa passar das pontas; o iPhone deixa, até o pedido seguinte;
-// - a rolagem que não sai do lugar não é avisada.
+// - a rolagem que não sai do lugar não é avisada. A que sai pode ser avisada só depois de a tela
+//   mudar.
 /* global jest */
 import { FlatList, StyleSheet } from "react-native";
 import { act } from "react-test-renderer";
@@ -65,9 +67,13 @@ export function createPhone({ getList, heightOf, system, height }) {
     if (Math.abs(offset - screen.offset) < 0.5) return;
 
     screen.offset = offset;
+    tellScroll();
+  }
+
+  function tellScroll() {
     getList().props.onScroll({
       nativeEvent: {
-        contentOffset: { x: 0, y: offset },
+        contentOffset: { x: 0, y: screen.offset },
         contentSize: { width: 390, height: screen.content },
         layoutMeasurement: { width: 390, height: screen.height },
       },
@@ -79,7 +85,7 @@ export function createPhone({ getList, heightOf, system, height }) {
   }
 
   /** As alturas do que o React desenhou, com as linhas embaixo quando a lista pede. */
-  function measure({ contentContainerStyle, data, ListHeaderComponent }) {
+  function measure({ contentContainerStyle, data, ListHeaderComponent, maintainVisibleContentPosition }) {
     const { flexGrow, justifyContent, padding = 0, paddingTop = padding, paddingBottom = padding } =
       StyleSheet.flatten(contentContainerStyle);
     const rows = [...(ListHeaderComponent ? [{ key: "header", kind: "header" }] : []), ...data];
@@ -92,18 +98,23 @@ export function createPhone({ getList, heightOf, system, height }) {
     const natural = data.length ? bottom - ROW_GAP + paddingBottom : EMPTY_HEIGHT;
     const content = flexGrow ? Math.max(height, natural) : natural;
     if (justifyContent === "flex-end") tops.forEach((top, key) => tops.set(key, top + content - natural));
+    // A `FlatList` não conta o cabeçalho.
+    const firstAnchor = maintainVisibleContentPosition
+      ? maintainVisibleContentPosition.minIndexForVisible + (ListHeaderComponent ? 1 : 0)
+      : Infinity;
 
-    return { height, content, tops, lastIndex: data.length - 1 };
+    return { height, content, tops, firstAnchor, lastIndex: data.length - 1 };
   }
 
   /** Põe a tela nova no lugar da antiga, atrás da primeira linha que estava à vista. */
-  function mount(next, { maintainVisibleContentPosition }) {
+  function mount({ height: nextHeight, content, tops, firstAnchor }) {
     const keys = [...screen.tops.keys()];
-    const held = maintainVisibleContentPosition
-      ? keys.find((_key, index) => (screen.tops.get(keys[index + 1]) ?? Infinity) > screen.offset)
-      : undefined;
-    const shift = next.tops.has(held) ? next.tops.get(held) - screen.tops.get(held) : 0;
-    Object.assign(screen, { height: next.height, content: next.content, tops: next.tops });
+    const held = keys.find(
+      (_key, index) =>
+        index >= screen.firstAnchor && (screen.tops.get(keys[index + 1]) ?? Infinity) > screen.offset,
+    );
+    const shift = tops.has(held) ? tops.get(held) - screen.tops.get(held) : 0;
+    Object.assign(screen, { height: nextHeight, content, tops, firstAnchor });
     place(system === "ios" ? screen.offset + shift : clamp(screen.offset + shift));
   }
 
@@ -122,7 +133,7 @@ export function createPhone({ getList, heightOf, system, height }) {
       screen.told = { ...next, lastIndex: Math.max(told.lastIndex, next.lastIndex) };
 
       if (system === "android") fulfill();
-      mount(next, props);
+      mount(next);
       fulfill();
       for (const draw of frames.splice(0)) draw();
       fulfill();
@@ -147,6 +158,8 @@ export function createPhone({ getList, heightOf, system, height }) {
       });
       await settle();
     },
+    /** O aviso da última rolagem chega atrasado: a tela já mudou, e as medidas ainda são as de antes. */
+    lateScroll: () => act(async () => tellScroll()),
     /** Quanto falta para o fim aparecer; negativo quando sobra vazio embaixo dele. */
     distanceToEnd: () => screen.content - (screen.offset + screen.height),
     /** A que altura da tela a linha aparece. */

@@ -102,6 +102,7 @@ export default function ThreadScreen() {
   const rows = rowsOf(thread, root);
   const listRef = useRef(null);
   const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
+  const listHeightRef = useRef(0);
   // As respostas chegaram todas, e a última medida do conteúdo já foi com elas.
   const isComplete = thread.status === "ready" && !thread.nextCursor;
   const measuredCompleteRef = useRef(false);
@@ -117,13 +118,16 @@ export default function ThreadScreen() {
   // altura só passa a valer com o campo já na tela, ou quando a pessoa rola.
   function handleLayout({ nativeEvent }) {
     const sawEnd = isNearListEnd(metricsRef.current);
-    metricsRef.current.viewportHeight = showsComposer ? nativeEvent.layout.height : 0;
+    listHeightRef.current = nativeEvent.layout.height;
+    metricsRef.current.viewportHeight = showsComposer ? listHeightRef.current : 0;
     if (sawEnd || goingToEndRef.current) showListEnd(listRef);
   }
 
   // As respostas que abrem o tópico e a página seguinte também aumentam o conteúdo, e ninguém sai do lugar.
   function handleContentSizeChange(_width, height) {
-    const sawEnd = measuredCompleteRef.current && isNearListEnd(metricsRef.current);
+    // A altura de verdade: quem só lê não tem campo a esperar.
+    const sawEnd =
+      measuredCompleteRef.current && isNearListEnd({ ...metricsRef.current, viewportHeight: listHeightRef.current });
     metricsRef.current.contentHeight = height;
     measuredCompleteRef.current = isComplete;
     if (sawEnd || goingToEndRef.current) showListEnd(listRef);
@@ -132,7 +136,8 @@ export default function ThreadScreen() {
   function handleScroll({ nativeEvent }) {
     metricsRef.current.offset = nativeEvent.contentOffset.y;
     if (thread.status === "ready") metricsRef.current.viewportHeight = nativeEvent.layoutMeasurement.height;
-    if (isComplete && isNearListEnd(metricsRef.current)) goingToEndRef.current = false;
+    // Com a página seguinte já desenhada e ainda não medida, este fim é o de antes dela.
+    if (measuredCompleteRef.current && isNearListEnd(metricsRef.current)) goingToEndRef.current = false;
   }
 
   function renderItem({ item }) {

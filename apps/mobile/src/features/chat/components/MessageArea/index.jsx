@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { FlatList, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import { newMessagesLabelOf, unreadLabelOf } from "@/features/chat/history-presentation";
@@ -131,7 +131,7 @@ export default function MessageArea({
   // A divisão de não lidas posiciona só a primeira abertura; depois de uma
   // nova carga (ida ao fim), a área abre no fim.
   const openedRef = useRef(false);
-  // A linha em que a conversa abriu, até o conteúdo mudar pela primeira vez.
+  // A linha em que a conversa abriu, até o conteúdo ou a altura da lista mudar, ou a pessoa rolar.
   const openingRef = useRef(null);
   const rowTimerRef = useRef(null);
   const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
@@ -233,6 +233,7 @@ export default function MessageArea({
   /** A pessoa passou a rolar: a lista não segue para o fim nem para a linha da abertura. */
   function handleScrollBeginDrag() {
     goingToEndRef.current = false;
+    openingRef.current = null;
     clearTimeout(rowTimerRef.current);
   }
 
@@ -244,7 +245,14 @@ export default function MessageArea({
       anchorIndex >= 0 ? anchorIndex : openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
     positionedRef.current = true;
     openedRef.current = true;
-    openingRef.current = dividerIndex >= 0 ? { rowKey: rows[dividerIndex].key, noticeCount: notices.length } : null;
+    openingRef.current =
+      dividerIndex >= 0
+        ? {
+            rowKey: rows[dividerIndex].key,
+            noticeCount: notices.length,
+            lastMessageId: messages[messages.length - 1]?.id,
+          }
+        : null;
     goingToEndRef.current = false;
 
     // A conversa que cabe na tela mostra o fim mesmo aberta na primeira não lida. Quem decide é a
@@ -278,10 +286,14 @@ export default function MessageArea({
       return;
     }
     // Os avisos do histórico chegam depois das mensagens: a conversa curta continua na primeira não
-    // lida (cenário 1.2). Com o teclado aberto, a pessoa já escreve e vê o fim.
+    // lida (cenário 1.2). Com uma mensagem nova, vale o fim.
     const opening = openingRef.current;
     openingRef.current = null;
-    if (opening && nearEndRef.current && notices.length > opening.noticeCount && !Keyboard.isVisible()) {
+    const onlyNoticesCame =
+      opening &&
+      notices.length > opening.noticeCount &&
+      messages[messages.length - 1]?.id === opening.lastMessageId;
+    if (onlyNoticesCame && nearEndRef.current) {
       setNearEnd(isNearListEnd({ ...metricsRef.current, offset: 0 }));
       showRowSoon(opening.rowKey);
     } else {
@@ -294,7 +306,10 @@ export default function MessageArea({
   // O teclado e o campo que cresce encurtam a lista por baixo.
   function handleLayout({ nativeEvent }) {
     metricsRef.current = { ...metricsRef.current, viewportHeight: nativeEvent?.layout?.height ?? 0 };
-    if (positionedRef.current) keepEnd();
+    if (!positionedRef.current) return;
+
+    openingRef.current = null;
+    keepEnd();
   }
 
   /** Mostra a linha depois que as alturas chegarem: as das linhas vêm em seguida à do conteúdo. */
@@ -415,7 +430,14 @@ export default function MessageArea({
         initialNumToRender={INITIAL_ROWS}
         keyExtractor={(row) => row.key}
         keyboardShouldPersistTaps="handled"
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        // O trecho anterior entra logo acima da primeira mensagem, e por isso é ela que segura o lugar
+        // da leitura: a data e os avisos antigos continuam no topo.
+        maintainVisibleContentPosition={{
+          minIndexForVisible: Math.max(
+            0,
+            rows.findIndex((row) => row.kind === "message"),
+          ),
+        }}
         onContentSizeChange={handleContentSizeChange}
         onLayout={handleLayout}
         onScroll={handleScroll}
