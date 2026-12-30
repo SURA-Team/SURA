@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { ATTACH_OFFLINE_NOTICE } from "@/features/chat/attachment-model";
 import { ChatAttachmentLayer, useChatAttachments } from "@/features/chat/components/ChatAttachments";
@@ -7,6 +7,7 @@ import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
 import { ThreadHeader } from "@/features/chat/components/ConversationHeader";
+import { STICK_TO_END_DISTANCE } from "@/features/chat/components/MessageArea";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import {
   replyCountTextOf,
@@ -47,6 +48,7 @@ function firstParam(value) {
  * (30.13). O campo de escrever, com "Responder no tópico", segue a regra da
  * conversa: só para quem escreve nela (cenário 3.6). O "+" anexa e o `smile`
  * abre os emojis e as figurinhas, como na conversa (AJUSTE-010; CHAT 30.12).
+ * Quando o teclado encurta a lista, quem via o fim continua vendo (AJUSTE-039).
  *
  * A mensagem de origem aparece desde a abertura quando veio da conversa (a
  * mesma guarda em memória das informações da mensagem); depois, a que
@@ -90,6 +92,16 @@ export default function ThreadScreen() {
   });
 
   const rows = rowsOf(thread, root);
+  const listRef = useRef(null);
+  const metricsRef = useRef({ offset: 0, contentHeight: 0, viewportHeight: 0 });
+
+  function handleLayout({ nativeEvent }) {
+    const { offset, contentHeight, viewportHeight } = metricsRef.current;
+    metricsRef.current.viewportHeight = nativeEvent.layout.height;
+    if (viewportHeight > 0 && contentHeight - (offset + viewportHeight) < STICK_TO_END_DISTANCE) {
+      listRef.current?.scrollToEnd({ animated: false });
+    }
+  }
 
   function renderItem({ item }) {
     switch (item.kind) {
@@ -134,9 +146,18 @@ export default function ThreadScreen() {
         contentContainerStyle={styles.content}
         data={rows}
         keyExtractor={(item) => item.key}
+        onContentSizeChange={(_width, height) => {
+          metricsRef.current.contentHeight = height;
+        }}
         onEndReached={thread.loadMore}
         onEndReachedThreshold={0.5}
+        onLayout={handleLayout}
+        onScroll={({ nativeEvent }) => {
+          metricsRef.current.offset = nativeEvent.contentOffset.y;
+        }}
+        ref={listRef}
         renderItem={renderItem}
+        scrollEventThrottle={16}
         style={styles.list}
       />
       {canWrite && thread.status === "ready" ? (

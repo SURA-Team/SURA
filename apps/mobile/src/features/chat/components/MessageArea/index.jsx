@@ -11,7 +11,7 @@ import { colors, fontVariants, typography } from "@/theme";
 const SKELETON_WIDTHS = Object.freeze([220, 180, 250, 140, 200]);
 
 // Distância do fim da rolagem em que a área ainda acompanha a mensagem nova.
-const STICK_TO_END_DISTANCE = 80;
+export const STICK_TO_END_DISTANCE = 80;
 
 // Distância do topo (e do fim) em que o próximo trecho já é pedido (SPEC-026).
 const EDGE_DISTANCE = 200;
@@ -233,6 +233,10 @@ export default function MessageArea({
   function handleLayout({ nativeEvent }) {
     const viewportHeight = nativeEvent?.layout?.height ?? 0;
     metricsRef.current = { offset: 0, contentHeight: 0, ...metricsRef.current, viewportHeight };
+    // O teclado e o campo que cresce encurtam a lista por baixo: quem via o fim continua vendo.
+    if (positionedRef.current && nearEndRef.current && !hasMoreAfter) {
+      listRef.current?.scrollToEnd?.({ animated: false });
+    }
   }
 
   // A primeira não lida ainda não foi desenhada: chega perto pela altura média

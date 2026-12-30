@@ -116,6 +116,13 @@ async function contentSized(height = 2000) {
   });
 }
 
+/** Simula a mudança de altura da lista, como quando o teclado abre. */
+async function listSized(height) {
+  await act(async () => {
+    list().props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } });
+  });
+}
+
 afterEach(() => {
   jest.restoreAllMocks();
   act(() => renderer?.unmount());
@@ -389,6 +396,35 @@ describe("área das mensagens em FlatList (T029)", () => {
 
     await updateArea({ ...props, newCount: 3 });
     expect(texts()).toContain("3 mensagens novas");
+  });
+
+  it("quando o teclado encurta a lista, quem via o fim continua vendo (AJUSTE-039)", async () => {
+    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    await renderArea({ messages });
+    await listSized(500);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await contentSized();
+
+    for (const height of [250, 227, 500]) {
+      scrollToEnd.mockClear();
+      await listSized(height);
+      expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }]]);
+    }
+  });
+
+  it("quando o teclado encurta a lista, quem lia mensagens antigas não sai do lugar (AJUSTE-039)", async () => {
+    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    await renderArea({ messages });
+    await contentSized();
+    await scrollTo(600);
+    scrollToEnd.mockClear();
+    await listSized(250);
+
+    // Longe do fim da conversa, com um trecho seguinte ainda por carregar.
+    await scrollTo(1750, { viewportHeight: 250 });
+    await updateArea({ messages, hasMoreAfter: true });
+    await listSized(500);
+    expect(scrollToEnd).not.toHaveBeenCalled();
   });
 });
 

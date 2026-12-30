@@ -130,7 +130,7 @@ Fachada dos serviços (escolhe a implementação)
   confirmadas ficam só na memória. A ordem, os grupos por dia e as recusas do
   envio ficam em `features/chat/message-model.js`; o balão, em
   `components/MessageBubble`, e o campo de escrever, em `components/Composer`,
-  que acompanha o teclado por conta própria (exceção da regra de `TextInput`
+  fixo logo acima do teclado (`useKeyboardLift`; exceção da regra de `TextInput`
   do `eslint.config.js`). A recusa 404 troca o campo pelo aviso de que a pessoa
   não participa mais; a 403 ou 409, pelo aviso de que não pode escrever, e a
   conversa é buscada de novo. Sem conexão em tempo real, a faixa de aviso e o
@@ -502,8 +502,9 @@ está no checklist manual de [testing.md](testing.md).
      perder a virtualização;
    - **modais**: o modal é outra camada, e a rolagem da tela de trás não o
      alcança. O conteúdo do modal precisa do próprio `KeyboardAwareScrollView`.
-     Não use `KeyboardAvoidingView` — no Android ele não faz nada com
-     `behavior` indefinido, e os dois disputariam a posição.
+     Não use `KeyboardAvoidingView` junto: os dois disputariam a posição. Numa
+     folha curta, sem rolagem, como a do nome da categoria do Chat, ele serve, com
+     `behavior="padding"` nos dois sistemas; indefinido, não faz nada no Android.
 3. **Espaço de baixo por `extraBottomInset`**, nunca por `paddingBottom` no
    `contentContainerStyle`: o container soma o teclado a esse valor e substitui o
    padding.
@@ -524,6 +525,31 @@ A conta em si vive em `center-focused-input.js`, separada da renderização: é 
 parte calculável do comportamento, e é onde estão os limites que erram na prática
 — deslocamento negativo, fim da rolagem, campo que já está no lugar, teclado
 cobrindo tudo. Por isso ela é a parte coberta por testes.
+
+#### O que fica fixo na base da tela
+
+O campo de escrever do Chat não rola: ele fica preso à base e sobe com o teclado, por
+`src/hooks/useKeyboardLift.js` (AJUSTE-039). Quanto subir depende do aparelho:
+
+| Aparelho | O app encolhe com o teclado? | Altura que o sistema informa | Quanto subir |
+| --- | --- | --- | --- |
+| Android com o app instalado | Não | Sem a barra de navegação | A altura inteira |
+| Expo Go no Android 15 ou mais novo | Não | Sem a barra de navegação | A altura inteira |
+| Expo Go no Android 11 a 14 | Sim | Sem a barra de navegação | Nada: o app já subiu |
+| iPhone | Não | Com a área segura de baixo | A altura menos a área segura |
+
+O gancho não pergunta a versão do sistema: no Android, ele desconta da altura do teclado
+o quanto o app encolheu (altura da janela menos a da raiz do app). A raiz é medida no
+próprio aviso do teclado, porque a moldura da área segura só chega um instante depois, e
+até lá o campo apareceria no alto da tela.
+
+A área segura de baixo já é reservada pelo layout do Chat, por fora das telas. Descontá-la
+de novo no Android deixa o campo atrás do teclado; ignorar que o app encolheu joga o campo
+para o alto da tela. Um teste só com uma das alturas não vê o outro erro: use a tabela de
+aparelhos de `composer-keyboard.test.js`.
+
+A lista encurta por baixo quando o campo sobe. Na conversa e no tópico, quem via o fim
+continua vendo; quem lia mensagens antigas não sai do lugar.
 
 ### Design tokens (`src/theme`)
 

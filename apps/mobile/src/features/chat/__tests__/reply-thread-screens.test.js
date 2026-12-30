@@ -24,7 +24,7 @@ jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { Text, TextInput } = require("react-native");
+const { FlatList, Text, TextInput } = require("react-native");
 const Composer = require("@/features/chat/components/Composer").default;
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
 const { replySectionOf } = require("@/features/chat/components/MessageActions/reply-section");
@@ -225,6 +225,31 @@ describe("tela da thread (CHAT 30.12 a 30.14)", () => {
     expect(texts()).toEqual(expect.arrayContaining(["1 resposta", "Eu fecho."]));
     const { items } = await chat.listConversationMessages(IDS.group, {}, ADMIN_CONTEXT);
     expect(items.map((item) => item.body)).not.toContain("Eu fecho.");
+  });
+
+  it("quando o teclado encurta a lista, quem via o fim continua vendo; quem lia o começo, não sai dele (AJUSTE-039)", async () => {
+    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => {});
+    const root = await send("Quem abre a recepção amanhã?");
+    await renderThread(root.id);
+    const list = () => renderer.root.findByType(FlatList).props;
+    const listSized = (height) =>
+      act(async () => list().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }));
+
+    // Respostas que cabem na tela, até o teclado abrir.
+    await listSized(600);
+    await act(async () => list().onContentSizeChange(390, 400));
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await listSized(300);
+    expect(scrollToEnd.mock.calls).toEqual([[{ animated: false }]]);
+
+    // Um tópico longo, no começo dele.
+    scrollToEnd.mockClear();
+    await act(async () => list().onContentSizeChange(390, 2000));
+    await act(async () => list().onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } }));
+    await listSized(600);
+    await listSized(300);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    scrollToEnd.mockRestore();
   });
 });
 
